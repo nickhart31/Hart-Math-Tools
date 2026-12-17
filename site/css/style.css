@@ -241,9 +241,31 @@ button.secondary {
 }
 button:disabled { opacity: 0.5; cursor: default; }
 
+/* Number line subtraction (reuses the dot addition colors, equation and feedback styles) */
+.nl-panel { text-align: center; }
+.nl-wrap { padding: 0.5rem 0 1rem; }
+.number-line { display: block; width: 100%; height: auto; }
+.nl-line, .nl-tick { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.nl-tick { stroke-width: 2; }
+.nl-tick.big { stroke-width: 3; }
+.nl-arrow { fill: var(--text); }
+.nl-label { fill: var(--muted); font-size: 26px; font-weight: 600; text-anchor: middle; }
+.nl-label.label-a { fill: var(--dot-a); font-weight: 800; font-size: 30px; }
+.nl-label.label-b { fill: var(--dot-b); font-weight: 800; font-size: 30px; }
+.nl-stem { stroke-width: 3; stroke-dasharray: 4 4; }
+.nl-flag-text { fill: #fff; font-size: 26px; font-weight: 800; text-anchor: middle; }
+.nl-dot { stroke: var(--surface); stroke-width: 3; }
+.point-a .nl-flag, .point-a .nl-dot { fill: var(--dot-a); }
+.point-a .nl-stem { stroke: var(--dot-a); }
+.point-b .nl-flag, .point-b .nl-dot { fill: var(--dot-b); }
+.point-b .nl-stem { stroke: var(--dot-b); }
+
 @media (max-width: 520px) {
   .dot-groups { flex-direction: column; gap: 0.4rem; }
   .dot-plus { line-height: 1; }
   .dot { width: 2.1rem; height: 2.1rem; font-size: 0.85rem; }
   .equation { font-size: 2rem; }
+  /* Keep the whole 0 to 20 line on screen; enlarge its text instead. */
+  .nl-label { font-size: 32px; }
+  .nl-label.label-a, .nl-label.label-b { font-size: 36px; }
 }

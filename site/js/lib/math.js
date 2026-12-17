@@ -110,3 +110,10 @@ export function dotRows(n, perRow = 5) {
   for (let left = n; left > 0; left -= perRow) rows.push(Math.min(perRow, left));
   return rows;
 }
+
+/** A subtraction fact a - b with 0 <= b <= a <= `max`, so the answer is never negative. */
+export function subtractionProblem(max = 20, rng = Math.random) {
+  const a = randomInt(0, max, rng);
+  const b = randomInt(0, a, rng);
+  return { a, b, difference: a - b };
+}
