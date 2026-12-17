@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
+} from '../site/js/lib/math.js';
+
+test('gcd and lcm', () => {
+  assert.equal(gcd(12, 18), 6);
+  assert.equal(gcd(-12, 18), 6);
+  assert.equal(gcd(7, 0), 7);
+  assert.equal(lcm(4, 6), 12);
+  assert.equal(lcm(0, 5), 0);
+  assert.equal(gcdList([24, 36, 60]), 12);
+  assert.equal(lcmList([2, 3, 4]), 12);
+});
+
+test('prime factors', () => {
+  assert.deepEqual(primeFactors(360), [[2, 3], [3, 2], [5, 1]]);
+  assert.deepEqual(primeFactors(97), [[97, 1]]);
+  assert.throws(() => primeFactors(1), RangeError);
+  assert.ok(isPrime(97));
+  assert.ok(!isPrime(91));
+});
+
+test('quadratic', () => {
+  const two = solveQuadratic(1, -3, 2);
+  assert.deepEqual(two.roots.map((r) => r.re).sort(), [1, 2]);
+  assert.equal(solveQuadratic(1, 2, 1).roots.length, 1);
+  const complex = solveQuadratic(1, 0, 1);
+  assert.deepEqual(complex.roots, [{ re: -0, im: 1 }, { re: -0, im: -1 }]);
+  assert.deepEqual(solveQuadratic(0, 2, -4).roots, [{ re: 2, im: 0 }]);
+});
+
+test('fractions and formatting', () => {
+  assert.deepEqual(simplifyFraction(6, -8), [-3, 4]);
+  assert.throws(() => simplifyFraction(1, 0), RangeError);
+  assert.equal(fmt(1 / 3), '0.333333');
+  assert.equal(fmt(5), '5');
+});

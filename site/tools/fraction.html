@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fraction simplifier · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <script type="module" src="../js/tools/fraction.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Fraction simplifier</h1>
+    <p class="lede">Reduce a fraction to lowest terms.</p>
+
+    <section class="panel">
+      <form id="fraction-form">
+        <div class="row">
+          <label>Numerator <input name="numerator" inputmode="numeric" value="18" required></label>
+          <label>Denominator <input name="denominator" inputmode="numeric" value="24" required></label>
+          <button type="submit">Calculate</button>
+        </div>
+      </form>
+      <div class="result" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>
