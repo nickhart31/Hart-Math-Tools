@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
-  randomInt, additionProblem, dotRows,
+  randomInt, additionProblem, dotRows, subtractionProblem,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -54,4 +54,15 @@ test('dot addition helpers', () => {
     assert.ok(Number.isInteger(b) && b >= 0 && b <= 20);
     assert.equal(sum, a + b);
   }
+});
+
+test('subtraction problems stay within 0 to max and never go negative', () => {
+  for (let i = 0; i < 500; i++) {
+    const { a, b, difference } = subtractionProblem(20);
+    assert.ok(a >= 0 && a <= 20);
+    assert.ok(b >= 0 && b <= a);
+    assert.equal(difference, a - b);
+  }
+  assert.deepEqual(subtractionProblem(20, () => 0), { a: 0, b: 0, difference: 0 });
+  assert.deepEqual(subtractionProblem(20, () => 0.999), { a: 20, b: 20, difference: 0 });
 });
