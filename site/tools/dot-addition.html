@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dot addition · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <script type="module" src="../js/tools/dot-addition.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Dot addition</h1>
+    <p class="lede">Count all the dots to find the answer. Tap a dot to count it.</p>
+
+    <section class="panel dot-panel">
+      <div class="dot-groups">
+        <div class="dot-group group-a" id="dots-a" aria-label=""></div>
+        <div class="dot-plus" aria-hidden="true">+</div>
+        <div class="dot-group group-b" id="dots-b" aria-label=""></div>
+      </div>
+
+      <form id="dot-form" class="equation" autocomplete="off">
+        <span class="num-a" id="num-a"></span>
+        <span class="op" aria-hidden="true">+</span>
+        <span class="num-b" id="num-b"></span>
+        <span class="op" aria-hidden="true">=</span>
+        <input id="answer" name="answer" type="text" inputmode="numeric" pattern="[0-9]*"
+               maxlength="2" placeholder="?" aria-label="Your answer" required>
+        <button type="submit">Check</button>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+      <div class="dot-actions">
+        <button type="button" class="secondary" id="clear-count">Start counting again</button>
+        <button type="button" id="new-problem">New problem</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
+  randomInt, additionProblem, dotRows,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -36,4 +37,21 @@ test('fractions and formatting', () => {
   assert.throws(() => simplifyFraction(1, 0), RangeError);
   assert.equal(fmt(1 / 3), '0.333333');
   assert.equal(fmt(5), '5');
+});
+
+test('dot addition helpers', () => {
+  assert.deepEqual(dotRows(0), []);
+  assert.deepEqual(dotRows(4), [4]);
+  assert.deepEqual(dotRows(5), [5]);
+  assert.deepEqual(dotRows(13), [5, 5, 3]);
+  assert.deepEqual(dotRows(20), [5, 5, 5, 5]);
+  assert.throws(() => dotRows(-1), RangeError);
+  assert.equal(randomInt(0, 20, () => 0), 0);
+  assert.equal(randomInt(0, 20, () => 0.999999), 20);
+  for (let i = 0; i < 500; i++) {
+    const { a, b, sum } = additionProblem(20);
+    assert.ok(Number.isInteger(a) && a >= 0 && a <= 20);
+    assert.ok(Number.isInteger(b) && b >= 0 && b <= 20);
+    assert.equal(sum, a + b);
+  }
 });

@@ -90,3 +90,23 @@ export function fmt(x, digits = 6) {
   if (Number.isInteger(x)) return String(x);
   return String(Number(x.toFixed(digits)));
 }
+
+/** Random whole number from min to max inclusive. `rng` returns a value in [0, 1). */
+export function randomInt(min, max, rng = Math.random) {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+/** Two addends, each a whole number from 0 to `max`. */
+export function additionProblem(max = 20, rng = Math.random) {
+  const a = randomInt(0, max, rng);
+  const b = randomInt(0, max, rng);
+  return { a, b, sum: a + b };
+}
+
+/** Split `n` dots into rows of at most `perRow`, like a ten frame: 13 -> [5, 5, 3]. */
+export function dotRows(n, perRow = 5) {
+  if (!Number.isSafeInteger(n) || n < 0) throw new RangeError('Count must be a whole number 0 or more.');
+  const rows = [];
+  for (let left = n; left > 0; left -= perRow) rows.push(Math.min(perRow, left));
+  return rows;
+}
