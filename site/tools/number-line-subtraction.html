@@ -108,10 +108,15 @@
 
       <form id="nl-form" class="equation" autocomplete="off">
         <div class="nl-answer-row">
+          <span class="num-a" id="ans-a" aria-hidden="true"></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span class="num-b" id="ans-b" aria-hidden="true"></span>
           <span class="op" aria-hidden="true">=</span>
           <input id="answer" name="answer" type="text" inputmode="text"
                  maxlength="3" placeholder="?" aria-label="Your answer" required>
           <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+        </div>
+        <div class="nl-answer-row nl-buttons-row">
           <button type="submit">Check</button>
           <button type="button" class="nl-next" id="new-problem" disabled>Next problem</button>
         </div>
