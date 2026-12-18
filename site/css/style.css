@@ -370,6 +370,15 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-score { margin: 0 0 0 auto; font-size: 1.3rem; font-weight: 700; color: var(--muted); }
 .nl-score strong { color: var(--text); font-size: 1.6rem; }
 
+/* The addition of the two pieces, under the line. */
+.nl-sum { margin: 0 0 1rem; }
+.nl-sum[hidden] { display: none; }
+.nl-sum-label { margin: 0 0 0.3rem; font-weight: 700; }
+.nl-sum-eq { display: flex; justify-content: center; align-items: center; gap: 0.5rem; font-size: 1.8rem; font-weight: 800; }
+.nl-sum-eq input { width: 4rem; min-width: 0; font-size: 1.6rem; font-weight: 800; text-align: center; padding: 0.1rem 0.3rem; border-width: 2px; }
+.nl-sum-eq input.right { border-color: var(--bar-pos); color: var(--bar-pos); }
+.nl-sum-eq input.wrong { border-color: var(--error); }
+
 .equation .nl-sign { font-size: 1.6rem; font-weight: 800; padding: 0.2rem 0.8rem; }
 
 @media (max-width: 520px) {

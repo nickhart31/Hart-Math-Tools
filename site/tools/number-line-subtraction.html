@@ -44,6 +44,15 @@
         <div class="nl-pieces" id="pieces"></div>
       </div>
 
+      <div class="nl-sum" id="sum-row" hidden>
+        <p class="nl-sum-label">Add the two pieces to find the bar’s length:</p>
+        <div class="nl-sum-eq">
+          <span id="sum-left"></span> + <span id="sum-right"></span> =
+          <input id="sum-answer" type="text" inputmode="numeric" maxlength="2" placeholder="?" aria-label="Length of the bar">
+        </div>
+        <p class="nl-note correct" id="sum-note" role="status" aria-live="polite"></p>
+      </div>
+
       <div class="nl-predict">
         <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
           <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
