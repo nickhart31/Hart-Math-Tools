@@ -356,12 +356,12 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-note.correct { color: var(--bar-pos); }
 .nl-note.try { color: var(--error); }
 .equation.locked .nl-answer-row { opacity: 0.45; }
-/* Under the number line: the problem, then the answer box and its buttons. */
-.nl-panel .equation { flex-direction: column; gap: 0.6rem; }
+/* The problem at the top; the answer box and its buttons under the number line. */
+.nl-panel form.equation { flex-direction: column; gap: 0.6rem; margin-top: 0.25rem; }
 .nl-problem-row, .nl-answer-row { display: flex; justify-content: center; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
 
 /* Problem number on the left of the problem; score at the bottom right. */
-.nl-head { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
+.nl-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .nl-head .equation { flex: 1; }
 .nl-count {
   align-self: flex-start;
