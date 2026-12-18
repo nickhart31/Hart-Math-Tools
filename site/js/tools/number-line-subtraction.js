@@ -182,13 +182,12 @@ function drawPieces() {
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
   const top = (BAR_TOP + LINE_Y) / 2;
-  // Two pieces, or one piece of 0 when both numbers are the same.
-  const parts = lo === hi ? [[lo, hi]] : [[lo, slider], [slider, hi]];
+  // Two pieces; with the slider on an end, only the piece that isn't 0 long. When both numbers
+  // are the same there is a single piece of 0, set just right of the slider so it doesn't cover it.
+  const parts = lo === hi ? [[lo, hi]] : [[lo, slider], [slider, hi]].filter(([from, to]) => to > from);
   for (const [from, to] of parts) {
     const length = to - from;
-    // A piece 0 long sits just outside its end of the bar, so it doesn't cover the slider's handle.
-    const outward = length > 0 ? 0 : from === lo && lo !== hi ? -30 : 30;
-    const left = (view.x(from) + view.x(to)) / 2 + outward;
+    const left = (view.x(from) + view.x(to)) / 2 + (length > 0 ? 0 : 30);
     let piece;
     if (pieceMode === 'show') {
       piece = document.createElement('span');
