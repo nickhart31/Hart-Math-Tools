@@ -33,7 +33,7 @@ const answer = $('answer');
 const feedback = $('feedback');
 
 let problem;
-let slider = null; // where the slider sits on the line, or null when the bar is too short for one
+let slider = null; // where the slider sits on the line: any whole number from one end of the bar to the other
 let sliderMoved = false; // piece lengths appear once the student has moved the slider
 let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
 let view; // { lo, hi, width, x(n), n(px) } for the current drawing
@@ -147,8 +147,9 @@ function drawSlider() {
   return g;
 }
 
-const sliderMin = () => Math.min(problem.a, problem.b) + 1;
-const sliderMax = () => Math.max(problem.a, problem.b) - 1;
+// The slider can sit on either end, so a piece can be 0 long (and a bar 0 or 1 long still has one).
+const sliderMin = () => Math.min(problem.a, problem.b);
+const sliderMax = () => Math.max(problem.a, problem.b);
 
 // The length of each piece, written over the bar (or a box to type it in), once the slider moved.
 function drawPieces() {
@@ -157,9 +158,13 @@ function drawPieces() {
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
   const top = (BAR_TOP + LINE_Y) / 2;
-  for (const [from, to] of [[lo, slider], [slider, hi]]) {
+  // Two pieces, or one piece of 0 when both numbers are the same.
+  const parts = lo === hi ? [[lo, hi]] : [[lo, slider], [slider, hi]];
+  for (const [from, to] of parts) {
     const length = to - from;
-    const left = (view.x(from) + view.x(to)) / 2;
+    // A piece 0 long sits just outside its end of the bar, so it doesn't cover the slider's handle.
+    const outward = length > 0 ? 0 : from === lo && lo !== hi ? -30 : 30;
+    const left = (view.x(from) + view.x(to)) / 2 + outward;
     let piece;
     if (pieceMode === 'show') {
       piece = document.createElement('span');
@@ -257,8 +262,8 @@ function setFeedback(text, kind = '') {
 
 function newProblem() {
   problem = integerSubtractionProblem(nextSubtractionType(problem?.type), MAX);
-  // The slider starts near the middle of the bar; a bar 0 or 1 long has no room for one.
-  slider = Math.abs(problem.a - problem.b) >= 2 ? Math.floor((problem.a + problem.b) / 2) : null;
+  // The slider starts near the middle of the bar.
+  slider = Math.floor((problem.a + problem.b) / 2);
   sliderMoved = false;
   $('problem-type').textContent = TYPE_NAMES[problem.type];
   $('num-a').textContent = show(problem.a);

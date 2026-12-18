@@ -100,6 +100,12 @@ test('the number line runs 3 past each number in the problem', () => {
   assert.deepEqual(numberLineRange(-2, 10), { lo: -5, hi: 13 });
   assert.deepEqual(numberLineRange(4, -7), { lo: -10, hi: 7 });
   assert.deepEqual(numberLineRange(-15, -5), { lo: -18, hi: -2 });
+  // Close numbers get a closer view.
+  assert.deepEqual(numberLineRange(15, 16), { lo: 14, hi: 17 });
+  assert.deepEqual(numberLineRange(7, 7), { lo: 6, hi: 8 });
+  assert.deepEqual(numberLineRange(-1, 2), { lo: -3, hi: 4 });
+  assert.deepEqual(numberLineRange(-2, 2), { lo: -5, hi: 5 });
+  assert.deepEqual(numberLineRange(15, 16, 3), { lo: 12, hi: 19 });
 });
 
 test('number line labels thin out when ticks are close, keeping 0 and the ends', () => {

@@ -146,9 +146,15 @@ export function integerSubtractionProblem(type, max = 20, rng = Math.random) {
   }
 }
 
-/** The stretch of number line to show for a - b: `pad` past the smaller and larger number. */
-export function numberLineRange(a, b, pad = 3) {
-  return { lo: Math.min(a, b) - pad, hi: Math.max(a, b) + pad };
+/**
+ * The stretch of number line to show for a - b: `pad` past the smaller and larger number.
+ * By default the pad is 3, but only 1 when the numbers are 0 or 1 apart and 2 when they are
+ * 2 or 3 apart, so a short bar is still wide enough to see and to drag the slider in.
+ */
+export function numberLineRange(a, b, pad) {
+  const gap = Math.abs(a - b);
+  const p = pad ?? (gap <= 1 ? 1 : gap <= 3 ? 2 : 3);
+  return { lo: Math.min(a, b) - p, hi: Math.max(a, b) + p };
 }
 
 /**
