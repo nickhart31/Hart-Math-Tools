@@ -467,6 +467,9 @@ function startPredictions() {
   stage = 'compare';
   $('cmp-a').textContent = show(problem.a);
   $('cmp-b').textContent = show(problem.b);
+  $('cmp-box').textContent = '';
+  $('cmp-box').classList.remove('filled');
+  $('cmp-box').setAttribute('aria-label', 'blank');
   for (const button of document.querySelectorAll('.nl-choice')) {
     button.disabled = false;
     button.classList.remove('chosen', 'wrong');
@@ -493,6 +496,10 @@ $('compare-step').addEventListener('click', (event) => {
   }
   for (const other of $('compare-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add('chosen');
+  // The right symbol goes into the blank between the two numbers.
+  $('cmp-box').textContent = right;
+  $('cmp-box').classList.add('filled');
+  $('cmp-box').setAttribute('aria-label', SYMBOL_WORDS[right]);
   setNote('compare-note', `Yes! ${show(problem.a)} is ${SYMBOL_WORDS[right]} ${show(problem.b)}. ${COMPARE_REASONS[right]}`, 'correct');
   stage = 'sign';
   setStepWaiting(false);

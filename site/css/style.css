@@ -490,3 +490,12 @@ input.nl-piece.wrong { border-color: var(--error); }
   .nl-answer-row:not(.nl-buttons-row) { font-size: 1.6rem; flex-wrap: nowrap; }
   .nl-answer-row input { width: 4.2rem; font-size: 1.7rem; }
 }
+
+/* Part 1: "a [ ] b" with a blank the right symbol fills in, and the three choices below. */
+.nl-compare-line { font-size: 2.2rem; margin-bottom: 0.4rem; }
+.nl-blank {
+  display: inline-grid; place-items: center; min-width: 3.2rem; height: 3.2rem;
+  border: 2px dashed var(--muted); border-radius: 10px; color: var(--text);
+}
+.nl-blank.filled { border-style: solid; border-color: var(--bar-pos); color: var(--bar-pos); }
+@media (max-width: 520px) { .nl-compare-line { font-size: 1.8rem; } .nl-blank { min-width: 2.6rem; height: 2.6rem; } }
