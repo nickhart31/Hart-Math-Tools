@@ -16,10 +16,22 @@
 
   <main>
     <h1>Integer subtraction on a number line</h1>
-    <p class="lede">First compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into pieces you can count.</p>
+    <p class="lede">Compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into pieces you can count.</p>
 
     <section class="panel nl-panel">
-      <p class="nl-type" id="problem-type"></p>
+      <form id="nl-form" class="equation" autocomplete="off">
+        <span class="num-a" id="num-a"></span>
+        <span class="op" aria-hidden="true">−</span>
+        <span class="num-b" id="num-b"></span>
+        <span class="op" aria-hidden="true">=</span>
+        <input id="answer" name="answer" type="text" inputmode="text"
+               maxlength="3" placeholder="?" aria-label="Your answer" required>
+        <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+        <button type="submit">Check</button>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
       <div class="nl-wrap">
         <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
              aria-labelledby="nl-title">
@@ -30,7 +42,7 @@
 
       <div class="nl-predict">
         <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
-          <p class="nl-question" id="compare-q">1. Compare the two numbers: pick &lt;, = or &gt;.</p>
+          <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
           <div class="nl-choices">
             <span class="num-a" id="cmp-a"></span>
             <button type="button" class="nl-choice" data-value="<" aria-label="less than">&lt;</button>
@@ -40,8 +52,8 @@
           </div>
           <p class="nl-note" id="compare-note" role="status" aria-live="polite"></p>
         </div>
-        <div class="nl-step" id="sign-step" role="group" aria-labelledby="sign-q" hidden>
-          <p class="nl-question" id="sign-q">2. Will the answer be positive, negative or zero?</p>
+        <div class="nl-step" id="sign-step" role="group" aria-labelledby="sign-q">
+          <p class="nl-question" id="sign-q"><span class="nl-step-num">2</span> Predict the answer’s sign</p>
           <div class="nl-choices">
             <button type="button" class="nl-choice word" data-value="positive">Positive</button>
             <button type="button" class="nl-choice word" data-value="negative">Negative</button>
@@ -56,19 +68,6 @@
         <label><input type="radio" name="piece-mode" value="show" checked> Show them</label>
         <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
       </fieldset>
-
-      <form id="nl-form" class="equation" autocomplete="off">
-        <span class="num-a" id="num-a"></span>
-        <span class="op" aria-hidden="true">−</span>
-        <span class="num-b" id="num-b"></span>
-        <span class="op" aria-hidden="true">=</span>
-        <input id="answer" name="answer" type="text" inputmode="text"
-               maxlength="3" placeholder="?" aria-label="Your answer" required>
-        <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
-        <button type="submit">Check</button>
-      </form>
-
-      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
 
       <div class="dot-actions">
         <button type="button" id="new-problem">New problem</button>
