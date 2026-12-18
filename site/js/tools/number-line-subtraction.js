@@ -1,12 +1,18 @@
-import { integerSubtractionProblem, nextSubtractionType } from '../lib/math.js';
+import {
+  integerSubtractionProblem, nextSubtractionType, numberLineRange, numberLineLabels,
+} from '../lib/math.js';
 
 const MAX = 20;
 const SVG_NS = 'http://www.w3.org/2000/svg';
-// Geometry in SVG units (the viewBox is 1000 x 200 and scales to fit the screen).
-const LEFT = 40;
-const RIGHT = 960;
-const LINE_Y = 140;
-const x = (n) => LEFT + ((n + MAX) * (RIGHT - LEFT)) / (2 * MAX);
+// The SVG is drawn in screen pixels: its viewBox is as wide as the box it sits in, and it is
+// redrawn when that changes, so text and shapes keep the same size on any screen.
+const PAD = 34; // room at each end for the line's arrow heads
+const FLAG_H = 38;
+const FLAG_Y = [6, 54]; // two flag heights, so the two flags never cover each other
+const BAR_TOP = 108; // top of the bar, where the directed arrow runs
+const LINE_Y = 186; // the number line, which is the bottom of the bar
+const HEIGHT = 226;
+const LABEL_WIDTH = 34; // pixels a tick label needs, so labels never touch
 
 // Numbers are shown with a true minus sign; a negative number being subtracted goes in brackets.
 const show = (n) => (n < 0 ? `−${-n}` : String(n));
@@ -19,83 +25,230 @@ const TYPE_NAMES = {
 };
 
 const $ = (id) => document.getElementById(id);
+const wrap = document.querySelector('.nl-wrap');
 const svg = $('number-line');
+const pieces = $('pieces');
 const form = $('nl-form');
 const answer = $('answer');
 const feedback = $('feedback');
 
 let problem;
+let slider = null; // where the slider sits on the line, or null when the bar is too short for one
+let sliderMoved = false; // piece lengths appear once the student has moved the slider
+let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
+let view; // { lo, hi, width, x(n), n(px) } for the current drawing
 
-function el(name, attrs, text) {
+function el(name, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, name);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   if (text !== undefined) node.textContent = text;
   return node;
 }
 
-// The bare line: arrow ends and a tick at every whole number, longer at multiples of 5.
-// Wide screens label the even numbers; small screens label the multiples of 5 instead.
-// Multiples of 10 are labelled on both and stressed.
+function makeView(width) {
+  const { lo, hi } = numberLineRange(problem.a, problem.b);
+  const unit = (width - 2 * PAD) / (hi - lo);
+  return {
+    lo, hi, width, unit,
+    x: (n) => PAD + (n - lo) * unit,
+    n: (px) => lo + (px - PAD) / unit,
+  };
+}
+
+// Small + or − signs repeated across the bar.
+function signPattern(id, plus) {
+  // Two signs per 28 x 28 tile, staggered, so rows of − read as signs rather than dashed lines.
+  const pattern = el('pattern', { id, width: 28, height: 28, patternUnits: 'userSpaceOnUse' });
+  const sign = (cx, cy) => (plus ? `M${cx} ${cy - 4} v8 ` : '') + `M${cx - 4} ${cy} h8 `;
+  pattern.append(el('path', { d: sign(7, 7) + sign(21, 21), class: 'nl-sign-mark' }));
+  return pattern;
+}
+
 function drawAxis() {
+  const { lo, hi, x, unit } = view;
   const axis = el('g', { class: 'nl-axis' });
-  axis.append(el('line', { x1: LEFT - 25, y1: LINE_Y, x2: RIGHT + 25, y2: LINE_Y, class: 'nl-line' }));
-  axis.append(el('path', { d: `M${LEFT - 32} ${LINE_Y} l12 -8 v16 z`, class: 'nl-arrow' }));
-  axis.append(el('path', { d: `M${RIGHT + 32} ${LINE_Y} l-12 -8 v16 z`, class: 'nl-arrow' }));
-  for (let n = -MAX; n <= MAX; n++) {
-    const big = n % 5 === 0;
-    const size = n === 0 ? 20 : big ? 14 : 8;
+  axis.append(el('line', { x1: 8, y1: LINE_Y, x2: view.width - 8, y2: LINE_Y, class: 'nl-line' }));
+  axis.append(el('path', { d: `M4 ${LINE_Y} l12 -8 v16 z`, class: 'nl-arrow' }));
+  axis.append(el('path', { d: `M${view.width - 4} ${LINE_Y} l-12 -8 v16 z`, class: 'nl-arrow' }));
+  const { labels } = numberLineLabels(lo, hi, unit, LABEL_WIDTH);
+  for (let n = lo; n <= hi; n++) {
+    const size = n === 0 ? 18 : n % 5 === 0 ? 13 : 8;
     axis.append(el('line', {
       x1: x(n), y1: LINE_Y - size, x2: x(n), y2: LINE_Y + size,
-      class: `nl-tick${big ? ' big' : ''}${n === 0 ? ' zero' : ''}`,
+      class: `nl-tick${n % 5 === 0 ? ' big' : ''}${n === 0 ? ' zero' : ''}`,
     }));
-    const kind = n % 10 === 0 ? 'major' : n % 2 === 0 ? 'even' : big ? 'odd-five' : null;
-    if (kind) {
-      axis.append(el('text', {
-        x: x(n), y: LINE_Y + 46, id: `label-${n}`,
-        class: `nl-label ${kind}${n === 0 ? ' zero' : ''}`,
-      }, show(n)));
-    }
+  }
+  for (const n of labels) {
+    const kind = n === problem.a ? ' label-a' : n === problem.b ? ' label-b' : '';
+    axis.append(el('text', {
+      x: x(n), y: LINE_Y + 38, class: `nl-label${n === 0 ? ' zero' : ''}${kind}`,
+    }, show(n)));
   }
   return axis;
 }
 
-// A point on the line with a flag above it that shows the number.
-// `level` 0 puts the flag higher, 1 lower, so two flags never cover each other.
-function drawPoint(n, kind, level) {
-  const g = el('g', { class: `nl-point ${kind}` });
-  const flagY = level === 0 ? 8 : 62;
-  const width = 22 + 17 * show(n).length;
-  g.append(el('line', { x1: x(n), y1: flagY + 40, x2: x(n), y2: LINE_Y, class: 'nl-stem' }));
-  g.append(el('rect', { x: x(n) - width / 2, y: flagY, width, height: 40, rx: 10, class: 'nl-flag' }));
-  g.append(el('text', { x: x(n), y: flagY + 29, class: 'nl-flag-text' }, show(n)));
-  g.append(el('circle', { cx: x(n), cy: LINE_Y, r: 10, class: 'nl-dot' }));
+// The bar between the two numbers: green with + signs when the arrow points left (the answer is
+// positive), red with − signs when it points right (the answer is negative).
+function drawBar() {
+  const { a, b } = problem;
+  const g = el('g', { class: `nl-bar ${b < a ? 'positive' : 'negative'}` });
+  if (a === b) return g;
+  const left = view.x(Math.min(a, b));
+  const width = view.x(Math.max(a, b)) - left;
+  const box = { x: left, y: BAR_TOP, width, height: LINE_Y - BAR_TOP };
+  g.append(el('rect', { ...box, class: 'nl-bar-fill' }));
+  g.append(el('rect', { ...box, class: 'nl-bar-signs', fill: `url(#${b < a ? 'nl-plus' : 'nl-minus'})` }));
+  g.append(el('line', { x1: left, y1: BAR_TOP, x2: left, y2: LINE_Y, class: 'nl-bar-side' }));
+  g.append(el('line', { x1: left + width, y1: BAR_TOP, x2: left + width, y2: LINE_Y, class: 'nl-bar-side' }));
   return g;
 }
 
-// A directed arrow just above the line, from the first number (a) to the second (b), so the
-// student sees which number comes first and how far apart the two are. None when a equals b.
-const ARROW_Y = LINE_Y - 24;
-function drawArrow(a, b) {
+// The directed arrow along the top of the bar, from the first number (a) to the second (b).
+function drawArrow() {
+  const { a, b } = problem;
   const g = el('g', { class: 'nl-arrow-ab' });
   if (a === b) return g;
   const dir = Math.sign(b - a);
-  const tip = x(b) - dir * 4;
-  g.append(el('line', { x1: x(a), y1: ARROW_Y, x2: tip - dir * 14, y2: ARROW_Y, class: 'nl-ab-shaft' }));
-  g.append(el('path', { d: `M${tip} ${ARROW_Y} l${-dir * 18} -10 v20 z`, class: 'nl-ab-head' }));
-  g.append(el('line', { x1: x(a), y1: ARROW_Y - 10, x2: x(a), y2: ARROW_Y + 10, class: 'nl-ab-start' }));
+  const tip = view.x(b);
+  g.append(el('line', { x1: view.x(a), y1: BAR_TOP, x2: tip - dir * 14, y2: BAR_TOP, class: 'nl-ab-shaft' }));
+  g.append(el('path', { d: `M${tip} ${BAR_TOP} l${-dir * 18} -10 v20 z`, class: 'nl-ab-head' }));
+  g.append(el('line', { x1: view.x(a), y1: BAR_TOP - 10, x2: view.x(a), y2: BAR_TOP + 10, class: 'nl-ab-start' }));
   return g;
 }
 
-function drawLine() {
-  const title = svg.querySelector('title');
-  title.textContent = `Number line from −${MAX} to ${MAX}. ${show(problem.a)} and ${show(problem.b)} are marked, with an arrow from ${show(problem.a)} to ${show(problem.b)}.`;
-  svg.replaceChildren(
-    title, drawAxis(), drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1),
-    drawArrow(problem.a, problem.b),
-  );
-  $(`label-${problem.a}`)?.classList.add('label-a');
-  $(`label-${problem.b}`)?.classList.add('label-b');
+// A point on the line with a flag above it that shows the number.
+function drawPoint(n, kind, level) {
+  const g = el('g', { class: `nl-point ${kind}` });
+  const y = FLAG_Y[level];
+  const width = 20 + 15 * show(n).length;
+  const x = view.x(n);
+  g.append(el('line', { x1: x, y1: y + FLAG_H, x2: x, y2: LINE_Y, class: 'nl-stem' }));
+  g.append(el('rect', { x: x - width / 2, y, width, height: FLAG_H, rx: 9, class: 'nl-flag' }));
+  g.append(el('text', { x, y: y + 27, class: 'nl-flag-text' }, show(n)));
+  g.append(el('circle', { cx: x, cy: LINE_Y, r: 9, class: 'nl-dot' }));
+  return g;
 }
+
+// The slider: a divider inside the bar with a handle to drag. It splits the bar into two pieces.
+function drawSlider() {
+  const g = el('g', {
+    class: `nl-slider${sliderMoved ? ' moved' : ''}`, id: 'slider', tabindex: 0, role: 'slider',
+    'aria-label': 'Counting slider', 'aria-valuemin': sliderMin(), 'aria-valuemax': sliderMax(),
+    'aria-valuenow': slider, 'aria-valuetext': show(slider),
+  });
+  const x = view.x(slider);
+  const mid = (BAR_TOP + LINE_Y) / 2;
+  g.append(el('rect', { x: x - 22, y: BAR_TOP, width: 44, height: LINE_Y - BAR_TOP, class: 'nl-slider-hit' }));
+  g.append(el('line', { x1: x, y1: BAR_TOP + 4, x2: x, y2: LINE_Y - 2, class: 'nl-slider-line' }));
+  g.append(el('rect', { x: x - 9, y: mid - 17, width: 18, height: 34, rx: 7, class: 'nl-slider-knob' }));
+  for (const dy of [-6, 0, 6]) {
+    g.append(el('line', { x1: x - 4, y1: mid + dy, x2: x + 4, y2: mid + dy, class: 'nl-slider-grip' }));
+  }
+  return g;
+}
+
+const sliderMin = () => Math.min(problem.a, problem.b) + 1;
+const sliderMax = () => Math.max(problem.a, problem.b) - 1;
+
+// The length of each piece, written over the bar (or a box to type it in), once the slider moved.
+function drawPieces() {
+  pieces.replaceChildren();
+  if (slider === null || !sliderMoved) return;
+  const lo = Math.min(problem.a, problem.b);
+  const hi = Math.max(problem.a, problem.b);
+  const top = (BAR_TOP + LINE_Y) / 2;
+  for (const [from, to] of [[lo, slider], [slider, hi]]) {
+    const length = to - from;
+    const left = (view.x(from) + view.x(to)) / 2;
+    let piece;
+    if (pieceMode === 'show') {
+      piece = document.createElement('span');
+      piece.textContent = length;
+    } else {
+      piece = document.createElement('input');
+      Object.assign(piece, { type: 'text', inputMode: 'numeric', maxLength: 2, placeholder: '?' });
+      piece.setAttribute('aria-label', `Length from ${show(from)} to ${show(to)}`);
+      piece.dataset.length = length;
+    }
+    piece.className = 'nl-piece';
+    piece.style.left = `${(left / view.width) * 100}%`;
+    piece.style.top = `${top}px`;
+    pieces.append(piece);
+  }
+}
+
+function draw() {
+  view = makeView(Math.max(280, Math.round(wrap.clientWidth)));
+  svg.setAttribute('viewBox', `0 0 ${view.width} ${HEIGHT}`);
+  const title = svg.querySelector('title');
+  title.textContent = `Number line from ${show(view.lo)} to ${show(view.hi)}. ${show(problem.a)} and `
+    + `${show(problem.b)} are marked, with a bar and an arrow from ${show(problem.a)} to ${show(problem.b)}.`;
+  const defs = el('defs');
+  defs.append(signPattern('nl-plus', true), signPattern('nl-minus', false));
+  const parts = [title, defs, drawBar(), drawAxis(),
+    drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1), drawArrow()];
+  if (slider !== null) parts.push(drawSlider());
+  svg.replaceChildren(...parts);
+  drawPieces();
+}
+
+function moveSlider(to) {
+  if (slider === null) return;
+  const next = Math.min(sliderMax(), Math.max(sliderMin(), Math.round(to)));
+  if (next === slider && sliderMoved) return;
+  slider = next;
+  sliderMoved = true;
+  const focused = document.activeElement?.id === 'slider';
+  draw();
+  if (focused) $('slider').focus();
+}
+
+// Drag the slider, or tap anywhere in the bar to send it there. It snaps to whole numbers.
+let dragging = false;
+const pointerToNumber = (event) => {
+  const rect = svg.getBoundingClientRect();
+  return view.n(((event.clientX - rect.left) / rect.width) * view.width);
+};
+svg.addEventListener('pointerdown', (event) => {
+  if (slider === null || !event.target.closest('.nl-bar, .nl-slider')) return;
+  dragging = true;
+  svg.setPointerCapture(event.pointerId);
+  moveSlider(pointerToNumber(event));
+  $('slider').focus();
+  event.preventDefault();
+});
+svg.addEventListener('pointermove', (event) => { if (dragging) moveSlider(pointerToNumber(event)); });
+svg.addEventListener('pointerup', () => { dragging = false; });
+svg.addEventListener('pointercancel', () => { dragging = false; });
+svg.addEventListener('keydown', (event) => {
+  if (event.target.id !== 'slider') return;
+  const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+  if (step) {
+    moveSlider(slider + step);
+    event.preventDefault();
+  }
+});
+
+// Typed piece lengths are marked right or wrong as the student types.
+pieces.addEventListener('input', (event) => {
+  const input = event.target;
+  const raw = input.value.trim();
+  input.classList.toggle('right', raw !== '' && Number(raw) === Number(input.dataset.length));
+  input.classList.toggle('wrong', raw !== '' && Number(raw) !== Number(input.dataset.length));
+});
+
+for (const radio of document.querySelectorAll('input[name="piece-mode"]')) {
+  radio.checked = radio.value === pieceMode;
+  radio.addEventListener('change', () => {
+    pieceMode = radio.value;
+    localStorage.setItem('nl-piece-mode', pieceMode);
+    drawPieces();
+  });
+}
+
+new ResizeObserver(() => {
+  if (problem && Math.round(wrap.clientWidth) !== view?.width) draw();
+}).observe(wrap);
 
 function setFeedback(text, kind = '') {
   feedback.textContent = text;
@@ -104,10 +257,13 @@ function setFeedback(text, kind = '') {
 
 function newProblem() {
   problem = integerSubtractionProblem(nextSubtractionType(problem?.type), MAX);
+  // The slider starts near the middle of the bar; a bar 0 or 1 long has no room for one.
+  slider = Math.abs(problem.a - problem.b) >= 2 ? Math.floor((problem.a + problem.b) / 2) : null;
+  sliderMoved = false;
   $('problem-type').textContent = TYPE_NAMES[problem.type];
   $('num-a').textContent = show(problem.a);
   $('num-b').textContent = showSubtrahend(problem.b);
-  drawLine();
+  draw();
   answer.value = '';
   answer.disabled = false;
   form.querySelector('button[type=submit]').disabled = false;
@@ -136,7 +292,7 @@ form.addEventListener('submit', (event) => {
     form.querySelector('button[type=submit]').disabled = true;
     $('new-problem').focus();
   } else {
-    setFeedback('Not quite. Look at the two numbers on the line and try once more.', 'try');
+    setFeedback('Not quite. Look at the bar and the arrow, then try once more.', 'try');
     answer.select();
   }
 });

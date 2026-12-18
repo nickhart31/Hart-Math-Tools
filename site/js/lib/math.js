@@ -145,3 +145,28 @@ export function integerSubtractionProblem(type, max = 20, rng = Math.random) {
     if (Math.abs(a - b) <= max) return { type, a, b, difference: a - b };
   }
 }
+
+/** The stretch of number line to show for a - b: `pad` past the smaller and larger number. */
+export function numberLineRange(a, b, pad = 3) {
+  return { lo: Math.min(a, b) - pad, hi: Math.max(a, b) + pad };
+}
+
+/**
+ * Which numbers from lo to hi get a label, when neighbouring ticks are `spacing` pixels apart and
+ * a label needs `labelWidth` pixels. Labels every number if they fit, else every 2nd, else every
+ * 5th (or 10th). 0 (when on the line) and both ends are always labelled; a regular label too close
+ * to one of those is dropped, and an end too close to 0 gives way to 0.
+ */
+export function numberLineLabels(lo, hi, spacing, labelWidth) {
+  const step = [1, 2, 5, 10].find((s) => s * spacing >= labelWidth) ?? 10;
+  const fits = (n, m) => Math.abs(n - m) * spacing >= labelWidth;
+  const forced = [];
+  for (const n of [0, lo, hi]) {
+    if (n >= lo && n <= hi && !forced.includes(n) && forced.every((m) => fits(n, m))) forced.push(n);
+  }
+  const labels = new Set(forced);
+  for (let n = lo; n <= hi; n++) {
+    if (n % step === 0 && forced.every((m) => m === n || fits(n, m))) labels.add(n);
+  }
+  return { step, labels: [...labels].sort((p, q) => p - q) };
+}

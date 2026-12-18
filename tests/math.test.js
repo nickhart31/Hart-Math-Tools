@@ -4,6 +4,7 @@ import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
   randomInt, additionProblem, dotRows, subtractionProblem,
   SUBTRACTION_TYPES, nextSubtractionType, integerSubtractionProblem,
+  numberLineRange, numberLineLabels,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -93,4 +94,29 @@ test('the next set-up is never the same as the last one', () => {
     type = next;
   }
   assert.equal(seen.size, 4);
+});
+
+test('the number line runs 3 past each number in the problem', () => {
+  assert.deepEqual(numberLineRange(-2, 10), { lo: -5, hi: 13 });
+  assert.deepEqual(numberLineRange(4, -7), { lo: -10, hi: 7 });
+  assert.deepEqual(numberLineRange(-15, -5), { lo: -18, hi: -2 });
+});
+
+test('number line labels thin out when ticks are close, keeping 0 and the ends', () => {
+  const all = numberLineLabels(-5, 13, 40, 30);
+  assert.equal(all.step, 1);
+  assert.equal(all.labels.length, 19);
+
+  const even = numberLineLabels(-5, 13, 20, 30);
+  assert.equal(even.step, 2);
+  assert.ok(even.labels.includes(-5) && even.labels.includes(13) && even.labels.includes(0));
+  assert.ok(!even.labels.includes(-4) && !even.labels.includes(12), 'neighbours of the ends are dropped');
+  assert.ok(even.labels.includes(-2) && even.labels.includes(10));
+
+  const fives = numberLineLabels(-23, 3, 10, 30);
+  assert.equal(fives.step, 5);
+  assert.deepEqual(fives.labels, [-23, -20, -15, -10, -5, 0, 3]);
+
+  // An end right next to 0 gives way to 0.
+  assert.deepEqual(numberLineLabels(-1, 20, 12, 30).labels, [0, 5, 10, 15, 20]);
 });
