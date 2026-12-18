@@ -54,27 +54,11 @@
     <section class="panel nl-panel" id="practice" hidden>
       <div class="nl-head">
         <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
-        <form id="nl-form" class="equation" autocomplete="off">
+        <div class="equation nl-problem-row" aria-label="Problem">
           <span class="num-a" id="num-a"></span>
           <span class="op" aria-hidden="true">−</span>
           <span class="num-b" id="num-b"></span>
-          <span class="op" aria-hidden="true">=</span>
-          <input id="answer" name="answer" type="text" inputmode="text"
-                 maxlength="3" placeholder="?" aria-label="Your answer" required>
-          <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
-          <button type="submit">Check</button>
-          <button type="button" class="nl-next" id="new-problem" disabled>Next problem</button>
-        </form>
-      </div>
-
-      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
-
-      <div class="nl-wrap">
-        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
-             aria-labelledby="nl-title">
-          <title id="nl-title">Number line</title>
-        </svg>
-        <div class="nl-pieces" id="pieces"></div>
+        </div>
       </div>
 
       <div class="nl-predict">
@@ -108,6 +92,29 @@
         </div>
         <p class="nl-note correct" id="sum-note" role="status" aria-live="polite"></p>
       </div>
+
+      <div class="nl-wrap">
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
+             aria-labelledby="nl-title">
+          <title id="nl-title">Number line</title>
+        </svg>
+        <div class="nl-pieces" id="pieces"></div>
+      </div>
+
+      <form id="nl-form" class="equation" autocomplete="off">
+        <div class="nl-answer-row">
+          <span class="op" aria-hidden="true">=</span>
+          <input id="answer" name="answer" type="text" inputmode="text"
+                 maxlength="3" placeholder="?" aria-label="Your answer" required>
+          <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+          <button type="submit">Check</button>
+          <button type="button" class="nl-next" id="new-problem" disabled>Next problem</button>
+        </div>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+
 
       <div class="nl-foot">
         <div class="nl-tally">

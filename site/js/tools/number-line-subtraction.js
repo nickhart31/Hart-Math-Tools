@@ -285,7 +285,7 @@ function markSum() {
     setFeedback('');
   }
   $('sum-note').textContent = done
-    ? `The distance between the two numbers is ${total}. Give that distance its sign in the answer box above.`
+    ? `The distance between the two numbers is ${total}. Give that distance its sign in the answer box below the number line.`
     : '';
 }
 $('sum-row').addEventListener('input', markSum);
