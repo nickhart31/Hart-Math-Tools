@@ -16,16 +16,23 @@
 
   <main>
     <h1>Integer subtraction on a number line</h1>
-    <p class="lede">Find both numbers on the number line, then work out the answer. Answers can be negative.</p>
+    <p class="lede">The arrow goes from the first number to the second. Drag the slider in the bar to split it into two pieces you can count, then work out the answer.</p>
 
     <section class="panel nl-panel">
       <p class="nl-type" id="problem-type"></p>
       <div class="nl-wrap">
-        <svg id="number-line" class="number-line" viewBox="0 0 1000 200" role="img"
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
              aria-labelledby="nl-title">
-          <title id="nl-title">Number line from −20 to 20</title>
+          <title id="nl-title">Number line</title>
         </svg>
+        <div class="nl-pieces" id="pieces"></div>
       </div>
+
+      <fieldset class="nl-mode">
+        <legend>Piece lengths</legend>
+        <label><input type="radio" name="piece-mode" value="show" checked> Show them</label>
+        <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
+      </fieldset>
 
       <form id="nl-form" class="equation" autocomplete="off">
         <span class="num-a" id="num-a"></span>

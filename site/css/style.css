@@ -241,53 +241,94 @@ button.secondary {
 }
 button:disabled { opacity: 0.5; cursor: default; }
 
-/* Number line subtraction (reuses the dot addition colors, equation and feedback styles) */
-.nl-panel { text-align: center; }
-.nl-wrap { padding: 0.5rem 0 1rem; }
-.number-line { display: block; width: 100%; height: auto; }
+/* Integer subtraction on a number line (reuses the dot addition equation and feedback styles).
+   The second number is orange here, so it doesn't clash with the green bar. */
+.nl-panel { text-align: center; --dot-b: #d9731a; --bar-pos: #2e9d4f; --bar-neg: #d6453d; }
+@media (prefers-color-scheme: dark) {
+  .nl-panel { --dot-b: #f29a4a; --bar-pos: #4cc073; --bar-neg: #ff6b61; }
+}
+.nl-panel .dot-feedback.correct { color: var(--bar-pos); }
+.nl-type { margin: 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
+
+.nl-wrap { position: relative; margin: 0.5rem 0 0.75rem; }
+.number-line { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; user-select: none; }
 .nl-line, .nl-tick { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
 .nl-tick { stroke-width: 2; }
 .nl-tick.big { stroke-width: 3; }
-.nl-arrow { fill: var(--text); }
 .nl-tick.zero { stroke-width: 4; }
-.nl-label { fill: var(--muted); font-size: 20px; font-weight: 600; text-anchor: middle; }
-.nl-label.major { font-size: 24px; fill: var(--text); }
-.nl-label.odd-five { display: none; }
-.nl-label.zero { font-weight: 800; }
+.nl-arrow { fill: var(--text); }
+.nl-label { fill: var(--muted); font-size: 18px; font-weight: 600; text-anchor: middle; }
+.nl-label.zero { fill: var(--text); font-weight: 800; }
 .nl-label.label-a { fill: var(--dot-a); font-weight: 800; }
 .nl-label.label-b { fill: var(--dot-b); font-weight: 800; }
-.nl-type { margin: 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
-.equation .nl-sign { font-size: 1.6rem; font-weight: 800; padding: 0.2rem 0.8rem; }
+
 .nl-stem { stroke-width: 3; stroke-dasharray: 4 4; }
-.nl-flag-text { fill: #fff; font-size: 26px; font-weight: 800; text-anchor: middle; }
+.nl-flag-text { fill: #fff; font-size: 22px; font-weight: 800; text-anchor: middle; }
 .nl-dot { stroke: var(--surface); stroke-width: 3; }
 .point-a .nl-flag, .point-a .nl-dot { fill: var(--dot-a); }
 .point-a .nl-stem { stroke: var(--dot-a); }
 .point-b .nl-flag, .point-b .nl-dot { fill: var(--dot-b); }
 .point-b .nl-stem { stroke: var(--dot-b); }
-/* The arrow from the first number to the second; it draws itself from left to right of travel. */
-.nl-ab-shaft, .nl-ab-start { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
-.nl-ab-head { fill: var(--accent); }
-.nl-ab-shaft { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: nl-draw 0.7s ease-out; }
+
+/* The bar between the two numbers: green with + when the answer is positive, red with − when negative. */
+.nl-bar.positive { --bar: var(--bar-pos); }
+.nl-bar.negative { --bar: var(--bar-neg); }
+.nl-bar-fill { fill: var(--bar); fill-opacity: 0.2; }
+.nl-bar-side { stroke: var(--bar); stroke-width: 3; }
+.nl-sign-mark { stroke-width: 2.5; stroke-linecap: round; fill: none; }
+#nl-plus .nl-sign-mark { stroke: var(--bar-pos); }
+#nl-minus .nl-sign-mark { stroke: var(--bar-neg); }
+.nl-bar-signs { opacity: 0.55; cursor: pointer; }
+
+/* The directed arrow along the top of the bar; it draws itself from the first number to the second. */
+.nl-ab-shaft, .nl-ab-start { stroke: var(--text); stroke-width: 5; stroke-linecap: round; }
+.nl-ab-head { fill: var(--text); }
+.nl-ab-shaft { stroke-dasharray: 2000; stroke-dashoffset: 0; animation: nl-draw 0.7s ease-out; }
 .nl-ab-head { animation: nl-appear 0.7s ease-out; }
-@keyframes nl-draw { from { stroke-dashoffset: 1000; } }
+@keyframes nl-draw { from { stroke-dashoffset: 2000; } }
 @keyframes nl-appear { 0%, 70% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .nl-ab-shaft, .nl-ab-head { animation: none; }
 }
+
+/* The counting slider inside the bar. */
+.nl-slider { cursor: ew-resize; outline: none; }
+.nl-slider-hit { fill: transparent; }
+.nl-slider-line { stroke: var(--accent); stroke-width: 4; stroke-dasharray: 6 4; }
+.nl-slider.moved .nl-slider-line { stroke-dasharray: none; }
+.nl-slider-knob { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.nl-slider-grip { stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.nl-slider:focus-visible .nl-slider-knob { stroke: var(--text); stroke-width: 3; }
+
+/* Piece lengths, written over the bar's signs. */
+.nl-pieces { position: absolute; inset: 0; pointer-events: none; }
+.nl-piece {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 2.1rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+input.nl-piece { width: 2.8rem; min-width: 0; text-align: center; pointer-events: auto; font-family: inherit; background: var(--surface); }
+input.nl-piece.right { border-color: var(--bar-pos); color: var(--bar-pos); }
+input.nl-piece.wrong { border-color: var(--error); }
+
+.nl-mode { border: 0; margin: 0 0 1rem; padding: 0; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; color: var(--muted); }
+.nl-mode legend { float: left; font-weight: 600; padding: 0; }
+.nl-mode label { display: inline-flex; flex-direction: row; align-items: center; gap: 0.35rem; cursor: pointer; font-size: 1rem; }
+.nl-mode input { margin: 0; padding: 0; min-width: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+
+.equation .nl-sign { font-size: 1.6rem; font-weight: 800; padding: 0.2rem 0.8rem; }
 
 @media (max-width: 520px) {
   .dot-groups { flex-direction: column; gap: 0.4rem; }
   .dot-plus { line-height: 1; }
   .dot { width: 2.1rem; height: 2.1rem; font-size: 0.85rem; }
   .equation { font-size: 2rem; }
-  /* Keep the whole 0 to 20 line on screen; enlarge its text instead. */
-  /* Keep the whole line on screen: label only 0 and the multiples of 5, larger. */
-  .nl-label.even { display: none; }
-  .nl-label.odd-five { display: inline; }
-  .nl-label.major, .nl-label.odd-five { font-size: 40px; fill: var(--text); }
-  .nl-label.label-a { fill: var(--dot-a); }
-  .nl-label.label-b { fill: var(--dot-b); }
-  .nl-flag-text { font-size: 30px; }
-  .nl-ab-shaft, .nl-ab-start { stroke-width: 8; }
 }
