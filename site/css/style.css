@@ -249,9 +249,15 @@ button:disabled { opacity: 0.5; cursor: default; }
 .nl-tick { stroke-width: 2; }
 .nl-tick.big { stroke-width: 3; }
 .nl-arrow { fill: var(--text); }
-.nl-label { fill: var(--muted); font-size: 26px; font-weight: 600; text-anchor: middle; }
-.nl-label.label-a { fill: var(--dot-a); font-weight: 800; font-size: 30px; }
-.nl-label.label-b { fill: var(--dot-b); font-weight: 800; font-size: 30px; }
+.nl-tick.zero { stroke-width: 4; }
+.nl-label { fill: var(--muted); font-size: 20px; font-weight: 600; text-anchor: middle; }
+.nl-label.major { font-size: 24px; fill: var(--text); }
+.nl-label.odd-five { display: none; }
+.nl-label.zero { font-weight: 800; }
+.nl-label.label-a { fill: var(--dot-a); font-weight: 800; }
+.nl-label.label-b { fill: var(--dot-b); font-weight: 800; }
+.nl-type { margin: 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
+.equation .nl-sign { font-size: 1.6rem; font-weight: 800; padding: 0.2rem 0.8rem; }
 .nl-stem { stroke-width: 3; stroke-dasharray: 4 4; }
 .nl-flag-text { fill: #fff; font-size: 26px; font-weight: 800; text-anchor: middle; }
 .nl-dot { stroke: var(--surface); stroke-width: 3; }
@@ -266,6 +272,11 @@ button:disabled { opacity: 0.5; cursor: default; }
   .dot { width: 2.1rem; height: 2.1rem; font-size: 0.85rem; }
   .equation { font-size: 2rem; }
   /* Keep the whole 0 to 20 line on screen; enlarge its text instead. */
-  .nl-label { font-size: 32px; }
-  .nl-label.label-a, .nl-label.label-b { font-size: 36px; }
+  /* Keep the whole line on screen: label only 0 and the multiples of 5, larger. */
+  .nl-label.even { display: none; }
+  .nl-label.odd-five { display: inline; }
+  .nl-label.major, .nl-label.odd-five { font-size: 40px; fill: var(--text); }
+  .nl-label.label-a { fill: var(--dot-a); }
+  .nl-label.label-b { fill: var(--dot-b); }
+  .nl-flag-text { font-size: 30px; }
 }

@@ -117,3 +117,31 @@ export function subtractionProblem(max = 20, rng = Math.random) {
   const b = randomInt(0, a, rng);
   return { a, b, difference: a - b };
 }
+
+/** The four sign set-ups for integer subtraction, as [sign of a, sign of b]. */
+export const SUBTRACTION_TYPES = {
+  'positive-positive': [1, 1],
+  'negative-positive': [-1, 1],
+  'positive-negative': [1, -1],
+  'negative-negative': [-1, -1],
+};
+
+/** Pick a set-up at random, never the same one as `previous`. */
+export function nextSubtractionType(previous, rng = Math.random) {
+  const choices = Object.keys(SUBTRACTION_TYPES).filter((type) => type !== previous);
+  return choices[randomInt(0, choices.length - 1, rng)];
+}
+
+/**
+ * An integer subtraction a - b of the given set-up. a and b are nonzero and between -max and max,
+ * and so is the answer, so all three can be found on a number line from -max to max.
+ */
+export function integerSubtractionProblem(type, max = 20, rng = Math.random) {
+  const signs = SUBTRACTION_TYPES[type];
+  if (!signs) throw new RangeError(`Unknown subtraction type: ${type}`);
+  for (;;) {
+    const a = signs[0] * randomInt(1, max, rng);
+    const b = signs[1] * randomInt(1, max, rng);
+    if (Math.abs(a - b) <= max) return { type, a, b, difference: a - b };
+  }
+}
