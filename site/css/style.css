@@ -270,6 +270,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 .point-a .nl-stem { stroke: var(--dot-a); }
 .point-b .nl-flag, .point-b .nl-dot { fill: var(--dot-b); }
 .point-b .nl-stem { stroke: var(--dot-b); }
+.nl-option label .nl-option-eg { font-weight: 600; color: var(--muted); margin-left: 0.2rem; }
+.nl-order { font-size: 14px; font-weight: 700; }
+.point-a .nl-order { fill: var(--dot-a); }
+.point-b .nl-order { fill: var(--dot-b); }
 
 /* The bar between the two numbers: green with + when the answer is positive, red with − when negative. */
 .nl-bar.positive { --bar: var(--bar-pos); }

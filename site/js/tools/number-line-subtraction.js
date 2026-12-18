@@ -32,9 +32,13 @@ function spacingNeeded(lo, hi) {
   return need;
 }
 
-// Numbers are shown with a true minus sign; a negative number being subtracted goes in brackets.
+// Numbers are shown with a true minus sign.
 const show = (n) => (n < 0 ? `−${-n}` : String(n));
-const showSubtrahend = (n) => (n < 0 ? `(${show(n)})` : show(n));
+// In the problem itself, a number goes in parentheses by the parentheses setting: only when it is
+// negative (the default), always, or never.
+const PAREN_MODES = ['negatives', 'all', 'none'];
+let parenMode = PAREN_MODES.includes(localStorage.getItem('nl-parens')) ? localStorage.getItem('nl-parens') : 'negatives';
+const term = (n) => (parenMode === 'all' || (parenMode === 'negatives' && n < 0) ? `(${show(n)})` : show(n));
 
 const $ = (id) => document.getElementById(id);
 const wrap = document.querySelector('.nl-wrap');
@@ -169,8 +173,10 @@ function drawArrow() {
   return g;
 }
 
-// A point on the line with a flag above it that shows the number.
-function drawPoint(n, kind, level) {
+// A point on the line with a flag above it that shows the number, and a tag beside the flag that
+// says whether it is the 1st or 2nd number in the problem. The tag goes on the side away from the
+// other number, unless that runs off the edge of the line.
+function drawPoint(n, kind, level, order, other) {
   const g = el('g', { class: `nl-point ${kind}` });
   const y = FLAG_Y[level];
   const width = 20 + 15 * show(n).length;
@@ -179,6 +185,18 @@ function drawPoint(n, kind, level) {
   g.append(el('rect', { x: x - width / 2, y, width, height: FLAG_H, rx: 9, class: 'nl-flag' }));
   g.append(el('text', { x, y: y + 27, class: 'nl-flag-text' }, show(n)));
   g.append(el('circle', { cx: x, cy: LINE_Y, r: 9, class: 'nl-dot' }));
+  measure.font = `700 14px ${getComputedStyle(document.body).fontFamily}`;
+  const tagWidth = measure.measureText(order).width;
+  const gap = 8;
+  const fitsRight = x + width / 2 + gap + tagWidth <= view.width - 4;
+  const fitsLeft = x - width / 2 - gap - tagWidth >= 4;
+  let right = n >= other;
+  if (right && !fitsRight && fitsLeft) right = false;
+  else if (!right && !fitsLeft && fitsRight) right = true;
+  g.append(el('text', {
+    x: right ? x + width / 2 + gap : x - width / 2 - gap, y: y + 24,
+    'text-anchor': right ? 'start' : 'end', class: 'nl-order',
+  }, order));
   return g;
 }
 
@@ -340,7 +358,8 @@ function draw() {
   defs.append(signPattern('nl-plus', true), signPattern('nl-minus', false));
   const solving = stage === 'solve';
   const parts = [title, defs, ...(solving ? [drawBar()] : []), drawAxis(),
-    drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1)];
+    drawPoint(problem.a, 'point-a', 0, '1st number', problem.b),
+    drawPoint(problem.b, 'point-b', 1, '2nd number', problem.a)];
   if (solving) parts.push(drawArrow());
   if (solving && slider !== null) parts.push(drawSlider());
   svg.replaceChildren(...parts);
@@ -444,10 +463,10 @@ function newProblem() {
   $('problem-count').textContent = `#${problemNumber}`;
   $('problem-count').setAttribute('aria-label', `Problem ${problemNumber}`);
   $('new-problem').disabled = true;
-  $('num-a').textContent = show(problem.a);
-  $('num-b').textContent = showSubtrahend(problem.b);
-  $('ans-a').textContent = show(problem.a); // the problem again, beside the answer box
-  $('ans-b').textContent = showSubtrahend(problem.b);
+  $('num-a').textContent = term(problem.a);
+  $('num-b').textContent = term(problem.b);
+  $('ans-a').textContent = term(problem.a); // the problem again, beside the answer box
+  $('ans-b').textContent = term(problem.b);
   answer.value = '';
   setFeedback('');
   startPredictions();
@@ -605,7 +624,7 @@ form.addEventListener('submit', (event) => {
   if (tries === 1) records.push(current);
   showTally();
   if (right) {
-    setFeedback(`Great job! ${show(problem.a)} − ${showSubtrahend(problem.b)} = ${show(problem.difference)}. `
+    setFeedback(`Great job! ${term(problem.a)} − ${term(problem.b)} = ${show(problem.difference)}. `
       + `Press Enter or ${sessionDone() ? 'See summary' : 'Next problem'} when you're ready.`, 'correct');
     answer.disabled = true;
     form.querySelector('button[type=submit]').disabled = true;
@@ -705,6 +724,14 @@ for (const radio of document.querySelectorAll('input[name="number-size"]')) {
 }
 showSizeNote();
 
+for (const radio of document.querySelectorAll('input[name="parens"]')) {
+  radio.checked = radio.value === parenMode;
+  radio.addEventListener('change', () => {
+    parenMode = radio.value;
+    localStorage.setItem('nl-parens', parenMode);
+  });
+}
+
 for (const radio of document.querySelectorAll('input[name="auto-fill"]')) {
   radio.checked = (radio.value === 'on') === autoFill;
   radio.addEventListener('change', () => {
@@ -749,7 +776,7 @@ const stepsText = () => {
   return shown.length ? `steps: ${shown.map((s) => STEP_NAMES[s]).join(', ')}` : 'no guided steps';
 };
 
-const problemText = (r) => `${show(r.a)} − ${showSubtrahend(r.b)}`;
+const problemText = (r) => `${term(r.a)} − ${term(r.b)}`;
 const resultText = (r) => {
   const solvedOn = r.answers.indexOf(r.difference) + 1;
   if (solvedOn === 1) return '✓ First try';
