@@ -1,6 +1,6 @@
 import {
-  integerSubtractionProblem, nextSubtractionType, fitNumberLine, numberLineLabels,
-  compareSymbol, differenceSign, pointsForTry, formatScore,
+  SUBTRACTION_TYPES, integerSubtractionProblem, nextSubtractionType, fitNumberLine, numberLineLabels,
+  compareSymbol, differenceSign, pointsForTry, formatScore, scorePercent,
 } from '../lib/math.js';
 
 const MAX = 20;
@@ -48,6 +48,9 @@ let problem;
 let slider = null; // where the slider sits on the line: any whole number from one end of the bar to the other
 let sliderMoved = false; // piece lengths appear once the student has moved the slider
 let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
+// Which set-ups (+ − +, + − −, − − +, − − −) problems are drawn from: all four unless the
+// student picks fewer. At least one always stays checked.
+let allowedTypes = loadAllowedTypes();
 let view; // { lo, hi, width, x(n), n(px) } for the current drawing
 // Before solving, the student makes two predictions: how a compares with b, then whether the
 // answer is positive, negative or zero. The bar, arrow and slider stay hidden, and the answer box
@@ -58,6 +61,15 @@ let stage;
 let problemNumber = 0;
 let score = 0;
 let tries = 0; // checks of a whole number on this problem so far
+let answered = 0; // problems checked at least once: the score is out of this
+let streak = 0; // problems in a row answered right on the first try
+let bestStreak = 0;
+// The same counts for each set-up, so a teacher can see which sign case is hardest.
+const TYPE_LABELS = {
+  'positive-positive': '+ − +', 'positive-negative': '+ − −',
+  'negative-positive': '− − +', 'negative-negative': '− − −',
+};
+const byType = Object.fromEntries(Object.keys(TYPE_LABELS).map((type) => [type, { answered: 0, points: 0, firstTry: 0 }]));
 
 function el(name, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, name);
@@ -323,6 +335,59 @@ for (const radio of document.querySelectorAll('input[name="piece-mode"]')) {
   });
 }
 
+function loadAllowedTypes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('nl-problem-types'));
+    const known = Array.isArray(saved) ? saved.filter((type) => type in SUBTRACTION_TYPES) : [];
+    if (known.length) return known;
+  } catch { /* fall back to all four */ }
+  return Object.keys(SUBTRACTION_TYPES);
+}
+
+const typeBoxes = [...document.querySelectorAll('input[name="problem-type"]')];
+for (const box of typeBoxes) {
+  box.checked = allowedTypes.includes(box.value);
+  box.addEventListener('change', () => {
+    const checked = typeBoxes.filter((b) => b.checked).map((b) => b.value);
+    if (!checked.length) { box.checked = true; return; } // keep at least one
+    allowedTypes = checked;
+    localStorage.setItem('nl-problem-types', JSON.stringify(allowedTypes));
+    // If the student hasn't checked an answer yet, swap a problem of a type just turned off
+    // for one of the chosen types, without counting it as a new problem.
+    if (problem && !allowedTypes.includes(problem.type) && tries === 0) {
+      problemNumber -= 1;
+      // The score out of problems answered, the first-try streak, and the score for each set-up.
+function showTally() {
+  $('score').textContent = formatScore(score);
+  $('score-out').textContent = `/ ${answered}`;
+  $('score-pct').textContent = scorePercent(score, answered) && `(${scorePercent(score, answered)})`;
+  const streakBox = $('streak');
+  streakBox.hidden = streak < 2;
+  streakBox.textContent = `🔥 ${streak} in a row`;
+  streakBox.classList.toggle('milestone', [3, 5, 10].includes(streak) || (streak > 10 && streak % 5 === 0));
+  if (bestStreak >= 2) streakBox.title = `Best streak: ${bestStreak}`;
+  $('breakdown').replaceChildren(...Object.entries(TYPE_LABELS).map(([type, label]) => {
+    const t = byType[type];
+    const row = document.createElement('tr');
+    const cells = t.answered
+      ? [label, t.answered, `${formatScore(t.points)} (${scorePercent(t.points, t.answered)})`, `${t.firstTry} of ${t.answered}`]
+      : [label, 0, '—', '—'];
+    for (const [i, text] of cells.entries()) {
+      const cell = document.createElement(i ? 'td' : 'th');
+      if (!i) cell.scope = 'row';
+      cell.textContent = text;
+      row.append(cell);
+    }
+    return row;
+  }));
+}
+
+showTally();
+newProblem();
+    }
+  });
+}
+
 new ResizeObserver(() => {
   if (problem && Math.round(wrap.clientWidth) !== view?.width) draw();
 }).observe(wrap);
@@ -333,7 +398,7 @@ function setFeedback(text, kind = '') {
 }
 
 function newProblem() {
-  problem = integerSubtractionProblem(nextSubtractionType(problem?.type), MAX);
+  problem = integerSubtractionProblem(nextSubtractionType(problem?.type, Math.random, allowedTypes), MAX);
   // The slider starts near the middle of the bar.
   slider = Math.floor((problem.a + problem.b) / 2);
   sliderMoved = false;
@@ -440,10 +505,19 @@ form.addEventListener('submit', (event) => {
   const right = Number(raw) === problem.difference;
   tries += 1;
   $('new-problem').disabled = false; // answered at least once, so the student may move on
+  const tally = byType[problem.type];
+  if (tries === 1) {
+    answered += 1;
+    tally.answered += 1;
+    streak = right ? streak + 1 : 0;
+    bestStreak = Math.max(bestStreak, streak);
+    if (right) tally.firstTry += 1;
+  }
   if (right) {
     score += pointsForTry(tries);
-    $('score').textContent = formatScore(score);
+    tally.points += pointsForTry(tries);
   }
+  showTally();
   if (right) {
     setFeedback(`Great job! ${show(problem.a)} − ${showSubtrahend(problem.b)} = ${show(problem.difference)}`, 'correct');
     answer.disabled = true;
@@ -457,4 +531,31 @@ form.addEventListener('submit', (event) => {
 
 $('new-problem').addEventListener('click', newProblem);
 
+// The score out of problems answered, the first-try streak, and the score for each set-up.
+function showTally() {
+  $('score').textContent = formatScore(score);
+  $('score-out').textContent = `/ ${answered}`;
+  $('score-pct').textContent = scorePercent(score, answered) && `(${scorePercent(score, answered)})`;
+  const streakBox = $('streak');
+  streakBox.hidden = streak < 2;
+  streakBox.textContent = `🔥 ${streak} in a row`;
+  streakBox.classList.toggle('milestone', [3, 5, 10].includes(streak) || (streak > 10 && streak % 5 === 0));
+  if (bestStreak >= 2) streakBox.title = `Best streak: ${bestStreak}`;
+  $('breakdown').replaceChildren(...Object.entries(TYPE_LABELS).map(([type, label]) => {
+    const t = byType[type];
+    const row = document.createElement('tr');
+    const cells = t.answered
+      ? [label, t.answered, `${formatScore(t.points)} (${scorePercent(t.points, t.answered)})`, `${t.firstTry} of ${t.answered}`]
+      : [label, 0, '—', '—'];
+    for (const [i, text] of cells.entries()) {
+      const cell = document.createElement(i ? 'td' : 'th');
+      if (!i) cell.scope = 'row';
+      cell.textContent = text;
+      row.append(cell);
+    }
+    return row;
+  }));
+}
+
+showTally();
 newProblem();

@@ -4,7 +4,7 @@ import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
   randomInt, additionProblem, dotRows, subtractionProblem,
   SUBTRACTION_TYPES, nextSubtractionType, integerSubtractionProblem,
-  numberLineRange, numberLineLabels, compareSymbol, differenceSign, fitNumberLine, pointsForTry, formatScore,
+  numberLineRange, numberLineLabels, compareSymbol, differenceSign, fitNumberLine, pointsForTry, formatScore, scorePercent,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -96,6 +96,19 @@ test('the next set-up is never the same as the last one', () => {
   assert.equal(seen.size, 4);
 });
 
+test('problem set-ups can be limited to the chosen ones', () => {
+  const allowed = ['positive-negative', 'negative-negative'];
+  let type;
+  for (let i = 0; i < 200; i++) {
+    const next = nextSubtractionType(type, Math.random, allowed);
+    assert.ok(allowed.includes(next));
+    assert.notEqual(next, type);
+    type = next;
+  }
+  assert.equal(nextSubtractionType('negative-positive', Math.random, ['negative-positive']), 'negative-positive');
+  assert.ok(nextSubtractionType(undefined, Math.random, []) in SUBTRACTION_TYPES);
+});
+
 test('the number line runs 3 past each number in the problem', () => {
   assert.deepEqual(numberLineRange(-2, 10), { lo: -5, hi: 13 });
   assert.deepEqual(numberLineRange(4, -7), { lo: -10, hi: 7 });
@@ -157,4 +170,11 @@ test('later tries earn fewer points', () => {
   assert.equal(formatScore(1 + 0.5 + 1 / 3), '1.83');
   assert.equal(formatScore(3), '3');
   assert.equal(formatScore(0), '0');
+});
+
+test('the score as a percent of problems answered', () => {
+  assert.equal(scorePercent(0, 0), '');
+  assert.equal(scorePercent(7.5, 10), '75%');
+  assert.equal(scorePercent(1 + 1 / 3, 2), '67%');
+  assert.equal(scorePercent(3, 3), '100%');
 });
