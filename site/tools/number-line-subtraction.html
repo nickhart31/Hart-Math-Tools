@@ -16,9 +16,42 @@
 
   <main>
     <h1>Integer subtraction on a number line</h1>
-    <p class="lede">Compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into two pieces. Add the pieces to find the distance between the numbers, then give it its sign.</p>
+    <p class="lede">Choose your settings and start a session. For each problem, compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into two pieces. Add the pieces to find the distance between the numbers, then give it its sign.</p>
 
-    <section class="panel nl-panel" id="practice">
+    <section class="panel nl-setup" id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title" tabindex="-1">Set up your session</h2>
+      <div class="nl-setup-grid">
+        <fieldset class="nl-option">
+          <legend>Size of numbers</legend>
+          <label><input type="radio" name="number-size" value="5"> Within 5</label>
+          <label><input type="radio" name="number-size" value="10"> Within 10</label>
+          <label><input type="radio" name="number-size" value="15"> Within 15</label>
+          <label><input type="radio" name="number-size" value="20" checked> Within 20</label>
+        </fieldset>
+        <fieldset class="nl-option nl-types" id="type-picker">
+          <legend>Problem types</legend>
+          <label><input type="checkbox" name="problem-type" value="positive-positive" checked> <span aria-label="positive minus positive">(+) − (+)</span></label>
+          <label><input type="checkbox" name="problem-type" value="positive-negative" checked> <span aria-label="positive minus negative">(+) − (−)</span></label>
+          <label><input type="checkbox" name="problem-type" value="negative-positive" checked> <span aria-label="negative minus positive">(−) − (+)</span></label>
+          <label><input type="checkbox" name="problem-type" value="negative-negative" checked> <span aria-label="negative minus negative">(−) − (−)</span></label>
+        </fieldset>
+        <fieldset class="nl-option">
+          <legend>Piece lengths</legend>
+          <label><input type="radio" name="piece-mode" value="show" checked> Show them</label>
+          <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
+        </fieldset>
+        <fieldset class="nl-option">
+          <legend>Session length</legend>
+          <label><input type="radio" name="session-length" value="0" checked> No limit</label>
+          <label><input type="radio" name="session-length" value="10"> 10 problems</label>
+          <label><input type="radio" name="session-length" value="20"> 20 problems</label>
+        </fieldset>
+      </div>
+      <p class="nl-setup-note" id="size-note"></p>
+      <button type="button" class="nl-start" id="start-session">Start session</button>
+    </section>
+
+    <section class="panel nl-panel" id="practice" hidden>
       <div class="nl-head">
         <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
         <form id="nl-form" class="equation" autocomplete="off">
@@ -77,25 +110,6 @@
       </div>
 
       <div class="nl-foot">
-        <fieldset class="nl-mode">
-          <legend>Piece lengths</legend>
-          <label><input type="radio" name="piece-mode" value="show" checked> Show them</label>
-          <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
-        </fieldset>
-        <fieldset class="nl-mode nl-types" id="type-picker">
-          <legend>Problem types</legend>
-          <label><input type="checkbox" name="problem-type" value="positive-positive" checked> <span aria-label="positive minus positive">(+) − (+)</span></label>
-          <label><input type="checkbox" name="problem-type" value="positive-negative" checked> <span aria-label="positive minus negative">(+) − (−)</span></label>
-          <label><input type="checkbox" name="problem-type" value="negative-positive" checked> <span aria-label="negative minus positive">(−) − (+)</span></label>
-          <label><input type="checkbox" name="problem-type" value="negative-negative" checked> <span aria-label="negative minus negative">(−) − (−)</span></label>
-        </fieldset>
-        <label class="nl-length">Session length
-          <select id="session-length">
-            <option value="0">No limit</option>
-            <option value="10">10 problems</option>
-            <option value="20">20 problems</option>
-          </select>
-        </label>
         <div class="nl-tally">
           <p class="nl-score" role="status" aria-live="polite">Score: <strong id="score">0</strong> <span id="score-out">/ 0</span> <span class="nl-pct" id="score-pct"></span></p>
           <p class="nl-streak" id="streak" aria-live="polite" hidden></p>
