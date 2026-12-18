@@ -19,16 +19,20 @@
     <p class="lede">Compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into pieces you can count.</p>
 
     <section class="panel nl-panel">
-      <form id="nl-form" class="equation" autocomplete="off">
-        <span class="num-a" id="num-a"></span>
-        <span class="op" aria-hidden="true">−</span>
-        <span class="num-b" id="num-b"></span>
-        <span class="op" aria-hidden="true">=</span>
-        <input id="answer" name="answer" type="text" inputmode="text"
-               maxlength="3" placeholder="?" aria-label="Your answer" required>
-        <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
-        <button type="submit">Check</button>
-      </form>
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
+        <form id="nl-form" class="equation" autocomplete="off">
+          <span class="num-a" id="num-a"></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span class="num-b" id="num-b"></span>
+          <span class="op" aria-hidden="true">=</span>
+          <input id="answer" name="answer" type="text" inputmode="text"
+                 maxlength="3" placeholder="?" aria-label="Your answer" required>
+          <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+          <button type="submit">Check</button>
+          <button type="button" class="nl-next" id="new-problem" disabled>Next problem</button>
+        </form>
+      </div>
 
       <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
 
@@ -63,14 +67,13 @@
         </div>
       </div>
 
-      <fieldset class="nl-mode">
-        <legend>Piece lengths</legend>
-        <label><input type="radio" name="piece-mode" value="show" checked> Show them</label>
-        <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
-      </fieldset>
-
-      <div class="dot-actions">
-        <button type="button" id="new-problem">New problem</button>
+      <div class="nl-foot">
+        <fieldset class="nl-mode">
+          <legend>Piece lengths</legend>
+          <label><input type="radio" name="piece-mode" value="show" checked> Show them</label>
+          <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
+        </fieldset>
+        <p class="nl-score" role="status" aria-live="polite">Score: <strong id="score">0</strong></p>
       </div>
     </section>
   </main>

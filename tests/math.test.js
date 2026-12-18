@@ -4,7 +4,7 @@ import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
   randomInt, additionProblem, dotRows, subtractionProblem,
   SUBTRACTION_TYPES, nextSubtractionType, integerSubtractionProblem,
-  numberLineRange, numberLineLabels, compareSymbol, differenceSign, fitNumberLine,
+  numberLineRange, numberLineLabels, compareSymbol, differenceSign, fitNumberLine, pointsForTry, formatScore,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -146,4 +146,15 @@ test('the line trims its ends before it stops labelling every number', () => {
   assert.deepEqual(fitNumberLine(15, 16, 300, 28), { lo: 14, hi: 17, pad: 1, everyNumber: true });
   // The spacing needed can depend on the range, e.g. on how wide its labels are.
   assert.equal(fitNumberLine(-20, 0, 24 * 28, (lo) => (lo < -22 ? 40 : 28)).pad, 2);
+});
+
+test('later tries earn fewer points', () => {
+  assert.equal(pointsForTry(1), 1);
+  assert.equal(pointsForTry(2), 0.5);
+  assert.equal(formatScore(pointsForTry(3)), '0.33');
+  assert.equal(pointsForTry(4), 0.25);
+  assert.throws(() => pointsForTry(0), RangeError);
+  assert.equal(formatScore(1 + 0.5 + 1 / 3), '1.83');
+  assert.equal(formatScore(3), '3');
+  assert.equal(formatScore(0), '0');
 });

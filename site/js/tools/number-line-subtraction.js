@@ -1,6 +1,6 @@
 import {
   integerSubtractionProblem, nextSubtractionType, fitNumberLine, numberLineLabels,
-  compareSymbol, differenceSign,
+  compareSymbol, differenceSign, pointsForTry, formatScore,
 } from '../lib/math.js';
 
 const MAX = 20;
@@ -16,7 +16,7 @@ const HEIGHT = 226;
 // Labels are ruler-style: every number small and light, with the ends, 0, multiples of 5 and the
 // problem's numbers in bold. Their widths are measured in the page's own font, so we know how far
 // apart ticks must be for every label to fit with a small gap between neighbours.
-const LABEL_GAP = 3;
+const LABEL_GAP = 7; // wide enough that neighbours like "−1" and "0" never read as "−10"
 const LABEL_FONT = { minor: '500 13px', major: '800 15px', zero: '800 16px' };
 const measure = document.createElement('canvas').getContext('2d');
 const isMajor = (n, lo, hi) => n % 5 === 0 || n === lo || n === hi || n === problem.a || n === problem.b;
@@ -53,6 +53,11 @@ let view; // { lo, hi, width, x(n), n(px) } for the current drawing
 // answer is positive, negative or zero. The bar, arrow and slider stay hidden, and the answer box
 // locked, until both are made. stage: 'compare' -> 'sign' -> 'solve'.
 let stage;
+// This visit's running counts: which problem the student is on, and their score. A right answer
+// earns 1 point on the first try, 1/2 on the second, 1/3 on the third, and so on; wrong ones 0.
+let problemNumber = 0;
+let score = 0;
+let tries = 0; // checks of a whole number on this problem so far
 
 function el(name, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, name);
@@ -286,6 +291,11 @@ function newProblem() {
   // The slider starts near the middle of the bar.
   slider = Math.floor((problem.a + problem.b) / 2);
   sliderMoved = false;
+  problemNumber += 1;
+  tries = 0;
+  $('problem-count').textContent = `#${problemNumber}`;
+  $('problem-count').setAttribute('aria-label', `Problem ${problemNumber}`);
+  $('new-problem').disabled = true;
   $('num-a').textContent = show(problem.a);
   $('num-b').textContent = showSubtrahend(problem.b);
   answer.value = '';
@@ -380,13 +390,20 @@ form.addEventListener('submit', (event) => {
     answer.focus();
     return;
   }
-  if (Number(raw) === problem.difference) {
+  const right = Number(raw) === problem.difference;
+  tries += 1;
+  $('new-problem').disabled = false; // answered at least once, so the student may move on
+  if (right) {
+    score += pointsForTry(tries);
+    $('score').textContent = formatScore(score);
+  }
+  if (right) {
     setFeedback(`Great job! ${show(problem.a)} − ${showSubtrahend(problem.b)} = ${show(problem.difference)}`, 'correct');
     answer.disabled = true;
     form.querySelector('button[type=submit]').disabled = true;
     $('new-problem').focus();
   } else {
-    setFeedback('Not quite. Look at the bar and the arrow, then try once more.', 'try');
+    setFeedback('Not quite. Look at the bar and the arrow, then try once more, or go on to the next problem.', 'try');
     answer.select();
   }
 });
