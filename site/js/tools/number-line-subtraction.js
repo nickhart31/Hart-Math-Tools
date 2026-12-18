@@ -177,7 +177,10 @@ const sliderMax = () => Math.max(problem.a, problem.b);
 
 // The length of each piece, written over the bar (or a box to type it in), once the slider moved.
 function drawPieces() {
+  // Keep anything already typed in a piece that is still there (e.g. when the window resizes).
+  const typed = new Map([...pieces.querySelectorAll('input')].map((input) => [input.dataset.key, input.value]));
   pieces.replaceChildren();
+  updateSum();
   if (stage !== 'solve' || slider === null || !sliderMoved) return;
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
@@ -197,13 +200,59 @@ function drawPieces() {
       Object.assign(piece, { type: 'text', inputMode: 'numeric', maxLength: 2, placeholder: '?' });
       piece.setAttribute('aria-label', `Length from ${show(from)} to ${show(to)}`);
       piece.dataset.length = length;
+      piece.dataset.key = `${from},${to}`;
+      piece.value = typed.get(piece.dataset.key) ?? '';
+      markTyped(piece, length);
     }
     piece.className = 'nl-piece';
     piece.style.left = `${(left / view.width) * 100}%`;
     piece.style.top = `${top}px`;
     pieces.append(piece);
   }
+  updateSum();
 }
+
+// Colour a typed box green when it matches `expected`, red when it doesn't, plain when empty.
+function markTyped(input, expected) {
+  const raw = input.value.trim();
+  input.classList.toggle('right', raw !== '' && Number(raw) === expected);
+  input.classList.toggle('wrong', raw !== '' && Number(raw) !== expected);
+}
+
+// Once the slider splits the bar into two pieces (and, in "Type them in" mode, both lengths are
+// typed correctly), an addition appears under the line: left piece + right piece = ?. The sum is
+// the bar's length, which the student then signs and copies into the answer.
+let sumKey = '';
+function updateSum() {
+  const row = $('sum-row');
+  const lo = Math.min(problem.a, problem.b);
+  const hi = Math.max(problem.a, problem.b);
+  const left = slider - lo;
+  const right = hi - slider;
+  const typedRight = [...pieces.querySelectorAll('input')].every((input) => input.classList.contains('right'));
+  const ready = stage === 'solve' && sliderMoved && left > 0 && right > 0 && (pieceMode === 'show' || typedRight);
+  row.hidden = !ready;
+  if (!ready) return;
+  const key = `${left}+${right}`;
+  if (key !== sumKey) { // new pieces: new addition, empty box
+    sumKey = key;
+    $('sum-left').textContent = left;
+    $('sum-right').textContent = right;
+    $('sum-answer').value = '';
+    markSum();
+  }
+}
+
+function markSum() {
+  const input = $('sum-answer');
+  const total = Number($('sum-left').textContent) + Number($('sum-right').textContent);
+  markTyped(input, total);
+  const done = input.classList.contains('right');
+  $('sum-note').textContent = done
+    ? `The bar is ${total} long. Give that length its sign in the answer box above.`
+    : '';
+}
+$('sum-answer').addEventListener('input', markSum);
 
 function draw() {
   view = makeView(Math.max(280, Math.round(wrap.clientWidth)));
@@ -261,10 +310,8 @@ svg.addEventListener('keydown', (event) => {
 
 // Typed piece lengths are marked right or wrong as the student types.
 pieces.addEventListener('input', (event) => {
-  const input = event.target;
-  const raw = input.value.trim();
-  input.classList.toggle('right', raw !== '' && Number(raw) === Number(input.dataset.length));
-  input.classList.toggle('wrong', raw !== '' && Number(raw) !== Number(input.dataset.length));
+  markTyped(event.target, Number(event.target.dataset.length));
+  updateSum();
 });
 
 for (const radio of document.querySelectorAll('input[name="piece-mode"]')) {
@@ -291,6 +338,7 @@ function newProblem() {
   slider = Math.floor((problem.a + problem.b) / 2);
   sliderMoved = false;
   problemNumber += 1;
+  sumKey = '';
   tries = 0;
   $('problem-count').textContent = `#${problemNumber}`;
   $('problem-count').setAttribute('aria-label', `Problem ${problemNumber}`);
