@@ -524,3 +524,4 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-option-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .nl-option input:disabled + * , .nl-option label:has(input:disabled) { opacity: 0.55; cursor: default; }
 .nl-predict[hidden], .nl-step[hidden] { display: none; }
+.nl-final { margin-top: 0.75rem; padding-bottom: 0.9rem; }
