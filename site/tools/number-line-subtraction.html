@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Number line subtraction · Hart Math Tools</title>
+  <title>Integer subtraction on a number line · Hart Math Tools</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/style.css">
   <script type="module" src="../js/tools/number-line-subtraction.js"></script>
@@ -15,14 +15,15 @@
   </header>
 
   <main>
-    <h1>Number line subtraction</h1>
-    <p class="lede">Find both numbers on the number line, then work out the answer.</p>
+    <h1>Integer subtraction on a number line</h1>
+    <p class="lede">Find both numbers on the number line, then work out the answer. Answers can be negative.</p>
 
     <section class="panel nl-panel">
+      <p class="nl-type" id="problem-type"></p>
       <div class="nl-wrap">
         <svg id="number-line" class="number-line" viewBox="0 0 1000 200" role="img"
              aria-labelledby="nl-title">
-          <title id="nl-title">Number line from 0 to 20</title>
+          <title id="nl-title">Number line from −20 to 20</title>
         </svg>
       </div>
 
@@ -31,8 +32,9 @@
         <span class="op" aria-hidden="true">−</span>
         <span class="num-b" id="num-b"></span>
         <span class="op" aria-hidden="true">=</span>
-        <input id="answer" name="answer" type="text" inputmode="numeric" pattern="[0-9]*"
-               maxlength="2" placeholder="?" aria-label="Your answer" required>
+        <input id="answer" name="answer" type="text" inputmode="text"
+               maxlength="3" placeholder="?" aria-label="Your answer" required>
+        <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
         <button type="submit">Check</button>
       </form>
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
   randomInt, additionProblem, dotRows, subtractionProblem,
+  SUBTRACTION_TYPES, nextSubtractionType, integerSubtractionProblem,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -65,4 +66,31 @@ test('subtraction problems stay within 0 to max and never go negative', () => {
   }
   assert.deepEqual(subtractionProblem(20, () => 0), { a: 0, b: 0, difference: 0 });
   assert.deepEqual(subtractionProblem(20, () => 0.999), { a: 20, b: 20, difference: 0 });
+});
+
+test('integer subtraction covers each sign set-up and stays on a -20 to 20 line', () => {
+  for (const [type, [signA, signB]] of Object.entries(SUBTRACTION_TYPES)) {
+    for (let i = 0; i < 300; i++) {
+      const { a, b, difference } = integerSubtractionProblem(type, 20);
+      assert.equal(Math.sign(a), signA, `${type}: a=${a}`);
+      assert.equal(Math.sign(b), signB, `${type}: b=${b}`);
+      assert.ok(Math.abs(a) <= 20 && Math.abs(b) <= 20);
+      assert.equal(difference, a - b);
+      assert.ok(Math.abs(difference) <= 20, `${type}: ${a} - ${b}`);
+    }
+  }
+  assert.throws(() => integerSubtractionProblem('sideways'), RangeError);
+});
+
+test('the next set-up is never the same as the last one', () => {
+  const seen = new Set();
+  let type;
+  for (let i = 0; i < 400; i++) {
+    const next = nextSubtractionType(type);
+    assert.notEqual(next, type);
+    assert.ok(next in SUBTRACTION_TYPES);
+    seen.add(next);
+    type = next;
+  }
+  assert.equal(seen.size, 4);
 });
