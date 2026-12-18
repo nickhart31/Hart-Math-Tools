@@ -53,7 +53,7 @@ let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'sho
 let allowedTypes = loadAllowedTypes();
 let view; // { lo, hi, width, x(n), n(px) } for the current drawing
 // Before solving, the student makes two predictions: how a compares with b, then whether the
-// answer is positive, negative or zero. The bar, arrow and slider stay hidden, and the answer box
+// answer is positive, negative or neither (zero). The bar, arrow and slider stay hidden, and the answer box
 // locked, until both are made. stage: 'compare' -> 'sign' -> 'solve'.
 let stage;
 // This visit's running counts: which problem the student is on, and their score. A right answer
@@ -261,7 +261,7 @@ function markSum() {
   markTyped(input, total);
   const done = input.classList.contains('right');
   $('sum-note').textContent = done
-    ? `The bar is ${total} long. Give that length its sign in the answer box above.`
+    ? `The distance between the two numbers is ${total}. Give that distance its sign in the answer box above.`
     : '';
 }
 $('sum-answer').addEventListener('input', markSum);
@@ -415,8 +415,18 @@ function newProblem() {
   startPredictions();
 }
 
-const SIGN_WORDS = { positive: 'positive', negative: 'negative', zero: 'zero' };
 const SYMBOL_WORDS = { '<': 'less than', '=': 'equal to', '>': 'greater than' };
+// Why each comparison and each sign is right, in the class's own words.
+const COMPARE_REASONS = {
+  '<': 'Since the first number is farther left on the number line, it is smaller.',
+  '>': 'Since the first number is farther right on the number line, it is larger.',
+  '=': 'Since both numbers are on the same spot of the number line, they are equal.',
+};
+const SIGN_REASONS = {
+  positive: 'Since we have a larger number − a smaller number, the answer is positive.',
+  negative: 'Since we have a smaller number − a larger number, the answer is negative.',
+  zero: 'Since we have two numbers that are equal, the answer is neither positive nor negative.',
+};
 
 function setNote(id, text, kind = '') {
   $(id).textContent = text;
@@ -463,7 +473,7 @@ $('compare-step').addEventListener('click', (event) => {
   }
   for (const other of $('compare-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add('chosen');
-  setNote('compare-note', `Yes! ${show(problem.a)} is ${SYMBOL_WORDS[right]} ${show(problem.b)}.`, 'correct');
+  setNote('compare-note', `Yes! ${show(problem.a)} is ${SYMBOL_WORDS[right]} ${show(problem.b)}. ${COMPARE_REASONS[right]}`, 'correct');
   stage = 'sign';
   setStepWaiting(false);
   $('sign-step').querySelector('.nl-choice').focus();
@@ -476,9 +486,7 @@ $('sign-step').addEventListener('click', (event) => {
   const right = differenceSign(problem.a, problem.b);
   for (const other of $('sign-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add(button.dataset.value === right ? 'chosen' : 'wrong');
-  const why = right === 'zero'
-    ? 'Both numbers are the same, so the answer is zero.'
-    : `The bar is ${right === 'positive' ? 'green' : 'red'}, so the answer is ${SIGN_WORDS[right]}.`;
+  const why = SIGN_REASONS[right];
   setNote('sign-note', button.dataset.value === right ? `You're right! ${why}` : `Not this time. ${why}`,
     button.dataset.value === right ? 'correct' : 'try');
   stage = 'solve';
