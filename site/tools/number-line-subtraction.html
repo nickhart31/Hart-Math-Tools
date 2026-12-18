@@ -41,6 +41,11 @@
           <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
         </fieldset>
         <fieldset class="nl-option">
+          <legend>Final answer</legend>
+          <label><input type="radio" name="auto-fill" value="on" checked> Fill it in after Part 3</label>
+          <label><input type="radio" name="auto-fill" value="off"> Student types it</label>
+        </fieldset>
+        <fieldset class="nl-option">
           <legend>Session length</legend>
           <label><input type="radio" name="session-length" value="0" checked> No limit</label>
           <label><input type="radio" name="session-length" value="10"> 10 problems</label>
@@ -90,7 +95,7 @@
           <span id="sum-left"></span> + <span id="sum-right"></span> =
           <input id="sum-answer" type="text" inputmode="numeric" maxlength="2" placeholder="?" aria-label="Distance between the two numbers">
         </div>
-        <p class="nl-note correct" id="sum-note" role="status" aria-live="polite"></p>
+        <p class="nl-note" id="sum-note" role="status" aria-live="polite"></p>
       </div>
 
       <div class="nl-wrap">
