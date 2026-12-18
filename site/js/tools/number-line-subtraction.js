@@ -219,16 +219,20 @@ function drawSlider() {
 }
 
 // The slider can sit on either end, so a piece can be 0 long (and a bar 0 or 1 long still has one).
+// With the numbers 0 or 1 apart there is nothing to split, so there is no slider and Part 3 asks for
+// the distance alone.
+const smallGap = () => Math.abs(problem.a - problem.b) <= 1;
 const sliderMin = () => Math.min(problem.a, problem.b);
 const sliderMax = () => Math.max(problem.a, problem.b);
 
-// The length of each piece, written over the bar (or a box to type it in), once the slider moved.
+// The length of each piece, written over the bar (or a box to type it in), once the slider has moved.
 function drawPieces() {
   // Keep anything already typed in a piece that is still there (e.g. when the window resizes).
   const typed = new Map([...pieces.querySelectorAll('input')].map((input) => [input.dataset.key, input.value]));
   pieces.replaceChildren();
   updateSum();
-  if (stage !== 'solve' || slider === null) return; // the pieces appear with the bar
+  // The pieces appear once the student has moved the slider to split the bar.
+  if (stage !== 'solve' || slider === null || !sliderMoved) return;
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
   const top = (BAR_TOP + LINE_Y) / 2;
@@ -282,14 +286,42 @@ function updateSum() {
   const hi = Math.max(problem.a, problem.b);
   const left = slider - lo;
   const right = hi - slider;
+  const single = smallGap();
+  const waiting = !single && !sliderMoved;
   const typedRight = [...pieces.querySelectorAll('input')].every((input) => input.classList.contains('right'));
-  const ready = stage === 'solve' && (pieceMode === 'show' || typedRight);
+  const ready = stage === 'solve' && (single || waiting || pieceMode === 'show' || typedRight);
   row.hidden = !ready;
   if (!ready) return;
-  const key = `${left}+${right}`;
+  const key = single ? 'single' : waiting ? 'waiting' : `${left}+${right}`;
   if (key === sumKey) return;
-  // New pieces: a new addition with empty boxes.
   sumKey = key;
+  // Numbers 0 or 1 apart: one box for the distance, no addition.
+  row.classList.toggle('nl-sum-single', single);
+  $('sum-q-text').textContent = single
+    ? 'Find the distance between the two numbers'
+    : waiting
+      ? 'Move the slider to split the bar into two pieces'
+      : 'Add the two pieces to find the distance between the two numbers';
+  row.classList.toggle('nl-sum-waiting', waiting);
+  $('sum-answer').disabled = waiting;
+  $('sum-answer').value = '';
+  if (single) {
+    sumParts = [hi - lo, 0];
+    markSum();
+    return;
+  }
+  // Before the slider moves, the addition waits with empty boxes and nothing filled in.
+  if (waiting) {
+    sumParts = [0, 0];
+    const blank = () => make('input', { type: 'text', disabled: '', placeholder: '?', class: 'nl-sum-wait',
+      'aria-label': 'Move the slider to fill this in' });
+    $('sum-left').replaceChildren(blank());
+    $('sum-right').replaceChildren(blank());
+    setStepState('sum-row');
+    setNote('sum-note', 'Drag the slider along the bar, or tap the bar where you want to split it. Then add the two pieces.');
+    return;
+  }
+  // New pieces: a new addition with empty boxes.
   sumParts = [left, right];
   const onePiece = left === 0 || right === 0;
   const addend = (n, side) => {
@@ -303,7 +335,6 @@ function updateSum() {
   };
   $('sum-left').replaceChildren(addend(left, 'left'));
   $('sum-right').replaceChildren(addend(right, 'right'));
-  $('sum-answer').value = '';
   markSum();
 }
 
@@ -340,7 +371,9 @@ function markSum() {
     setNote('sum-note', 'Not quite. Look at the bar again: how long is that piece?', 'try');
   } else if (wrongNow(input, total)) {
     setStepState('sum-row', 'wrong');
-    setNote('sum-note', 'Not quite. Add the two pieces again.', 'try');
+    setNote('sum-note', smallGap()
+      ? 'Not quite. Count the steps from one number to the other on the number line.'
+      : 'Not quite. Add the two pieces again.', 'try');
   } else {
     setStepState('sum-row');
     setNote('sum-note', '');
@@ -369,7 +402,7 @@ function draw() {
 function moveSlider(to) {
   if (slider === null) return;
   const next = Math.min(sliderMax(), Math.max(sliderMin(), Math.round(to)));
-  if (next === slider && sliderMoved) return;
+  if (next === slider) return; // it only counts as moved once it reaches a new number
   slider = next;
   sliderMoved = true;
   const focused = document.activeElement?.id === 'slider';
@@ -449,8 +482,8 @@ function setFeedback(text, kind = '') {
 
 function newProblem() {
   problem = integerSubtractionProblem(nextSubtractionType(problem?.type, Math.random, allowedTypes), maxNumber);
-  // The slider starts near the middle of the bar.
-  slider = Math.floor((problem.a + problem.b) / 2);
+  // The slider starts on the first number. Numbers 0 or 1 apart have nothing to split: no slider.
+  slider = smallGap() ? null : problem.a;
   sliderMoved = false;
   problemNumber += 1;
   sumKey = '';
@@ -592,9 +625,11 @@ function startSolving() {
   draw();
   if (shownSteps.sum) {
     const n = stepNumber('sum');
-    setFeedback(pieceMode === 'type'
-      ? `Now type the length of each piece, then add them in step ${n} to unlock the answer. You can move the slider to split the bar another way.`
-      : `Now add the pieces in step ${n} to unlock the answer. You can move the slider to split the bar another way.`);
+    setFeedback(smallGap()
+      ? `Now find the distance between the numbers in step ${n} to unlock the answer.`
+      : pieceMode === 'type'
+        ? `Now move the slider to split the bar, type the length of each piece, then add them in step ${n} to unlock the answer.`
+        : `Now move the slider to split the bar, then add the pieces in step ${n} to unlock the answer.`);
   } else {
     setSolving(true);
     setFeedback('Use the bar to find the answer. Type it with its sign, then press Check.');
