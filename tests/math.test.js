@@ -4,7 +4,7 @@ import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
   randomInt, additionProblem, dotRows, subtractionProblem,
   SUBTRACTION_TYPES, nextSubtractionType, integerSubtractionProblem,
-  numberLineRange, numberLineLabels,
+  numberLineRange, numberLineLabels, compareSymbol, differenceSign,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -125,4 +125,13 @@ test('number line labels thin out when ticks are close, keeping 0 and the ends',
 
   // An end right next to 0 gives way to 0.
   assert.deepEqual(numberLineLabels(-1, 20, 12, 30).labels, [0, 5, 10, 15, 20]);
+});
+
+test('comparing a and b predicts the sign of a - b', () => {
+  assert.equal(compareSymbol(-2, 10), '<');
+  assert.equal(compareSymbol(-2, -10), '>');
+  assert.equal(compareSymbol(7, 7), '=');
+  assert.equal(differenceSign(-2, 10), 'negative');
+  assert.equal(differenceSign(-2, -10), 'positive');
+  assert.equal(differenceSign(7, 7), 'zero');
 });

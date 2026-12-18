@@ -176,3 +176,13 @@ export function numberLineLabels(lo, hi, spacing, labelWidth) {
   }
   return { step, labels: [...labels].sort((p, q) => p - q) };
 }
+
+/** How a compares with b: '<', '=' or '>'. */
+export function compareSymbol(a, b) {
+  return a < b ? '<' : a > b ? '>' : '=';
+}
+
+/** Whether a - b is 'positive', 'negative' or 'zero': a > b, a < b or a = b. */
+export function differenceSign(a, b) {
+  return a > b ? 'positive' : a < b ? 'negative' : 'zero';
+}

@@ -16,7 +16,7 @@
 
   <main>
     <h1>Integer subtraction on a number line</h1>
-    <p class="lede">The arrow goes from the first number to the second. Drag the slider in the bar to split it into two pieces you can count, then work out the answer.</p>
+    <p class="lede">First compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into pieces you can count.</p>
 
     <section class="panel nl-panel">
       <p class="nl-type" id="problem-type"></p>
@@ -26,6 +26,29 @@
           <title id="nl-title">Number line</title>
         </svg>
         <div class="nl-pieces" id="pieces"></div>
+      </div>
+
+      <div class="nl-predict">
+        <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
+          <p class="nl-question" id="compare-q">1. Compare the two numbers: pick <p class="nl-question" id="compare-q">1. Which sign goes in the box?</p>lt;, = or <p class="nl-question" id="compare-q">1. Which sign goes in the box?</p>gt;.</p>
+          <div class="nl-choices">
+            <span class="num-a" id="cmp-a"></span>
+            <button type="button" class="nl-choice" data-value="<" aria-label="less than">&lt;</button>
+            <button type="button" class="nl-choice" data-value="=" aria-label="equal to">=</button>
+            <button type="button" class="nl-choice" data-value=">" aria-label="greater than">&gt;</button>
+            <span class="num-b" id="cmp-b"></span>
+          </div>
+          <p class="nl-note" id="compare-note" role="status" aria-live="polite"></p>
+        </div>
+        <div class="nl-step" id="sign-step" role="group" aria-labelledby="sign-q" hidden>
+          <p class="nl-question" id="sign-q">2. Will the answer be positive, negative or zero?</p>
+          <div class="nl-choices">
+            <button type="button" class="nl-choice word" data-value="positive">Positive</button>
+            <button type="button" class="nl-choice word" data-value="negative">Negative</button>
+            <button type="button" class="nl-choice word" data-value="zero">Zero</button>
+          </div>
+          <p class="nl-note" id="sign-note" role="status" aria-live="polite"></p>
+        </div>
       </div>
 
       <fieldset class="nl-mode">
