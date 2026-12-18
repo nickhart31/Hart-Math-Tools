@@ -4,7 +4,7 @@ import {
   gcd, lcm, gcdList, lcmList, primeFactors, isPrime, solveQuadratic, simplifyFraction, fmt,
   randomInt, additionProblem, dotRows, subtractionProblem,
   SUBTRACTION_TYPES, nextSubtractionType, integerSubtractionProblem,
-  numberLineRange, numberLineLabels, compareSymbol, differenceSign,
+  numberLineRange, numberLineLabels, compareSymbol, differenceSign, fitNumberLine,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -134,4 +134,16 @@ test('comparing a and b predicts the sign of a - b', () => {
   assert.equal(differenceSign(-2, 10), 'negative');
   assert.equal(differenceSign(-2, -10), 'positive');
   assert.equal(differenceSign(7, 7), 'zero');
+});
+
+test('the line trims its ends before it stops labelling every number', () => {
+  // -20 - 0 needs 26 gaps with the usual 3 on each side.
+  assert.deepEqual(fitNumberLine(-20, 0, 26 * 28, 28), { lo: -23, hi: 3, pad: 3, everyNumber: true });
+  assert.deepEqual(fitNumberLine(-20, 0, 24 * 28, 28), { lo: -22, hi: 2, pad: 2, everyNumber: true });
+  assert.deepEqual(fitNumberLine(-20, 0, 22 * 28, 28), { lo: -21, hi: 1, pad: 1, everyNumber: true });
+  assert.deepEqual(fitNumberLine(-20, 0, 300, 28), { lo: -21, hi: 1, pad: 1, everyNumber: false });
+  // Close numbers already use a small pad.
+  assert.deepEqual(fitNumberLine(15, 16, 300, 28), { lo: 14, hi: 17, pad: 1, everyNumber: true });
+  // The spacing needed can depend on the range, e.g. on how wide its labels are.
+  assert.equal(fitNumberLine(-20, 0, 24 * 28, (lo) => (lo < -22 ? 40 : 28)).pad, 2);
 });

@@ -257,10 +257,12 @@ button:disabled { opacity: 0.5; cursor: default; }
 .nl-tick.big { stroke-width: 3; }
 .nl-tick.zero { stroke-width: 4; }
 .nl-arrow { fill: var(--text); }
-.nl-label { fill: var(--muted); font-size: 18px; font-weight: 600; text-anchor: middle; }
-.nl-label.zero { fill: var(--text); font-weight: 800; }
-.nl-label.label-a { fill: var(--dot-a); font-weight: 800; }
-.nl-label.label-b { fill: var(--dot-b); font-weight: 800; }
+/* Ruler-style labels: every number small and light; ends, 0 and multiples of 5 bold. */
+.nl-label { fill: var(--muted); font-size: 13px; font-weight: 500; text-anchor: middle; }
+.nl-label.major { fill: var(--text); font-size: 15px; font-weight: 800; }
+.nl-label.zero { fill: var(--text); font-size: 16px; font-weight: 800; }
+.nl-label.label-a { fill: var(--dot-a); font-size: 15px; font-weight: 800; }
+.nl-label.label-b { fill: var(--dot-b); font-size: 15px; font-weight: 800; }
 
 .nl-stem { stroke-width: 3; stroke-dasharray: 4 4; }
 .nl-flag-text { fill: #fff; font-size: 22px; font-weight: 800; text-anchor: middle; }
