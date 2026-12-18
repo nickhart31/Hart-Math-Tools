@@ -298,14 +298,18 @@ function markSum() {
   // flash up part-way through typing a two-digit number.
   const wrongNow = (box, expected) => box.classList.contains('wrong') && box.value.trim().length >= String(expected).length;
   if (done) {
+    setStepState('sum-row', 'right');
     setNote('sum-note', autoFill
       ? `The distance between the two numbers is ${total}. With its sign, the answer is ${show(problem.difference)}.`
       : `The distance between the two numbers is ${total}. Give that distance its sign in the answer box below the number line.`, 'correct');
   } else if (piece && wrongNow(piece, Number(piece.dataset.length))) {
+    setStepState('sum-row', 'wrong');
     setNote('sum-note', 'Not quite. Look at the bar again: how long is that piece?', 'try');
   } else if (wrongNow(input, total)) {
+    setStepState('sum-row', 'wrong');
     setNote('sum-note', 'Not quite. Add the two pieces again.', 'try');
   } else {
+    setStepState('sum-row');
     setNote('sum-note', '');
   }
 }
@@ -447,6 +451,12 @@ const SIGN_REASONS = {
   zero: 'Since we have two numbers that are equal, the answer is neither positive nor negative.',
 };
 
+// Each part's card turns green with a ✓ when it's right, and soft red with a ✗ after a wrong try.
+function setStepState(id, state = '') {
+  $(id).classList.toggle('is-right', state === 'right');
+  $(id).classList.toggle('is-wrong', state === 'wrong');
+}
+
 function setNote(id, text, kind = '') {
   $(id).textContent = text;
   $(id).className = `nl-note ${kind}`.trim();
@@ -477,6 +487,7 @@ function startPredictions() {
   setStepWaiting(true);
   setNote('compare-note', '');
   setNote('sign-note', '');
+  for (const id of ['compare-step', 'sign-step', 'sum-row']) setStepState(id);
   setSolving(false);
   draw();
   document.querySelector('#compare-step .nl-choice').focus();
@@ -491,11 +502,13 @@ $('compare-step').addEventListener('click', (event) => {
   if (button.dataset.value !== right) {
     button.classList.add('wrong');
     button.disabled = true;
+    setStepState('compare-step', 'wrong');
     setNote('compare-note', 'Not quite. The number farther to the right on the line is the bigger one.', 'try');
     return;
   }
   for (const other of $('compare-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add('chosen');
+  setStepState('compare-step', 'right');
   // The right symbol goes into the blank between the two numbers.
   $('cmp-box').textContent = right;
   $('cmp-box').classList.add('filled');
@@ -516,11 +529,13 @@ $('sign-step').addEventListener('click', (event) => {
   if (button.dataset.value !== right) {
     button.classList.add('wrong');
     button.disabled = true;
+    setStepState('sign-step', 'wrong');
     setNote('sign-note', 'Not quite. Look at Part 1: is the first number larger, smaller, or equal to the second? Try again.', 'try');
     return;
   }
   for (const other of $('sign-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add('chosen');
+  setStepState('sign-step', 'right');
   setNote('sign-note', `You're right! ${SIGN_REASONS[right]}`, 'correct');
   stage = 'solve';
   draw();
