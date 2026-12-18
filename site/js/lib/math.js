@@ -226,3 +226,57 @@ export function scorePercent(points, answered) {
   if (!answered) return '';
   return `${Math.round((100 * points) / answered)}%`;
 }
+
+/**
+ * Totals for a list of answered problems, in the order they were done. Each record is
+ * { difference, answers, compareRight, signRight }: answers holds every whole number the student
+ * checked (the last one is the right answer if they got it), compareRight whether their first
+ * Part 1 pick was right, and signRight whether their Part 2 pick was.
+ */
+export function summarizeProblems(records) {
+  let points = 0, firstTry = 0, streak = 0, bestStreak = 0, tries = 0, compareRight = 0, signRight = 0;
+  const missed = [];
+  for (const record of records) {
+    const { answers, difference } = record;
+    tries += answers.length;
+    const solvedOn = answers.indexOf(difference) + 1; // 0 when never right
+    if (solvedOn) points += pointsForTry(solvedOn);
+    if (solvedOn === 1) {
+      firstTry += 1;
+      streak += 1;
+      bestStreak = Math.max(bestStreak, streak);
+    } else {
+      streak = 0;
+      missed.push(record);
+    }
+    if (record.compareRight) compareRight += 1;
+    if (record.signRight) signRight += 1;
+  }
+  const answered = records.length;
+  return {
+    answered, points, firstTry, bestStreak, streak, compareRight, signRight, missed,
+    percent: answered ? Math.round((100 * points) / answered) : null,
+    averageTries: answered ? tries / answered : null,
+  };
+}
+
+/**
+ * The set-up to practice: the one with the lowest score, given { type: summary }. Only flagged
+ * when at least two set-ups were tried and they don't all score the same.
+ */
+export function weakestType(summaries) {
+  const tried = Object.entries(summaries).filter(([, s]) => s.answered > 0);
+  if (tried.length < 2) return null;
+  const rate = ([, s]) => s.points / s.answered;
+  const lowest = tried.reduce((low, entry) => (rate(entry) < rate(low) ? entry : low));
+  return tried.some((entry) => rate(entry) > rate(lowest)) ? lowest[0] : null;
+}
+
+/** A length of time in ms as "12 min 5 s", "45 s" or "1 h 3 min". */
+export function formatDuration(ms) {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
+  if (h) return `${h} h ${m} min`;
+  if (m) return `${m} min ${s} s`;
+  return `${s} s`;
+}
