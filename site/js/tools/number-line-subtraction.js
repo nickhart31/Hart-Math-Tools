@@ -35,12 +35,6 @@ function spacingNeeded(lo, hi) {
 // Numbers are shown with a true minus sign; a negative number being subtracted goes in brackets.
 const show = (n) => (n < 0 ? `−${-n}` : String(n));
 const showSubtrahend = (n) => (n < 0 ? `(${show(n)})` : show(n));
-const TYPE_NAMES = {
-  'positive-positive': 'Positive − positive',
-  'negative-positive': 'Negative − positive',
-  'positive-negative': 'Positive − negative',
-  'negative-negative': 'Negative − negative',
-};
 
 const $ = (id) => document.getElementById(id);
 const wrap = document.querySelector('.nl-wrap');
@@ -292,7 +286,6 @@ function newProblem() {
   // The slider starts near the middle of the bar.
   slider = Math.floor((problem.a + problem.b) / 2);
   sliderMoved = false;
-  $('problem-type').textContent = TYPE_NAMES[problem.type];
   $('num-a').textContent = show(problem.a);
   $('num-b').textContent = showSubtrahend(problem.b);
   answer.value = '';
@@ -313,6 +306,12 @@ function setSolving(on) {
   form.classList.toggle('locked', !on);
 }
 
+// Step 2 is shown from the start but greyed out and locked until step 1 is right.
+function setStepWaiting(waiting) {
+  $('sign-step').classList.toggle('waiting', waiting);
+  for (const button of $('sign-step').querySelectorAll('.nl-choice')) button.disabled = waiting;
+}
+
 function startPredictions() {
   stage = 'compare';
   $('cmp-a').textContent = show(problem.a);
@@ -321,7 +320,7 @@ function startPredictions() {
     button.disabled = false;
     button.classList.remove('chosen', 'wrong');
   }
-  $('sign-step').hidden = true;
+  setStepWaiting(true);
   setNote('compare-note', '');
   setNote('sign-note', '');
   setSolving(false);
@@ -344,7 +343,7 @@ $('compare-step').addEventListener('click', (event) => {
   button.classList.add('chosen');
   setNote('compare-note', `Yes! ${show(problem.a)} is ${SYMBOL_WORDS[right]} ${show(problem.b)}.`, 'correct');
   stage = 'sign';
-  $('sign-step').hidden = false;
+  setStepWaiting(false);
   $('sign-step').querySelector('.nl-choice').focus();
 });
 
