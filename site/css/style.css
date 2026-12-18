@@ -324,6 +324,31 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-mode label { display: inline-flex; flex-direction: row; align-items: center; gap: 0.35rem; cursor: pointer; font-size: 1rem; }
 .nl-mode input { margin: 0; padding: 0; min-width: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
 
+/* The two predictions made before solving. */
+.nl-predict { display: grid; gap: 0.75rem; margin: 0 0 1rem; }
+.nl-step[hidden] { display: none; }
+.nl-question { margin: 0 0 0.4rem; font-weight: 700; }
+.nl-choices { display: flex; justify-content: center; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 2rem; font-weight: 800; }
+.nl-choices .num-a { color: var(--dot-a); margin-right: 0.4rem; }
+.nl-choices .num-b { color: var(--dot-b); margin-left: 0.4rem; }
+.nl-choice {
+  min-width: 3.2rem;
+  font-size: 1.8rem;
+  font-weight: 800;
+  padding: 0.1rem 0.7rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+.nl-choice.word { font-size: 1.1rem; padding: 0.5rem 1rem; }
+.nl-choice:not(:disabled):hover { border-color: var(--accent); }
+.nl-choice.chosen { border-color: var(--bar-pos); background: var(--bar-pos); color: #fff; opacity: 1; }
+.nl-choice.wrong { border-color: var(--error); color: var(--error); text-decoration: line-through; }
+.nl-note { min-height: 1.4rem; margin: 0.35rem 0 0; font-weight: 600; }
+.nl-note.correct { color: var(--bar-pos); }
+.nl-note.try { color: var(--error); }
+.equation.locked { opacity: 0.45; }
+
 .equation .nl-sign { font-size: 1.6rem; font-weight: 800; padding: 0.2rem 0.8rem; }
 
 @media (max-width: 520px) {

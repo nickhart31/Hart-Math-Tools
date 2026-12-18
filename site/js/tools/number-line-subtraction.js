@@ -1,5 +1,6 @@
 import {
   integerSubtractionProblem, nextSubtractionType, numberLineRange, numberLineLabels,
+  compareSymbol, differenceSign,
 } from '../lib/math.js';
 
 const MAX = 20;
@@ -37,6 +38,10 @@ let slider = null; // where the slider sits on the line: any whole number from o
 let sliderMoved = false; // piece lengths appear once the student has moved the slider
 let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
 let view; // { lo, hi, width, x(n), n(px) } for the current drawing
+// Before solving, the student makes two predictions: how a compares with b, then whether the
+// answer is positive, negative or zero. The bar, arrow and slider stay hidden, and the answer box
+// locked, until both are made. stage: 'compare' -> 'sign' -> 'solve'.
+let stage;
 
 function el(name, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, name);
@@ -154,7 +159,7 @@ const sliderMax = () => Math.max(problem.a, problem.b);
 // The length of each piece, written over the bar (or a box to type it in), once the slider moved.
 function drawPieces() {
   pieces.replaceChildren();
-  if (slider === null || !sliderMoved) return;
+  if (stage !== 'solve' || slider === null || !sliderMoved) return;
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
   const top = (BAR_TOP + LINE_Y) / 2;
@@ -190,9 +195,11 @@ function draw() {
     + `${show(problem.b)} are marked, with a bar and an arrow from ${show(problem.a)} to ${show(problem.b)}.`;
   const defs = el('defs');
   defs.append(signPattern('nl-plus', true), signPattern('nl-minus', false));
-  const parts = [title, defs, drawBar(), drawAxis(),
-    drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1), drawArrow()];
-  if (slider !== null) parts.push(drawSlider());
+  const solving = stage === 'solve';
+  const parts = [title, defs, ...(solving ? [drawBar()] : []), drawAxis(),
+    drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1)];
+  if (solving) parts.push(drawArrow());
+  if (solving && slider !== null) parts.push(drawSlider());
   svg.replaceChildren(...parts);
   drawPieces();
 }
@@ -215,7 +222,7 @@ const pointerToNumber = (event) => {
   return view.n(((event.clientX - rect.left) / rect.width) * view.width);
 };
 svg.addEventListener('pointerdown', (event) => {
-  if (slider === null || !event.target.closest('.nl-bar, .nl-slider')) return;
+  if (stage !== 'solve' || !event.target.closest('.nl-bar, .nl-slider')) return;
   dragging = true;
   svg.setPointerCapture(event.pointerId);
   moveSlider(pointerToNumber(event));
@@ -268,13 +275,76 @@ function newProblem() {
   $('problem-type').textContent = TYPE_NAMES[problem.type];
   $('num-a').textContent = show(problem.a);
   $('num-b').textContent = showSubtrahend(problem.b);
-  draw();
   answer.value = '';
-  answer.disabled = false;
-  form.querySelector('button[type=submit]').disabled = false;
   setFeedback('');
-  answer.focus();
+  startPredictions();
 }
+
+const SIGN_WORDS = { positive: 'positive', negative: 'negative', zero: 'zero' };
+const SYMBOL_WORDS = { '<': 'less than', '=': 'equal to', '>': 'greater than' };
+
+function setNote(id, text, kind = '') {
+  $(id).textContent = text;
+  $(id).className = `nl-note ${kind}`.trim();
+}
+
+function setSolving(on) {
+  for (const control of [answer, $('flip-sign'), form.querySelector('button[type=submit]')]) control.disabled = !on;
+  form.classList.toggle('locked', !on);
+}
+
+function startPredictions() {
+  stage = 'compare';
+  $('cmp-a').textContent = show(problem.a);
+  $('cmp-b').textContent = show(problem.b);
+  for (const button of document.querySelectorAll('.nl-choice')) {
+    button.disabled = false;
+    button.classList.remove('chosen', 'wrong');
+  }
+  $('sign-step').hidden = true;
+  setNote('compare-note', '');
+  setNote('sign-note', '');
+  setSolving(false);
+  draw();
+  document.querySelector('#compare-step .nl-choice').focus();
+}
+
+// Step 1: the comparison must be right before moving on; a wrong pick gets a hint and a retry.
+$('compare-step').addEventListener('click', (event) => {
+  const button = event.target.closest('.nl-choice');
+  if (!button || stage !== 'compare') return;
+  const right = compareSymbol(problem.a, problem.b);
+  if (button.dataset.value !== right) {
+    button.classList.add('wrong');
+    button.disabled = true;
+    setNote('compare-note', 'Not quite. The number farther to the right on the line is the bigger one.', 'try');
+    return;
+  }
+  for (const other of $('compare-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
+  button.classList.add('chosen');
+  setNote('compare-note', `Yes! ${show(problem.a)} is ${SYMBOL_WORDS[right]} ${show(problem.b)}.`, 'correct');
+  stage = 'sign';
+  $('sign-step').hidden = false;
+  $('sign-step').querySelector('.nl-choice').focus();
+});
+
+// Step 2: any prediction reveals the bar, whose color then shows whether it was right.
+$('sign-step').addEventListener('click', (event) => {
+  const button = event.target.closest('.nl-choice');
+  if (!button || stage !== 'sign') return;
+  const right = differenceSign(problem.a, problem.b);
+  for (const other of $('sign-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
+  button.classList.add(button.dataset.value === right ? 'chosen' : 'wrong');
+  const why = right === 'zero'
+    ? 'Both numbers are the same, so the answer is zero.'
+    : `The bar is ${right === 'positive' ? 'green' : 'red'}, so the answer is ${SIGN_WORDS[right]}.`;
+  setNote('sign-note', button.dataset.value === right ? `You're right! ${why}` : `Not this time. ${why}`,
+    button.dataset.value === right ? 'correct' : 'try');
+  stage = 'solve';
+  draw();
+  setSolving(true);
+  answer.focus();
+});
 
 // Phone number pads often have no minus key, so the ± button flips the sign of the answer.
 $('flip-sign').addEventListener('click', () => {
