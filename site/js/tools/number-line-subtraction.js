@@ -640,13 +640,14 @@ function startSolving() {
 // Phone number pads often have no minus key, so the ± button flips the sign of the answer.
 $('flip-sign').addEventListener('click', () => {
   const raw = answer.value.trim();
-  answer.value = /^[-−]/.test(raw) ? raw.slice(1) : `−${raw}`;
+  answer.value = /^[-−]/.test(raw) ? raw.slice(1) : `−${raw.replace(/^\+/, '')}`;
   answer.focus();
 });
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  const raw = answer.value.trim().replace(/^[−–]/, '-');
+  // A leading + is fine on a positive answer: +9 counts the same as 9.
+  const raw = answer.value.trim().replace(/^[−–]/, '-').replace(/^\+/, '');
   if (!/^-?\d+$/.test(raw)) {
     setFeedback('Type a whole number (use − for a negative), then press Check.', 'try');
     answer.focus();
