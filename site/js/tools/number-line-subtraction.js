@@ -32,9 +32,13 @@ function spacingNeeded(lo, hi) {
   return need;
 }
 
-// Numbers are shown with a true minus sign; a negative number being subtracted goes in brackets.
+// Numbers are shown with a true minus sign.
 const show = (n) => (n < 0 ? `−${-n}` : String(n));
-const showSubtrahend = (n) => (n < 0 ? `(${show(n)})` : show(n));
+// In the problem itself, a number goes in parentheses by the parentheses setting: only when it is
+// negative (the default), always, or never.
+const PAREN_MODES = ['negatives', 'all', 'none'];
+let parenMode = PAREN_MODES.includes(localStorage.getItem('nl-parens')) ? localStorage.getItem('nl-parens') : 'negatives';
+const term = (n) => (parenMode === 'all' || (parenMode === 'negatives' && n < 0) ? `(${show(n)})` : show(n));
 
 const $ = (id) => document.getElementById(id);
 const wrap = document.querySelector('.nl-wrap');
@@ -50,6 +54,20 @@ let sliderMoved = false; // whether the student has moved the slider yet (it's s
 let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
 // Whether the answer box fills itself in once Parts 1 to 3 are right (on unless turned off).
 let autoFill = localStorage.getItem('nl-auto-fill') !== 'off';
+// Which of the three guided steps are shown: all of them unless the teacher turns some off.
+// Shown steps are numbered 1, 2, 3 in order, skipping hidden ones.
+const STEP_IDS = { compare: 'compare-step', sign: 'sign-step', sum: 'sum-row' };
+let shownSteps = loadShownSteps();
+function loadShownSteps() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('nl-steps'));
+    if (saved && typeof saved === 'object') return { compare: saved.compare !== false, sign: saved.sign !== false, sum: saved.sum !== false };
+  } catch { /* fall back to all three */ }
+  return { compare: true, sign: true, sum: true };
+}
+const stepNumber = (step) => Object.keys(STEP_IDS).filter((s) => shownSteps[s]).indexOf(step) + 1;
+// Auto-fill comes after the sum, so it only applies when that step is shown.
+const autoFilling = () => autoFill && shownSteps.sum;
 // Which set-ups ((+) − (+), (+) − (−), (−) − (+), (−) − (−)) problems are drawn from: all four unless the
 // student picks fewer. At least one always stays checked.
 let allowedTypes = loadAllowedTypes();
@@ -155,8 +173,10 @@ function drawArrow() {
   return g;
 }
 
-// A point on the line with a flag above it that shows the number.
-function drawPoint(n, kind, level) {
+// A point on the line with a flag above it that shows the number, and a tag beside the flag that
+// says whether it is the 1st or 2nd number in the problem. The tag goes on the side away from the
+// other number, unless that runs off the edge of the line.
+function drawPoint(n, kind, level, order, other) {
   const g = el('g', { class: `nl-point ${kind}` });
   const y = FLAG_Y[level];
   const width = 20 + 15 * show(n).length;
@@ -165,6 +185,18 @@ function drawPoint(n, kind, level) {
   g.append(el('rect', { x: x - width / 2, y, width, height: FLAG_H, rx: 9, class: 'nl-flag' }));
   g.append(el('text', { x, y: y + 27, class: 'nl-flag-text' }, show(n)));
   g.append(el('circle', { cx: x, cy: LINE_Y, r: 9, class: 'nl-dot' }));
+  measure.font = `700 14px ${getComputedStyle(document.body).fontFamily}`;
+  const tagWidth = measure.measureText(order).width;
+  const gap = 8;
+  const fitsRight = x + width / 2 + gap + tagWidth <= view.width - 4;
+  const fitsLeft = x - width / 2 - gap - tagWidth >= 4;
+  let right = n >= other;
+  if (right && !fitsRight && fitsLeft) right = false;
+  else if (!right && !fitsLeft && fitsRight) right = true;
+  g.append(el('text', {
+    x: right ? x + width / 2 + gap : x - width / 2 - gap, y: y + 24,
+    'text-anchor': right ? 'start' : 'end', class: 'nl-order',
+  }, order));
   return g;
 }
 
@@ -245,6 +277,7 @@ let sumParts = [0, 0];
 function updateSum() {
   const row = $('sum-row');
   if (!problem) return;
+  if (!shownSteps.sum) { row.hidden = true; return; }
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
   const left = slider - lo;
@@ -286,12 +319,12 @@ function markSum() {
     // when the "Final answer" setting says so.
     sumDone = true;
     setSolving(true);
-    if (autoFill) {
+    if (autoFilling()) {
       // Fill in the answer and check it straight away; the student moves on with Next or Enter.
       answer.value = show(problem.difference);
       form.requestSubmit();
     } else {
-      setFeedback('Parts 1, 2 and 3 are right. Type the answer with its sign, then press Check.');
+      setFeedback('That\'s all the steps. Type the answer with its sign, then press Check.');
     }
   }
   // A wrong number gets a hint once it has as many digits as the right one, so it doesn't
@@ -299,7 +332,7 @@ function markSum() {
   const wrongNow = (box, expected) => box.classList.contains('wrong') && box.value.trim().length >= String(expected).length;
   if (done) {
     setStepState('sum-row', 'right');
-    setNote('sum-note', autoFill
+    setNote('sum-note', autoFilling()
       ? `The distance between the two numbers is ${total}. With its sign, the answer is ${show(problem.difference)}.`
       : `The distance between the two numbers is ${total}. Give that distance its sign in the answer box below the number line.`, 'correct');
   } else if (piece && wrongNow(piece, Number(piece.dataset.length))) {
@@ -325,7 +358,8 @@ function draw() {
   defs.append(signPattern('nl-plus', true), signPattern('nl-minus', false));
   const solving = stage === 'solve';
   const parts = [title, defs, ...(solving ? [drawBar()] : []), drawAxis(),
-    drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1)];
+    drawPoint(problem.a, 'point-a', 0, '1st number', problem.b),
+    drawPoint(problem.b, 'point-b', 1, '2nd number', problem.a)];
   if (solving) parts.push(drawArrow());
   if (solving && slider !== null) parts.push(drawSlider());
   svg.replaceChildren(...parts);
@@ -429,10 +463,10 @@ function newProblem() {
   $('problem-count').textContent = `#${problemNumber}`;
   $('problem-count').setAttribute('aria-label', `Problem ${problemNumber}`);
   $('new-problem').disabled = true;
-  $('num-a').textContent = show(problem.a);
-  $('num-b').textContent = showSubtrahend(problem.b);
-  $('ans-a').textContent = show(problem.a); // the problem again, beside the answer box
-  $('ans-b').textContent = showSubtrahend(problem.b);
+  $('num-a').textContent = term(problem.a);
+  $('num-b').textContent = term(problem.b);
+  $('ans-a').textContent = term(problem.a); // the problem again, beside the answer box
+  $('ans-b').textContent = term(problem.b);
   answer.value = '';
   setFeedback('');
   startPredictions();
@@ -474,7 +508,8 @@ function setStepWaiting(waiting) {
 }
 
 function startPredictions() {
-  stage = 'compare';
+  // Start at the first step that's shown; with neither prediction shown, the bar is there at once.
+  stage = shownSteps.compare ? 'compare' : shownSteps.sign ? 'sign' : 'solve';
   $('cmp-a').textContent = show(problem.a);
   $('cmp-b').textContent = show(problem.b);
   $('cmp-box').textContent = '';
@@ -484,13 +519,17 @@ function startPredictions() {
     button.disabled = false;
     button.classList.remove('chosen', 'wrong');
   }
-  setStepWaiting(true);
+  setStepWaiting(stage === 'compare');
   setNote('compare-note', '');
   setNote('sign-note', '');
   for (const id of ['compare-step', 'sign-step', 'sum-row']) setStepState(id);
   setSolving(false);
-  draw();
-  document.querySelector('#compare-step .nl-choice').focus();
+  if (stage === 'solve') {
+    startSolving();
+  } else {
+    draw();
+    document.querySelector(`#${STEP_IDS[stage]} .nl-choice`).focus();
+  }
 }
 
 // Step 1: the comparison must be right before moving on; a wrong pick gets a hint and a retry.
@@ -514,9 +553,13 @@ $('compare-step').addEventListener('click', (event) => {
   $('cmp-box').classList.add('filled');
   $('cmp-box').setAttribute('aria-label', SYMBOL_WORDS[right]);
   setNote('compare-note', `Yes! ${show(problem.a)} is ${SYMBOL_WORDS[right]} ${show(problem.b)}. ${COMPARE_REASONS[right]}`, 'correct');
-  stage = 'sign';
-  setStepWaiting(false);
-  $('sign-step').querySelector('.nl-choice').focus();
+  if (shownSteps.sign) {
+    stage = 'sign';
+    setStepWaiting(false);
+    $('sign-step').querySelector('.nl-choice').focus();
+  } else {
+    startSolving();
+  }
 });
 
 // Step 2: any prediction reveals the bar, whose color then shows whether it was right.
@@ -530,19 +573,34 @@ $('sign-step').addEventListener('click', (event) => {
     button.classList.add('wrong');
     button.disabled = true;
     setStepState('sign-step', 'wrong');
-    setNote('sign-note', 'Not quite. Look at Part 1: is the first number larger, smaller, or equal to the second? Try again.', 'try');
+    setNote('sign-note', shownSteps.compare
+      ? `Not quite. Look at step ${stepNumber('compare')}: is the first number larger, smaller, or equal to the second? Try again.`
+      : 'Not quite. Is the first number larger, smaller, or equal to the second? Try again.', 'try');
     return;
   }
   for (const other of $('sign-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add('chosen');
   setStepState('sign-step', 'right');
   setNote('sign-note', `You're right! ${SIGN_REASONS[right]}`, 'correct');
+  startSolving();
+});
+
+// Once the shown predictions are right, the bar appears. With the sum step shown, the answer
+// box waits for it; without it, the answer box opens straight away.
+function startSolving() {
   stage = 'solve';
   draw();
-  setFeedback(pieceMode === 'type'
-    ? 'Now type the length of each piece, then add them in part 3 to unlock the answer. You can move the slider to split the bar another way.'
-    : 'Now add the pieces in part 3 to unlock the answer. You can move the slider to split the bar another way.');
-});
+  if (shownSteps.sum) {
+    const n = stepNumber('sum');
+    setFeedback(pieceMode === 'type'
+      ? `Now type the length of each piece, then add them in step ${n} to unlock the answer. You can move the slider to split the bar another way.`
+      : `Now add the pieces in step ${n} to unlock the answer. You can move the slider to split the bar another way.`);
+  } else {
+    setSolving(true);
+    setFeedback('Use the bar to find the answer. Type it with its sign, then press Check.');
+    answer.focus();
+  }
+}
 
 // Phone number pads often have no minus key, so the ± button flips the sign of the answer.
 $('flip-sign').addEventListener('click', () => {
@@ -566,7 +624,7 @@ form.addEventListener('submit', (event) => {
   if (tries === 1) records.push(current);
   showTally();
   if (right) {
-    setFeedback(`Great job! ${show(problem.a)} − ${showSubtrahend(problem.b)} = ${show(problem.difference)}. `
+    setFeedback(`Great job! ${term(problem.a)} − ${term(problem.b)} = ${show(problem.difference)}. `
       + `Press Enter or ${sessionDone() ? 'See summary' : 'Next problem'} when you're ready.`, 'correct');
     answer.disabled = true;
     form.querySelector('button[type=submit]').disabled = true;
@@ -666,6 +724,14 @@ for (const radio of document.querySelectorAll('input[name="number-size"]')) {
 }
 showSizeNote();
 
+for (const radio of document.querySelectorAll('input[name="parens"]')) {
+  radio.checked = radio.value === parenMode;
+  radio.addEventListener('change', () => {
+    parenMode = radio.value;
+    localStorage.setItem('nl-parens', parenMode);
+  });
+}
+
 for (const radio of document.querySelectorAll('input[name="auto-fill"]')) {
   radio.checked = (radio.value === 'on') === autoFill;
   radio.addEventListener('change', () => {
@@ -673,6 +739,26 @@ for (const radio of document.querySelectorAll('input[name="auto-fill"]')) {
     localStorage.setItem('nl-auto-fill', autoFill ? 'on' : 'off');
   });
 }
+
+// Show only the chosen steps, numbered in order, and say when the auto-fill setting can't apply.
+function applyShownSteps() {
+  for (const [step, id] of Object.entries(STEP_IDS)) {
+    $(id).hidden = step === 'sum' ? true : !shownSteps[step]; // the sum row shows itself when ready
+    if (shownSteps[step]) $(id).querySelector('.nl-step-num').textContent = stepNumber(step);
+  }
+  document.querySelector('.nl-predict').hidden = !shownSteps.compare && !shownSteps.sign;
+  for (const radio of document.querySelectorAll('input[name="auto-fill"]')) radio.disabled = !shownSteps.sum;
+  $('auto-fill-note').hidden = shownSteps.sum;
+}
+for (const box of document.querySelectorAll('input[name="show-step"]')) {
+  box.checked = shownSteps[box.value];
+  box.addEventListener('change', () => {
+    shownSteps = { ...shownSteps, [box.value]: box.checked };
+    localStorage.setItem('nl-steps', JSON.stringify(shownSteps));
+    applyShownSteps();
+  });
+}
+applyShownSteps();
 
 function showSetup() {
   $('summary').hidden = true;
@@ -684,7 +770,13 @@ function showSetup() {
 
 // ---- The session summary ----
 
-const problemText = (r) => `${show(r.a)} − ${showSubtrahend(r.b)}`;
+const STEP_NAMES = { compare: 'compare', sign: 'sign', sum: 'add the pieces' };
+const stepsText = () => {
+  const shown = Object.keys(STEP_IDS).filter((s) => shownSteps[s]);
+  return shown.length ? `steps: ${shown.map((s) => STEP_NAMES[s]).join(', ')}` : 'no guided steps';
+};
+
+const problemText = (r) => `${term(r.a)} − ${term(r.b)}`;
 const resultText = (r) => {
   const solvedOn = r.answers.indexOf(r.difference) + 1;
   if (solvedOn === 1) return '✓ First try';
@@ -701,8 +793,9 @@ function statTiles(s) {
     ['Right on the first try', outOf(s.firstTry, s.answered)],
     ['Best streak', s.answered ? `${s.bestStreak} in a row` : '—'],
     ['Average tries', s.answered ? formatScore(s.averageTries) : '—'],
-    ['Part 1: compare', outOf(s.compareRight, s.answered)],
-    ['Part 2: sign', outOf(s.signRight, s.answered)],
+    // The prediction steps count only problems where they were shown (first pick right).
+    ...(s.compareAsked ? [['Compare: first pick', outOf(s.compareRight, s.compareAsked)]] : []),
+    ...(s.signAsked ? [['Sign: first pick', outOf(s.signRight, s.signAsked)]] : []),
   ];
   return make('dl', { class: 'nl-stats' }, ...tiles.map(([label, value]) =>
     make('div', { class: 'nl-stat' }, make('dt', {}, label), make('dd', {}, String(value)))));
@@ -727,7 +820,7 @@ function showSummary() {
   const types = allowedTypes.length === Object.keys(TYPE_LABELS).length
     ? 'all problem types' : allowedTypes.map((type) => TYPE_LABELS[type]).join(', ');
   $('summary-meta').textContent = `${date} · ${formatDuration(elapsed)} · ${all.answered} problem${all.answered === 1 ? '' : 's'}`
-    + ` · numbers within ${maxNumber} · ${types}`;
+    + ` · numbers within ${maxNumber} · ${types} · ${stepsText()}`;
   $('overall-stats').replaceChildren(statTiles(all));
   $('missed-list').replaceChildren(all.missed.length
     ? problemTable(all.missed)
@@ -743,11 +836,11 @@ function showSummary() {
     if (type === weakest) cell.append(make('span', { class: 'nl-flag' }, 'Practice this one'));
     return tableRow(t.answered
       ? [cell, t.answered, `${t.percent}%`, `${t.firstTry} of ${t.answered}`, t.bestStreak, formatScore(t.averageTries),
-        `${t.compareRight} of ${t.answered}`, `${t.signRight} of ${t.answered}`]
+        t.compareAsked ? `${t.compareRight} of ${t.compareAsked}` : '—', t.signAsked ? `${t.signRight} of ${t.signAsked}` : '—']
       : [cell, 0, '—', '—', '—', '—', '—', '—'], type === weakest ? 'weakest' : '');
   });
   const typeTable = make('div', { class: 'nl-table-wrap' }, make('table', { class: 'nl-type-table' },
-    make('thead', {}, make('tr', {}, ...['Type', 'Answered', 'Score', 'First try', 'Best streak', 'Avg. tries', 'Part 1', 'Part 2']
+    make('thead', {}, make('tr', {}, ...['Type', 'Answered', 'Score', 'First try', 'Best streak', 'Avg. tries', 'Compare', 'Sign']
       .map((h) => make('th', { scope: 'col' }, h)))),
     make('tbody', {}, ...typeRows)));
   const drills = Object.entries(TYPE_LABELS).filter(([type]) => byType[type].answered).map(([type, label]) => {
