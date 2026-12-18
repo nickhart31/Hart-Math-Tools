@@ -1,6 +1,6 @@
 import {
   SUBTRACTION_TYPES, integerSubtractionProblem, nextSubtractionType, fitNumberLine, numberLineLabels,
-  compareSymbol, differenceSign, pointsForTry, formatScore, scorePercent,
+  compareSymbol, differenceSign, formatScore, summarizeProblems, weakestType, formatDuration,
 } from '../lib/math.js';
 
 const MAX = 20;
@@ -48,7 +48,7 @@ let problem;
 let slider = null; // where the slider sits on the line: any whole number from one end of the bar to the other
 let sliderMoved = false; // piece lengths appear once the student has moved the slider
 let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
-// Which set-ups (+ − +, + − −, − − +, − − −) problems are drawn from: all four unless the
+// Which set-ups ((+) − (+), (+) − (−), (−) − (+), (−) − (−)) problems are drawn from: all four unless the
 // student picks fewer. At least one always stays checked.
 let allowedTypes = loadAllowedTypes();
 let view; // { lo, hi, width, x(n), n(px) } for the current drawing
@@ -56,20 +56,19 @@ let view; // { lo, hi, width, x(n), n(px) } for the current drawing
 // answer is positive, negative or neither (zero). The bar, arrow and slider stay hidden, and the answer box
 // locked, until both are made. stage: 'compare' -> 'sign' -> 'solve'.
 let stage;
-// This visit's running counts: which problem the student is on, and their score. A right answer
-// earns 1 point on the first try, 1/2 on the second, 1/3 on the third, and so on; wrong ones 0.
+// This session's record: which problem the student is on, and every problem they have checked
+// an answer for. A right answer earns 1 point on the first try, 1/2 on the second, 1/3 on the
+// third, and so on; wrong ones 0. The score, streak and summary are all worked out from `records`.
 let problemNumber = 0;
-let score = 0;
 let tries = 0; // checks of a whole number on this problem so far
-let answered = 0; // problems checked at least once: the score is out of this
-let streak = 0; // problems in a row answered right on the first try
-let bestStreak = 0;
-// The same counts for each set-up, so a teacher can see which sign case is hardest.
+let current; // the record for this problem: { number, type, a, b, difference, answers, compareRight, signRight }
+let records = []; // records of the problems checked at least once, in order
+let sessionStart = Date.now();
+let sessionLength = Number(localStorage.getItem('nl-session-length')) || 0; // 0: no set length
 const TYPE_LABELS = {
-  'positive-positive': '+ − +', 'positive-negative': '+ − −',
-  'negative-positive': '− − +', 'negative-negative': '− − −',
+  'positive-positive': '(+) − (+)', 'positive-negative': '(+) − (−)',
+  'negative-positive': '(−) − (+)', 'negative-negative': '(−) − (−)',
 };
-const byType = Object.fromEntries(Object.keys(TYPE_LABELS).map((type) => [type, { answered: 0, points: 0, firstTry: 0 }]));
 
 function el(name, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, name);
@@ -234,7 +233,11 @@ function markTyped(input, expected) {
 // Once the slider splits the bar into two pieces (and, in "Type them in" mode, both lengths are
 // typed correctly), an addition appears under the line: left piece + right piece = ?. The sum is
 // the bar's length, which the student then signs and copies into the answer.
+// Part 3 is required: the answer box stays locked until the sum is right. A bar 0 or 1 long
+// can't be split into two pieces, so then the answer box opens straight after part 2.
 let sumKey = '';
+let sumDone = false;
+const needsSum = () => Math.abs(problem.a - problem.b) >= 2;
 function updateSum() {
   const row = $('sum-row');
   const lo = Math.min(problem.a, problem.b);
@@ -260,6 +263,11 @@ function markSum() {
   const total = Number($('sum-left').textContent) + Number($('sum-right').textContent);
   markTyped(input, total);
   const done = input.classList.contains('right');
+  if (done && !sumDone && stage === 'solve') {
+    sumDone = true;
+    setSolving(true);
+    setFeedback('');
+  }
   $('sum-note').textContent = done
     ? `The distance between the two numbers is ${total}. Give that distance its sign in the answer box above.`
     : '';
@@ -356,34 +364,7 @@ for (const box of typeBoxes) {
     // for one of the chosen types, without counting it as a new problem.
     if (problem && !allowedTypes.includes(problem.type) && tries === 0) {
       problemNumber -= 1;
-      // The score out of problems answered, the first-try streak, and the score for each set-up.
-function showTally() {
-  $('score').textContent = formatScore(score);
-  $('score-out').textContent = `/ ${answered}`;
-  $('score-pct').textContent = scorePercent(score, answered) && `(${scorePercent(score, answered)})`;
-  const streakBox = $('streak');
-  streakBox.hidden = streak < 2;
-  streakBox.textContent = `🔥 ${streak} in a row`;
-  streakBox.classList.toggle('milestone', [3, 5, 10].includes(streak) || (streak > 10 && streak % 5 === 0));
-  if (bestStreak >= 2) streakBox.title = `Best streak: ${bestStreak}`;
-  $('breakdown').replaceChildren(...Object.entries(TYPE_LABELS).map(([type, label]) => {
-    const t = byType[type];
-    const row = document.createElement('tr');
-    const cells = t.answered
-      ? [label, t.answered, `${formatScore(t.points)} (${scorePercent(t.points, t.answered)})`, `${t.firstTry} of ${t.answered}`]
-      : [label, 0, '—', '—'];
-    for (const [i, text] of cells.entries()) {
-      const cell = document.createElement(i ? 'td' : 'th');
-      if (!i) cell.scope = 'row';
-      cell.textContent = text;
-      row.append(cell);
-    }
-    return row;
-  }));
-}
-
-showTally();
-newProblem();
+      newProblem();
     }
   });
 }
@@ -404,7 +385,12 @@ function newProblem() {
   sliderMoved = false;
   problemNumber += 1;
   sumKey = '';
+  sumDone = false;
   tries = 0;
+  current = {
+    number: problemNumber, type: problem.type, a: problem.a, b: problem.b, difference: problem.difference,
+    answers: [], compareRight: null, signRight: null,
+  };
   $('problem-count').textContent = `#${problemNumber}`;
   $('problem-count').setAttribute('aria-label', `Problem ${problemNumber}`);
   $('new-problem').disabled = true;
@@ -465,6 +451,7 @@ $('compare-step').addEventListener('click', (event) => {
   const button = event.target.closest('.nl-choice');
   if (!button || stage !== 'compare') return;
   const right = compareSymbol(problem.a, problem.b);
+  if (current.compareRight === null) current.compareRight = button.dataset.value === right;
   if (button.dataset.value !== right) {
     button.classList.add('wrong');
     button.disabled = true;
@@ -484,6 +471,7 @@ $('sign-step').addEventListener('click', (event) => {
   const button = event.target.closest('.nl-choice');
   if (!button || stage !== 'sign') return;
   const right = differenceSign(problem.a, problem.b);
+  current.signRight = button.dataset.value === right;
   for (const other of $('sign-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add(button.dataset.value === right ? 'chosen' : 'wrong');
   const why = SIGN_REASONS[right];
@@ -491,8 +479,14 @@ $('sign-step').addEventListener('click', (event) => {
     button.dataset.value === right ? 'correct' : 'try');
   stage = 'solve';
   draw();
-  setSolving(true);
-  answer.focus();
+  if (needsSum()) {
+    setFeedback(pieceMode === 'show'
+      ? 'Now move the slider to split the bar into two pieces, then add them in part 3 to unlock the answer.'
+      : 'Now move the slider, type the length of each piece, then add them in part 3 to unlock the answer.');
+  } else {
+    setSolving(true);
+    answer.focus();
+  }
 });
 
 // Phone number pads often have no minus key, so the ± button flips the sign of the answer.
@@ -513,18 +507,8 @@ form.addEventListener('submit', (event) => {
   const right = Number(raw) === problem.difference;
   tries += 1;
   $('new-problem').disabled = false; // answered at least once, so the student may move on
-  const tally = byType[problem.type];
-  if (tries === 1) {
-    answered += 1;
-    tally.answered += 1;
-    streak = right ? streak + 1 : 0;
-    bestStreak = Math.max(bestStreak, streak);
-    if (right) tally.firstTry += 1;
-  }
-  if (right) {
-    score += pointsForTry(tries);
-    tally.points += pointsForTry(tries);
-  }
+  current.answers.push(Number(raw));
+  if (tries === 1) records.push(current);
   showTally();
   if (right) {
     setFeedback(`Great job! ${show(problem.a)} − ${showSubtrahend(problem.b)} = ${show(problem.difference)}`, 'correct');
@@ -537,33 +521,198 @@ form.addEventListener('submit', (event) => {
   }
 });
 
-$('new-problem').addEventListener('click', newProblem);
+$('new-problem').addEventListener('click', () => (sessionDone() ? showSummary() : newProblem()));
 
-// The score out of problems answered, the first-try streak, and the score for each set-up.
+// The live score under the line: points out of problems answered, the first-try streak, and the
+// score for each set-up.
 function showTally() {
-  $('score').textContent = formatScore(score);
-  $('score-out').textContent = `/ ${answered}`;
-  $('score-pct').textContent = scorePercent(score, answered) && `(${scorePercent(score, answered)})`;
+  const all = summarizeProblems(records);
+  $('score').textContent = formatScore(all.points);
+  $('score-out').textContent = `/ ${all.answered}`;
+  $('score-pct').textContent = all.percent === null ? '' : `(${all.percent}%)`;
   const streakBox = $('streak');
-  streakBox.hidden = streak < 2;
-  streakBox.textContent = `🔥 ${streak} in a row`;
-  streakBox.classList.toggle('milestone', [3, 5, 10].includes(streak) || (streak > 10 && streak % 5 === 0));
-  if (bestStreak >= 2) streakBox.title = `Best streak: ${bestStreak}`;
+  streakBox.hidden = all.streak < 2;
+  streakBox.textContent = `🔥 ${all.streak} in a row`;
+  streakBox.classList.toggle('milestone', [3, 5, 10].includes(all.streak) || (all.streak > 10 && all.streak % 5 === 0));
+  streakBox.title = all.bestStreak >= 2 ? `Best streak: ${all.bestStreak}` : '';
+  $('finish').disabled = !records.length;
+  const byType = summariesByType();
   $('breakdown').replaceChildren(...Object.entries(TYPE_LABELS).map(([type, label]) => {
     const t = byType[type];
-    const row = document.createElement('tr');
-    const cells = t.answered
-      ? [label, t.answered, `${formatScore(t.points)} (${scorePercent(t.points, t.answered)})`, `${t.firstTry} of ${t.answered}`]
-      : [label, 0, '—', '—'];
-    for (const [i, text] of cells.entries()) {
-      const cell = document.createElement(i ? 'td' : 'th');
-      if (!i) cell.scope = 'row';
-      cell.textContent = text;
-      row.append(cell);
-    }
-    return row;
+    return tableRow(t.answered
+      ? [label, t.answered, `${formatScore(t.points)} (${t.percent}%)`, `${t.firstTry} of ${t.answered}`]
+      : [label, 0, '—', '—']);
   }));
+  // With a set session length, the last problem's Next button opens the summary instead.
+  $('new-problem').textContent = sessionDone() ? 'See summary' : 'Next problem';
 }
 
-showTally();
+// After a set-length session's summary, the student may keep going without a set end.
+let keepGoing = false;
+const sessionDone = () => !keepGoing && sessionLength > 0 && records.length >= sessionLength && tries > 0;
+
+function summariesByType() {
+  return Object.fromEntries(Object.keys(TYPE_LABELS).map((type) =>
+    [type, summarizeProblems(records.filter((record) => record.type === type))]));
+}
+
+// A table row whose first cell is a row header.
+function tableRow(cells, className = '') {
+  const row = document.createElement('tr');
+  if (className) row.className = className;
+  for (const [i, content] of cells.entries()) {
+    const cell = document.createElement(i ? 'td' : 'th');
+    if (!i) cell.scope = 'row';
+    cell.append(content instanceof Node ? content : String(content));
+    row.append(cell);
+  }
+  return row;
+}
+
+function make(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === 'class') node.className = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children);
+  return node;
+}
+
+for (const option of $('session-length').options) option.selected = Number(option.value) === sessionLength;
+$('session-length').addEventListener('change', (event) => {
+  sessionLength = Number(event.target.value);
+  localStorage.setItem('nl-session-length', String(sessionLength));
+  showTally();
+});
+
+// ---- The session summary ----
+
+const problemText = (r) => `${show(r.a)} − ${showSubtrahend(r.b)}`;
+const resultText = (r) => {
+  const solvedOn = r.answers.indexOf(r.difference) + 1;
+  if (solvedOn === 1) return '✓ First try';
+  if (solvedOn) return `✓ Try ${solvedOn}`;
+  return '✗ Not solved';
+};
+const outOf = (count, total) => (total ? `${count} of ${total} (${Math.round((100 * count) / total)}%)` : '—');
+
+// The headline numbers for a set of problems, as label/value tiles.
+function statTiles(s) {
+  const tiles = [
+    ['Problems answered', s.answered],
+    ['Score', s.answered ? `${formatScore(s.points)} / ${s.answered} (${s.percent}%)` : '—'],
+    ['Right on the first try', outOf(s.firstTry, s.answered)],
+    ['Best streak', s.answered ? `${s.bestStreak} in a row` : '—'],
+    ['Average tries', s.answered ? formatScore(s.averageTries) : '—'],
+    ['Part 1: compare', outOf(s.compareRight, s.answered)],
+    ['Part 2: sign', outOf(s.signRight, s.answered)],
+  ];
+  return make('dl', { class: 'nl-stats' }, ...tiles.map(([label, value]) =>
+    make('div', { class: 'nl-stat' }, make('dt', {}, label), make('dd', {}, String(value)))));
+}
+
+// Problems with what the student entered beside the right answer. Missed ones are highlighted.
+function problemTable(list) {
+  const head = make('thead', {}, make('tr', {},
+    ...['#', 'Problem', 'Their answer(s)', 'Correct answer', 'Result'].map((h) => make('th', { scope: 'col' }, h))));
+  const body = make('tbody', {}, ...list.map((r) => tableRow([
+    `#${r.number}`, problemText(r), r.answers.map(show).join(', '), show(r.difference), resultText(r),
+  ], r.answers[0] === r.difference ? '' : 'missed')));
+  return make('div', { class: 'nl-table-wrap' }, make('table', { class: 'nl-problems' }, head, body));
+}
+
+function showSummary() {
+  const elapsed = Date.now() - sessionStart;
+  const all = summarizeProblems(records);
+  const byType = summariesByType();
+  const weakest = weakestType(byType);
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  $('summary-meta').textContent = `${date} · ${formatDuration(elapsed)} · ${all.answered} problem${all.answered === 1 ? '' : 's'}`;
+  $('overall-stats').replaceChildren(statTiles(all));
+  $('missed-list').replaceChildren(all.missed.length
+    ? problemTable(all.missed)
+    : make('p', { class: 'nl-none' }, 'No missed problems. Every one was right on the first try!'));
+
+  // One row per set-up to compare them, then a section for each to drill into.
+  const typeRows = Object.entries(TYPE_LABELS).map(([type, label]) => {
+    const t = byType[type];
+    const name = t.answered
+      ? make('button', { type: 'button', class: 'nl-type-link', 'data-type': type }, label)
+      : make('span', {}, label);
+    const cell = make('span', { class: 'nl-type-name' }, name);
+    if (type === weakest) cell.append(make('span', { class: 'nl-flag' }, 'Practice this one'));
+    return tableRow(t.answered
+      ? [cell, t.answered, `${t.percent}%`, `${t.firstTry} of ${t.answered}`, t.bestStreak, formatScore(t.averageTries),
+        `${t.compareRight} of ${t.answered}`, `${t.signRight} of ${t.answered}`]
+      : [cell, 0, '—', '—', '—', '—', '—', '—'], type === weakest ? 'weakest' : '');
+  });
+  const typeTable = make('div', { class: 'nl-table-wrap' }, make('table', { class: 'nl-type-table' },
+    make('thead', {}, make('tr', {}, ...['Type', 'Answered', 'Score', 'First try', 'Best streak', 'Avg. tries', 'Part 1', 'Part 2']
+      .map((h) => make('th', { scope: 'col' }, h)))),
+    make('tbody', {}, ...typeRows)));
+  const drills = Object.entries(TYPE_LABELS).filter(([type]) => byType[type].answered).map(([type, label]) => {
+    const t = byType[type];
+    const heading = make('summary', {}, make('strong', {}, label),
+      ` · ${t.answered} problem${t.answered === 1 ? '' : 's'} · ${t.percent}%`);
+    if (type === weakest) heading.append(make('span', { class: 'nl-flag' }, 'Practice this one'));
+    return make('details', { class: 'nl-drill', id: `drill-${type}` }, heading, statTiles(t),
+      make('h4', {}, 'Every problem'), problemTable(records.filter((r) => r.type === type)));
+  });
+  $('type-summary').replaceChildren(typeTable, ...drills);
+
+  $('practice').hidden = true;
+  $('summary').hidden = false;
+  $('summary').scrollIntoView({ block: 'start' });
+  $('summary-title').focus();
+}
+
+// Tapping a set-up in the table opens its section.
+$('type-summary').addEventListener('click', (event) => {
+  const link = event.target.closest('.nl-type-link');
+  if (!link) return;
+  const drill = $(`drill-${link.dataset.type}`);
+  drill.open = true;
+  drill.scrollIntoView({ block: 'start', behavior: 'smooth' });
+});
+
+$('finish').addEventListener('click', showSummary);
+
+$('back-to-practice').addEventListener('click', () => {
+  $('summary').hidden = true;
+  $('practice').hidden = false;
+  if (sessionDone()) {
+    keepGoing = true;
+    newProblem();
+    showTally();
+  }
+  wrap.scrollIntoView({ block: 'center' });
+});
+
+function startSession() {
+  records = [];
+  keepGoing = false;
+  problemNumber = 0;
+  problem = undefined;
+  sessionStart = Date.now();
+  $('summary').hidden = true;
+  $('practice').hidden = false;
+  newProblem();
+  showTally();
+  $('practice').scrollIntoView({ block: 'start' });
+}
+$('new-session').addEventListener('click', startSession);
+
+// Printing shows every set-up's problems, so open them all, then put them back.
+$('print-summary').addEventListener('click', () => window.print());
+let closedForPrint = [];
+window.addEventListener('beforeprint', () => {
+  closedForPrint = [...document.querySelectorAll('.nl-drill:not([open])')];
+  for (const drill of closedForPrint) drill.open = true;
+});
+window.addEventListener('afterprint', () => {
+  for (const drill of closedForPrint) drill.open = false;
+});
+
 newProblem();
+showTally();

@@ -5,6 +5,7 @@ import {
   randomInt, additionProblem, dotRows, subtractionProblem,
   SUBTRACTION_TYPES, nextSubtractionType, integerSubtractionProblem,
   numberLineRange, numberLineLabels, compareSymbol, differenceSign, fitNumberLine, pointsForTry, formatScore, scorePercent,
+  summarizeProblems, weakestType, formatDuration,
 } from '../site/js/lib/math.js';
 
 test('gcd and lcm', () => {
@@ -177,4 +178,37 @@ test('the score as a percent of problems answered', () => {
   assert.equal(scorePercent(7.5, 10), '75%');
   assert.equal(scorePercent(1 + 1 / 3, 2), '67%');
   assert.equal(scorePercent(3, 3), '100%');
+});
+
+test('a session summary totals points, first tries, streaks and predictions', () => {
+  const rec = (difference, answers, compareRight = true, signRight = true) => ({ difference, answers, compareRight, signRight });
+  const s = summarizeProblems([
+    rec(5, [5]), rec(-3, [-3]), rec(7, [-7, 7], false), rec(2, [2]), rec(-9, [9, 1], true, false), rec(4, [4]),
+  ]);
+  assert.equal(s.answered, 6);
+  assert.equal(s.points, 4.5);
+  assert.equal(s.percent, 75);
+  assert.equal(s.firstTry, 4);
+  assert.equal(s.bestStreak, 2);
+  assert.equal(s.streak, 1);
+  assert.equal(s.averageTries, 8 / 6);
+  assert.equal(s.compareRight, 5);
+  assert.equal(s.signRight, 5);
+  assert.deepEqual(s.missed.map((r) => r.difference), [7, -9]);
+  const empty = summarizeProblems([]);
+  assert.equal(empty.percent, null);
+  assert.equal(empty.averageTries, null);
+});
+
+test('the weakest set-up is flagged only when there is one', () => {
+  const sum = (points, answered) => ({ points, answered });
+  assert.equal(weakestType({ a: sum(3, 4), b: sum(1, 4), c: sum(0, 0) }), 'b');
+  assert.equal(weakestType({ a: sum(2, 2), b: sum(0, 0) }), null);
+  assert.equal(weakestType({ a: sum(2, 2), b: sum(3, 3) }), null);
+});
+
+test('durations read as hours, minutes and seconds', () => {
+  assert.equal(formatDuration(45_000), '45 s');
+  assert.equal(formatDuration(725_000), '12 min 5 s');
+  assert.equal(formatDuration(3_780_000), '1 h 3 min');
 });
