@@ -72,10 +72,27 @@ function drawPoint(n, kind, level) {
   return g;
 }
 
+// A directed arrow just above the line, from the first number (a) to the second (b), so the
+// student sees which number comes first and how far apart the two are. None when a equals b.
+const ARROW_Y = LINE_Y - 24;
+function drawArrow(a, b) {
+  const g = el('g', { class: 'nl-arrow-ab' });
+  if (a === b) return g;
+  const dir = Math.sign(b - a);
+  const tip = x(b) - dir * 4;
+  g.append(el('line', { x1: x(a), y1: ARROW_Y, x2: tip - dir * 14, y2: ARROW_Y, class: 'nl-ab-shaft' }));
+  g.append(el('path', { d: `M${tip} ${ARROW_Y} l${-dir * 18} -10 v20 z`, class: 'nl-ab-head' }));
+  g.append(el('line', { x1: x(a), y1: ARROW_Y - 10, x2: x(a), y2: ARROW_Y + 10, class: 'nl-ab-start' }));
+  return g;
+}
+
 function drawLine() {
   const title = svg.querySelector('title');
-  title.textContent = `Number line from −${MAX} to ${MAX}. ${show(problem.a)} and ${show(problem.b)} are marked.`;
-  svg.replaceChildren(title, drawAxis(), drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1));
+  title.textContent = `Number line from −${MAX} to ${MAX}. ${show(problem.a)} and ${show(problem.b)} are marked, with an arrow from ${show(problem.a)} to ${show(problem.b)}.`;
+  svg.replaceChildren(
+    title, drawAxis(), drawPoint(problem.a, 'point-a', 0), drawPoint(problem.b, 'point-b', 1),
+    drawArrow(problem.a, problem.b),
+  );
   $(`label-${problem.a}`)?.classList.add('label-a');
   $(`label-${problem.b}`)?.classList.add('label-b');
 }
