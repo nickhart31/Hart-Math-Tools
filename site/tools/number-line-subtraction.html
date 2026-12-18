@@ -79,6 +79,14 @@
         </div>
       </div>
 
+      <div class="nl-wrap">
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
+             aria-labelledby="nl-title">
+          <title id="nl-title">Number line</title>
+        </svg>
+        <div class="nl-pieces" id="pieces"></div>
+      </div>
+
       <div class="nl-predict">
         <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
           <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
@@ -112,14 +120,6 @@
           <input id="sum-answer" type="text" inputmode="numeric" maxlength="2" placeholder="?" aria-label="Distance between the two numbers">
         </div>
         <p class="nl-note" id="sum-note" role="status" aria-live="polite"></p>
-      </div>
-
-      <div class="nl-wrap">
-        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
-             aria-labelledby="nl-title">
-          <title id="nl-title">Number line</title>
-        </svg>
-        <div class="nl-pieces" id="pieces"></div>
       </div>
 
       <form id="nl-form" class="equation" autocomplete="off">
