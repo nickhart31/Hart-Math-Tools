@@ -499,3 +499,15 @@ input.nl-piece.wrong { border-color: var(--error); }
 }
 .nl-blank.filled { border-style: solid; border-color: var(--bar-pos); color: var(--bar-pos); }
 @media (max-width: 520px) { .nl-compare-line { font-size: 1.8rem; } .nl-blank { min-width: 2.6rem; height: 2.6rem; } }
+
+/* A part's card once it's answered: green with a ✓ when right, soft red with a ✗ after a wrong try. */
+.nl-step { position: relative; transition: background-color 0.2s, border-color 0.2s, opacity 0.2s; }
+.nl-step.is-right { background: color-mix(in srgb, var(--bar-pos) 12%, transparent); border-color: var(--bar-pos); }
+.nl-step.is-wrong { background: color-mix(in srgb, var(--bar-neg) 10%, transparent); border-color: color-mix(in srgb, var(--bar-neg) 60%, transparent); }
+.nl-step.is-right::after, .nl-step.is-wrong::after {
+  position: absolute; top: 0.45rem; right: 0.55rem;
+  display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  font-size: 1.05rem; font-weight: 800; color: #fff;
+}
+.nl-step.is-right::after { content: "✓"; background: var(--bar-pos); }
+.nl-step.is-wrong::after { content: "✗"; background: var(--bar-neg); }
