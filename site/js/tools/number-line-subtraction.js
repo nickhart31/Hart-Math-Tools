@@ -1,5 +1,5 @@
 import {
-  integerSubtractionProblem, nextSubtractionType, numberLineRange, numberLineLabels,
+  integerSubtractionProblem, nextSubtractionType, fitNumberLine, numberLineLabels,
   compareSymbol, differenceSign,
 } from '../lib/math.js';
 
@@ -7,13 +7,30 @@ const MAX = 20;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 // The SVG is drawn in screen pixels: its viewBox is as wide as the box it sits in, and it is
 // redrawn when that changes, so text and shapes keep the same size on any screen.
-const PAD = 34; // room at each end for the line's arrow heads
+const PAD = 26; // room at each end for the line's arrow heads
 const FLAG_H = 38;
 const FLAG_Y = [6, 54]; // two flag heights, so the two flags never cover each other
 const BAR_TOP = 108; // top of the bar, where the directed arrow runs
 const LINE_Y = 186; // the number line, which is the bottom of the bar
 const HEIGHT = 226;
-const LABEL_WIDTH = 34; // pixels a tick label needs, so labels never touch
+// Labels are ruler-style: every number small and light, with the ends, 0, multiples of 5 and the
+// problem's numbers in bold. Their widths are measured in the page's own font, so we know how far
+// apart ticks must be for every label to fit with a small gap between neighbours.
+const LABEL_GAP = 3;
+const LABEL_FONT = { minor: '500 13px', major: '800 15px', zero: '800 16px' };
+const measure = document.createElement('canvas').getContext('2d');
+const isMajor = (n, lo, hi) => n % 5 === 0 || n === lo || n === hi || n === problem.a || n === problem.b;
+function labelWidth(n, lo, hi) {
+  const weightSize = n === 0 ? LABEL_FONT.zero : isMajor(n, lo, hi) ? LABEL_FONT.major : LABEL_FONT.minor;
+  measure.font = `${weightSize} ${getComputedStyle(document.body).fontFamily}`;
+  return measure.measureText(show(n)).width;
+}
+// The tick spacing every number on lo..hi needs: half of each neighbouring pair's widths, plus a gap.
+function spacingNeeded(lo, hi) {
+  let need = 0;
+  for (let n = lo; n < hi; n++) need = Math.max(need, (labelWidth(n, lo, hi) + labelWidth(n + 1, lo, hi)) / 2 + LABEL_GAP);
+  return need;
+}
 
 // Numbers are shown with a true minus sign; a negative number being subtracted goes in brackets.
 const show = (n) => (n < 0 ? `−${-n}` : String(n));
@@ -51,7 +68,8 @@ function el(name, attrs = {}, text) {
 }
 
 function makeView(width) {
-  const { lo, hi } = numberLineRange(problem.a, problem.b);
+  // Trim the ends to 2 or 1 before giving up on labelling every number.
+  const { lo, hi } = fitNumberLine(problem.a, problem.b, width - 2 * PAD, spacingNeeded);
   const unit = (width - 2 * PAD) / (hi - lo);
   return {
     lo, hi, width, unit,
@@ -75,7 +93,8 @@ function drawAxis() {
   axis.append(el('line', { x1: 8, y1: LINE_Y, x2: view.width - 8, y2: LINE_Y, class: 'nl-line' }));
   axis.append(el('path', { d: `M4 ${LINE_Y} l12 -8 v16 z`, class: 'nl-arrow' }));
   axis.append(el('path', { d: `M${view.width - 4} ${LINE_Y} l-12 -8 v16 z`, class: 'nl-arrow' }));
-  const { labels } = numberLineLabels(lo, hi, unit, LABEL_WIDTH);
+  // If even the trimmed line is too tight, fall back to every 2nd or 5th number.
+  const { labels } = numberLineLabels(lo, hi, unit, spacingNeeded(lo, hi));
   for (let n = lo; n <= hi; n++) {
     const size = n === 0 ? 18 : n % 5 === 0 ? 13 : 8;
     axis.append(el('line', {
@@ -85,8 +104,9 @@ function drawAxis() {
   }
   for (const n of labels) {
     const kind = n === problem.a ? ' label-a' : n === problem.b ? ' label-b' : '';
+    const major = isMajor(n, lo, hi) ? ' major' : '';
     axis.append(el('text', {
-      x: x(n), y: LINE_Y + 38, class: `nl-label${n === 0 ? ' zero' : ''}${kind}`,
+      x: x(n), y: LINE_Y + 36, class: `nl-label${major}${n === 0 ? ' zero' : ''}${kind}`,
     }, show(n)));
   }
   return axis;

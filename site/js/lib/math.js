@@ -186,3 +186,21 @@ export function compareSymbol(a, b) {
 export function differenceSign(a, b) {
   return a > b ? 'positive' : a < b ? 'negative' : 'zero';
 }
+
+/**
+ * Pick the stretch of number line for a - b on a line `length` pixels long, when every number can
+ * be labelled only if neighbouring ticks are at least `minSpacing` pixels apart (a number, or a
+ * function of (lo, hi) for labels whose widths depend on the range). Starts from the
+ * usual padding (numberLineRange) and trims it to 2, then 1, until every number fits. If even a
+ * padding of 1 is too tight, it keeps 1 and `everyNumber` is false (labels must thin out).
+ */
+export function fitNumberLine(a, b, length, minSpacing) {
+  const start = numberLineRange(a, b);
+  const usual = Math.min(a, b) - start.lo;
+  for (let pad = usual; pad >= 1; pad--) {
+    const range = numberLineRange(a, b, pad);
+    const need = typeof minSpacing === 'function' ? minSpacing(range.lo, range.hi) : minSpacing;
+    if (length / (range.hi - range.lo) >= need) return { ...range, pad, everyNumber: true };
+  }
+  return { ...numberLineRange(a, b, 1), pad: 1, everyNumber: false };
+}
