@@ -265,6 +265,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 .point-a .nl-stem { stroke: var(--dot-a); }
 .point-b .nl-flag, .point-b .nl-dot { fill: var(--dot-b); }
 .point-b .nl-stem { stroke: var(--dot-b); }
+/* The arrow from the first number to the second; it draws itself from left to right of travel. */
+.nl-ab-shaft, .nl-ab-start { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.nl-ab-head { fill: var(--accent); }
+.nl-ab-shaft { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: nl-draw 0.7s ease-out; }
+.nl-ab-head { animation: nl-appear 0.7s ease-out; }
+@keyframes nl-draw { from { stroke-dashoffset: 1000; } }
+@keyframes nl-appear { 0%, 70% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .nl-ab-shaft, .nl-ab-head { animation: none; }
+}
 
 @media (max-width: 520px) {
   .dot-groups { flex-direction: column; gap: 0.4rem; }
@@ -279,4 +289,5 @@ button:disabled { opacity: 0.5; cursor: default; }
   .nl-label.label-a { fill: var(--dot-a); }
   .nl-label.label-b { fill: var(--dot-b); }
   .nl-flag-text { font-size: 30px; }
+  .nl-ab-shaft, .nl-ab-start { stroke-width: 8; }
 }
