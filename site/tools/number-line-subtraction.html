@@ -82,8 +82,25 @@
           <label><input type="radio" name="piece-mode" value="show" checked> Show them</label>
           <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
         </fieldset>
-        <p class="nl-score" role="status" aria-live="polite">Score: <strong id="score">0</strong></p>
+        <fieldset class="nl-mode nl-types" id="type-picker">
+          <legend>Problem types</legend>
+          <label><input type="checkbox" name="problem-type" value="positive-positive" checked> <span aria-label="positive minus positive">+ − +</span></label>
+          <label><input type="checkbox" name="problem-type" value="positive-negative" checked> <span aria-label="positive minus negative">+ − −</span></label>
+          <label><input type="checkbox" name="problem-type" value="negative-positive" checked> <span aria-label="negative minus positive">− − +</span></label>
+          <label><input type="checkbox" name="problem-type" value="negative-negative" checked> <span aria-label="negative minus negative">− − −</span></label>
+        </fieldset>
+        <div class="nl-tally">
+          <p class="nl-score" role="status" aria-live="polite">Score: <strong id="score">0</strong> <span id="score-out">/ 0</span> <span class="nl-pct" id="score-pct"></span></p>
+          <p class="nl-streak" id="streak" aria-live="polite" hidden></p>
+        </div>
       </div>
+      <details class="nl-breakdown">
+        <summary>Score by problem type</summary>
+        <table>
+          <thead><tr><th scope="col">Type</th><th scope="col">Answered</th><th scope="col">Score</th><th scope="col">First try</th></tr></thead>
+          <tbody id="breakdown"></tbody>
+        </table>
+      </details>
     </section>
   </main>
 

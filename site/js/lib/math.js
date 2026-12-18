@@ -126,9 +126,14 @@ export const SUBTRACTION_TYPES = {
   'negative-negative': [-1, -1],
 };
 
-/** Pick a set-up at random, never the same one as `previous`. */
-export function nextSubtractionType(previous, rng = Math.random) {
-  const choices = Object.keys(SUBTRACTION_TYPES).filter((type) => type !== previous);
+/**
+ * Pick a set-up at random from `allowed` (all four by default), never the same one as `previous`
+ * unless it is the only one allowed.
+ */
+export function nextSubtractionType(previous, rng = Math.random, allowed = Object.keys(SUBTRACTION_TYPES)) {
+  const known = allowed.filter((type) => type in SUBTRACTION_TYPES);
+  const pool = known.length ? known : Object.keys(SUBTRACTION_TYPES);
+  const choices = pool.length > 1 ? pool.filter((type) => type !== previous) : pool;
   return choices[randomInt(0, choices.length - 1, rng)];
 }
 
@@ -214,4 +219,10 @@ export function pointsForTry(tryNumber) {
 /** A score for display: at most 2 decimal places, without trailing zeros (2, 2.5, 2.83). */
 export function formatScore(score) {
   return String(Math.round(score * 100) / 100);
+}
+
+/** Points earned out of problems answered, as a whole percent, or '' before any are answered. */
+export function scorePercent(points, answered) {
+  if (!answered) return '';
+  return `${Math.round((100 * points) / answered)}%`;
 }
