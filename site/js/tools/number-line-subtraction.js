@@ -427,6 +427,8 @@ function newProblem() {
   $('new-problem').disabled = true;
   $('num-a').textContent = show(problem.a);
   $('num-b').textContent = showSubtrahend(problem.b);
+  $('ans-a').textContent = show(problem.a); // the problem again, beside the answer box
+  $('ans-b').textContent = showSubtrahend(problem.b);
   answer.value = '';
   setFeedback('');
   startPredictions();

@@ -484,3 +484,9 @@ input.nl-piece.wrong { border-color: var(--error); }
 /* Part 3 with one piece: the empty side is filled in with 0. */
 .nl-sum-eq input.nl-prefilled { border-style: dashed; color: var(--muted); background: transparent; pointer-events: none; }
 .nl-sum-eq input.nl-sum-piece { width: 3.5rem; }
+@media (max-width: 520px) {
+  /* Keep "a − b = [answer] ±" on one line on phones. */
+  .nl-answer-row { gap: 0.4rem; }
+  .nl-answer-row:not(.nl-buttons-row) { font-size: 1.6rem; flex-wrap: nowrap; }
+  .nl-answer-row input { width: 4.2rem; font-size: 1.7rem; }
+}
