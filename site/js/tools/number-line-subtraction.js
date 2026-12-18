@@ -555,7 +555,7 @@ function startPredictions() {
   setStepWaiting(stage === 'compare');
   setNote('compare-note', '');
   setNote('sign-note', '');
-  for (const id of ['compare-step', 'sign-step', 'sum-row']) setStepState(id);
+  for (const id of ['compare-step', 'sign-step', 'sum-row', 'final-step']) setStepState(id);
   setSolving(false);
   if (stage === 'solve') {
     startSolving();
@@ -659,6 +659,7 @@ form.addEventListener('submit', (event) => {
   current.answers.push(Number(raw));
   if (tries === 1) records.push(current);
   showTally();
+  setStepState('final-step', right ? 'right' : 'wrong');
   if (right) {
     setFeedback(`Great job! ${term(problem.a)} − ${term(problem.b)} = ${show(problem.difference)}. `
       + `Press Enter or ${sessionDone() ? 'See summary' : 'Next problem'} when you're ready.`, 'correct');

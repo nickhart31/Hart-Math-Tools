@@ -271,7 +271,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .point-b .nl-flag, .point-b .nl-dot { fill: var(--dot-b); }
 .point-b .nl-stem { stroke: var(--dot-b); }
 .nl-option label .nl-option-eg { font-weight: 600; color: var(--muted); margin-left: 0.2rem; }
-.nl-order { font-size: 14px; font-weight: 700; }
+/* A halo in the panel's colour keeps a tag readable where it crosses the other number's stem. */
+.nl-order { font-size: 14px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 .point-a .nl-order { fill: var(--dot-a); }
 .point-b .nl-order { fill: var(--dot-b); }
 
@@ -523,3 +524,4 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-option-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .nl-option input:disabled + * , .nl-option label:has(input:disabled) { opacity: 0.55; cursor: default; }
 .nl-predict[hidden], .nl-step[hidden] { display: none; }
+.nl-final { margin-top: 0.75rem; padding-bottom: 0.9rem; }

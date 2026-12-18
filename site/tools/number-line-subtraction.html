@@ -79,6 +79,14 @@
         </div>
       </div>
 
+      <div class="nl-wrap">
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
+             aria-labelledby="nl-title">
+          <title id="nl-title">Number line</title>
+        </svg>
+        <div class="nl-pieces" id="pieces"></div>
+      </div>
+
       <div class="nl-predict">
         <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
           <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
@@ -114,14 +122,8 @@
         <p class="nl-note" id="sum-note" role="status" aria-live="polite"></p>
       </div>
 
-      <div class="nl-wrap">
-        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
-             aria-labelledby="nl-title">
-          <title id="nl-title">Number line</title>
-        </svg>
-        <div class="nl-pieces" id="pieces"></div>
-      </div>
-
+      <div class="nl-step nl-final" id="final-step" role="group" aria-labelledby="final-q">
+      <p class="nl-question" id="final-q">Final answer</p>
       <form id="nl-form" class="equation" autocomplete="off">
         <div class="nl-answer-row">
           <span class="num-a" id="ans-a" aria-hidden="true"></span>
@@ -137,6 +139,7 @@
           <button type="button" class="nl-next" id="new-problem" disabled>Next problem</button>
         </div>
       </form>
+      </div>
 
       <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
 
