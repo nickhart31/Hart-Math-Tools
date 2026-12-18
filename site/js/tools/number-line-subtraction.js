@@ -48,6 +48,8 @@ let problem;
 let slider = null; // where the slider sits on the line: any whole number from one end of the bar to the other
 let sliderMoved = false; // whether the student has moved the slider yet (it's styled to invite a drag until then)
 let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
+// Whether the answer box fills itself in once Parts 1 to 3 are right (on unless turned off).
+let autoFill = localStorage.getItem('nl-auto-fill') !== 'off';
 // Which set-ups ((+) − (+), (+) − (−), (−) − (+), (−) − (−)) problems are drawn from: all four unless the
 // student picks fewer. At least one always stays checked.
 let allowedTypes = loadAllowedTypes();
@@ -280,13 +282,32 @@ function markSum() {
   if (piece) markTyped(piece, Number(piece.dataset.length));
   const done = input.classList.contains('right') && (!piece || piece.classList.contains('right'));
   if (done && !sumDone && stage === 'solve') {
+    // Parts 1 to 3 are all right: the answer box and Check unlock, with the answer filled in
+    // when the "Final answer" setting says so.
     sumDone = true;
     setSolving(true);
-    setFeedback('');
+    if (autoFill) {
+      answer.value = show(problem.difference);
+      setFeedback('Parts 1, 2 and 3 are right, so the answer is filled in. Press Check.');
+      form.querySelector('button[type=submit]').focus();
+    } else {
+      setFeedback('Parts 1, 2 and 3 are right. Type the answer with its sign, then press Check.');
+    }
   }
-  $('sum-note').textContent = done
-    ? `The distance between the two numbers is ${total}. Give that distance its sign in the answer box below the number line.`
-    : '';
+  // A wrong number gets a hint once it has as many digits as the right one, so it doesn't
+  // flash up part-way through typing a two-digit number.
+  const wrongNow = (box, expected) => box.classList.contains('wrong') && box.value.trim().length >= String(expected).length;
+  if (done) {
+    setNote('sum-note', autoFill
+      ? `The distance between the two numbers is ${total}. With its sign, the answer is ${show(problem.difference)}.`
+      : `The distance between the two numbers is ${total}. Give that distance its sign in the answer box below the number line.`, 'correct');
+  } else if (piece && wrongNow(piece, Number(piece.dataset.length))) {
+    setNote('sum-note', 'Not quite. Look at the bar again: how long is that piece?', 'try');
+  } else if (wrongNow(input, total)) {
+    setNote('sum-note', 'Not quite. Add the two pieces again.', 'try');
+  } else {
+    setNote('sum-note', '');
+  }
 }
 $('sum-row').addEventListener('input', markSum);
 
@@ -481,12 +502,17 @@ $('sign-step').addEventListener('click', (event) => {
   const button = event.target.closest('.nl-choice');
   if (!button || stage !== 'sign') return;
   const right = differenceSign(problem.a, problem.b);
-  current.signRight = button.dataset.value === right;
+  if (current.signRight === null) current.signRight = button.dataset.value === right; // first pick
+  // Like Part 1, a wrong pick gets a hint and another try; the bar appears once it's right.
+  if (button.dataset.value !== right) {
+    button.classList.add('wrong');
+    button.disabled = true;
+    setNote('sign-note', 'Not quite. Look at Part 1: is the first number larger, smaller, or equal to the second? Try again.', 'try');
+    return;
+  }
   for (const other of $('sign-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
-  button.classList.add(button.dataset.value === right ? 'chosen' : 'wrong');
-  const why = SIGN_REASONS[right];
-  setNote('sign-note', button.dataset.value === right ? `You're right! ${why}` : `Not this time. ${why}`,
-    button.dataset.value === right ? 'correct' : 'try');
+  button.classList.add('chosen');
+  setNote('sign-note', `You're right! ${SIGN_REASONS[right]}`, 'correct');
   stage = 'solve';
   draw();
   setFeedback(pieceMode === 'type'
@@ -606,6 +632,14 @@ for (const radio of document.querySelectorAll('input[name="number-size"]')) {
   });
 }
 showSizeNote();
+
+for (const radio of document.querySelectorAll('input[name="auto-fill"]')) {
+  radio.checked = (radio.value === 'on') === autoFill;
+  radio.addEventListener('change', () => {
+    autoFill = radio.value === 'on';
+    localStorage.setItem('nl-auto-fill', autoFill ? 'on' : 'off');
+  });
+}
 
 function showSetup() {
   $('summary').hidden = true;
