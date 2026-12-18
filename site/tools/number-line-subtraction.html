@@ -44,15 +44,6 @@
         <div class="nl-pieces" id="pieces"></div>
       </div>
 
-      <div class="nl-sum" id="sum-row" hidden>
-        <p class="nl-sum-label">Add the two pieces to find the bar’s length:</p>
-        <div class="nl-sum-eq">
-          <span id="sum-left"></span> + <span id="sum-right"></span> =
-          <input id="sum-answer" type="text" inputmode="numeric" maxlength="2" placeholder="?" aria-label="Length of the bar">
-        </div>
-        <p class="nl-note correct" id="sum-note" role="status" aria-live="polite"></p>
-      </div>
-
       <div class="nl-predict">
         <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
           <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
@@ -70,10 +61,19 @@
           <div class="nl-choices">
             <button type="button" class="nl-choice word" data-value="positive">Positive</button>
             <button type="button" class="nl-choice word" data-value="negative">Negative</button>
-            <button type="button" class="nl-choice word" data-value="zero">Zero</button>
+            <button type="button" class="nl-choice word" data-value="zero">Neither</button>
           </div>
           <p class="nl-note" id="sign-note" role="status" aria-live="polite"></p>
         </div>
+      </div>
+
+      <div class="nl-sum nl-step" id="sum-row" role="group" aria-labelledby="sum-q" hidden>
+        <p class="nl-question nl-sum-label" id="sum-q"><span class="nl-step-num">3</span> Add the two pieces to find the distance between the two numbers</p>
+        <div class="nl-sum-eq">
+          <span id="sum-left"></span> + <span id="sum-right"></span> =
+          <input id="sum-answer" type="text" inputmode="numeric" maxlength="2" placeholder="?" aria-label="Distance between the two numbers">
+        </div>
+        <p class="nl-note correct" id="sum-note" role="status" aria-live="polite"></p>
       </div>
 
       <div class="nl-foot">
