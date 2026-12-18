@@ -3,7 +3,7 @@ import {
   compareSymbol, differenceSign, formatScore, summarizeProblems, weakestType, formatDuration,
 } from '../lib/math.js';
 
-const MAX = 20;
+const SIZES = [5, 10, 15, 20];
 const SVG_NS = 'http://www.w3.org/2000/svg';
 // The SVG is drawn in screen pixels: its viewBox is as wide as the box it sits in, and it is
 // redrawn when that changes, so text and shapes keep the same size on any screen.
@@ -46,7 +46,7 @@ const feedback = $('feedback');
 
 let problem;
 let slider = null; // where the slider sits on the line: any whole number from one end of the bar to the other
-let sliderMoved = false; // piece lengths appear once the student has moved the slider
+let sliderMoved = false; // whether the student has moved the slider yet (it's styled to invite a drag until then)
 let pieceMode = localStorage.getItem('nl-piece-mode') === 'type' ? 'type' : 'show';
 // Which set-ups ((+) − (+), (+) − (−), (−) − (+), (−) − (−)) problems are drawn from: all four unless the
 // student picks fewer. At least one always stays checked.
@@ -65,6 +65,8 @@ let current; // the record for this problem: { number, type, a, b, difference, a
 let records = []; // records of the problems checked at least once, in order
 let sessionStart = Date.now();
 let sessionLength = Number(localStorage.getItem('nl-session-length')) || 0; // 0: no set length
+// How big the numbers get: both numbers and the answer stay between -maxNumber and maxNumber.
+let maxNumber = SIZES.includes(Number(localStorage.getItem('nl-number-size'))) ? Number(localStorage.getItem('nl-number-size')) : 20;
 const TYPE_LABELS = {
   'positive-positive': '(+) − (+)', 'positive-negative': '(+) − (−)',
   'negative-positive': '(−) − (+)', 'negative-negative': '(−) − (−)',
@@ -192,7 +194,7 @@ function drawPieces() {
   const typed = new Map([...pieces.querySelectorAll('input')].map((input) => [input.dataset.key, input.value]));
   pieces.replaceChildren();
   updateSum();
-  if (stage !== 'solve' || slider === null || !sliderMoved) return;
+  if (stage !== 'solve' || slider === null) return; // the pieces appear with the bar
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
   const top = (BAR_TOP + LINE_Y) / 2;
@@ -230,39 +232,53 @@ function markTyped(input, expected) {
   input.classList.toggle('wrong', raw !== '' && Number(raw) !== expected);
 }
 
-// Once the slider splits the bar into two pieces (and, in "Type them in" mode, both lengths are
-// typed correctly), an addition appears under the line: left piece + right piece = ?. The sum is
-// the bar's length, which the student then signs and copies into the answer.
-// Part 3 is required: the answer box stays locked until the sum is right. A bar 0 or 1 long
-// can't be split into two pieces, so then the answer box opens straight after part 2.
+// Part 3: once the slider has been moved (and, in "Type them in" mode, the piece lengths are typed
+// correctly), an addition appears: left piece + right piece = ?. The sum is the distance between
+// the numbers, which the student then signs and copies into the answer. With the slider on an end
+// there is only one piece: the empty side is filled in as 0 and the student types the other
+// piece's length as well as the sum. Part 3 is required: the answer box stays locked until it's right.
 let sumKey = '';
 let sumDone = false;
-const needsSum = () => Math.abs(problem.a - problem.b) >= 2;
+let sumParts = [0, 0];
 function updateSum() {
   const row = $('sum-row');
+  if (!problem) return;
   const lo = Math.min(problem.a, problem.b);
   const hi = Math.max(problem.a, problem.b);
   const left = slider - lo;
   const right = hi - slider;
   const typedRight = [...pieces.querySelectorAll('input')].every((input) => input.classList.contains('right'));
-  const ready = stage === 'solve' && sliderMoved && left > 0 && right > 0 && (pieceMode === 'show' || typedRight);
+  const ready = stage === 'solve' && (pieceMode === 'show' || typedRight);
   row.hidden = !ready;
   if (!ready) return;
   const key = `${left}+${right}`;
-  if (key !== sumKey) { // new pieces: new addition, empty box
-    sumKey = key;
-    $('sum-left').textContent = left;
-    $('sum-right').textContent = right;
-    $('sum-answer').value = '';
-    markSum();
-  }
+  if (key === sumKey) return;
+  // New pieces: a new addition with empty boxes.
+  sumKey = key;
+  sumParts = [left, right];
+  const onePiece = left === 0 || right === 0;
+  const addend = (n, side) => {
+    if (!onePiece) return make('span', {}, String(n));
+    if (n === 0) {
+      return make('input', { type: 'text', value: '0', readonly: '', tabindex: '-1', class: 'nl-prefilled',
+        'aria-label': `The ${side} piece is empty: 0` });
+    }
+    return make('input', { type: 'text', inputmode: 'numeric', maxlength: '2', placeholder: '?',
+      class: 'nl-sum-piece', 'data-length': String(n), 'aria-label': `Length of the ${side} piece` });
+  };
+  $('sum-left').replaceChildren(addend(left, 'left'));
+  $('sum-right').replaceChildren(addend(right, 'right'));
+  $('sum-answer').value = '';
+  markSum();
 }
 
 function markSum() {
   const input = $('sum-answer');
-  const total = Number($('sum-left').textContent) + Number($('sum-right').textContent);
+  const total = sumParts[0] + sumParts[1];
   markTyped(input, total);
-  const done = input.classList.contains('right');
+  const piece = $('sum-row').querySelector('.nl-sum-piece');
+  if (piece) markTyped(piece, Number(piece.dataset.length));
+  const done = input.classList.contains('right') && (!piece || piece.classList.contains('right'));
   if (done && !sumDone && stage === 'solve') {
     sumDone = true;
     setSolving(true);
@@ -272,7 +288,7 @@ function markSum() {
     ? `The distance between the two numbers is ${total}. Give that distance its sign in the answer box above.`
     : '';
 }
-$('sum-answer').addEventListener('input', markSum);
+$('sum-row').addEventListener('input', markSum);
 
 function draw() {
   view = makeView(Math.max(280, Math.round(wrap.clientWidth)));
@@ -339,7 +355,7 @@ for (const radio of document.querySelectorAll('input[name="piece-mode"]')) {
   radio.addEventListener('change', () => {
     pieceMode = radio.value;
     localStorage.setItem('nl-piece-mode', pieceMode);
-    drawPieces();
+    if (problem) drawPieces();
   });
 }
 
@@ -360,12 +376,6 @@ for (const box of typeBoxes) {
     if (!checked.length) { box.checked = true; return; } // keep at least one
     allowedTypes = checked;
     localStorage.setItem('nl-problem-types', JSON.stringify(allowedTypes));
-    // If the student hasn't checked an answer yet, swap a problem of a type just turned off
-    // for one of the chosen types, without counting it as a new problem.
-    if (problem && !allowedTypes.includes(problem.type) && tries === 0) {
-      problemNumber -= 1;
-      newProblem();
-    }
   });
 }
 
@@ -379,7 +389,7 @@ function setFeedback(text, kind = '') {
 }
 
 function newProblem() {
-  problem = integerSubtractionProblem(nextSubtractionType(problem?.type, Math.random, allowedTypes), MAX);
+  problem = integerSubtractionProblem(nextSubtractionType(problem?.type, Math.random, allowedTypes), maxNumber);
   // The slider starts near the middle of the bar.
   slider = Math.floor((problem.a + problem.b) / 2);
   sliderMoved = false;
@@ -479,14 +489,9 @@ $('sign-step').addEventListener('click', (event) => {
     button.dataset.value === right ? 'correct' : 'try');
   stage = 'solve';
   draw();
-  if (needsSum()) {
-    setFeedback(pieceMode === 'show'
-      ? 'Now move the slider to split the bar into two pieces, then add them in part 3 to unlock the answer.'
-      : 'Now move the slider, type the length of each piece, then add them in part 3 to unlock the answer.');
-  } else {
-    setSolving(true);
-    answer.focus();
-  }
+  setFeedback(pieceMode === 'type'
+    ? 'Now type the length of each piece, then add them in part 3 to unlock the answer. You can move the slider to split the bar another way.'
+    : 'Now add the pieces in part 3 to unlock the answer. You can move the slider to split the bar another way.');
 });
 
 // Phone number pads often have no minus key, so the ± button flips the sign of the answer.
@@ -579,12 +584,36 @@ function make(tag, attrs = {}, ...children) {
   return node;
 }
 
-for (const option of $('session-length').options) option.selected = Number(option.value) === sessionLength;
-$('session-length').addEventListener('change', (event) => {
-  sessionLength = Number(event.target.value);
-  localStorage.setItem('nl-session-length', String(sessionLength));
-  showTally();
-});
+// ---- The setup screen: settings are chosen before a session starts ----
+
+for (const radio of document.querySelectorAll('input[name="session-length"]')) {
+  radio.checked = Number(radio.value) === sessionLength;
+  radio.addEventListener('change', () => {
+    sessionLength = Number(radio.value);
+    localStorage.setItem('nl-session-length', String(sessionLength));
+  });
+}
+
+const showSizeNote = () => {
+  $('size-note').textContent = `Both numbers and the answer stay between −${maxNumber} and ${maxNumber}.`;
+};
+for (const radio of document.querySelectorAll('input[name="number-size"]')) {
+  radio.checked = Number(radio.value) === maxNumber;
+  radio.addEventListener('change', () => {
+    maxNumber = Number(radio.value);
+    localStorage.setItem('nl-number-size', String(maxNumber));
+    showSizeNote();
+  });
+}
+showSizeNote();
+
+function showSetup() {
+  $('summary').hidden = true;
+  $('practice').hidden = true;
+  $('setup').hidden = false;
+  $('setup').scrollIntoView({ block: 'start' });
+  $('setup-title').focus();
+}
 
 // ---- The session summary ----
 
@@ -628,7 +657,10 @@ function showSummary() {
   const byType = summariesByType();
   const weakest = weakestType(byType);
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  $('summary-meta').textContent = `${date} · ${formatDuration(elapsed)} · ${all.answered} problem${all.answered === 1 ? '' : 's'}`;
+  const types = allowedTypes.length === Object.keys(TYPE_LABELS).length
+    ? 'all problem types' : allowedTypes.map((type) => TYPE_LABELS[type]).join(', ');
+  $('summary-meta').textContent = `${date} · ${formatDuration(elapsed)} · ${all.answered} problem${all.answered === 1 ? '' : 's'}`
+    + ` · numbers within ${maxNumber} · ${types}`;
   $('overall-stats').replaceChildren(statTiles(all));
   $('missed-list').replaceChildren(all.missed.length
     ? problemTable(all.missed)
@@ -696,12 +728,14 @@ function startSession() {
   problem = undefined;
   sessionStart = Date.now();
   $('summary').hidden = true;
+  $('setup').hidden = true;
   $('practice').hidden = false;
   newProblem();
   showTally();
   $('practice').scrollIntoView({ block: 'start' });
 }
-$('new-session').addEventListener('click', startSession);
+$('new-session').addEventListener('click', showSetup);
+$('start-session').addEventListener('click', startSession);
 
 // Printing shows every set-up's problems, so open them all, then put them back.
 $('print-summary').addEventListener('click', () => window.print());
@@ -714,5 +748,4 @@ window.addEventListener('afterprint', () => {
   for (const drill of closedForPrint) drill.open = false;
 });
 
-newProblem();
 showTally();

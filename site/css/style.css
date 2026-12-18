@@ -462,3 +462,21 @@ input.nl-piece.wrong { border-color: var(--error); }
   .nl-drill { break-inside: avoid; }
   .nl-drill summary { list-style: none; }
 }
+
+/* The setup screen, shown before each session. */
+.nl-setup h2 { margin: 0 0 1rem; }
+.nl-setup h2:focus { outline: none; }
+.nl-setup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+@media (max-width: 560px) { .nl-setup-grid { grid-template-columns: 1fr; } }
+.nl-option { border: 1px solid var(--border); border-radius: var(--radius); margin: 0; padding: 0.6rem 0.9rem 0.8rem; }
+.nl-option legend { font-weight: 700; padding: 0 0.3rem; }
+.nl-option label { flex-direction: row; align-items: center; gap: 0.5rem; font-size: 1.05rem; color: var(--text); padding: 0.25rem 0; cursor: pointer; }
+.nl-option input { margin: 0; padding: 0; min-width: 0; width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+.nl-option label span { font-weight: 700; white-space: nowrap; }
+.nl-setup-note { color: var(--muted); margin: 0.75rem 0; }
+.nl-start { font-size: 1.15rem; font-weight: 700; padding: 0.7rem 1.6rem; }
+.nl-foot { justify-content: flex-end; }
+
+/* Part 3 with one piece: the empty side is filled in with 0. */
+.nl-sum-eq input.nl-prefilled { border-style: dashed; color: var(--muted); background: transparent; pointer-events: none; }
+.nl-sum-eq input.nl-sum-piece { width: 3.5rem; }
