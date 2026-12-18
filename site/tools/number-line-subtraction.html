@@ -41,9 +41,16 @@
           <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
         </fieldset>
         <fieldset class="nl-option">
+          <legend>Steps shown</legend>
+          <label><input type="checkbox" name="show-step" value="compare" checked> Compare the numbers</label>
+          <label><input type="checkbox" name="show-step" value="sign" checked> Predict the answer’s sign</label>
+          <label><input type="checkbox" name="show-step" value="sum" checked> Add the pieces</label>
+        </fieldset>
+        <fieldset class="nl-option">
           <legend>Final answer</legend>
-          <label><input type="radio" name="auto-fill" value="on" checked> Fill it in and check it after Part 3</label>
+          <label><input type="radio" name="auto-fill" value="on" checked> Fill it in and check it after the last step</label>
           <label><input type="radio" name="auto-fill" value="off"> Student types it</label>
+          <p class="nl-option-note" id="auto-fill-note" hidden>Needs the “Add the pieces” step, so the student types the answer.</p>
         </fieldset>
         <fieldset class="nl-option">
           <legend>Session length</legend>

@@ -195,6 +195,11 @@ test('a session summary totals points, first tries, streaks and predictions', ()
   assert.equal(s.compareRight, 5);
   assert.equal(s.signRight, 5);
   assert.deepEqual(s.missed.map((r) => r.difference), [7, -9]);
+  assert.equal(s.compareAsked, 6);
+  const hidden = summarizeProblems([rec(5, [5], null, true), rec(3, [3], null, false)]);
+  assert.equal(hidden.compareAsked, 0);
+  assert.equal(hidden.signAsked, 2);
+  assert.equal(hidden.signRight, 1);
   const empty = summarizeProblems([]);
   assert.equal(empty.percent, null);
   assert.equal(empty.averageTries, null);

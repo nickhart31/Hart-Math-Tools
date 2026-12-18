@@ -231,10 +231,11 @@ export function scorePercent(points, answered) {
  * Totals for a list of answered problems, in the order they were done. Each record is
  * { difference, answers, compareRight, signRight }: answers holds every whole number the student
  * checked (the last one is the right answer if they got it), compareRight whether their first
- * Part 1 pick was right, and signRight whether their Part 2 pick was.
+ * Part 1 pick was right, and signRight whether their Part 2 pick was (null when that step wasn't shown).
  */
 export function summarizeProblems(records) {
-  let points = 0, firstTry = 0, streak = 0, bestStreak = 0, tries = 0, compareRight = 0, signRight = 0;
+  let points = 0, firstTry = 0, streak = 0, bestStreak = 0, tries = 0;
+  let compareRight = 0, signRight = 0, compareAsked = 0, signAsked = 0;
   const missed = [];
   for (const record of records) {
     const { answers, difference } = record;
@@ -249,12 +250,15 @@ export function summarizeProblems(records) {
       streak = 0;
       missed.push(record);
     }
+    // null means the step wasn't shown for that problem, so it isn't counted either way.
+    if (record.compareRight !== null && record.compareRight !== undefined) compareAsked += 1;
+    if (record.signRight !== null && record.signRight !== undefined) signAsked += 1;
     if (record.compareRight) compareRight += 1;
     if (record.signRight) signRight += 1;
   }
   const answered = records.length;
   return {
-    answered, points, firstTry, bestStreak, streak, compareRight, signRight, missed,
+    answered, points, firstTry, bestStreak, streak, compareRight, signRight, compareAsked, signAsked, missed,
     percent: answered ? Math.round((100 * points) / answered) : null,
     averageTries: answered ? tries / answered : null,
   };
