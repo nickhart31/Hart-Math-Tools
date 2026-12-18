@@ -326,11 +326,12 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-mode input { margin: 0; padding: 0; min-width: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
 
 /* The two predictions, side by side under the line (stacked on narrow screens). */
-.nl-predict { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
+.nl-predict { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.75rem; margin: 0 0 0.75rem; }
 .nl-step { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 0.75rem 0.25rem; transition: opacity 0.2s; }
 .nl-step.waiting { opacity: 0.45; }
 .nl-question { margin: 0 0 0.5rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 .nl-step-num {
+  flex-shrink: 0;
   display: inline-grid; place-items: center;
   width: 1.6rem; height: 1.6rem; border-radius: 50%;
   background: var(--accent); color: #fff; font-size: 0.9rem; font-weight: 800;
@@ -354,10 +355,13 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-note { min-height: 2.6rem; margin: 0.4rem 0 0; font-weight: 600; font-size: 0.95rem; }
 .nl-note.correct { color: var(--bar-pos); }
 .nl-note.try { color: var(--error); }
-.equation.locked { opacity: 0.45; }
+.equation.locked .nl-answer-row { opacity: 0.45; }
+/* Under the number line: the problem, then the answer box and its buttons. */
+.nl-panel .equation { flex-direction: column; gap: 0.6rem; }
+.nl-problem-row, .nl-answer-row { display: flex; justify-content: center; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
 
 /* Problem number on the left of the problem; score at the bottom right. */
-.nl-head { display: flex; align-items: center; gap: 0.75rem; }
+.nl-head { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
 .nl-head .equation { flex: 1; }
 .nl-count {
   align-self: flex-start;
