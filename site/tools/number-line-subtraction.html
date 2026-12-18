@@ -42,7 +42,7 @@
         </fieldset>
         <fieldset class="nl-option">
           <legend>Final answer</legend>
-          <label><input type="radio" name="auto-fill" value="on" checked> Fill it in after Part 3</label>
+          <label><input type="radio" name="auto-fill" value="on" checked> Fill it in and check it after Part 3</label>
           <label><input type="radio" name="auto-fill" value="off"> Student types it</label>
         </fieldset>
         <fieldset class="nl-option">
@@ -69,12 +69,15 @@
       <div class="nl-predict">
         <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
           <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
-          <div class="nl-choices">
+          <div class="nl-choices nl-compare-line">
             <span class="num-a" id="cmp-a"></span>
+            <span class="nl-blank" id="cmp-box" aria-label="blank"></span>
+            <span class="num-b" id="cmp-b"></span>
+          </div>
+          <div class="nl-choices">
             <button type="button" class="nl-choice" data-value="<" aria-label="less than">&lt;</button>
             <button type="button" class="nl-choice" data-value="=" aria-label="equal to">=</button>
             <button type="button" class="nl-choice" data-value=">" aria-label="greater than">&gt;</button>
-            <span class="num-b" id="cmp-b"></span>
           </div>
           <p class="nl-note" id="compare-note" role="status" aria-live="polite"></p>
         </div>

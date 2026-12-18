@@ -287,9 +287,9 @@ function markSum() {
     sumDone = true;
     setSolving(true);
     if (autoFill) {
+      // Fill in the answer and check it straight away; the student moves on with Next or Enter.
       answer.value = show(problem.difference);
-      setFeedback('Parts 1, 2 and 3 are right, so the answer is filled in. Press Check.');
-      form.querySelector('button[type=submit]').focus();
+      form.requestSubmit();
     } else {
       setFeedback('Parts 1, 2 and 3 are right. Type the answer with its sign, then press Check.');
     }
@@ -467,6 +467,9 @@ function startPredictions() {
   stage = 'compare';
   $('cmp-a').textContent = show(problem.a);
   $('cmp-b').textContent = show(problem.b);
+  $('cmp-box').textContent = '';
+  $('cmp-box').classList.remove('filled');
+  $('cmp-box').setAttribute('aria-label', 'blank');
   for (const button of document.querySelectorAll('.nl-choice')) {
     button.disabled = false;
     button.classList.remove('chosen', 'wrong');
@@ -493,6 +496,10 @@ $('compare-step').addEventListener('click', (event) => {
   }
   for (const other of $('compare-step').querySelectorAll('.nl-choice')) other.disabled = other !== button;
   button.classList.add('chosen');
+  // The right symbol goes into the blank between the two numbers.
+  $('cmp-box').textContent = right;
+  $('cmp-box').classList.add('filled');
+  $('cmp-box').setAttribute('aria-label', SYMBOL_WORDS[right]);
   setNote('compare-note', `Yes! ${show(problem.a)} is ${SYMBOL_WORDS[right]} ${show(problem.b)}. ${COMPARE_REASONS[right]}`, 'correct');
   stage = 'sign';
   setStepWaiting(false);
@@ -544,7 +551,8 @@ form.addEventListener('submit', (event) => {
   if (tries === 1) records.push(current);
   showTally();
   if (right) {
-    setFeedback(`Great job! ${show(problem.a)} − ${showSubtrahend(problem.b)} = ${show(problem.difference)}`, 'correct');
+    setFeedback(`Great job! ${show(problem.a)} − ${showSubtrahend(problem.b)} = ${show(problem.difference)}. `
+      + `Press Enter or ${sessionDone() ? 'See summary' : 'Next problem'} when you're ready.`, 'correct');
     answer.disabled = true;
     form.querySelector('button[type=submit]').disabled = true;
     $('new-problem').focus();
@@ -555,6 +563,14 @@ form.addEventListener('submit', (event) => {
 });
 
 $('new-problem').addEventListener('click', () => (sessionDone() ? showSummary() : newProblem()));
+// Once a problem is solved, Enter moves on from anywhere on the page (buttons and boxes
+// already handle Enter themselves).
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || $('practice').hidden || $('new-problem').disabled || !answer.disabled) return;
+  if (event.target.closest?.('button, input, select, textarea, summary')) return;
+  event.preventDefault();
+  $('new-problem').click();
+});
 
 // The live score under the line: points out of problems answered, the first-try streak, and the
 // score for each set-up.
