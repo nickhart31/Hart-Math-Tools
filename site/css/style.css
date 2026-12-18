@@ -356,6 +356,20 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-note.try { color: var(--error); }
 .equation.locked { opacity: 0.45; }
 
+/* Problem number on the left of the problem; score at the bottom right. */
+.nl-head { display: flex; align-items: center; gap: 0.75rem; }
+.nl-head .equation { flex: 1; }
+.nl-count {
+  align-self: flex-start;
+  font-size: 1.3rem; font-weight: 800; color: var(--muted);
+  border: 2px solid var(--border); border-radius: 999px; padding: 0.15rem 0.75rem;
+}
+.equation .nl-next { font-size: 1.1rem; }
+.nl-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.nl-foot .nl-mode { margin: 0; }
+.nl-score { margin: 0 0 0 auto; font-size: 1.3rem; font-weight: 700; color: var(--muted); }
+.nl-score strong { color: var(--text); font-size: 1.6rem; }
+
 .equation .nl-sign { font-size: 1.6rem; font-weight: 800; padding: 0.2rem 0.8rem; }
 
 @media (max-width: 520px) {

@@ -204,3 +204,14 @@ export function fitNumberLine(a, b, length, minSpacing) {
   }
   return { ...numberLineRange(a, b, 1), pad: 1, everyNumber: false };
 }
+
+/** Points for a right answer on the given try: 1, then 1/2, 1/3, 1/4, ... */
+export function pointsForTry(tryNumber) {
+  if (!Number.isSafeInteger(tryNumber) || tryNumber < 1) throw new RangeError('Tries start at 1.');
+  return 1 / tryNumber;
+}
+
+/** A score for display: at most 2 decimal places, without trailing zeros (2, 2.5, 2.83). */
+export function formatScore(score) {
+  return String(Math.round(score * 100) / 100);
+}
