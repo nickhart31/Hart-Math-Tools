@@ -14,11 +14,34 @@ site/                 everything that gets published
   js/ui.js            shared form wiring for tool pages
   js/tools/*.js       one script per tool page
   tools/*.html        one page per tool
+  integer-subtraction/ the Integer Subtraction app (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
 
 There is no build step: the `site/` folder is served as is.
+
+## Integer Subtraction app
+
+`site/integer-subtraction/` is a module-by-module version of integer subtraction. The original
+tool in `site/tools/number-line-subtraction.html` is left as it was.
+
+```
+integer-subtraction/
+  index.html          main menu: score, problem count and status for each module, resets
+  config.html         Configurations: every setting for the app
+  full-problem.html   module 5 (a copy of the original tool, built from the shared pieces)
+  css/app.css         styles for this app only (on top of ../css/style.css)
+  js/lib/             no DOM, unit tested: modules list, progress and status rules, settings,
+                      number formatting, vocabulary
+  js/shared/          pieces every module uses: number line, slider, step cards, answer box,
+                      scoring, DOM helpers
+  js/pages/           one script per page
+```
+
+Progress (`is-progress`) and settings (`is-settings`) are saved in localStorage, apart from the
+original tool's settings. A module is Proficient at over 80% with at least 15 problems, and Master
+at 95% or more with at least 40 problems.
 
 ## Run it locally
 

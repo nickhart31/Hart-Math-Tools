@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurations · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/config.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a></nav>
+  </header>
+
+  <main>
+    <p class="is-crumb">Integer Subtraction</p>
+    <h1>Configurations</h1>
+    <p class="lede">Changes save as soon as you make them and apply the next time a module is opened.</p>
+    <p class="is-saved" id="saved" role="status" aria-live="polite"></p>
+
+    <form id="config" class="is-config" autocomplete="off">
+      <section class="panel" aria-labelledby="basic-title">
+        <h2 id="basic-title">Modules 1 to 4</h2>
+        <p class="is-section-note">Place numbers, Compare, Find the distance, and Combine sign and distance. These modules are coming soon.</p>
+        <div class="nl-setup-grid">
+          <fieldset class="nl-option">
+            <legend>Number range</legend>
+            <label><input type="radio" name="basic-range" value="5"> Within 5</label>
+            <label><input type="radio" name="basic-range" value="10"> Within 10</label>
+            <label><input type="radio" name="basic-range" value="15"> Within 15</label>
+            <label><input type="radio" name="basic-range" value="20"> Within 20</label>
+            <p class="nl-option-note" id="basic-range-note"></p>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="full-title">
+        <h2 id="full-title">Module 5: Full problem</h2>
+        <div class="nl-setup-grid">
+          <fieldset class="nl-option">
+            <legend>Size of numbers</legend>
+            <label><input type="radio" name="number-size" value="5"> Within 5</label>
+            <label><input type="radio" name="number-size" value="10"> Within 10</label>
+            <label><input type="radio" name="number-size" value="15"> Within 15</label>
+            <label><input type="radio" name="number-size" value="20"> Within 20</label>
+            <p class="nl-option-note" id="size-note"></p>
+          </fieldset>
+          <fieldset class="nl-option nl-types">
+            <legend>Problem types</legend>
+            <label><input type="checkbox" name="problem-type" value="positive-positive"> <span aria-label="positive minus positive">(+) − (+)</span></label>
+            <label><input type="checkbox" name="problem-type" value="positive-negative"> <span aria-label="positive minus negative">(+) − (−)</span></label>
+            <label><input type="checkbox" name="problem-type" value="negative-positive"> <span aria-label="negative minus positive">(−) − (+)</span></label>
+            <label><input type="checkbox" name="problem-type" value="negative-negative"> <span aria-label="negative minus negative">(−) − (−)</span></label>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Parentheses</legend>
+            <label><input type="radio" name="parens" value="negatives"> Negative numbers <span class="nl-option-eg">(−13) − (−6)</span></label>
+            <label><input type="radio" name="parens" value="all"> Every number <span class="nl-option-eg">(5) − (−6)</span></label>
+            <label><input type="radio" name="parens" value="none"> No number <span class="nl-option-eg">−13 − −6</span></label>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Piece lengths</legend>
+            <label><input type="radio" name="piece-mode" value="show"> Show them</label>
+            <label><input type="radio" name="piece-mode" value="type"> Type them in</label>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Steps shown</legend>
+            <label><input type="checkbox" name="show-step" value="compare"> Compare the numbers</label>
+            <label><input type="checkbox" name="show-step" value="sign"> Predict the answer’s sign</label>
+            <label><input type="checkbox" name="show-step" value="sum"> Add the pieces</label>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Final answer</legend>
+            <label><input type="radio" name="auto-fill" value="on"> Fill it in and check it after the last step</label>
+            <label><input type="radio" name="auto-fill" value="off"> Student types it</label>
+            <p class="nl-option-note" id="auto-fill-note" hidden>Needs the “Add the pieces” step, so the student types the answer.</p>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Session length</legend>
+            <label><input type="radio" name="session-length" value="0"> No limit</label>
+            <label><input type="radio" name="session-length" value="10"> 10 problems</label>
+            <label><input type="radio" name="session-length" value="20"> 20 problems</label>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="word-title">
+        <h2 id="word-title">Module 6: Word problems</h2>
+        <p class="is-section-note">Each level keeps its own score and status. This module is coming soon.</p>
+        <div class="nl-setup-grid">
+          <fieldset class="nl-option">
+            <legend>Levels that appear</legend>
+            <label><input type="checkbox" name="word-level" value="easy"> Easy</label>
+            <label><input type="checkbox" name="word-level" value="medium"> Medium</label>
+            <label><input type="checkbox" name="word-level" value="hard"> Hard</label>
+          </fieldset>
+        </div>
+      </section>
+
+      <div class="is-toolbar">
+        <a class="is-button" href="./">Back to the menu</a>
+        <button type="button" class="secondary" id="defaults">Restore default settings</button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>
