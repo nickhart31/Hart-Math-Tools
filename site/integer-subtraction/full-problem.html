@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Full problem · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/full-problem.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main>
+    <p class="is-crumb">Integer Subtraction · Module 5</p>
+    <h1>Full problem</h1>
+    <p class="lede">For each problem, compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into two pieces. Add the pieces to find the distance between the numbers, then give it its sign. A teacher can change the settings on the <a href="config.html">Configurations</a> page.</p>
+
+    <section class="panel nl-panel" id="practice">
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
+        <div class="equation nl-problem-row" aria-label="Problem">
+          <span class="num-a" id="num-a"></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span class="num-b" id="num-b"></span>
+        </div>
+      </div>
+
+      <div class="nl-wrap">
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img"
+             aria-labelledby="nl-title">
+          <title id="nl-title">Number line</title>
+        </svg>
+        <div class="nl-pieces" id="pieces"></div>
+      </div>
+
+      <div class="nl-predict">
+        <div class="nl-step" id="compare-step" role="group" aria-labelledby="compare-q">
+          <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
+          <div class="nl-choices nl-compare-line">
+            <span class="num-a" id="cmp-a"></span>
+            <span class="nl-blank" id="cmp-box" aria-label="blank"></span>
+            <span class="num-b" id="cmp-b"></span>
+          </div>
+          <div class="nl-choices">
+            <button type="button" class="nl-choice" data-value="<" aria-label="less than">&lt;</button>
+            <button type="button" class="nl-choice" data-value="=" aria-label="equal to">=</button>
+            <button type="button" class="nl-choice" data-value=">" aria-label="greater than">&gt;</button>
+          </div>
+          <p class="nl-note" id="compare-note" role="status" aria-live="polite"></p>
+        </div>
+        <div class="nl-step" id="sign-step" role="group" aria-labelledby="sign-q">
+          <p class="nl-question" id="sign-q"><span class="nl-step-num">2</span> Predict the answer’s sign</p>
+          <div class="nl-choices">
+            <button type="button" class="nl-choice word" data-value="positive">Positive</button>
+            <button type="button" class="nl-choice word" data-value="negative">Negative</button>
+            <button type="button" class="nl-choice word" data-value="zero">Neither</button>
+          </div>
+          <p class="nl-note" id="sign-note" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="nl-sum nl-step" id="sum-row" role="group" aria-labelledby="sum-q" hidden>
+        <p class="nl-question nl-sum-label" id="sum-q"><span class="nl-step-num">3</span> <span id="sum-q-text">Add the two pieces to find the distance between the two numbers</span></p>
+        <div class="nl-sum-eq">
+          <span class="nl-sum-addition"><span id="sum-left"></span> + <span id="sum-right"></span> =</span>
+          <input id="sum-answer" type="text" inputmode="numeric" maxlength="2" placeholder="?" aria-label="Distance between the two numbers">
+        </div>
+        <p class="nl-note" id="sum-note" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="nl-step nl-final" id="final-step" role="group" aria-labelledby="final-q">
+      <p class="nl-question" id="final-q">Final answer</p>
+      <form id="nl-form" class="equation" autocomplete="off">
+        <div class="nl-answer-row">
+          <span class="num-a" id="ans-a" aria-hidden="true"></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span class="num-b" id="ans-b" aria-hidden="true"></span>
+          <span class="op" aria-hidden="true">=</span>
+          <input id="answer" name="answer" type="text" inputmode="text"
+                 maxlength="3" placeholder="?" aria-label="Your answer" required>
+          <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+        </div>
+        <div class="nl-answer-row nl-buttons-row">
+          <button type="submit">Check</button>
+          <button type="button" class="nl-next" id="new-problem" disabled>Next problem</button>
+        </div>
+      </form>
+      </div>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+
+
+      <div class="nl-foot">
+        <div class="nl-tally">
+          <p class="nl-score" role="status" aria-live="polite">Score: <strong id="score">0</strong> <span id="score-out">/ 0</span> <span class="nl-pct" id="score-pct"></span></p>
+          <p class="nl-streak" id="streak" aria-live="polite" hidden></p>
+          <button type="button" class="secondary nl-finish" id="finish" disabled>Finish</button>
+        </div>
+      </div>
+      <details class="nl-breakdown">
+        <summary>Score by problem type</summary>
+        <table>
+          <thead><tr><th scope="col">Type</th><th scope="col">Answered</th><th scope="col">Score</th><th scope="col">First try</th></tr></thead>
+          <tbody id="breakdown"></tbody>
+        </table>
+      </details>
+    </section>
+
+    <section class="panel nl-summary" id="summary" aria-labelledby="summary-title" hidden>
+      <div class="nl-summary-head">
+        <h2 id="summary-title" tabindex="-1">Session summary</h2>
+        <label class="nl-name">Student name
+          <input id="student-name" type="text" maxlength="40" placeholder="(optional)" autocomplete="off">
+        </label>
+        <p class="nl-meta" id="summary-meta"></p>
+      </div>
+
+      <h3>Overall</h3>
+      <div id="overall-stats"></div>
+
+      <h3>Missed problems</h3>
+      <div id="missed-list"></div>
+
+      <h3>By problem type</h3>
+      <p class="nl-hint">Tap a problem type to see every problem of that type.</p>
+      <div id="type-summary"></div>
+
+      <div class="nl-summary-actions">
+        <button type="button" id="print-summary">Print / save as PDF</button>
+        <button type="button" class="secondary" id="back-to-practice">Back to practice</button>
+        <button type="button" class="secondary" id="new-session">Start new session</button>
+        <a class="is-button secondary" href="./">Back to the menu</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>
