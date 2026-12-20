@@ -214,6 +214,11 @@ each piece and the tip of her pencil follows the chalk as it writes, then steps 
 - The order of steps: distribute, combine like terms, move x to the side with the bigger x
   coefficient, move the number, then divide (or multiply for x/3). If x ends up on the right,
   a last line writes it with x first.
+- Derivatives (`js/derivatives.js`, no DOM, unit tested): **Power rule**, **Product rule** and
+  **Quotient rule**, at the same three levels. Each writes the rule, names the pieces (f, f′, g,
+  g′), puts them in, multiplies out, combines like terms and boxes h′(x). Hard power-rule
+  problems have terms like 4/x², rewritten as 4x⁻² and back. The tests check every answer
+  against a numeric derivative.
 - The chosen kind and level are saved in localStorage (`es-settings`).
 
 ## Prime factorization game

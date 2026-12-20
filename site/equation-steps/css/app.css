@@ -95,6 +95,14 @@
 /* Fractions such as x/3. */
 .es-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 0.85em; line-height: 1.1; margin: 0 0.08em; }
 .es-frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 0.15em; }
+/* A whole side that is a fraction (the quotient rule): full size, with room between the lines. */
+.es-frac.es-bigfrac { font-size: 1em; line-height: 1.25; margin: 0.15em 0.08em; }
+.es-frac.es-bigfrac > span { padding: 0.05em 0.25em; }
+.es-board sup { font-size: 0.6em; vertical-align: 0.75em; line-height: 0; margin-left: 0.03em; }
+.es-board .es-ruleline { color: var(--es-note); }
+.es-group { margin-bottom: 0.6rem; }
+.es-group-name { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
+.es-prime { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 400; margin: 0 0.03em; }
 
 /* The answer, boxed (the page draws the box around "x = 6"). */
 .es-board { position: relative; }
@@ -146,8 +154,9 @@
 /* Phones: the notes go under each line. */
 @media (max-width: 640px) {
   .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 8px; }
-  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: center; }
+  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; }
   .es-note:empty { display: none; }
+  .es-board.es-deriv { font-size: 1.1rem; } /* the quotient rule's long fractions */
 }
 

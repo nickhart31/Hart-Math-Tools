@@ -1,5 +1,6 @@
 // The Equation Steps page: makes an equation and writes its solution on the board, one line at a time.
 import { TYPES, LEVELS, makeEquation } from './equations.js';
+import { DERIVATIVE_TYPES, makeDerivative } from './derivatives.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,7 +18,7 @@ function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
     return {
-      type: TYPES.some((t) => t.id === s.type) ? s.type : 'mixed',
+      type: [...TYPES, ...DERIVATIVE_TYPES].some((t) => t.id === s.type) ? s.type : 'mixed',
       level: LEVELS.some((l) => l.id === s.level) ? s.level : 'easy',
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
@@ -29,8 +30,8 @@ function loadSettings() {
 const settings = loadSettings();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 
-function chips(containerId, name, list, current, onPick) {
-  const box = $(containerId);
+function chips(box, name, list, current, onPick) {
+  if (typeof box === 'string') box = $(box);
   for (const item of list) {
     const label = document.createElement('label');
     label.className = 'es-chip';
@@ -44,7 +45,19 @@ function chips(containerId, name, list, current, onPick) {
     box.append(label);
   }
 }
-chips('type-options', 'type', TYPES, settings.type, (id) => { settings.type = id; save(); newEquation(); });
+// The kinds of problem, in two groups: equations to solve and derivatives to find.
+for (const [title, list] of [['Equations', TYPES], ['Derivatives', DERIVATIVE_TYPES]]) {
+  const group = document.createElement('div');
+  group.className = 'es-group';
+  const head = document.createElement('span');
+  head.className = 'es-group-name';
+  head.textContent = title;
+  const row = document.createElement('div');
+  row.className = 'es-chips';
+  group.append(head, row);
+  $('type-options').append(group);
+  chips(row, 'type', list, settings.type, (id) => { settings.type = id; save(); newEquation(); });
+}
 chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
 
 const writeToggle = $('write-toggle');
@@ -171,7 +184,8 @@ function cell(cls, html, step) {
   board.append(d);
   return d;
 }
-const expr = (w) => `<span class="es-expr">${w.html}</span>`;
+// The handwriting font has no prime mark (as in f′), so primes are drawn in a plain font.
+const expr = (w) => `<span class="es-expr">${w.html.replace(/′/g, '<span class="es-prime">′</span>')}</span>`;
 
 function draw() {
   board.innerHTML = '';
@@ -204,7 +218,7 @@ function draw() {
       checkStarted = true;
       cell('es-checkhead', 'Check', i);
     }
-    const extra = s.kind === 'check' ? ' es-checkline' : '';
+    const extra = s.kind === 'check' ? ' es-checkline' : s.rule ? ' es-ruleline' : '';
     const box = s.answer ? ' es-box' : '';
     cell(`es-l${extra}${box}`, expr(s.left), i);
     cell(`es-eq${extra}${box}`, '=', i);
@@ -262,16 +276,16 @@ function placeOps(animate = false) {
 // A box around the answer line, from the x to the number.
 function boxAnswer(animate) {
   const old = board.querySelector('.es-boxdraw');
-  old?.remove();
   const l = board.querySelector('.es-l.es-box');
   const r = board.querySelector('.es-r.es-box');
-  if (!l || l.hidden) return;
+  if (!l || l.hidden) { old?.remove(); return; }
   const b = board.getBoundingClientRect();
   const a = l.querySelector('.es-expr').getBoundingClientRect();
   const z = r.querySelector('.es-expr').getBoundingClientRect();
   const pad = 10;
-  const box = document.createElement('div');
-  box.className = 'es-boxdraw';
+  // An answer box already drawn is only moved, so a resize can't restart its drawing.
+  const box = old || document.createElement('div');
+  if (!old) box.className = 'es-boxdraw';
   if (animate && !old) {
     box.classList.add(animate === 'write' ? 'es-write' : 'es-new');
     // Drawn just after the answer line's last piece is written.
@@ -288,7 +302,7 @@ function boxAnswer(animate) {
     width: `${z.right - a.left + 2 * pad}px`,
     height: `${Math.max(a.bottom, z.bottom) - Math.min(a.top, z.top) + pad}px`,
   });
-  board.append(box);
+  if (!old) board.append(box);
 }
 
 // How long chalk takes to write a piece: longer for more to write.
@@ -360,14 +374,19 @@ function show(n, mode = 'write', speed = 1) {
   if (betaOn() && route.length && !betaFrame) betaFrame = requestAnimationFrame(moveBeta);
   const last = eq.steps.length - 1;
   count.textContent = shown === 0
-    ? `${last} steps to go, counting the check.`
-    : shown === last ? 'Solved and checked.' : `Step ${shown} of ${last}`;
+    ? (eq.kind === 'derivative' ? `${last} steps to go.` : `${last} steps to go, counting the check.`)
+    : shown === last ? (eq.kind === 'derivative' ? 'Done.' : 'Solved and checked.') : `Step ${shown} of ${last}`;
   nextBtn.disabled = allBtn.disabled = shown === last;
   hideBtn.disabled = shown === 0;
 }
 
 function newEquation() {
-  eq = makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
+  const derivative = DERIVATIVE_TYPES.some((t) => t.id === settings.type);
+  eq = derivative
+    ? makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '')
+    : makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
+  board.classList.toggle('es-deriv', derivative);
+  $('prompt').innerHTML = derivative ? 'Find the derivative.' : 'Solve for <i class="es-var">x</i>.';
   draw();
   chalkFreeAt = 0;
   route = [];
@@ -380,6 +399,10 @@ allBtn.addEventListener('click', () => show(eq.steps.length - 1, 'write', 0.55))
 hideBtn.addEventListener('click', () => { finishWriting(); show(0, false); });
 newBtn.addEventListener('click', newEquation);
 window.addEventListener('resize', () => placeOps());
+// The board changes size when the handwriting font arrives: put the operations and the answer
+// box in place again.
+if (window.ResizeObserver) new ResizeObserver(() => placeOps()).observe(board);
+document.fonts?.addEventListener?.('loadingdone', () => placeOps()); // e.g. the bold answer font
 document.fonts?.ready.then(() => placeOps());
 
 showBeta();
