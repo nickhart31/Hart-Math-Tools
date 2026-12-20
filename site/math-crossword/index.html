@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Math Crossword · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Math Crossword</h1>
+    <p class="lede">Every row and every column is an equation. Do × and ÷ before + and −. Fill in the empty boxes
+      with the numbers from the bank, each one once. Type a number (Tab moves to the next box), or drag a number
+      from the bank onto a box. You can also tap a box and then tap a number.</p>
+
+    <section class="panel mc-panel">
+      <div class="mc-settings">
+        <label>Level
+          <select id="level"></select>
+        </label>
+      </div>
+
+      <form id="puzzle-form" autocomplete="off">
+        <h2 class="mc-bank-title" id="bank-title">Number bank</h2>
+        <div class="mc-bank" id="bank" role="group" aria-labelledby="bank-title"></div>
+
+        <div class="mc-grid" id="grid" role="group" aria-label="Math crossword"></div>
+
+        <p class="mc-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+        <div class="mc-actions">
+          <button type="button" class="secondary" id="clear">Clear</button>
+          <button type="submit" id="check">Check</button>
+          <button type="button" id="new-puzzle">New puzzle</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>

@@ -17,6 +17,7 @@ site/                 everything that gets published
   integer-subtraction/ the Integer Subtraction app (see below)
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
+  math-crossword/     the Math Crossword puzzle (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
@@ -96,6 +97,34 @@ The operations go ×, then + or −, then ÷, so every step is a whole number fr
 and each box has one right answer. Every new maze is solved again from its start number before it
 is shown (`verifyMaze`), and its answers stay hidden. The page remembers the last 2,000 mazes in
 localStorage (`nm-seen`) and never shows one of them again; a new maze comes on every visit.
+
+## Math Crossword
+
+`site/math-crossword/` makes crossword-style equation puzzles on a 7×7 grid. Rows 1, 3, 5 and 7 and
+columns 1, 3, 5 and 7 are equations of four numbers and three signs, one of them "=" (such as
+`8 = 9 + 4 − 5` or `5 − 3 = 8 ÷ 4`), worked with the order of operations. Eight numbers are blank,
+and the number bank holds each of them once. The student types a number (Tab or Enter moves to the
+next box), drags one from the bank onto a box, or taps a box and then a bank number. Bank numbers
+gray out once they are in a box. Check marks every box right or wrong.
+
+```
+math-crossword/
+  index.html          the puzzle, the level setting and the Clear, Check and New puzzle buttons
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/crossword.js     no DOM, unit tested: the equations, the grid, the blanks, the uniqueness check
+  js/page.js          draws the puzzle and the bank, typing, tapping, dragging and checking
+```
+
+- Levels: numbers up to 10, 25, 50 or 99. From level 2 on, at least two bank numbers are bigger
+  than the level below allows.
+- Every step is a whole number from 0 up: divisions come out even and a subtraction never goes
+  below 0. In a × or ÷ step, one of the two numbers (or the answer of a ÷) is 12 or less.
+- The first three rows are made on their own; then every way to finish each column is listed and
+  the last row is picked from those. The blanks are picked so that only one way of placing the bank
+  numbers makes all eight equations true (`countSolutions`), and every new puzzle is checked again
+  from scratch before it is shown (`verifyPuzzle`). Its answers stay hidden.
+- The page remembers the last 2,000 puzzles in localStorage (`mc-seen`) and never shows one of them
+  again; the level is kept in `mc-settings`.
 
 ## Calculus Flash Cards
 
