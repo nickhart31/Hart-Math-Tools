@@ -3,7 +3,7 @@ import {
   PARTS_OF_SPEECH, STORE_KEY, UNSORTED, emptyData, cleanData, cleanWord, cleanCategory, uniqueCategories,
   categoryChoices, categoryColor, withCategoryColors, lookUp, definitionsByPos, findCardByWord, saveCard,
   deleteCard, mergeImport, practiceCategories, deckFor, newPractice, markCard, practiceDone, newId,
-  currentCard, roundOver, nextRound, practiceStats, missedList,
+  currentCard, roundOver, nextRound, practiceStats, missedList, choicesFor, canMultipleChoice, CHOICES,
 } from './lib/words.js';
 
 const $ = (id) => document.getElementById(id);
@@ -116,8 +116,9 @@ function drawCard(inner, card, { defFirst = false, d = data } = {}) {
   inner.parentElement.classList.toggle('def-first', defFirst);
 }
 
-function flipper(cardEl, onFlip) {
+function flipper(cardEl, onFlip, canFlip = () => true) {
   const flip = () => {
+    if (!canFlip()) return;
     cardEl.classList.toggle('flipped');
     const flipped = cardEl.classList.contains('flipped');
     const [front, back] = cardEl.querySelectorAll('.wf-face');
@@ -622,7 +623,10 @@ flipper($('preview-card'));
 // missed piles on the right. Flip the card, then mark it; it flies to its pile and the next is dealt.
 // The missed pile can be opened at any time to look through its cards.
 
-const prac = { chosen: [], match: 'any', defFirst: false, run: null, ids: [], flipped: false, moving: false };
+const prac = {
+  chosen: [], match: 'any', defFirst: false, mc: false, run: null, ids: [], flipped: false, moving: false,
+  choices: [], answered: null, // multiple choice: the four answers, and whether the pick was right
+};
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function playing() {
@@ -673,12 +677,20 @@ function drawSetup() {
   size.textContent = n === 0 ? 'No card is in all of those categories.' : `${n} card${n === 1 ? '' : 's'} in this deck`;
   size.classList.toggle('empty', n === 0);
   $('start').disabled = n === 0;
+  const mcOk = canMultipleChoice(data);
+  if (!mcOk) prac.mc = false;
+  $('mc-toggle').checked = prac.mc;
+  $('mc-toggle').disabled = !mcOk;
+  $('mc-note').textContent = mcOk
+    ? 'Four answers to pick from. The wrong ones come from your other cards, the most alike ones first.'
+    : `Multiple choice needs at least ${CHOICES} cards (you have ${data.cards.length}).`;
 }
 
 document.querySelectorAll('input[name=match]').forEach((r) => r.addEventListener('change', () => {
   prac.match = document.querySelector('input[name=match]:checked').value;
   drawSetup();
 }));
+$('mc-toggle').addEventListener('change', () => { prac.mc = $('mc-toggle').checked; });
 document.querySelectorAll('input[name=first]').forEach((r) => r.addEventListener('change', () => {
   prac.defFirst = document.querySelector('input[name=first]:checked').value === 'definition';
 }));
@@ -749,20 +761,82 @@ function dealCard() {
   if (practiceDone(run)) { drawSummary(false); return; }
   if (roundOver(run)) { showBetween(); return; }
   $('between').hidden = true;
-  $('judge').hidden = false;
+  $('judge').hidden = prac.mc;
+  $('choices').hidden = !prac.mc;
+  $('next').hidden = true;
   cardEl.hidden = false;
   drawCard($('play-inner'), cardById(currentCard(run)), { defFirst: prac.defFirst });
   void cardEl.offsetWidth;
   if (!reducedMotion()) cardEl.classList.add('deal');
-  $('flip-hint').textContent = prac.defFirst ? 'What word is it? Tap the card (or press Space) to flip it.'
-    : 'What does it mean? Tap the card (or press Space) to flip it.';
+  if (prac.mc) {
+    drawChoices();
+    $('flip-hint').textContent = prac.defFirst ? 'Which word is it? Pick one of the four.'
+      : 'What does it mean? Pick one of the four.';
+  } else {
+    $('flip-hint').textContent = prac.defFirst ? 'What word is it? Tap the card (or press Space) to flip it.'
+      : 'What does it mean? Tap the card (or press Space) to flip it.';
+  }
 }
+
+// ---------- Multiple choice ----------
+
+function drawChoices() {
+  prac.answered = null;
+  prac.choices = choicesFor(data, currentCard(prac.run), prac.defFirst ? 'word' : 'definition');
+  const box = $('choices');
+  box.replaceChildren();
+  box.classList.remove('answered');
+  box.classList.toggle('words', prac.defFirst);
+  prac.choices.forEach((c, i) => {
+    const b = el('button', 'wf-choice');
+    b.type = 'button';
+    b.append(el('span', 'wf-choice-key', String(i + 1)));
+    const body = el('span', 'wf-choice-text');
+    if (!prac.defFirst) body.append(el('i', 'wf-choice-pos', c.pos), ' ');
+    body.append(c.text);
+    b.append(body);
+    b.addEventListener('click', () => choose(i));
+    box.append(b);
+  });
+}
+
+function choose(i) {
+  if (!prac.mc || prac.answered !== null || prac.moving || !prac.choices[i]) return;
+  const pick = prac.choices[i];
+  prac.answered = pick.right;
+  const buttons = [...$('choices').children];
+  $('choices').classList.add('answered');
+  buttons.forEach((b, k) => {
+    b.disabled = true;
+    if (prac.choices[k].right) b.classList.add('is-right');
+  });
+  if (!pick.right) {
+    buttons[i].classList.add('is-wrong');
+    // Say whose definition (or which word) the wrong pick was.
+    const other = cardById(pick.id);
+    if (other && !prac.defFirst) buttons[i].querySelector('.wf-choice-text').append(el('small', 'wf-choice-whose', `That's “${other.word}”.`));
+  }
+  $('play-card').classList.add('flipped');
+  prac.flipped = true;
+  $('flip-hint').textContent = pick.right ? 'Right!' : 'Not this time. The right answer is in green.';
+  $('flip-hint').className = `wf-flip-hint ${pick.right ? 'right' : 'wrong'}`;
+  $('next').hidden = false;
+  $('next').focus({ preventScroll: true });
+}
+
+$('next').addEventListener('click', () => {
+  if (prac.answered === null) return;
+  $('flip-hint').className = 'wf-flip-hint';
+  moveCard(prac.answered);
+});
 
 // The deck ran out with cards in the missed pile: a pause to look through them before they come again.
 function showBetween() {
   const n = prac.run.missed.length;
   $('play-card').hidden = true;
   $('judge').hidden = true;
+  $('choices').hidden = true;
+  $('next').hidden = true;
   $('between').hidden = false;
   $('between-title').textContent = `Round ${prac.run.round} done`;
   $('between-text').textContent = `${n} card${n === 1 ? '' : 's'} in the missed pile. Click the pile to look through `
@@ -778,16 +852,22 @@ $('deal-missed').addEventListener('click', () => {
 });
 
 flipper($('play-card'), (flipped) => {
-  if (prac.moving) return;
+  if (prac.moving || prac.mc) return;
   if (flipped) prac.flipped = true;
   if (prac.flipped) {
     setJudging(true);
     $('flip-hint').textContent = 'Did you get it right?';
   }
-});
+}, () => !prac.mc || prac.answered !== null);
 
 function judge(knewIt) {
-  if (!playing() || !prac.flipped || prac.moving || !currentCard(prac.run)) return;
+  if (!playing() || prac.mc || !prac.flipped || prac.moving || !currentCard(prac.run)) return;
+  moveCard(knewIt);
+}
+
+// Marks the card on the table and sends it flying to the right or missed pile.
+function moveCard(knewIt) {
+  if (prac.moving || !currentCard(prac.run)) return;
   prac.moving = true;
   setJudging(false);
   prac.run = markCard(prac.run, knewIt);
@@ -867,12 +947,17 @@ flipper($('review-card'));
 document.addEventListener('keydown', (e) => {
   if (!playing() || $('review-dialog').open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest('input, select, textarea')) return;
-  if (e.key === ' ' && e.target !== $('play-card') && !$('play-card').hidden) {
+  if (e.key === ' ' && e.target !== $('play-card') && !$('play-card').hidden && !e.target.closest('button')) {
     e.preventDefault();
     $('play-card').click();
   }
-  if (e.key === '1') judge(false);
-  if (e.key === '2') judge(true);
+  if (prac.mc) {
+    if (/^[1-4]$/.test(e.key) && prac.answered === null) choose(Number(e.key) - 1);
+    if (e.key === 'Enter' && prac.answered !== null && e.target !== $('next')) { e.preventDefault(); $('next').click(); }
+  } else {
+    if (e.key === '1') judge(false);
+    if (e.key === '2') judge(true);
+  }
   if (e.key === 'm' || e.key === 'M') openReview();
 });
 

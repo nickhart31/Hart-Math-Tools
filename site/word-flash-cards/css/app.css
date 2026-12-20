@@ -294,6 +294,51 @@ button.wf-pile:focus-visible { outline: 3px solid var(--accent); outline-offset:
 .wf-dialog .wf-card { margin: 0 0.4rem; }
 .wf-flip-hint { text-align: center; color: var(--muted); margin: 0.75rem 0 0; min-height: 1.5em; }
 .wf-judge button { min-width: 10rem; font-weight: 700; }
+.wf-flip-hint.right { color: var(--wf-known); font-weight: 700; }
+.wf-flip-hint.wrong { color: var(--wf-wrong); font-weight: 700; }
+#next-row:has(#next[hidden]) { display: none; }
+
+/* Multiple choice */
+.wf-mc-option { flex-direction: column; }
+.wf-switch { flex-direction: row; align-items: center; gap: 0.6rem; color: var(--text); font-size: 1rem; cursor: pointer; font-weight: 600; }
+.wf-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; min-width: 0; padding: 0; }
+.wf-switch-track {
+  position: relative; width: 2.8rem; height: 1.6rem; border-radius: 999px; background: var(--border); transition: background 0.2s;
+}
+.wf-switch-track::after {
+  content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s;
+}
+.wf-switch input:checked + .wf-switch-track { background: var(--accent); }
+.wf-switch input:checked + .wf-switch-track::after { transform: translateX(1.2rem); }
+.wf-switch input:focus-visible + .wf-switch-track { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wf-switch:has(input:disabled) { opacity: 0.55; cursor: default; }
+.wf-mc-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.92rem; }
+
+.wf-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1rem; }
+.wf-choice {
+  display: flex; align-items: flex-start; gap: 0.6rem; min-height: 3.6rem; padding: 0.6rem 0.8rem;
+  background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 12px;
+  text-align: left; font-size: 1rem; line-height: 1.35; transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.wf-choices.words .wf-choice { align-items: center; font-size: 1.2rem; font-weight: 700; }
+.wf-choice:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.wf-choice:active:not(:disabled) { transform: scale(0.98); }
+.wf-choice:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wf-choice:disabled { opacity: 1; cursor: default; }
+.wf-choice-key {
+  flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 6px;
+  background: var(--border); color: var(--muted); font-size: 0.85rem; font-weight: 700;
+}
+.wf-choice-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wf-choice-pos { color: var(--accent); font-weight: 600; }
+.wf-choice-whose { display: block; margin-top: 0.25rem; color: var(--wf-wrong); font-weight: 700; }
+.wf-choice.is-right { border-color: var(--wf-known); background: var(--wf-known-soft); }
+.wf-choice.is-right .wf-choice-key { background: var(--wf-known); color: #fff; }
+.wf-choice.is-wrong { border-color: var(--wf-wrong); background: var(--wf-wrong-soft); }
+.wf-choice.is-wrong .wf-choice-key { background: var(--wf-wrong); color: #fff; }
+.wf-choices.answered .wf-choice:not(.is-right):not(.is-wrong) { opacity: 0.45; }
+@media (max-width: 640px) { .wf-choices { grid-template-columns: 1fr; } }
 .wf-judge .wf-learning { background: var(--wf-wrong); }
 .wf-judge .wf-known { background: var(--wf-known); }
 @media (prefers-color-scheme: dark) { .wf-judge button { color: #141416; } }

@@ -258,6 +258,12 @@ word-flash-cards/
   then mark it Got it right or Missed it, and it flies to its pile. When the deck runs out, the
   missed pile is dealt again (round 2, 3, ...) until every card is right. The missed pile can be
   clicked (or M pressed) at any time to look through its cards.
+- Multiple choice (a toggle on the practice setup, from 4 cards up): instead of flipping and
+  self-checking, the student picks one of four answers (definitions, or words when the definitions
+  go first). The three wrong answers come from their other cards (`choicesFor`): the same part of
+  speech first, then a shared category, ties at random, never the same text twice. A pick flips the
+  card, marks the right answer green (and says whose definition a wrong pick was), and Next card
+  sends it to its pile.
 - Cards are kept in localStorage (`wf-cards`): the cards and each category's color. Save cards to a
   file / Load cards from a file move them to another browser (a word already there is skipped).
 
