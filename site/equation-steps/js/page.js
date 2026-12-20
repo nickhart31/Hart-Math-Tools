@@ -1,0 +1,174 @@
+// The Equation Steps page: makes an equation and writes its solution on the board, one line at a time.
+import { TYPES, LEVELS, makeEquation } from './equations.js';
+
+const $ = (id) => document.getElementById(id);
+const board = $('board');
+const count = $('count');
+const nextBtn = $('next');
+const allBtn = $('all');
+const hideBtn = $('hide');
+const newBtn = $('new');
+
+const KEY = 'es-settings';
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    return {
+      type: TYPES.some((t) => t.id === s.type) ? s.type : 'mixed',
+      level: LEVELS.some((l) => l.id === s.level) ? s.level : 'easy',
+    };
+  } catch {
+    return { type: 'mixed', level: 'easy' };
+  }
+}
+const settings = loadSettings();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
+
+function chips(containerId, name, list, current, onPick) {
+  const box = $(containerId);
+  for (const item of list) {
+    const label = document.createElement('label');
+    label.className = 'es-chip';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = name;
+    input.value = item.id;
+    input.checked = item.id === current;
+    input.addEventListener('change', () => onPick(item.id));
+    label.append(input, item.label);
+    box.append(label);
+  }
+}
+chips('type-options', 'type', TYPES, settings.type, (id) => { settings.type = id; save(); newEquation(); });
+chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
+
+let eq = null;
+let shown = 0; // the last step on the board
+
+function cell(cls, html, step) {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.innerHTML = html;
+  d.dataset.step = step;
+  board.append(d);
+  return d;
+}
+const expr = (w) => `<span class="es-expr">${w.html}</span>`;
+
+function draw() {
+  board.innerHTML = '';
+  let checkStarted = false;
+  eq.steps.forEach((s, i) => {
+    if (s.kind === 'op') {
+      const opHtml = `<span class="es-op">${s.op.html}</span><span class="es-rule"></span>`;
+      const l = cell('es-l es-oprow', opHtml, i);
+      l.dataset.under = s.op.under;
+      cell('es-eq es-oprow', '', i);
+      const r = cell('es-r es-oprow', opHtml, i);
+      r.dataset.under = s.op.under;
+      cell('es-note es-opnote', s.note, i);
+    }
+    if (s.kind === 'check' && !checkStarted) {
+      checkStarted = true;
+      cell('es-checkhead', 'Check', i);
+    }
+    const extra = s.kind === 'check' ? ' es-checkline' : '';
+    const box = s.answer ? ' es-box' : '';
+    cell(`es-l${extra}${box}`, expr(s.left), i);
+    cell(`es-eq${extra}${box}`, '=', i);
+    cell(`es-r${extra}${box}`, expr(s.right) + (s.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), i);
+    const note = s.kind === 'op' ? '' : s.note;
+    const noteCls = s.done ? ' es-done-note' : s.answer ? ' es-answer-note' : '';
+    cell(`es-note${noteCls}`, s.answer && !note ? 'The answer' : note, i);
+  });
+}
+
+// Writes each operation right under the term it works on, with a line under the side.
+function placeOps(animate = false) {
+  const cells = [...board.children];
+  cells.forEach((c, idx) => {
+    if (!c.classList.contains('es-oprow') || !c.dataset.under || c.hidden) return;
+    // The same side of the line above: four cells back (or five, past a check heading).
+    let above = null;
+    for (let j = idx - 1; j >= 0; j--) {
+      const cand = cells[j];
+      const sameCol = c.classList.contains('es-l') ? cand.classList.contains('es-l') : cand.classList.contains('es-r');
+      if (sameCol && !cand.classList.contains('es-oprow')) { above = cand.querySelector('.es-expr'); break; }
+    }
+    const op = c.querySelector('.es-op');
+    const rule = c.querySelector('.es-rule');
+    if (!above || !op) return;
+    c.classList.add('measured');
+    op.style.marginLeft = '0px';
+    const base = c.getBoundingClientRect().left + parseFloat(getComputedStyle(c).paddingLeft);
+    const e = above.getBoundingClientRect();
+    const terms = [...above.querySelectorAll(':scope > .es-t')].filter((t) => t.dataset.k === c.dataset.under);
+    const w = op.getBoundingClientRect().width;
+    let left;
+    if (c.dataset.under === 'all') left = e.left + e.width / 2 - w / 2;
+    else if (terms.length) left = terms.at(-1).getBoundingClientRect().right - w;
+    else left = c.classList.contains('es-l') ? e.right - w : e.right + 8;
+    left = Math.max(left - base, 0);
+    op.style.marginLeft = `${left}px`;
+    const start = Math.min(e.left - base, left);
+    const end = Math.max(e.right - base, left + w);
+    rule.style.left = `${start + parseFloat(getComputedStyle(c).paddingLeft)}px`;
+    rule.style.width = `${end - start}px`;
+  });
+  boxAnswer(animate);
+}
+
+// A box around the answer line, from the x to the number.
+function boxAnswer(animate) {
+  const old = board.querySelector('.es-boxdraw');
+  old?.remove();
+  const l = board.querySelector('.es-l.es-box');
+  const r = board.querySelector('.es-r.es-box');
+  if (!l || l.hidden) return;
+  const b = board.getBoundingClientRect();
+  const a = l.querySelector('.es-expr').getBoundingClientRect();
+  const z = r.querySelector('.es-expr').getBoundingClientRect();
+  const pad = 10;
+  const box = document.createElement('div');
+  box.className = animate && !old ? 'es-boxdraw es-new' : 'es-boxdraw';
+  box.dataset.step = l.dataset.step;
+  Object.assign(box.style, {
+    left: `${a.left - b.left - pad}px`,
+    top: `${Math.min(a.top, z.top) - b.top - pad / 2}px`,
+    width: `${z.right - a.left + 2 * pad}px`,
+    height: `${Math.max(a.bottom, z.bottom) - Math.min(a.top, z.top) + pad}px`,
+  });
+  board.append(box);
+}
+
+function show(n, animate = true) {
+  shown = Math.max(0, Math.min(n, eq.steps.length - 1));
+  for (const c of board.children) {
+    const step = Number(c.dataset.step);
+    const wasHidden = c.hidden;
+    c.hidden = step > shown;
+    c.classList.toggle('es-new', animate && wasHidden && !c.hidden);
+  }
+  placeOps(animate);
+  const last = eq.steps.length - 1;
+  count.textContent = shown === 0
+    ? `${last} steps to go, counting the check.`
+    : shown === last ? 'Solved and checked.' : `Step ${shown} of ${last}`;
+  nextBtn.disabled = allBtn.disabled = shown === last;
+  hideBtn.disabled = shown === 0;
+}
+
+function newEquation() {
+  eq = makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
+  draw();
+  show(0, false);
+}
+
+nextBtn.addEventListener('click', () => show(shown + 1));
+allBtn.addEventListener('click', () => show(eq.steps.length - 1));
+hideBtn.addEventListener('click', () => show(0, false));
+newBtn.addEventListener('click', newEquation);
+window.addEventListener('resize', () => placeOps());
+document.fonts?.ready.then(() => placeOps());
+
+newEquation();
