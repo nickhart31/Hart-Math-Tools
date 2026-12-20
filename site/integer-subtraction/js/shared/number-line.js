@@ -31,29 +31,32 @@ export function el(name, attrs = {}, text) {
 }
 
 const isMajor = (n, lo, hi, marks) => n % 5 === 0 || n === lo || n === hi || marks.includes(n);
-function labelWidth(n, lo, hi, marks) {
+function labelWidth(n, lo, hi, marks, scale = 1) {
   const weightSize = n === 0 ? LABEL_FONT.zero : isMajor(n, lo, hi, marks) ? LABEL_FONT.major : LABEL_FONT.minor;
   measure.font = `${weightSize} ${pageFont()}`;
-  return measure.measureText(show(n)).width;
+  return measure.measureText(show(n * scale)).width;
 }
 // The tick spacing every number on lo..hi needs: half of each neighbouring pair's widths, plus a gap.
-function spacingNeeded(lo, hi, marks) {
+function spacingNeeded(lo, hi, marks, scale = 1) {
   let need = 0;
-  for (let n = lo; n < hi; n++) need = Math.max(need, (labelWidth(n, lo, hi, marks) + labelWidth(n + 1, lo, hi, marks)) / 2 + LABEL_GAP);
+  for (let n = lo; n < hi; n++) {
+    need = Math.max(need, (labelWidth(n, lo, hi, marks, scale) + labelWidth(n + 1, lo, hi, marks, scale)) / 2 + LABEL_GAP);
+  }
   return need;
 }
 
 /**
  * The drawing's scale for numbers a and b on a line `width` pixels wide:
- * { lo, hi, width, unit, x(n), n(px), marks }.
+ * { lo, hi, width, unit, x(n), n(px), marks, scale }. With a `scale` (like 10), each tick is worth
+ * that much: a and b are given in ticks, and labels and flags show the value times the scale.
  */
-export function makeView(a, b, width) {
+export function makeView(a, b, width, scale = 1) {
   const marks = [a, b];
   // Trim the ends to 2 or 1 before giving up on labelling every number.
-  const { lo, hi } = fitNumberLine(a, b, width - 2 * PAD, (l, h) => spacingNeeded(l, h, marks));
+  const { lo, hi } = fitNumberLine(a, b, width - 2 * PAD, (l, h) => spacingNeeded(l, h, marks, scale));
   const unit = (width - 2 * PAD) / (hi - lo);
   return {
-    lo, hi, width, unit, marks,
+    lo, hi, width, unit, marks, scale,
     x: (n) => PAD + (n - lo) * unit,
     n: (px) => lo + (px - PAD) / unit,
   };
@@ -100,7 +103,8 @@ export function drawAxis(view, { fivesOnly = false } = {}) {
   axis.append(el('path', { d: `M4 ${LINE_Y} l12 -8 v16 z`, class: 'nl-arrow' }));
   axis.append(el('path', { d: `M${view.width - 4} ${LINE_Y} l-12 -8 v16 z`, class: 'nl-arrow' }));
   // If even the trimmed line is too tight, fall back to every 2nd or 5th number.
-  const need = spacingNeeded(lo, hi, marks);
+  const scale = view.scale ?? 1;
+  const need = spacingNeeded(lo, hi, marks, scale);
   let labels;
   if (fivesOnly) {
     // Every 5th number, or every 10th when those don't fit, always with 0 and the ends.
@@ -122,7 +126,7 @@ export function drawAxis(view, { fivesOnly = false } = {}) {
     const major = isMajor(n, lo, hi, marks) ? ' major' : '';
     axis.append(el('text', {
       x: x(n), y: LINE_Y + 36, class: `nl-label${major}${n === 0 ? ' zero' : ''}${kind}`,
-    }, show(n)));
+    }, show(n * scale)));
   }
   return axis;
 }
@@ -164,11 +168,12 @@ export function drawArrow(view, a, b) {
 export function drawPoint(view, n, kind, level, order, other) {
   const g = el('g', { class: `nl-point ${kind}` });
   const y = FLAG_Y[level];
-  const width = 20 + 15 * show(n).length;
+  const label = show(n * (view.scale ?? 1));
+  const width = 20 + 15 * label.length;
   const x = view.x(n);
   g.append(el('line', { x1: x, y1: y + FLAG_H, x2: x, y2: LINE_Y, class: 'nl-stem' }));
   g.append(el('rect', { x: x - width / 2, y, width, height: FLAG_H, rx: 9, class: 'nl-flag' }));
-  g.append(el('text', { x, y: y + 27, class: 'nl-flag-text' }, show(n)));
+  g.append(el('text', { x, y: y + 27, class: 'nl-flag-text' }, label));
   g.append(el('circle', { cx: x, cy: LINE_Y, r: 9, class: 'nl-dot' }));
   if (!order) return g;
   measure.font = `700 14px ${pageFont()}`;
@@ -190,8 +195,8 @@ export function drawPoint(view, n, kind, level, order, other) {
 export function drawSlider(view, at, { min, max, moved }) {
   const g = el('g', {
     class: `nl-slider${moved ? ' moved' : ''}`, id: 'slider', tabindex: 0, role: 'slider',
-    'aria-label': 'Counting slider', 'aria-valuemin': min, 'aria-valuemax': max,
-    'aria-valuenow': at, 'aria-valuetext': show(at),
+    'aria-label': 'Counting slider', 'aria-valuemin': min * (view.scale ?? 1), 'aria-valuemax': max * (view.scale ?? 1),
+    'aria-valuenow': at * (view.scale ?? 1), 'aria-valuetext': show(at * (view.scale ?? 1)),
   });
   const x = view.x(at);
   const mid = (BAR_TOP + LINE_Y) / 2;

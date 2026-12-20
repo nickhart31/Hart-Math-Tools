@@ -356,18 +356,19 @@ function meanings(say, d, A, B, rng) {
 /** The choices for "which subtraction answers the question?" (hard problems). */
 function expressionChoices(a, b, rng) {
   const options = [
-    { text: `${term(a)} − ${term(b)}`, right: true },
-    { text: `${term(b)} − ${term(a)}`, right: false },
-    { text: `${term(a)} + ${term(b)}`, right: false },
+    { text: `${term(a)} − ${term(b)}`, right: true, pair: [a, b] },
+    { text: `${term(b)} − ${term(a)}`, right: false, pair: [b, a] },
+    { text: `${term(a)} + ${term(b)}`, right: false, pair: null },
   ];
   const order = shuffle(options, rng);
-  return { options: order.map((o) => o.text), index: order.findIndex((o) => o.right) };
+  // pairs: the subtraction each choice stands for, [first, second], or null for the addition.
+  return { options: order.map((o) => o.text), index: order.findIndex((o) => o.right), pairs: order.map((o) => o.pair) };
 }
 
 /**
  * A word problem at `level` ('easy', 'medium' or 'hard'). Avoids the setting in `avoid` so two
  * problems in a row are never in the same setting. Returns:
- *   { level, setting, kind, story, question, a, b, answer, unit, showExpression,
+ *   { level, setting, kind, story, question, a, b, answer, unit, scale, tags, showExpression,
  *     meaning: { options, index }, expression: { options, index } (hard only), explain }
  */
 export function wordProblem(level, { rng = Math.random, avoid } = {}) {
@@ -379,7 +380,7 @@ export function wordProblem(level, { rng = Math.random, avoid } = {}) {
   const [ra, rb, rc] = values(level, setting, rng, hard ? 3 : 2);
   const [a, b, c] = [ra * scale, rb * scale, rc * scale];
   const d = a - b;
-  const base = { level, setting: setting.id, a, b, answer: d, unit: setting.unit, showExpression: level === 'easy' };
+  const base = { level, setting: setting.id, a, b, answer: d, unit: setting.unit, scale, showExpression: level === 'easy' };
 
   if (useChange) {
     // a is where it ended, b is where it started: the change is end − start.
@@ -394,7 +395,7 @@ export function wordProblem(level, { rng = Math.random, avoid } = {}) {
       : `Find the change in ${quantity} from ${ms.name} to ${me.name}: the end minus the start.`;
     const meaning = meanings({ up: ch.say.up, down: ch.say.down, same: ch.say.same }, d, '', '', rng);
     return {
-      ...base, kind: 'change', story, question, meaning,
+      ...base, kind: 'change', story, question, meaning, tags: [`end: ${me.name}`, `start: ${ms.name}`],
       ...(hard ? { expression: expressionChoices(a, b, rng) } : {}),
       explain: `The change is the end minus the start: ${term(a)} − ${term(b)} = ${show(d)}. ${meaning.options[meaning.index]}`
         + (setting.note ? ` ${setting.note}` : ''),
@@ -413,7 +414,7 @@ export function wordProblem(level, { rng = Math.random, avoid } = {}) {
     : `Find ${cmp.of(A)} minus ${cmp.of(B)}.`;
   const meaning = meanings(cmp.say, d, A, B, rng);
   return {
-    ...base, kind: 'compare', story, question, meaning,
+    ...base, kind: 'compare', story, question, meaning, tags: [cap(A.replace(/^the /, '')), cap(B.replace(/^the /, ''))],
     ...(hard ? { expression: expressionChoices(a, b, rng) } : {}),
     explain: `${cap(cmp.of(A))} is ${show(a)} and ${cmp.of(B)} is ${show(b)}, so ${term(a)} − ${term(b)} = ${show(d)}. `
       + `${meaning.options[meaning.index]}${setting.note ? ` ${setting.note}` : ''}`,
