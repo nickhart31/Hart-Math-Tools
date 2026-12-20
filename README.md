@@ -175,9 +175,12 @@ sieve/
 ## Equation Steps
 
 `site/equation-steps/` makes a linear equation and solves it one line at a time, written the way a
-teacher writes it on the board: the equals signs line up, each operation is written in red under
-both sides (right under the term it works on) with a line under it, a note beside each step says
+teacher writes it on the board: the equals signs line up, each +, − or × is written in red under
+both sides (right under the term it works on) with a dotted line under it, a division is written
+as a fraction (a solid bar under each side with the number under it), a note beside each step says
 what was done, the answer is boxed, and a check puts the answer back into the first equation.
+Each operation's line is written out in full first (`10x + 0 = 20`, `1x = 2`), then, under a
+dotted line, tidied up (`10x = 20`, `x = 2`).
 Next step shows one more line, Show all shows the rest, Start over hides them again, and New
 equation makes another.
 

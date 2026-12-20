@@ -60,13 +60,25 @@ function draw() {
   let checkStarted = false;
   eq.steps.forEach((s, i) => {
     if (s.kind === 'op') {
+      // An operation with a dotted line under it, or for a division, a fraction bar with the
+      // number under it.
+      const den = s.op.style === 'den';
+      const cls = den ? 'es-oprow es-denrow' : 'es-oprow';
       const opHtml = `<span class="es-op">${s.op.html}</span><span class="es-rule"></span>`;
-      const l = cell('es-l es-oprow', opHtml, i);
+      const l = cell(`es-l ${cls}`, opHtml, i);
       l.dataset.under = s.op.under;
-      cell('es-eq es-oprow', '', i);
-      const r = cell('es-r es-oprow', opHtml, i);
+      cell(`es-eq ${cls}`, '', i);
+      const r = cell(`es-r ${cls}`, opHtml, i);
       r.dataset.under = s.op.under;
       cell('es-note es-opnote', s.note, i);
+    }
+    if (s.sep) {
+      // A dotted line under the line above, then the same line tidied up.
+      const rule = '<span class="es-rule"></span>';
+      cell('es-l es-oprow es-seprow', rule, i).dataset.under = 'line';
+      cell('es-eq es-oprow es-seprow', '', i);
+      cell('es-r es-oprow es-seprow', rule, i).dataset.under = 'line';
+      cell('es-note es-seprow', '', i);
     }
     if (s.kind === 'check' && !checkStarted) {
       checkStarted = true;
@@ -97,11 +109,18 @@ function placeOps(animate = false) {
     }
     const op = c.querySelector('.es-op');
     const rule = c.querySelector('.es-rule');
-    if (!above || !op) return;
+    if (!above) return;
     c.classList.add('measured');
-    op.style.marginLeft = '0px';
-    const base = c.getBoundingClientRect().left + parseFloat(getComputedStyle(c).paddingLeft);
+    const pad = parseFloat(getComputedStyle(c).paddingLeft);
+    const base = c.getBoundingClientRect().left + pad;
     const e = above.getBoundingClientRect();
+    if (!op) {
+      // Just a dotted line, as wide as the side above.
+      rule.style.left = `${e.left - base + pad}px`;
+      rule.style.width = `${e.width}px`;
+      return;
+    }
+    op.style.marginLeft = '0px';
     const terms = [...above.querySelectorAll(':scope > .es-t')].filter((t) => t.dataset.k === c.dataset.under);
     const w = op.getBoundingClientRect().width;
     let left;
