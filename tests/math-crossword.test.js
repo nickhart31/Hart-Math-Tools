@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LEVELS, BLANKS, SIGN_SETS, capFor, evalSide, checkLine, lineText, countSolutions, makeFilledGrid, makePuzzle,
-  verifyPuzzle, puzzleKey, makeNewPuzzle, parseAnswer,
+  verifyPuzzle, puzzleKey, makeNewPuzzle, parseAnswer, checkLinePlain,
 } from '../site/math-crossword/js/crossword.js';
 
 // A repeatable random number generator, so a failure can be run again.
@@ -113,4 +113,35 @@ test('typed answers', () => {
   assert.equal(parseAnswer(' 42 '), 42);
   assert.equal(parseAnswer(''), null);
   assert.equal(parseAnswer('4a'), null);
+});
+
+// Reads a grid as the page shows it (49 texts, ? for a blank) back into numbers and signs.
+function fromText(text) {
+  const sign = { '+': '+', '−': '-', '×': '*', '÷': '/', '=': '=' };
+  const at = (r, c) => text[r * 7 + c];
+  const numbers = [0, 1, 2, 3].map((i) => [0, 1, 2, 3].map((j) => (at(i * 2, j * 2) === '?' ? null : Number(at(i * 2, j * 2)))));
+  const rowOps = [0, 1, 2, 3].map((i) => [0, 1, 2].map((k) => sign[at(i * 2, k * 2 + 1)]));
+  const colOps = [0, 1, 2, 3].map((j) => [0, 1, 2].map((k) => sign[at(k * 2 + 1, j * 2)]));
+  return { numbers, rowOps, colOps };
+}
+
+test('a line that is true as plain math counts, even with a step below 0', () => {
+  assert.equal(checkLinePlain([2, 7, 9, 4], ['-', '+', '=']), 'ok'); // 2 − 7 + 9 = 4
+  assert.equal(checkLine([2, 7, 9, 4], ['-', '+', '='], capFor(10)), 'bad');
+  assert.equal(checkLinePlain([3, 2, 6, 1], ['/', '=', '/']), 'bad'); // 3 ÷ 2 is not 6 ÷ 1
+  assert.equal(checkLinePlain([3, 2, 6, 4], ['/', '=', '/']), 'ok'); // 3 ÷ 2 = 6 ÷ 4
+  assert.equal(checkLinePlain([3, null, 6, 4], ['/', '=', '/']), 'open');
+});
+
+test('puzzles the first version let through with a second, plain-math answer are caught', () => {
+  // Two of the puzzles a batch of 10,000 found: each has another answer that is true as plain
+  // math but has a step below 0 or a fraction, so Check would have marked a right answer wrong.
+  const found = [
+    { text: ['9','=','?','+','2','÷','2','−','','=','','×','','=','?','−','?','+','?','=','5','+','','÷','','=','','−','7','−','3','=','4','÷','1','=','','×','','×','','×','?','=','?','×','?','+','?'], bank: [1,2,3,4,6,7,8,9] },
+    { text: ['?','=','17','+','?','+','14','+','','−','','+','','=','?','+','?','+','14','=','?','−','','+','','=','','+','?','+','?','=','43','−','11','=','','=','','−','','−','46','−','18','+','?','=','43'], bank: [5,6,14,15,26,27,45,46] },
+  ];
+  for (const { text, bank } of found) {
+    const { numbers, rowOps, colOps } = fromText(text);
+    assert.equal(countSolutions(numbers, rowOps, colOps, bank, 50), 2);
+  }
 });
