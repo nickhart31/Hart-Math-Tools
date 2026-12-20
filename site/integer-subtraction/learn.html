@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/learn.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main class="is-learn">
+    <p class="is-crumb">Integer Subtraction · Module 0</p>
+    <h1>Learn: what is subtraction?</h1>
+    <p class="lede">Subtraction tells you two things: how far apart two numbers are on the number line, and whether the first number has enough to take the second number away. Read through the lesson, then take the vocabulary quiz at the end. You pass with 100%.</p>
+
+    <section class="panel nl-panel" aria-labelledby="part1">
+      <h2 id="part1"><span class="nl-step-num">1</span> Numbers on a number line</h2>
+      <p>The <strong>number line</strong> puts numbers in order. Smaller numbers are to the left and larger numbers are to the right. <strong>Zero</strong> is in the middle. It is neither positive nor negative.</p>
+      <p><strong>Positive numbers</strong> are to the right of 0. <strong>Negative numbers</strong> are to the left of 0 and are written with a minus sign, like −4. Together with 0, these whole numbers are the <strong>integers</strong>.</p>
+      <div class="nl-wrap"><svg class="number-line" id="line-intro" role="img" aria-labelledby="line-intro-title"><title id="line-intro-title">Number line</title></svg></div>
+      <p><strong>4</strong> and <strong>−4</strong> are <strong>opposites</strong>: each is 4 steps from 0, on opposite sides. Since −4 is to the left of 4, we say −4 is <strong>less than</strong> 4 (−4 &lt; 4), and 4 is <strong>greater than</strong> −4 (4 &gt; −4).</p>
+    </section>
+
+    <section class="panel nl-panel" aria-labelledby="part2">
+      <h2 id="part2"><span class="nl-step-num">2</span> Subtraction is a distance</h2>
+      <p>To subtract a − b, find both numbers on the number line. The <strong>distance</strong> between them is how many steps apart they are. A distance is never negative.</p>
+      <p>In <strong>7 − 3</strong>, the numbers 7 and 3 are 4 steps apart, so the distance is 4. The bar shows those 4 steps, and the arrow goes from the first number to the second.</p>
+      <div class="nl-wrap"><svg class="number-line" id="line-distance" role="img" aria-labelledby="line-distance-title"><title id="line-distance-title">Number line</title></svg></div>
+    </section>
+
+    <section class="panel nl-panel" aria-labelledby="part3">
+      <h2 id="part3"><span class="nl-step-num">3</span> The sign: do we have enough?</h2>
+      <p>The distance tells us how big the answer is. The <strong>sign</strong> tells us whether the first number had enough to take the second one away.</p>
+      <ul class="is-rules">
+        <li class="is-rule-pos"><strong>First number larger:</strong> we have enough, with some left over. The answer is <strong>positive</strong>. The bar is green.</li>
+        <li class="is-rule-neg"><strong>First number smaller:</strong> we don't have enough, so we come up short. The answer is <strong>negative</strong>. The bar is red.</li>
+        <li class="is-rule-zero"><strong>Both numbers equal:</strong> nothing is left over and nothing is missing. The answer is <strong>0</strong>, which is neither positive nor negative.</li>
+      </ul>
+      <p>So 7 − 3 = <strong>4</strong>, but 3 − 7 = <strong>−4</strong>. The distance is the same, but the sign is different.</p>
+    </section>
+
+    <section class="panel nl-panel" aria-labelledby="part4">
+      <h2 id="part4"><span class="nl-step-num">4</span> Worked examples</h2>
+      <p>Each example uses the same three steps: compare the numbers, decide the sign, and find the distance.</p>
+      <div class="is-example-nav">
+        <button type="button" class="secondary" id="prev-example" aria-label="Previous example">◀</button>
+        <span id="example-count" aria-live="polite"></span>
+        <button type="button" class="secondary" id="next-example" aria-label="Next example">▶</button>
+      </div>
+      <div class="equation nl-problem-row" aria-label="Example">
+        <span class="num-a" id="ex-a"></span><span class="op" aria-hidden="true">−</span><span class="num-b" id="ex-b"></span>
+      </div>
+      <div class="nl-wrap"><svg class="number-line" id="line-example" role="img" aria-labelledby="line-example-title"><title id="line-example-title">Number line</title></svg></div>
+      <ol class="is-steps" id="example-steps"></ol>
+    </section>
+
+    <section class="panel nl-panel" aria-labelledby="part5">
+      <h2 id="part5"><span class="nl-step-num">5</span> Vocabulary</h2>
+      <dl class="is-vocab" id="vocab"></dl>
+    </section>
+
+    <section class="panel nl-panel is-quiz" id="quiz" aria-labelledby="quiz-title">
+      <h2 id="quiz-title" tabindex="-1">Vocabulary quiz</h2>
+      <p>Answer every question, then press Check my quiz. You need <strong>100%</strong> to pass. Each new attempt starts with a fresh score and new questions.</p>
+      <form id="quiz-form" autocomplete="off">
+        <ol class="is-quiz-list" id="questions"></ol>
+        <div class="nl-answer-row nl-buttons-row">
+          <button type="submit" id="check-quiz">Check my quiz</button>
+          <button type="button" class="secondary" id="retry" hidden>Try a new quiz</button>
+        </div>
+      </form>
+      <p class="dot-feedback" id="quiz-result" role="status" aria-live="polite"></p>
+      <p class="is-quiz-status" id="quiz-status"></p>
+      <div class="is-tally"><a class="is-button secondary" href="./">Back to the menu</a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>

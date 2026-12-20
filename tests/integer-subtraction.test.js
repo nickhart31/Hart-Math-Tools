@@ -148,3 +148,27 @@ test('missing number equations are true and stay within the range', async () => 
     }
   }
 });
+
+test('the Learn quiz: different words, one right choice each, and 100% to pass with no carry-over', async () => {
+  const { vocabularyQuiz, VOCABULARY } = await import('../site/integer-subtraction/js/lib/vocabulary.js');
+  const { recordQuiz, quizOf, quizStatus } = await import('../site/integer-subtraction/js/lib/progress.js');
+  for (let n = 0; n < 50; n++) {
+    const quiz = vocabularyQuiz(6);
+    assert.equal(quiz.length, 6);
+    assert.equal(new Set(quiz.map((q) => q.prompt)).size, 6);
+    for (const q of quiz) {
+      assert.equal(new Set(q.options).size, 4);
+      const word = VOCABULARY.find((w) => w.term === q.prompt || w.definition === q.prompt);
+      assert.equal(q.options[q.index], q.kind === 'word' ? word.term : word.definition);
+    }
+  }
+  let data = {};
+  assert.equal(quizStatus(quizOf(data, 'learn')), 'not-started');
+  data = recordQuiz(data, 'learn', 83);
+  assert.deepEqual(quizOf(data, 'learn'), { attempts: 1, last: 83, passed: false });
+  assert.equal(quizStatus(quizOf(data, 'learn')), 'not-passed');
+  data = recordQuiz(data, 'learn', 100);
+  data = recordQuiz(data, 'learn', 50); // a later lower attempt doesn't undo the pass
+  assert.deepEqual(quizOf(data, 'learn'), { attempts: 3, last: 50, passed: true });
+  assert.equal(quizStatus(quizOf(data, 'learn')), 'passed');
+});

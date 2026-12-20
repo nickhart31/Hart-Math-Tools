@@ -2,8 +2,8 @@
 // `page` is the module's page (null until it is built). A module with `levels` keeps a separate
 // score and status for each level, under the id `<module id>:<level id>`.
 export const MODULES = [
-  { id: 'learn', number: 0, title: 'Learn', page: null,
-    description: 'What integers, opposites and distance mean, then a short vocabulary quiz.' },
+  { id: 'learn', number: 0, title: 'Learn', page: 'learn.html', quiz: true,
+    description: 'Subtraction as the distance between two numbers, and its sign. Ends with a vocabulary quiz (100% to pass).' },
   { id: 'place', number: 1, title: 'Place numbers on a number line', page: 'place.html',
     description: 'Put positive and negative numbers in the right spot.' },
   { id: 'compare', number: 2, title: 'Compare', page: 'compare.html',
