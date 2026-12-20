@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PHRASES, JUMP_TIME, jumpHeight, phraseMood, idleBounce, jumpPose, walkPose, cloudPath, speechPath, thoughtTrail, holdTime, pickPhrase,
 } from '../site/characters/js/motion.js';
-import { CHARACTERS, EXPRESSIONS, characterSvg, findCharacter } from '../site/characters/js/characters.js';
+import { CHARACTERS, EXPRESSIONS, EPSILON_HAIR, DEFAULT_HAIR, characterSvg, findCharacter } from '../site/characters/js/characters.js';
 
 test('the phrases Hart asked for are there', () => {
   for (const p of ['Great!', 'Awesome!', 'Let me help you!']) assert.ok(PHRASES.includes(p));
@@ -76,4 +76,15 @@ test('thinking and slip-up phrases bring the matching face', () => {
 test('the idle bounce stops with calm motion and is bigger for a bouncier character', () => {
   assert.deepEqual(idleBounce(0.5, 1.5, true), { y: 0, squash: 1 });
   assert.ok(idleBounce(0.5, 1.5).y > idleBounce(0.5, 1).y);
+});
+
+test('Epsilon carries every hairstyle, with only the default showing', () => {
+  const svg = characterSvg(findCharacter('epsilon'));
+  assert.ok(EPSILON_HAIR.length >= 3);
+  assert.ok(EPSILON_HAIR.some((h) => h.id === DEFAULT_HAIR));
+  for (const h of EPSILON_HAIR) {
+    const tag = svg.match(new RegExp(`<g data-hair="${h.id}"[^>]*>`))[0];
+    assert.equal(tag.includes('display:none'), h.id !== DEFAULT_HAIR, h.id);
+  }
+  assert.ok(!characterSvg(findCharacter('beta')).includes('data-hair'));
 });

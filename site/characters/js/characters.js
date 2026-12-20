@@ -51,6 +51,23 @@ function glove(kind, x, y, angle = 0, { line = '#333', scale = 1 } = {}) {
   </g>`;
 }
 
+// A fist wrapped all the way around something held upright (a pencil), centred on (x, y).
+// The wrist is on the fist's left (before turning by `angle`); the held thing passes behind the
+// fist, so the fingers and thumb are seen curled around it.
+function holdFist(x, y, angle = 0, { line = '#333' } = {}) {
+  const shapes = `<rect x="-13" y="-13" width="26" height="27" rx="9"/>
+    ${[-10, -3.5, 3, 9.5].map((fy) => capsule(-11, fy, 26, 7)).join('')}
+    ${capsule(-12, -17, 19, 9, 'rotate(-4 -3 -12)')}`;
+  return `<g transform="translate(${x} ${y}) rotate(${angle})">
+    <g fill="${WHITE}" stroke="${line}" stroke-width="5" stroke-linejoin="round">${shapes}</g>
+    <g fill="${WHITE}">${shapes}</g>
+    <path d="M-2,-3.5 h12 M-2,3 h13 M-2,9.5 h12" fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-9,-13 q5,-3 12,-2" fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="-23" y="-8" width="11" height="17" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
+    <path d="M-17.5,-5 v11" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
+  </g>`;
+}
+
 // ---- Limbs ----
 
 function leg(name, hx, hy, footY, { color, line, shoe }) {
@@ -244,6 +261,59 @@ const delta = {
   },
 };
 
+// ---- Epsilon's hairstyles ----
+// Each sits on the top curve of the ε, behind the body so its base tucks in. Only one shows at a
+// time (data-hair); the page switches between them.
+
+const HAIR = '#3b2314', HAIR_LINE = '#1e1009', HAIR_SHINE = '#7a4a2c';
+
+function outlined(shapes, fill = HAIR) {
+  return `<g fill="${fill}" stroke="${HAIR_LINE}" stroke-width="5" stroke-linejoin="round">${shapes}</g><g fill="${fill}">${shapes}</g>`;
+}
+
+const AFRO_PUFFS = '<circle cx="80" cy="44" r="11"/><circle cx="88" cy="33" r="12"/><circle cx="100" cy="26" r="13"/><circle cx="113" cy="25" r="13"/><circle cx="125" cy="31" r="12"/><circle cx="134" cy="40" r="10"/><circle cx="94" cy="38" r="11"/><circle cx="108" cy="36" r="12"/><circle cx="121" cy="38" r="11"/>';
+
+export const EPSILON_HAIR = [
+  {
+    // Three swept-back spikes: a triangle shape, which reads as quick and energetic.
+    id: 'spiky', label: 'Spiky tuft',
+    svg: `${outlined('<path d="M82,52 C80,40 84,30 90,24 C92,32 94,36 98,38 C98,26 104,14 114,8 C113,20 114,28 118,34 C122,26 130,20 140,18 C136,28 134,38 134,52 Z"/>')}
+      <path d="M92,30 q3,6 6,8 M108,18 q-1,9 4,16 M128,26 q-3,6 -4,12" fill="none" stroke="${HAIR_SHINE}" stroke-width="3" stroke-linecap="round"/>`,
+  },
+  {
+    // Two round puffs with orange ties: round shapes read as friendly and playful.
+    id: 'puffs', label: 'Two puffs',
+    svg: `${outlined('<circle cx="80" cy="36" r="14"/><circle cx="72" cy="30" r="9"/><circle cx="130" cy="36" r="14"/><circle cx="138" cy="30" r="9"/>')}
+      ${outlined('<path d="M84,50 Q106,36 128,50 L128,56 L84,56 Z"/>')}
+      <rect x="83" y="42" width="9" height="7" rx="2.5" fill="#ffd34d" stroke="${HAIR_LINE}" stroke-width="2" transform="rotate(30 87 45)"/>
+      <rect x="118" y="42" width="9" height="7" rx="2.5" fill="#ffd34d" stroke="${HAIR_LINE}" stroke-width="2" transform="rotate(-30 122 45)"/>
+      <path d="M72,28 q4,-6 10,-5 M126,28 q4,-6 10,-5" fill="none" stroke="${HAIR_SHINE}" stroke-width="3" stroke-linecap="round"/>`,
+  },
+  {
+    // One big curl on top: the smallest change, so the ε shape stays easiest to read.
+    id: 'curl', label: 'One curl',
+    svg: `<path d="M98,50 C92,30 106,14 120,18 C132,22 130,38 118,38 C110,38 110,28 118,28" fill="none" stroke="${HAIR_LINE}" stroke-width="12" stroke-linecap="round"/>
+      <path d="M98,50 C92,30 106,14 120,18 C132,22 130,38 118,38 C110,38 110,28 118,28" fill="none" stroke="${HAIR}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M104,28 q4,-8 12,-8" fill="none" stroke="${HAIR_SHINE}" stroke-width="2.5" stroke-linecap="round"/>`,
+  },
+  {
+    id: 'afro', label: 'Mini afro',
+    svg: `${outlined(AFRO_PUFFS)}
+      <path d="M86,30 q5,-6 12,-6 M104,20 q6,-3 12,0 M122,27 q5,1 8,6" fill="none" stroke="${HAIR_SHINE}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M82,42 q3,-3 6,-2 M112,32 q3,-2 6,0 M96,32 q2,-2 5,-1" fill="none" stroke="#5c3520" stroke-width="2" stroke-linecap="round"/>`,
+  },
+];
+export const DEFAULT_HAIR = 'spiky';
+
+function hairStyles() {
+  return EPSILON_HAIR.map((h) => `<g data-hair="${h.id}"${h.id === DEFAULT_HAIR ? '' : ' style="display:none"'}>${h.svg}</g>`).join('');
+}
+
+// Show one hairstyle in every Epsilon inside `root`.
+export function setHair(root, id) {
+  root.querySelectorAll('[data-hair]').forEach((g) => { g.style.display = g.dataset.hair === id ? '' : 'none'; });
+}
+
 // ---- Epsilon: the energetic one ----
 
 const epsilon = {
@@ -267,13 +337,7 @@ const epsilon = {
           <stop offset="0" stop-color="#ffab5e"/><stop offset="0.5" stop-color="#f07f2a"/><stop offset="1" stop-color="#cf5f12"/>
         </linearGradient>
       </defs>
-      <!-- a mini afro -->
-      <g>
-        <g fill="#3b2314" stroke="#1e1009" stroke-width="5"><circle cx="80" cy="44" r="11"/><circle cx="88" cy="33" r="12"/><circle cx="100" cy="26" r="13"/><circle cx="113" cy="25" r="13"/><circle cx="125" cy="31" r="12"/><circle cx="134" cy="40" r="10"/><circle cx="94" cy="38" r="11"/><circle cx="108" cy="36" r="12"/><circle cx="121" cy="38" r="11"/></g>
-        <g fill="#3b2314"><circle cx="80" cy="44" r="11"/><circle cx="88" cy="33" r="12"/><circle cx="100" cy="26" r="13"/><circle cx="113" cy="25" r="13"/><circle cx="125" cy="31" r="12"/><circle cx="134" cy="40" r="10"/><circle cx="94" cy="38" r="11"/><circle cx="108" cy="36" r="12"/><circle cx="121" cy="38" r="11"/></g>
-        <path d="M86,30 q5,-6 12,-6 M104,20 q6,-3 12,0 M122,27 q5,1 8,6" fill="none" stroke="#7a4a2c" stroke-width="3" stroke-linecap="round"/>
-        <path d="M82,42 q3,-3 6,-2 M112,32 q3,-2 6,0 M96,32 q2,-2 5,-1" fill="none" stroke="#5c3520" stroke-width="2" stroke-linecap="round"/>
-      </g>
+      ${hairStyles()}
       ${leg('leg-back', 86, 200, 250, c)}
       ${leg('leg-front', 118, 200, 250, c)}
       <g data-part="body">
@@ -364,9 +428,9 @@ const beta = {
           <rect x="116.5" y="193.5" width="9" height="9" rx="2.5" fill="#e53935" stroke="#7f1414" stroke-width="2.2"/>
         </g>
       </g>
-      ${arm('arm-back', 186, 158, 208, 194, c, `
-        <g transform="translate(210 197) rotate(176) scale(1.15) translate(0 38)">${pencil}</g>
-        ${glove('grip', 210, 198, 200, { line: L })}`, { elbow: [206, 168] })}
+      ${arm('arm-back', 182, 160, 186, 196, c, `
+        <g transform="translate(205 198) rotate(176) scale(1.1) translate(0 34)">${pencil}</g>
+        ${holdFist(205, 198, 4, { line: L })}`, { elbow: [194, 176] })}
       ${arm('arm-front', 46, 158, 24, 194, c, glove('open', 23, 197, 168, { line: L }), { elbow: [26, 168] })}
       ${arm('arm-think', 46, 158, 98, 204, c, glove('grip', 100, 206, 20, { line: L }), { elbow: [40, 222], hidden: true })}`;
   },
