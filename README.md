@@ -17,6 +17,7 @@ site/                 everything that gets published
   integer-subtraction/ the Integer Subtraction app (see below)
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
+  calculus-flash-cards/ the Calculus Flash Cards deck (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
@@ -91,6 +92,30 @@ The operations go ×, then + or −, then ÷, so every step is a whole number fr
 and each box has one right answer. Every new maze is solved again from its start number before it
 is shown (`verifyMaze`), and its answers stay hidden. The page remembers the last 2,000 mazes in
 localStorage (`nm-seen`) and never shows one of them again; a new maze comes on every visit.
+
+## Calculus Flash Cards
+
+`site/calculus-flash-cards/` deals flash cards from a table of derivatives and integrals, one at a
+time, with four choices on each. Missed cards are dealt again at the end until every card is right.
+
+```
+calculus-flash-cards/
+  index.html          the three screens: build a deck, play it, the end-of-deck summary
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/lib/cards.js     no DOM, unit tested: every pair from the table (16 derivatives, 20 integrals,
+                      6 rules), the wrong answers offered for each, and the cards made from them
+  js/lib/session.js   no DOM, unit tested: dealing, the right and missed piles, rounds, the counter
+  js/page.js          draws the cards, the piles and the summary
+  vendor/katex/       KaTeX 0.19.1 (MIT), which draws the math; kept here so the page needs no CDN
+```
+
+Each pair makes a forward card (find the derivative or integral) and a reverse card (find the
+function). The wrong answers are written by hand from common mistakes: a wrong sign, a missing 1/a,
+a neighbouring formula, or a missing + c. The chosen deck (`cf-settings`) and a deck in progress
+(`cf-session`) are saved in localStorage, so a reload can resume it.
+
+To add a card, add a pair to `DERIVATIVES`, `INTEGRALS` or `RULES` in `cards.js`; the tests check
+that its math renders and that it has three different wrong answers.
 
 ## Run it locally
 
