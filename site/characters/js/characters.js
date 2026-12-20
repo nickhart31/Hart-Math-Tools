@@ -51,21 +51,25 @@ function glove(kind, x, y, angle = 0, { line = '#333', scale = 1 } = {}) {
   </g>`;
 }
 
-// A fist wrapped all the way around something held upright (a pencil), centred on (x, y).
-// The wrist is on the fist's left (before turning by `angle`); the held thing passes behind the
-// fist, so the fingers and thumb are seen curled around it.
-function holdFist(x, y, angle = 0, { line = '#333' } = {}) {
-  const shapes = `<rect x="-13" y="-13" width="26" height="27" rx="9"/>
-    ${[-10, -3.5, 3, 9.5].map((fy) => capsule(-11, fy, 26, 7)).join('')}
-    ${capsule(-12, -17, 19, 9, 'rotate(-4 -3 -12)')}`;
-  return `<g transform="translate(${x} ${y}) rotate(${angle})">
-    <g fill="${WHITE}" stroke="${line}" stroke-width="5" stroke-linejoin="round">${shapes}</g>
-    <g fill="${WHITE}">${shapes}</g>
-    <path d="M-2,-3.5 h12 M-2,3 h13 M-2,9.5 h12" fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="M-9,-13 q5,-3 12,-2" fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
-    <rect x="-23" y="-8" width="11" height="17" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
-    <path d="M-17.5,-5 v11" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
-  </g>`;
+// Glove fingers drawn as thick round strokes: an outline pass, then white on top.
+function fingerStrokes(list, line) {
+  const seg = ([x1, y1, x2, y2, w = 7], width) => `<path d="M${x1},${y1} L${x2},${y2}" stroke-width="${width}" stroke-linecap="round"/>`;
+  return `<g fill="none" stroke="${line}">${list.map((f) => seg(f, (f[4] || 7) + 5)).join('')}</g>
+    <g fill="none" stroke="${WHITE}">${list.map((f) => seg(f, f[4] || 7)).join('')}</g>`;
+}
+
+// A relaxed hand with a pencil resting across its curled fingers and the thumb on top, around
+// (200, 200). The fingers go behind the pencil, the thumb in front of it.
+function restingPencilHand(pencil, line) {
+  const palm = '<ellipse cx="200" cy="200" rx="11" ry="10"/>';
+  return `${fingerStrokes([[200, 198, 213, 204], [200, 203, 212, 210], [199, 208, 209, 214]], line)}
+    <g fill="${WHITE}" stroke="${line}" stroke-width="5">${palm}</g><g fill="${WHITE}">${palm}</g>
+    <g transform="translate(206 206) rotate(-118) scale(1.05) translate(0 36)">${pencil}</g>
+    ${fingerStrokes([[196, 194, 208, 200, 7.5]], line)}
+    <g transform="translate(190 192) rotate(-20)">
+      <rect x="-6" y="-9" width="11" height="18" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
+      <path d="M-0.5,-6 v12" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
+    </g>`;
 }
 
 // ---- Limbs ----
@@ -429,9 +433,7 @@ const beta = {
           <rect x="116.5" y="193.5" width="9" height="9" rx="2.5" fill="#e53935" stroke="#7f1414" stroke-width="2.2"/>
         </g>
       </g>
-      ${arm('arm-back', 182, 160, 186, 196, c, `
-        <g transform="translate(205 198) rotate(176) scale(1.1) translate(0 34)">${pencil}</g>
-        ${holdFist(205, 198, 4, { line: L })}`, { elbow: [194, 176] })}
+      ${arm('arm-back', 182, 160, 190, 190, c, restingPencilHand(pencil, L), { elbow: [196, 170] })}
       ${arm('arm-front', 46, 158, 24, 194, c, glove('open', 23, 197, 168, { line: L }), { elbow: [26, 168] })}
       ${arm('arm-think', 46, 158, 98, 204, c, glove('grip', 100, 206, 20, { line: L }), { elbow: [40, 222], hidden: true })}`;
   },
