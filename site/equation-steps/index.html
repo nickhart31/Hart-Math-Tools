@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Equation Steps · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Equation Steps</h1>
+    <p class="lede">See how to solve a linear equation and how to write out the work, one line at a time,
+      the way it goes on the board.</p>
+
+    <section class="panel es-settings" aria-label="Settings">
+      <fieldset class="es-options">
+        <legend>Kind of equation</legend>
+        <div class="es-chips" id="type-options"></div>
+      </fieldset>
+      <fieldset class="es-options">
+        <legend>Level</legend>
+        <div class="es-chips" id="level-options"></div>
+      </fieldset>
+    </section>
+
+    <section class="panel es-panel">
+      <p class="es-prompt">Solve for <i class="es-var">x</i>.</p>
+      <div class="es-board-wrap">
+        <div class="es-board" id="board" aria-live="polite"></div>
+      </div>
+      <p class="es-count" id="count"></p>
+      <div class="es-actions">
+        <button type="button" id="next">Next step</button>
+        <button type="button" class="secondary" id="all">Show all</button>
+        <button type="button" class="secondary" id="hide">Start over</button>
+        <button type="button" class="secondary" id="new">New equation</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>

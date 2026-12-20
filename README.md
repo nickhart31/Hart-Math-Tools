@@ -20,6 +20,7 @@ site/                 everything that gets published
   math-crossword/     the Math Crossword puzzle (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
+  equation-steps/     the Equation Steps solver (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
@@ -170,6 +171,33 @@ sieve/
   js/sieve.js         no DOM, unit tested: the steps, the click and Done checks, the hints
   js/page.js          draws the chart and runs the steps
 ```
+
+## Equation Steps
+
+`site/equation-steps/` makes a linear equation and solves it one line at a time, written the way a
+teacher writes it on the board: the equals signs line up, each operation is written in red under
+both sides (right under the term it works on) with a line under it, a note beside each step says
+what was done, the answer is boxed, and a check puts the answer back into the first equation.
+Next step shows one more line, Show all shows the rest, Start over hides them again, and New
+equation makes another.
+
+```
+equation-steps/
+  index.html          the settings (kind of equation, level) and the board
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/equations.js     no DOM, unit tested: the equation makers, the solver and the check
+  js/page.js          writes the steps on the board and places each operation under its term
+```
+
+- Kinds: two-step, distributing, combine like terms, variables on both sides, or mixed.
+- Levels: Easy (positive numbers), Medium (negatives in the numbers and answers), Hard (negative
+  coefficients, x/3 style terms, a negative in front of parentheses, parentheses on both sides).
+- Every answer is a whole number. Each new equation is solved before it is shown, and it is only
+  used if the solver gets back the answer it was built from and the numbers stay small.
+- The order of steps: distribute, combine like terms, move x to the side with the bigger x
+  coefficient, move the number, then divide (or multiply for x/3). If x ends up on the right,
+  a last line writes it with x first.
+- The chosen kind and level are saved in localStorage (`es-settings`).
 
 ## Prime factorization game
 
