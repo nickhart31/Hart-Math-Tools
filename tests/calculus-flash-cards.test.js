@@ -87,6 +87,7 @@ test('deck choice: topic, difficulty and direction', () => {
   // Derivatives: 5 + 2 rules easy, 6 + 2 rules medium, 5 + 1 rule hard. Integrals: 5, 7 + by parts, 8.
   assert.deepEqual(['easy', 'medium', 'hard', 'all'].map((l) => size('deriv', l)), [14, 16, 12, 42]);
   assert.deepEqual(['easy', 'medium', 'hard', 'all'].map((l) => size('integ', l)), [10, 16, 16, 42]);
+  assert.deepEqual(['easy', 'medium', 'hard', 'all'].map((l) => size('both', l)), [24, 32, 28, 84]);
   assert.equal(size('deriv', 'easy', 'forward'), 7);
   assert.equal(size('integ', 'hard', 'reverse'), 8);
   for (const topic of ['deriv', 'integ']) {
@@ -97,6 +98,7 @@ test('deck choice: topic, difficulty and direction', () => {
       }
     }
   }
+  assert.equal(cleanSettings({ topic: 'both' }).topic, 'both');
   assert.deepEqual(cleanSettings({ topic: 'integ', level: 'hard', direction: 'reverse' }), { topic: 'integ', level: 'hard', direction: 'reverse' });
   assert.deepEqual(cleanSettings({ groups: ['rules'], direction: 'sideways' }), { topic: 'deriv', level: 'easy', direction: 'both' });
   assert.deepEqual(cleanSettings(null), { topic: 'deriv', level: 'easy', direction: 'both' });
