@@ -50,6 +50,7 @@
               <div class="wf-step-body">
                 <span class="wf-step-label" id="cats-label">Tag it with categories <small>(as many as you like)</small></span>
                 <div class="wf-chips" id="category-chips" role="group" aria-labelledby="cats-label"></div>
+                <p class="wf-no-chips" id="no-chips">Your categories show up here. Type one below, such as Science or Chapter 3, and press Add.</p>
                 <form class="wf-add-row" id="category-form" autocomplete="off">
                   <input id="new-category" maxlength="30" placeholder="New category" aria-label="New category">
                   <button type="submit" class="secondary">Add</button>
@@ -138,39 +139,82 @@
 
       <section class="panel wf-play" id="play" hidden>
         <dl class="wf-stats" aria-live="polite">
+          <div><dt>Answered</dt><dd id="stat-answered">0</dd></div>
           <div><dt>Left</dt><dd id="stat-left">0</dd></div>
-          <div><dt>Got it</dt><dd id="stat-known">0</dd></div>
-          <div><dt>Still learning</dt><dd id="stat-learning">0</dd></div>
+          <div><dt>Score</dt><dd id="stat-accuracy">–</dd></div>
+          <div><dt>Streak</dt><dd id="stat-streak">0</dd></div>
         </dl>
         <div class="wf-progress" aria-hidden="true"><div class="wf-progress-bar" id="progress-bar"></div></div>
+        <p class="wf-round" id="round-note" hidden></p>
 
-        <div class="wf-stage">
-          <div class="wf-card wf-card-big" id="play-card" tabindex="0" role="button" aria-label="Flip the card">
-            <div class="wf-card-inner" id="play-inner"></div>
+        <div class="wf-table">
+          <div class="wf-pile wf-deck" title="Cards left in the deck">
+            <div class="wf-stack" id="deck-stack"></div>
+            <span class="wf-pile-label">Deck <b id="deck-count">0</b></span>
+          </div>
+
+          <div class="wf-stage">
+            <div class="wf-card wf-card-big" id="play-card" tabindex="0" role="button" aria-label="Flip the card">
+              <div class="wf-card-inner" id="play-inner"></div>
+            </div>
+            <div class="wf-between" id="between" hidden>
+              <p class="wf-between-title" id="between-title"></p>
+              <p id="between-text"></p>
+              <button type="button" id="deal-missed">Deal the missed cards</button>
+            </div>
+          </div>
+
+          <div class="wf-side-piles">
+            <div class="wf-pile wf-right" title="Cards you got right">
+              <div class="wf-stack" id="right-stack"></div>
+              <span class="wf-pile-label">Right <b id="right-count">0</b></span>
+            </div>
+            <button type="button" class="wf-pile wf-missed" id="missed-pile" title="Missed cards: click to look through them">
+              <span class="wf-stack" id="missed-stack"></span>
+              <span class="wf-pile-label">Missed <b id="missed-count">0</b></span>
+              <span class="wf-pile-tip" id="missed-tip">Click to review</span>
+            </button>
           </div>
         </div>
-        <p class="wf-flip-hint" id="flip-hint">Tap the card (or press Space) to flip it.</p>
 
-        <div class="wf-actions wf-judge" id="judge" hidden>
-          <button type="button" class="wf-learning" id="still-learning">Still learning</button>
-          <button type="button" class="wf-known" id="got-it">Got it</button>
+        <p class="wf-flip-hint" id="flip-hint">Tap the card (or press Space) to flip it.</p>
+        <div class="wf-actions wf-judge" id="judge">
+          <button type="button" class="wf-learning" id="still-learning" disabled>Missed it</button>
+          <button type="button" class="wf-known" id="got-it" disabled>Got it right</button>
         </div>
         <div class="wf-actions">
           <button type="button" class="secondary" id="end">End practice</button>
         </div>
-        <p class="wf-keys">Keys: Space to flip, 1 for Still learning, 2 for Got it.</p>
+        <p class="wf-keys">Keys: Space to flip, 1 for Missed it, 2 for Got it right, M to review the missed pile.</p>
       </section>
 
       <section class="panel wf-summary" id="summary" hidden>
-        <h2>Deck done!</h2>
+        <h2 id="summary-title">Deck done!</h2>
+        <dl class="wf-stats wf-summary-stats" id="summary-stats"></dl>
         <p id="summary-text"></p>
         <ul class="wf-review" id="review"></ul>
         <div class="wf-actions">
           <button type="button" class="secondary" id="change">Change categories</button>
-          <button type="button" class="secondary" id="again-learning">Practice the hard ones</button>
+          <button type="button" class="secondary" id="again-learning">Practice the missed ones</button>
           <button type="button" id="again">Practice again</button>
         </div>
       </section>
+
+      <dialog class="wf-dialog" id="review-dialog" aria-labelledby="review-title">
+        <div class="wf-dialog-head">
+          <h2 id="review-title">Missed cards</h2>
+          <button type="button" class="secondary" id="review-close">Close</button>
+        </div>
+        <p class="wf-review-count" id="review-count"></p>
+        <div class="wf-card wf-card-big" id="review-card" tabindex="0" role="button" aria-label="Flip the card">
+          <div class="wf-card-inner" id="review-inner"></div>
+        </div>
+        <p class="wf-flip-hint">Tap the card to flip it. These cards are dealt again once the deck runs out.</p>
+        <div class="wf-actions">
+          <button type="button" class="secondary" id="review-prev">← Previous</button>
+          <button type="button" class="secondary" id="review-next">Next →</button>
+        </div>
+      </dialog>
     </div>
   </main>
 

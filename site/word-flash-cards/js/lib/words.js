@@ -1,12 +1,6 @@
 // Word Flash Cards: the cards, the categories, the dictionary lookups and practice decks.
 // No DOM here, so the tests can run it in Node.
 
-// Categories offered when a card is made, before the student has any of their own.
-export const SUGGESTED_CATEGORIES = [
-  'Vocabulary', 'SAT / ACT', 'Science', 'Math', 'History', 'Literature', 'Spelling',
-  'Academic', 'Everyday', 'Hard words', 'Prefixes & roots', 'Foreign language',
-];
-
 // Colors for the categories, in the order new categories get them. Each pair is the light and the
 // dark mode color; both are readable with white (light) or near-black (dark) label text.
 export const CATEGORY_COLORS = [
@@ -62,8 +56,8 @@ export function uniqueCategories(names) {
   return out;
 }
 
-// Categories to offer on the card maker: the student's own first (most used first), then the
-// suggestions they don't have yet.
+// Categories to offer on the card maker: only the ones the student has made, most used first.
+// None are preset.
 export function categoryChoices(data) {
   const counts = new Map();
   for (const card of data.cards) {
@@ -71,7 +65,7 @@ export function categoryChoices(data) {
   }
   const own = Object.keys(data.categories).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0)
     || a.localeCompare(b));
-  return uniqueCategories([...own, ...SUGGESTED_CATEGORIES]);
+  return uniqueCategories(own);
 }
 
 // Gives a category a color if it has none yet: the first color no category uses, or the least used.
@@ -383,22 +377,66 @@ export function shuffle(items, rng = Math.random) {
   return a;
 }
 
-// One run through a deck. A card marked "Still learning" goes to the back of the deck and comes
-// round again; the run ends when every card has been marked "Got it".
+// One run through a deck, dealt like the Calculus Flash Cards: the top card of the deck is shown,
+// and the student marks it Got it (to the right pile) or Still learning (to the missed pile).
+// When the deck runs out, the round is over; nextRound deals the missed pile again as a new deck,
+// until every card has been marked Got it once.
 export function newPractice(ids, rng = Math.random) {
-  return { total: ids.length, deck: shuffle(ids, rng), known: [], learning: {}, flips: 0 };
+  return {
+    total: ids.length, round: 1, deck: shuffle(ids, rng), right: [], missed: [],
+    answers: 0, correct: 0, streak: 0, bestStreak: 0, misses: {},
+  };
+}
+
+export function currentCard(practice) {
+  return practice.deck[0] ?? null;
 }
 
 export function markCard(practice, knewIt) {
   if (practice.deck.length === 0) return practice;
-  const [id, ...rest] = practice.deck;
-  if (knewIt) return { ...practice, deck: rest, known: [...practice.known, id] };
-  // Put it back a few cards later (or last, in a short deck), so it isn't shown twice in a row.
-  const at = Math.min(rest.length, 3);
-  const deck = rest.length === 0 ? [id] : [...rest.slice(0, at), id, ...rest.slice(at)];
-  return { ...practice, deck, learning: { ...practice.learning, [id]: (practice.learning[id] || 0) + 1 } };
+  const [id, ...deck] = practice.deck;
+  const p = { ...practice, deck, answers: practice.answers + 1 };
+  if (knewIt) {
+    p.correct += 1;
+    p.streak += 1;
+    p.bestStreak = Math.max(p.bestStreak, p.streak);
+    p.right = [...p.right, id];
+  } else {
+    p.streak = 0;
+    p.missed = [...p.missed, id];
+    p.misses = { ...p.misses, [id]: (p.misses[id] || 0) + 1 };
+  }
+  return p;
+}
+
+// The deck is empty but some cards were missed: time to deal them again.
+export function roundOver(practice) {
+  return practice.deck.length === 0 && practice.missed.length > 0;
+}
+
+export function nextRound(practice, rng = Math.random) {
+  if (!roundOver(practice)) return practice;
+  return { ...practice, round: practice.round + 1, deck: shuffle(practice.missed, rng), missed: [] };
 }
 
 export function practiceDone(practice) {
-  return practice.deck.length === 0;
+  return practice.deck.length === 0 && practice.missed.length === 0;
+}
+
+export function practiceStats(p) {
+  return {
+    answered: p.answers,
+    left: p.deck.length + p.missed.length,
+    done: p.right.length,
+    accuracy: p.answers ? Math.round((p.correct / p.answers) * 100) : null,
+    firstTry: p.total - Object.keys(p.misses).length,
+    streak: p.streak,
+    bestStreak: p.bestStreak,
+    round: p.round,
+  };
+}
+
+// The cards missed at least once, most missed first.
+export function missedList(p) {
+  return Object.entries(p.misses).sort((a, b) => b[1] - a[1]).map(([id, times]) => ({ id, times }));
 }
