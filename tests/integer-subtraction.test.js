@@ -172,3 +172,19 @@ test('the Learn quiz: different words, one right choice each, and 100% to pass w
   assert.deepEqual(quizOf(data, 'learn'), { attempts: 3, last: 50, passed: true });
   assert.equal(quizStatus(quizOf(data, 'learn')), 'passed');
 });
+
+test('word problems give number line tags and a scale', async () => {
+  const { wordProblem, LEVELS } = await import('../site/integer-subtraction/js/lib/word-problems.js');
+  for (const level of LEVELS) {
+    for (let i = 0; i < 200; i++) {
+      const p = wordProblem(level);
+      assert.equal(p.tags.length, 2);
+      assert.ok(p.tags.every((t) => typeof t === 'string' && t.length > 0));
+      assert.ok(Number.isInteger(p.a / p.scale) && Number.isInteger(p.b / p.scale));
+      if (p.expression) {
+        assert.deepEqual(p.expression.pairs[p.expression.index], [p.a, p.b]);
+        assert.equal(p.expression.pairs.filter((x) => x === null).length, 1);
+      }
+    }
+  }
+});

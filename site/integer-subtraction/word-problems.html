@@ -25,9 +25,23 @@
     <section class="panel nl-panel is-practice is-word" id="practice" aria-label="Practice">
       <div class="nl-head">
         <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
-        <p class="is-story" id="story"></p>
+        <div class="is-story-row">
+          <div class="is-picture" id="picture"></div>
+          <p class="is-story" id="story"></p>
+        </div>
       </div>
       <p class="is-question" id="question"></p>
+
+      <div class="is-line-tool" id="line-tool" role="group" aria-labelledby="line-q">
+        <p class="nl-question" id="line-q">Use the number line</p>
+        <p class="is-line-note" id="line-note"></p>
+        <div class="nl-wrap">
+          <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img" aria-labelledby="nl-title">
+            <title id="nl-title">Number line</title>
+          </svg>
+          <div class="nl-pieces" id="pieces"></div>
+        </div>
+      </div>
 
       <form id="answer-form" class="nl-step nl-final is-answer" autocomplete="off" aria-labelledby="answer-q">
         <p class="visually-hidden" id="answer-q">Your answer</p>

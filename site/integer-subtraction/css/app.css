@@ -172,3 +172,17 @@
 .is-quiz-q.is-right .is-quiz-note { color: var(--bar-pos); }
 .is-quiz-q.is-wrong .is-quiz-note { color: var(--bar-neg); }
 .is-quiz-status { color: var(--muted); font-weight: 600; text-align: center; }
+
+
+/* Word problems: the picture beside the story, and the number line to work on. */
+.is-story-row { flex: 1; display: flex; gap: 1rem; align-items: center; }
+.is-picture { flex: none; width: 9.5rem; }
+.is-picture svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.is-picture:empty { display: none; }
+.is-line-tool { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem 0.25rem; margin: 0 0 0.75rem; }
+.is-line-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.is-line-tool .nl-wrap[hidden] { display: none; }
+@media (max-width: 560px) {
+  .is-story-row { flex-direction: column; align-items: stretch; }
+  .is-picture { width: 100%; max-width: 15rem; align-self: center; }
+}
