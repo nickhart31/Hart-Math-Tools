@@ -12,7 +12,7 @@ const GROUP_TAG = { deriv: 'Derivative', integ: 'Integral', rules: 'Rule' };
 const LEVEL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 function deckName(s) {
-  const topic = TOPICS.find((t) => t.id === s.topic).label;
+  const topic = s.topic === 'both' ? 'Derivatives and integrals' : TOPICS.find((t) => t.id === s.topic).label;
   const level = LEVELS.find((l) => l.id === s.level).label;
   return `${topic}, ${level.toLowerCase()}`;
 }

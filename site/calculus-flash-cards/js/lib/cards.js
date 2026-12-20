@@ -7,10 +7,11 @@
 // starting functions offered on the reverse card. They are common slips: a sign, a missing 1/a,
 // no + c, or a neighbouring formula.
 
-// The two topics a student picks from. The rules join the topic they belong to.
+// The topics a student picks from (or both). The rules join the topic they belong to.
 export const TOPICS = [
   { id: 'deriv', label: 'Derivatives' },
   { id: 'integ', label: 'Integrals' },
+  { id: 'both', label: 'Both' },
 ];
 
 export const LEVELS = [
@@ -237,7 +238,7 @@ export function cleanSettings(raw) {
 // The cards a deck holds, in table order.
 export function deckCards(settings) {
   const { topic, level, direction } = settings;
-  return ALL_CARDS.filter((c) => c.topic === topic
+  return ALL_CARDS.filter((c) => (topic === 'both' || c.topic === topic)
     && (level === 'all' || c.level === level)
     && (direction === 'both' || c.dir === direction));
 }
