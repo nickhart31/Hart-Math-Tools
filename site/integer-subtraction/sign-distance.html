@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Combine sign and distance · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/sign-distance.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main>
+    <p class="is-crumb">Integer Subtraction · Module 4</p>
+    <h1>Combine sign and distance</h1>
+    <p class="lede">You are given the answer’s sign and the distance between the numbers. Put them together to write the answer.</p>
+
+    <section class="panel nl-panel is-practice" id="practice" aria-label="Practice">
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
+        <div class="equation nl-problem-row" aria-label="Problem">
+          <span class="num-a" id="num-a"></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span class="num-b" id="num-b"></span>
+        </div>
+      </div>
+
+      <div class="nl-wrap">
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img" aria-labelledby="nl-title">
+          <title id="nl-title">Number line</title>
+        </svg>
+      </div>
+      <div class="is-given">
+        <div class="is-given-item"><span class="is-given-label">Sign of the answer</span> <strong id="given-sign"></strong></div>
+        <div class="is-given-item"><span class="is-given-label">Distance between the numbers</span> <strong class="is-given-value" id="given-distance"></strong></div>
+      </div>
+      <form id="answer-form" class="nl-step nl-final is-answer" autocomplete="off" aria-labelledby="answer-q">
+        <p class="nl-question" id="answer-q">Answer</p>
+        <div class="nl-answer-row equation">
+          <span class="num-a" id="ans-a" aria-hidden="true"></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span class="num-b" id="ans-b" aria-hidden="true"></span>
+          <span class="op" aria-hidden="true">=</span>
+          <input id="answer" name="answer" type="text" inputmode="text" maxlength="3" placeholder="?" aria-label="Your answer">
+          <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+        </div>
+        <div class="nl-answer-row nl-buttons-row">
+          <button type="submit" id="check">Check</button>
+          <button type="button" class="nl-next" id="next" disabled>Next problem</button>
+        </div>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+      <div class="is-tally">
+        <p>This session: <strong id="session-score">0 / 0</strong></p>
+        <p>Module score: <strong id="module-score">—</strong> <span class="is-status" id="module-status"></span></p>
+        <a class="is-button secondary" href="./">Back to the menu</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>

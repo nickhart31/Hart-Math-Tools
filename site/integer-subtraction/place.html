@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Place numbers on a number line · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/place.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main>
+    <p class="is-crumb">Integer Subtraction · Module 1</p>
+    <h1>Place numbers on a number line</h1>
+    <p class="lede">Put the marker where the number belongs. Tap or drag on the line, or use the arrow buttons to move one step at a time. Only 0 and every 5th number are labelled, so count the ticks.</p>
+
+    <section class="panel nl-panel is-practice" id="practice" aria-label="Practice">
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
+        <div class="equation nl-problem-row" aria-label="Problem">
+          <span class="is-prompt-text">Place</span> <span class="num-a" id="target"></span>
+        </div>
+      </div>
+
+      <div class="nl-wrap">
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img" aria-labelledby="nl-title" tabindex="0">
+          <title id="nl-title">Number line</title>
+        </svg>
+      </div>
+      <div class="is-nudge">
+        <button type="button" class="secondary" id="nudge-left" aria-label="Move the marker one step left">◀</button>
+        <span class="is-nudge-note" id="placed-at"></span>
+        <button type="button" class="secondary" id="nudge-right" aria-label="Move the marker one step right">▶</button>
+      </div>
+      <form id="answer-form" class="nl-step nl-final is-answer" autocomplete="off" aria-labelledby="answer-q">
+        <p class="nl-question" id="answer-q">Place the marker, then press Check</p>
+        <div class="nl-answer-row nl-buttons-row">
+          <button type="submit" id="check">Check</button>
+          <button type="button" class="nl-next" id="next" disabled>Next problem</button>
+        </div>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+      <div class="is-tally">
+        <p>This session: <strong id="session-score">0 / 0</strong></p>
+        <p>Module score: <strong id="module-score">—</strong> <span class="is-status" id="module-status"></span></p>
+        <a class="is-button secondary" href="./">Back to the menu</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>

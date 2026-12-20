@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/compare.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main>
+    <p class="is-crumb">Integer Subtraction · Module 2</p>
+    <h1>Compare</h1>
+    <p class="lede">Look at where the two numbers are on the number line. Pick how the first number compares with the second, then pick the sign of the answer.</p>
+
+    <section class="panel nl-panel is-practice" id="practice" aria-label="Practice">
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
+        <div class="equation nl-problem-row" aria-label="Problem">
+          <span class="num-a" id="num-a"></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span class="num-b" id="num-b"></span>
+        </div>
+      </div>
+
+      <div class="nl-wrap">
+        <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img" aria-labelledby="nl-title">
+          <title id="nl-title">Number line</title>
+        </svg>
+      </div>
+
+      <form id="answer-form" class="nl-step nl-final is-answer" autocomplete="off" aria-labelledby="answer-q">
+        <p class="visually-hidden" id="answer-q">Your answer</p>
+        <div class="nl-predict">
+          <div class="nl-step" role="group" aria-labelledby="compare-q">
+            <p class="nl-question" id="compare-q"><span class="nl-step-num">1</span> Compare the numbers</p>
+            <div class="nl-choices nl-compare-line">
+              <span class="num-a" id="cmp-a"></span>
+              <span class="nl-blank" id="cmp-box" aria-label="blank"></span>
+              <span class="num-b" id="cmp-b"></span>
+            </div>
+            <div class="nl-choices" id="compare-choices">
+              <button type="button" class="nl-choice" data-value="<" aria-label="less than">&lt;</button>
+              <button type="button" class="nl-choice" data-value="=" aria-label="equal to">=</button>
+              <button type="button" class="nl-choice" data-value=">" aria-label="greater than">&gt;</button>
+            </div>
+          </div>
+          <div class="nl-step" role="group" aria-labelledby="sign-q">
+            <p class="nl-question" id="sign-q"><span class="nl-step-num">2</span> Pick the answer’s sign</p>
+            <div class="nl-choices" id="sign-choices">
+              <button type="button" class="nl-choice word" data-value="positive">Positive</button>
+              <button type="button" class="nl-choice word" data-value="negative">Negative</button>
+              <button type="button" class="nl-choice word" data-value="zero">Neither</button>
+            </div>
+          </div>
+        </div>
+        <div class="nl-answer-row nl-buttons-row">
+          <button type="submit" id="check">Check</button>
+          <button type="button" class="nl-next" id="next" disabled>Next problem</button>
+        </div>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+      <div class="is-tally">
+        <p>This session: <strong id="session-score">0 / 0</strong></p>
+        <p>Module score: <strong id="module-score">—</strong> <span class="is-status" id="module-status"></span></p>
+        <a class="is-button secondary" href="./">Back to the menu</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>
