@@ -75,3 +75,19 @@ test('numbers are shown with a true minus and parentheses by setting', () => {
   assert.equal(parseAnswer('+9'), 9);
   assert.equal(parseAnswer('4.5'), null);
 });
+
+test('modules 1 to 4 problems stay within the number range', async () => {
+  globalThis.localStorage = memoryStorage();
+  const { subtractionWithin, numberWithin } = await import('../site/integer-subtraction/js/shared/problems.js');
+  for (const range of [5, 10, 15, 20]) {
+    let p; let n;
+    for (let i = 0; i < 200; i++) {
+      p = subtractionWithin(range, p);
+      for (const v of [p.a, p.b, p.difference]) assert.ok(Math.abs(v) <= range);
+      const before = n;
+      n = numberWithin(range, n);
+      assert.ok(Math.abs(n) <= range && n !== before);
+    }
+  }
+  delete globalThis.localStorage;
+});

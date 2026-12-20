@@ -30,12 +30,14 @@ tool in `site/tools/number-line-subtraction.html` is left as it was.
 integer-subtraction/
   index.html          main menu: score, problem count and status for each module, resets
   config.html         Configurations: every setting for the app
+  place.html, compare.html, distance.html, sign-distance.html
+                      modules 1 to 4: one check per problem, the correct answer shown when wrong
   full-problem.html   module 5 (a copy of the original tool, built from the shared pieces)
   css/app.css         styles for this app only (on top of ../css/style.css)
   js/lib/             no DOM, unit tested: modules list, progress and status rules, settings,
                       number formatting, vocabulary
   js/shared/          pieces every module uses: number line, slider, step cards, answer box,
-                      scoring, DOM helpers
+                      scoring, the practice loop (practice.js), problems, DOM helpers
   js/pages/           one script per page
 ```
 

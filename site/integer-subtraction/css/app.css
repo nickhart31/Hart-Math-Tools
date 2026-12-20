@@ -73,3 +73,41 @@
 @media print {
   .is-crumb, .is-nav { display: none !important; }
 }
+
+/* The short practice modules (1 to 4). */
+.is-practice .nl-final { margin-top: 0.5rem; }
+.is-prompt-text { font-size: 1.3rem; font-weight: 700; color: var(--muted); }
+.is-tally { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; align-items: center; justify-content: center; margin-top: 0.5rem; color: var(--muted); }
+.is-tally p { margin: 0; font-weight: 600; }
+.is-tally strong { color: var(--text); }
+.is-answer input#answer { width: 5rem; font-size: 1.7rem; font-weight: 800; text-align: center; }
+.is-answer input#answer.right { border-color: var(--bar-pos); color: var(--bar-pos); }
+.is-answer input#answer.wrong { border-color: var(--error); color: var(--error); }
+.is-answer.is-done .nl-predict .nl-choice:disabled { opacity: 1; }
+
+/* Module 2: a picked choice before checking. */
+.nl-choice.is-picked { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.nl-blank.filled-pick { border-style: solid; border-color: var(--accent); color: var(--accent); }
+
+/* Module 1: the marker the student places, then the correct spot. */
+.is-hit { fill: transparent; cursor: pointer; }
+#number-line:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.is-marker { pointer-events: none; }
+.is-marker-stem { stroke-width: 3; stroke-dasharray: 4 4; }
+.is-marker-dot { stroke: var(--surface); stroke-width: 3; }
+.is-placed { --mark: var(--accent); }
+.is-correct { --mark: var(--bar-pos); }
+.is-wrong { --mark: var(--bar-neg); }
+.is-marker-stem { stroke: var(--mark); }
+.is-marker-head, .is-marker-dot, .is-marker-flag { fill: var(--mark); }
+.is-nudge { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin: -0.25rem 0 0.75rem; }
+.is-nudge button { font-size: 1.1rem; padding: 0.35rem 1rem; }
+.is-nudge-note { color: var(--muted); font-weight: 600; min-width: 1rem; }
+
+/* Module 4: the given sign and distance. */
+.is-given { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 0 0 0.5rem; }
+.is-given-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 1rem; display: flex; flex-direction: column; align-items: center; }
+.is-given-label { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.is-given-item strong { font-size: 1.5rem; }
+.is-given-value.is-positive { color: var(--bar-pos); }
+.is-given-value.is-negative { color: var(--bar-neg); }

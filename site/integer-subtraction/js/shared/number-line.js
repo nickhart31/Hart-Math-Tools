@@ -59,6 +59,19 @@ export function makeView(a, b, width) {
   };
 }
 
+/**
+ * A view of the whole stretch lo..hi (both shown), for modules that use a fixed line, like placing
+ * numbers. `marks` are numbers to show in bold.
+ */
+export function makeRangeView(lo, hi, width, marks = []) {
+  const unit = (width - 2 * PAD) / (hi - lo);
+  return {
+    lo, hi, width, unit, marks,
+    x: (n) => PAD + (n - lo) * unit,
+    n: (px) => lo + (px - PAD) / unit,
+  };
+}
+
 /** Small + or − signs repeated across the bar. */
 export function signPattern(id, plus) {
   // Two signs per 28 x 28 tile, staggered, so rows of − read as signs rather than dashed lines.
@@ -75,8 +88,11 @@ export const defs = () => {
   return node;
 };
 
-/** The line with its arrow heads, ticks and labels. view.marks[0] and [1] are labelled as a and b. */
-export function drawAxis(view) {
+/**
+ * The line with its arrow heads, ticks and labels. view.marks[0] and [1] are labelled as a and b.
+ * With `fivesOnly`, only 0, the ends and multiples of 5 are labelled, so the student counts ticks.
+ */
+export function drawAxis(view, { fivesOnly = false } = {}) {
   const { lo, hi, x, unit, marks } = view;
   const [a, b] = marks;
   const axis = el('g', { class: 'nl-axis' });
@@ -84,7 +100,16 @@ export function drawAxis(view) {
   axis.append(el('path', { d: `M4 ${LINE_Y} l12 -8 v16 z`, class: 'nl-arrow' }));
   axis.append(el('path', { d: `M${view.width - 4} ${LINE_Y} l-12 -8 v16 z`, class: 'nl-arrow' }));
   // If even the trimmed line is too tight, fall back to every 2nd or 5th number.
-  const { labels } = numberLineLabels(lo, hi, unit, spacingNeeded(lo, hi, marks));
+  const need = spacingNeeded(lo, hi, marks);
+  let labels;
+  if (fivesOnly) {
+    // Every 5th number, or every 10th when those don't fit, always with 0 and the ends.
+    const every = 5 * unit >= need * 1.6 ? 5 : 10;
+    labels = [];
+    for (let n = lo; n <= hi; n++) if (n % every === 0 || n === lo || n === hi) labels.push(n);
+  } else {
+    ({ labels } = numberLineLabels(lo, hi, unit, need));
+  }
   for (let n = lo; n <= hi; n++) {
     const size = n === 0 ? 18 : n % 5 === 0 ? 13 : 8;
     axis.append(el('line', {
