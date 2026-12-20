@@ -1,0 +1,104 @@
+/* Meet the Helpers (on top of ../css/style.css). */
+/* Comic Neue (SIL Open Font License), kept here so the bubbles look the same on every device. */
+@font-face {
+  font-family: 'Comic Neue'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(../fonts/comic-neue-700.woff2) format('woff2');
+}
+.cs-controls { padding: 1rem 1.1rem; }
+.cs-options { border: none; margin: 0; padding: 0; min-width: 0; }
+.cs-options legend { font-weight: 700; padding: 0; margin-bottom: 0.45rem; }
+.cs-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cs-chip {
+  display: flex; flex-direction: row; align-items: center; gap: 0.45rem; cursor: pointer;
+  padding: 0.35rem 0.85rem; border: 2px solid var(--border); border-radius: 999px;
+  color: var(--text); font-size: 0.98rem; background: var(--bg); user-select: none;
+}
+.cs-chip input { min-width: 0; margin: 0; padding: 0; width: 1rem; height: 1rem; accent-color: var(--accent); }
+.cs-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.cs-chip:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cs-chip .cs-thumb { display: flex; gap: 0; }
+.cs-chip .cs-thumb svg { width: 30px; height: 39px; }
+
+.cs-row { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.6rem; align-items: start; margin: 0 0 0.8rem; }
+.cs-row:last-child { margin-bottom: 0; }
+.cs-row.cs-options legend { float: left; width: 6.5rem; margin: 0.45rem 0 0; }
+.cs-row.cs-options { display: block; }
+.cs-row.cs-options .cs-chips { margin-left: 7.1rem; }
+.cs-label { font-weight: 700; padding-top: 0.45rem; }
+.cs-buttons { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.cs-buttons button, .cs-buttons input {
+  font: inherit; font-size: 0.95rem; padding: 0.45rem 0.8rem; border-radius: 8px;
+  border: 2px solid var(--border); background: var(--bg); color: var(--text);
+}
+.cs-buttons button { cursor: pointer; }
+.cs-buttons button:hover { border-color: var(--accent); }
+.cs-buttons button:focus-visible, .cs-buttons input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cs-buttons button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.cs-buttons input { flex: 1 1 14rem; min-width: 0; }
+.cs-say .cs-buttons button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* The stage: one comic-strip panel with a halftone sky and a floor. */
+.cs-stage {
+  --cs-ink: #111; --cs-paper: #fffdf4; --cs-dots: #f3d9a4; --cs-floor: #d9ecd2; --cs-floor-line: #9cc78f;
+  --cs-bubble: #ffffff;
+  position: relative; height: 460px; margin: 1rem 0; overflow: hidden;
+  background-color: var(--cs-paper);
+  background-image: radial-gradient(var(--cs-dots) 1.6px, transparent 1.8px);
+  background-size: 11px 11px;
+  border: 4px solid var(--cs-ink); border-radius: 6px;
+  box-shadow: 6px 6px 0 var(--cs-ink);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+  .cs-stage {
+    --cs-ink: #000; --cs-paper: #2a2d3a; --cs-dots: #3a3f52; --cs-floor: #2f4a35; --cs-floor-line: #4f7a58;
+    border-color: #0b0b0d; box-shadow: 6px 6px 0 #0b0b0d;
+  }
+}
+.cs-ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 46px;
+  background: var(--cs-floor); border-top: 3px solid var(--cs-floor-line);
+}
+.cs-caption {
+  position: absolute; left: 0; top: 0; margin: 0; z-index: 5;
+  padding: 0.2rem 0.7rem; background: #ffe36b; color: #111; border: 0 solid var(--cs-ink);
+  border-right-width: 3px; border-bottom-width: 3px;
+  font-family: "Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-weight: 700; font-size: 0.95rem;
+}
+
+.cs-actor { position: absolute; left: 0; bottom: 30px; z-index: 2; will-change: transform; cursor: pointer; }
+.cs-actor svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* A bubble: an SVG outline behind the text, so it can be a cloud or a balloon. */
+.cs-bubble {
+  position: absolute; z-index: 4; pointer-events: none;
+  transform-origin: var(--tip-x, 50%) 100%;
+  animation: cs-pop 0.22s cubic-bezier(.2, 1.6, .5, 1) both;
+}
+.cs-bubble.leaving { animation: cs-fade 0.25s ease-in both; }
+.cs-bubble svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.cs-bubble svg .cs-shape { fill: var(--cs-bubble); stroke: #111; stroke-width: 3; stroke-linejoin: round; }
+.cs-bubble p {
+  position: relative; margin: 0; max-width: 13rem; text-align: center; color: #111;
+  font-family: "Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-weight: 700; font-size: 1.15rem; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.02em;
+}
+.cs-bubble .cs-typed { position: absolute; inset: 0; }
+.cs-bubble .cs-ghost { visibility: hidden; }
+@keyframes cs-pop { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes cs-fade { to { transform: scale(0.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cs-bubble, .cs-bubble.leaving { animation-duration: 0.01s; }
+}
+
+@media (max-width: 560px) {
+  .cs-stage { height: 360px; }
+  .cs-row { grid-template-columns: 1fr; gap: 0.3rem; }
+  .cs-label { padding-top: 0; }
+  .cs-row.cs-options legend { float: none; width: auto; margin-bottom: 0.35rem; }
+  .cs-row.cs-options .cs-chips { margin-left: 0; }
+  .cs-bubble p { font-size: 1rem; max-width: 10rem; }
+}
+.cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cs-say .cs-label { font-size: 1rem; color: var(--text); margin: 0; }
