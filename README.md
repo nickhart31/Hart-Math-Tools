@@ -194,7 +194,12 @@ equation-steps/
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/equations.js     no DOM, unit tested: the equation makers, the solver and the check
   js/page.js          writes the steps on the board and places each operation under its term
+  fonts/              Kalam (SIL Open Font License, OFL.txt), the handwriting font for the chalk
 ```
+
+The board is a chalkboard: the math is in a handwriting font with grainy chalk edges (an SVG
+filter in `index.html`), and Next step writes each new line in chalk from left to right, one
+piece after another. Show all fades the rest in at once.
 
 - Kinds: two-step, distributing, combine like terms, variables on both sides, or mixed.
 - Levels: Easy (positive numbers), Medium (negatives in the numbers and answers), Hard (negative

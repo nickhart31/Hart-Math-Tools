@@ -33,9 +33,20 @@
 
     <section class="panel es-panel">
       <p class="es-prompt">Solve for <i class="es-var">x</i>.</p>
+      <!-- Grainy chalk: a little wobble on the edges, and a few specks where the chalk skipped. -->
+      <svg class="es-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="es-chalk" x="-2%" y="-2%" width="104%" height="104%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="wobble"/>
+          <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/>
+          <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="8" result="grain"/>
+          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.75" result="specks"/>
+          <feComposite in="drawn" in2="specks" operator="in"/>
+        </filter>
+      </svg>
       <div class="es-board-wrap">
         <div class="es-board" id="board" aria-live="polite"></div>
       </div>
+      <div class="es-tray" aria-hidden="true"><span class="es-stick"></span><span class="es-stick es-stick-short"></span><span class="es-eraser"></span></div>
       <p class="es-count" id="count"></p>
       <div class="es-actions">
         <button type="button" id="next">Next step</button>

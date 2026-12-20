@@ -116,7 +116,8 @@ function writeOp(op) {
     return { text: s + Math.abs(op.n), html: s + Math.abs(op.n) };
   }
   if (op.kind === 'div') return { text: num(op.n), html: num(op.n) };
-  return { text: '×' + op.n, html: '×' + op.n }; // 'mul'
+  // 'mul'. The × gets its own class, so it can't be read as an x in a handwriting font.
+  return { text: '×' + op.n, html: '<span class="es-times">×</span>' + op.n };
 }
 
 // ---- Working with sides ----
