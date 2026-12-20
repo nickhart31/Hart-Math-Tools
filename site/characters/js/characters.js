@@ -85,7 +85,7 @@ function arm(name, sx, sy, hx, hy, { color, line }, hand, { elbow, hidden = fals
 
 // ---- Faces ----
 
-function eyes(cx, cy, gap, { rx, ry, iris, line }) {
+function eyes(cx, cy, gap, { rx, ry, iris, line, lashes = false }) {
   const one = (x) => `<ellipse cx="${x}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${WHITE}" stroke="${line}" stroke-width="2.4"/>
     <g data-part="pupil">
       <circle cx="${x + 1}" cy="${cy + 1.5}" r="${rx * 0.64}" fill="${iris}"/>
@@ -93,7 +93,15 @@ function eyes(cx, cy, gap, { rx, ry, iris, line }) {
       <circle cx="${x + rx * 0.38}" cy="${cy - ry * 0.22}" r="${rx * 0.26}" fill="${WHITE}"/>
       <circle cx="${x - rx * 0.12}" cy="${cy + ry * 0.38}" r="${rx * 0.12}" fill="${WHITE}"/>
     </g>`;
-  return `<g data-part="eyes" data-pivot="${cx},${cy}">${one(cx - gap / 2)}${one(cx + gap / 2)}</g>`;
+  // Lashes: three flicks over the outer top of each eye.
+  const lash = (x, side) => [0.25, 0.55, 0.85].map((u, i) => {
+    const a = Math.PI * (1.5 + side * (0.12 + u * 0.32));
+    const x0 = x + rx * Math.cos(a), y0 = cy + ry * Math.sin(a);
+    const len = 12 + i * 2;
+    return `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} q${(side * len * 0.2).toFixed(1)},${(-len * 0.6).toFixed(1)} ${(side * len * 0.7).toFixed(1)},${(-len * 0.75).toFixed(1)}" fill="none" stroke="${line}" stroke-width="2.8" stroke-linecap="round"/>`;
+  }).join('');
+  const lashLines = lashes ? `${lash(cx - gap / 2, -1)}${lash(cx + gap / 2, 1)}` : '';
+  return `<g data-part="eyes" data-pivot="${cx},${cy}">${one(cx - gap / 2)}${one(cx + gap / 2)}${lashLines}</g>`;
 }
 
 // Brows for each expression over eyes at cx +- gap/2, with the brow line at y.
@@ -143,14 +151,14 @@ function talkMouth(cx, cy, w, line) {
 }
 
 // The whole face. A sweat drop goes with "oops", at (dropX, dropY).
-function face({ cx, eyeY, gap, eye, browY, mouthX = cx, mouthY, mouthW, line, cheeks, drop }) {
+function face({ cx, eyeY, gap, eye, browY, mouthX = cx, mouthY, mouthW, line, cheeks, drop, blushColor = '#ff5f6d', blushOpacity = 0.45 }) {
   const exprs = ['happy', 'think', 'oops'].map((expr) => `<g data-expr="${expr}"${expr === 'happy' ? '' : ' style="display:none"'}>
       ${brows(expr, cx, browY, gap, line)}
       <g data-role="mouth">${mouth(expr, mouthX, mouthY, mouthW, line)}</g>
       ${expr === 'oops' && drop ? `<path d="M${drop[0]},${drop[1]} q-6,9 0,12 q6,-3 0,-12 z" fill="#8fd3ff" stroke="#2b6b9a" stroke-width="1.8"/>` : ''}
     </g>`).join('');
   const blush = cheeks
-    ? cheeks.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="4.2" fill="#ff5f6d" opacity="0.45"/>`).join('')
+    ? cheeks.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="4.2" fill="${blushColor}" opacity="${blushOpacity}"/>`).join('')
     : '';
   return `${blush}${eyes(cx, eyeY, gap, { ...eye, line })}${exprs}${talkMouth(mouthX, mouthY, mouthW, line)}`;
 }
@@ -186,29 +194,31 @@ const delta = {
       </defs>
       ${leg('leg-back', 76, 198, 250, c)}
       ${leg('leg-front', 124, 198, 250, c)}
-      ${arm('arm-back', 156, 132, 178, 146, c, `
-        <g transform="rotate(8 180 146)">
-          <rect x="163" y="114" width="36" height="46" rx="3.5" fill="#b9814a" stroke="#5c3b1c" stroke-width="2.5"/>
-          <rect x="167.5" y="120" width="27" height="35" rx="1" fill="#fffaf0"/>
-          <path d="M178,129 h13 M178,137 h13 M178,145 h9" stroke="#9aa4ad" stroke-width="2" stroke-linecap="round"/>
-          <path d="M170,128 l2.5,2.5 l4,-4.5 M170,136 l2.5,2.5 l4,-4.5" fill="none" stroke="#2a9d8f" stroke-width="2" stroke-linecap="round"/>
-          <rect x="174" y="109" width="14" height="9" rx="2.5" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2"/>
+      ${arm('arm-back', 160, 134, 172, 150, c, `
+        <g transform="rotate(6 180 150)">
+          <rect x="146" y="104" width="52" height="68" rx="4" fill="#b9814a" stroke="#5c3b1c" stroke-width="2.6"/>
+          <rect x="152" y="113" width="40" height="53" rx="1.5" fill="#fffaf0" stroke="#d9c9a8" stroke-width="1"/>
+          <path d="M167,125 h19 M167,136 h19 M167,147 h19 M167,158 h12" stroke="#9aa4ad" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M156,124 l3,3 l5,-5.5 M156,135 l3,3 l5,-5.5 M156,146 l3,3 l5,-5.5" fill="none" stroke="#2a9d8f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="156" y="157" width="7" height="7" rx="1" fill="none" stroke="#9aa4ad" stroke-width="1.8"/>
+          <path d="M160,101 h24 v8 q0,4 -4,4 h-16 q-4,0 -4,-4 z" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="172" cy="104" r="2.4" fill="#fff" stroke="#4d545c" stroke-width="1.6"/>
         </g>
-        ${glove('grip', 177, 152, 180 + 12, { line: L })}`)}
+        ${glove('grip', 170, 158, 180 + 12, { line: L })}`)}
       <g data-part="body">
-        <path d="M100,26 L194,206 L6,206 Z M90.4,76.8 L31.3,190 L149.5,190 Z" fill-rule="evenodd" fill="url(#cs-delta-body)" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M100,20 L196,206 L4,206 Z M92.1,59.2 L23.6,192 L160.6,192 Z" fill-rule="evenodd" fill="url(#cs-delta-body)" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
         <!-- the thick right side is a shade darker, like the side of a block -->
-        <path d="M100,26 L194,206 L149.5,190 L90.4,76.8 Z" fill="#1f8174" opacity="0.45"/>
-        <path d="M100,26 L194,206 L6,206 Z" fill="none" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
-        <path d="M90.4,76.8 L31.3,190 L149.5,190 Z" fill="url(#cs-delta-face)" stroke="#1d6f65" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M90.4,76.8 L31.3,190 L149.5,190 Z" fill="none" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M95,42 L20,188" stroke="#a6efe6" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
-        <path d="M108,46 L170,166" stroke="#a6efe6" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
-        <path d="M14,202 H186" stroke="#13534c" stroke-width="3" opacity="0.35"/>
+        <path d="M100,20 L196,206 L160.6,192 L92.1,59.2 Z" fill="#1f8174" opacity="0.45"/>
+        <path d="M100,20 L196,206 L4,206 Z" fill="none" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M92.1,59.2 L23.6,192 L160.6,192 Z" fill="url(#cs-delta-face)" stroke="#1d6f65" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M92.1,59.2 L23.6,192 L160.6,192 Z" fill="none" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M96,34 L14,192" stroke="#a6efe6" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+        <path d="M108,40 L178,174" stroke="#a6efe6" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+        <path d="M12,203 H188" stroke="#13534c" stroke-width="3" opacity="0.35"/>
         <!-- lanyard and whistle -->
-        <path d="M56,160 Q72,178 90,178 Q108,178 124,160" fill="none" stroke="#e4572e" stroke-width="3.2" stroke-linecap="round"/>
-        <path d="M56,160 Q72,178 90,178 Q108,178 124,160" fill="none" stroke="#ff9b72" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
-        <g transform="translate(-10 6) rotate(-10 100 177)">
+        <path d="M48,162 Q68,182 92,182 Q116,182 136,162" fill="none" stroke="#e4572e" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M48,162 Q68,182 92,182 Q116,182 136,162" fill="none" stroke="#ff9b72" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+        <g transform="translate(-8 5) rotate(-10 100 177)">
           <circle cx="100" cy="171" r="3" fill="none" stroke="#5d6670" stroke-width="2"/>
           <path d="M88,174 h18 q6,0 6,6 q0,6 -6,6 h-10 q-8,0 -8,-6 z" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2.2" stroke-linejoin="round"/>
           <rect x="78" y="174" width="12" height="6" rx="1.5" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2"/>
@@ -216,11 +226,11 @@ const delta = {
           <path d="M92,176.5 h10" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
         </g>
         ${face({
-          cx: 90, eyeY: 132, gap: 25, eye: { rx: 9, ry: 11.5, iris: '#2b5a54' }, browY: 114,
-          mouthY: 148, mouthW: 28, line: L, cheeks: [[67, 150], [113, 150]], drop: [116, 104],
+          cx: 92, eyeY: 133, gap: 28, eye: { rx: 10, ry: 12.5, iris: '#2b5a54' }, browY: 113,
+          mouthY: 150, mouthW: 32, line: L, cheeks: [[64, 153], [120, 153]], drop: [124, 100],
         })}
         <!-- cap, tipped a little to one side -->
-        <g transform="rotate(-7 100 40)">
+        <g transform="translate(0 -6) rotate(-7 100 40)">
         <path d="M74,40 Q74,6 101,6 Q128,6 128,40 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
         <path d="M101,6 L101,40 M88,10 Q83,25 85,40 M114,10 Q119,25 117,40" fill="none" stroke="${L}" stroke-width="1.6" opacity="0.5"/>
         <path d="M82,16 Q88,10 96,10" fill="none" stroke="#c6fbf3" stroke-width="3" stroke-linecap="round"/>
@@ -229,8 +239,8 @@ const delta = {
         <circle cx="101" cy="6" r="4.2" fill="#2fb3a3" stroke="${L}" stroke-width="2.5"/>
         </g>
       </g>
-      ${arm('arm-front', 56, 122, 28, 116, c, glove('thumb', 26, 120, 0, { line: L }))}
-      ${arm('arm-think', 56, 124, 78, 176, c, glove('grip', 80, 180, 20, { line: L }), { elbow: [26, 182], hidden: true })}`;
+      ${arm('arm-front', 50, 122, 24, 114, c, glove('thumb', 22, 118, 0, { line: L }))}
+      ${arm('arm-think', 50, 124, 76, 174, c, glove('grip', 78, 178, 20, { line: L }), { elbow: [18, 184], hidden: true })}`;
   },
 };
 
@@ -246,7 +256,7 @@ const epsilon = {
   voice: 520,
   bounce: 1.55,
   waveArm: 'arm-back',
-  waveLift: 10,
+  waveLift: 105,
   build() {
     const c = { color: '#f07f2a', line: '#7a3510', shoe: '#f07f2a' };
     const L = c.line;
@@ -257,6 +267,13 @@ const epsilon = {
           <stop offset="0" stop-color="#ffab5e"/><stop offset="0.5" stop-color="#f07f2a"/><stop offset="1" stop-color="#cf5f12"/>
         </linearGradient>
       </defs>
+      <!-- a mini afro -->
+      <g>
+        <g fill="#3b2314" stroke="#1e1009" stroke-width="5"><circle cx="80" cy="44" r="11"/><circle cx="88" cy="33" r="12"/><circle cx="100" cy="26" r="13"/><circle cx="113" cy="25" r="13"/><circle cx="125" cy="31" r="12"/><circle cx="134" cy="40" r="10"/><circle cx="94" cy="38" r="11"/><circle cx="108" cy="36" r="12"/><circle cx="121" cy="38" r="11"/></g>
+        <g fill="#3b2314"><circle cx="80" cy="44" r="11"/><circle cx="88" cy="33" r="12"/><circle cx="100" cy="26" r="13"/><circle cx="113" cy="25" r="13"/><circle cx="125" cy="31" r="12"/><circle cx="134" cy="40" r="10"/><circle cx="94" cy="38" r="11"/><circle cx="108" cy="36" r="12"/><circle cx="121" cy="38" r="11"/></g>
+        <path d="M86,30 q5,-6 12,-6 M104,20 q6,-3 12,0 M122,27 q5,1 8,6" fill="none" stroke="#7a4a2c" stroke-width="3" stroke-linecap="round"/>
+        <path d="M82,42 q3,-3 6,-2 M112,32 q3,-2 6,0 M96,32 q2,-2 5,-1" fill="none" stroke="#5c3520" stroke-width="2" stroke-linecap="round"/>
+      </g>
       ${leg('leg-back', 86, 200, 250, c)}
       ${leg('leg-front', 118, 200, 250, c)}
       <g data-part="body">
@@ -270,7 +287,7 @@ const epsilon = {
           mouthY: 116, mouthW: 30, line: L, cheeks: [[72, 120], [121, 118]], drop: [128, 80],
         })}
       </g>
-      ${arm('arm-back', 124, 132, 166, 98, c, glove('open', 168, 95, 40, { line: L }))}
+      ${arm('arm-back', 126, 130, 176, 166, c, glove('open', 178, 169, 145, { line: L }), { elbow: [156, 134] })}
       ${arm('arm-front', 48, 134, 26, 150, c, `
         <g transform="rotate(-12 20 150)">
           <rect x="4" y="124" width="30" height="40" rx="5" fill="#4b535d" stroke="#2c3239" stroke-width="2.5"/>
@@ -289,7 +306,7 @@ const beta = {
   id: 'beta',
   name: 'Beta',
   symbol: 'β',
-  blurb: 'The thinker: big round glasses, a bow tie and a pencil.',
+  blurb: 'The thinker: big round glasses, long lashes, a bow tie and a pencil.',
   catchphrase: "Let's think it through.",
   color: '#7b3fd1',
   voice: 260,
@@ -329,8 +346,9 @@ const beta = {
         <path d="M122,40 C134,44 140,54 140,64" fill="none" stroke="#c9adf7" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
         <path d="M176,170 C172,200 140,214 108,212" fill="none" stroke="#4a1b8f" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
         ${face({
-          cx: 121, eyeY: 152, gap: 36, eye: { rx: 9, ry: 10.5, iris: '#3f1f80' }, browY: 127,
+          cx: 121, eyeY: 152, gap: 36, eye: { rx: 9, ry: 10.5, iris: '#3f1f80', lashes: true }, browY: 127,
           mouthY: 174, mouthW: 22, line: L, cheeks: [[96, 172], [146, 172]], drop: [156, 124],
+          blushColor: '#ff6fa8', blushOpacity: 0.6,
         })}
         <!-- big round glasses -->
         <g>
