@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculus Flash Cards · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Calculus Flash Cards</h1>
+    <p class="lede">Derivatives and integrals, one card at a time. Pick the right answer from four choices.
+      Missed cards come back at the end until you get every one right.</p>
+
+    <!-- Choose a deck -->
+    <section class="panel cf-setup" id="setup">
+      <h2>Build your deck</h2>
+      <fieldset class="cf-options">
+        <legend>Cards</legend>
+        <div class="cf-choices-row" id="group-options"></div>
+      </fieldset>
+      <fieldset class="cf-options">
+        <legend>Direction</legend>
+        <div class="cf-choices-row" id="direction-options"></div>
+        <p class="cf-direction-note" id="direction-note"></p>
+      </fieldset>
+      <p class="cf-deck-size" id="deck-size"></p>
+      <div class="cf-actions">
+        <button type="button" class="secondary" id="resume" hidden>Resume</button>
+        <button type="button" id="start">Deal the cards</button>
+      </div>
+    </section>
+
+    <!-- Playing a deck -->
+    <section class="panel cf-play" id="play" hidden>
+      <dl class="cf-stats" aria-live="polite">
+        <div><dt>Answered</dt><dd id="stat-answered">0</dd></div>
+        <div><dt>Left</dt><dd id="stat-left">0</dd></div>
+        <div><dt>Accuracy</dt><dd id="stat-accuracy">–</dd></div>
+        <div><dt>Streak</dt><dd id="stat-streak">0</dd></div>
+      </dl>
+      <div class="cf-progress" aria-hidden="true"><div class="cf-progress-bar" id="progress-bar"></div></div>
+      <p class="cf-round" id="round-note" hidden></p>
+
+      <div class="cf-table">
+        <div class="cf-pile cf-deck" id="deck-pile" title="Cards left in the deck">
+          <div class="cf-stack" id="deck-stack"></div>
+          <span class="cf-pile-label">Deck <b id="deck-count">0</b></span>
+        </div>
+
+        <div class="cf-stage">
+          <div class="cf-card" id="card">
+            <div class="cf-card-inner">
+              <div class="cf-face cf-front">
+                <span class="cf-tag" id="card-tag"></span>
+                <p class="cf-prompt" id="card-prompt"></p>
+                <div class="cf-math" id="card-math"></div>
+                <p class="cf-note" id="card-note"></p>
+              </div>
+              <div class="cf-face cf-back" aria-hidden="true">
+                <span class="cf-verdict" id="card-verdict"></span>
+                <div class="cf-math" id="card-identity"></div>
+                <p class="cf-note" id="card-back-note"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cf-side-piles">
+          <div class="cf-pile cf-right" title="Cards you got right">
+            <div class="cf-stack" id="right-stack"></div>
+            <span class="cf-pile-label">Right <b id="right-count">0</b></span>
+          </div>
+          <div class="cf-pile cf-missed" title="Missed cards, dealt again at the end">
+            <div class="cf-stack" id="missed-stack"></div>
+            <span class="cf-pile-label">Missed <b id="missed-count">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <p class="cf-answer-label" id="answer-label"></p>
+      <div class="cf-answers" id="answers" role="group" aria-label="Answer choices"></div>
+
+      <p class="cf-hint" id="hint" role="status" hidden></p>
+
+      <div class="cf-actions">
+        <button type="button" class="secondary" id="quit">End deck</button>
+        <button type="button" class="secondary" id="hint-button">Hint</button>
+        <button type="button" id="next" hidden>Next card</button>
+      </div>
+      <p class="cf-keys">Keys: 1 to 4 to answer, H for a hint, Enter for the next card.</p>
+    </section>
+
+    <!-- End of the deck -->
+    <section class="panel cf-summary" id="summary" hidden>
+      <h2 id="summary-title">Deck complete!</h2>
+      <dl class="cf-stats cf-summary-stats" id="summary-stats"></dl>
+      <div id="review"></div>
+      <div class="cf-actions">
+        <button type="button" class="secondary" id="change-deck">Change deck</button>
+        <button type="button" class="secondary" id="practice-missed">Practice missed cards</button>
+        <button type="button" id="deal-again">Deal again</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>
