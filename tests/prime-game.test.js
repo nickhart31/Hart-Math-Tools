@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   LEVEL_IDS, LEVELS, levelNumbers, makeNumber, factorCount, readWhole, checkSplit, checkPrimeMark, hintFor,
   parseAnswer, checkAnswer, scoreProblem, factorText, cleanSettings, loadScores, recordProblem, recordRound,
-  resetScores, accuracy, isPrime,
+  resetScores, accuracy, isPrime, liveFormat,
 } from '../site/js/lib/prime-game.js';
 
 function memoryStorage() {
@@ -105,4 +105,18 @@ test('saved settings and scores', () => {
   assert.equal(recordRound('easy', 60, 20, s).isBest, false);
   assert.equal(loadScores(s).easy.best[60], 30);
   assert.equal(resetScores(s).easy.problems, 0);
+});
+
+test('the answer box shows exponents as superscripts while typing', () => {
+  assert.deepEqual(liveFormat('3^2 × 11'), { value: '3² × 11', caret: 7 });
+  assert.deepEqual(liveFormat('2^'), { value: '2^', caret: 2 });
+  assert.deepEqual(liveFormat('2^3x5*7'), { value: '2³×5×7', caret: 6 });
+  assert.deepEqual(liveFormat('2^10'), { value: '2¹⁰', caret: 3 });
+  // The cursor stays put when the change is before it.
+  assert.deepEqual(liveFormat('2^2 × 3', 3), { value: '2² × 3', caret: 2 });
+  assert.deepEqual(liveFormat('2^2 × 3', 2), { value: '2² × 3', caret: 1 });
+  const t = parseAnswer('3² × 11').terms.map(({ base, exp }) => [base, exp]);
+  assert.deepEqual(t, [[3, 2], [11, 1]]);
+  assert.ok(parseAnswer('3²11').error);
+  assert.equal(checkAnswer(99, parseAnswer('3² × 11').terms).exponents, true);
 });

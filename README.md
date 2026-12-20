@@ -176,7 +176,7 @@ sieve/
 `site/tools/prime-factors.html` is a game: the student builds a factor tree instead of the app
 doing the factoring. They split the number into two factors (checked by multiplying back), keep
 splitting until every branch ends on a prime, mark each prime (or let the app circle them), then
-type the answer, such as `2^2 × 3 × 7`, which gets one check.
+type the answer, such as `2² × 3 × 7` (typing `^` turns the next digits into a superscript), which gets one check.
 
 - Levels: Easy (4 to 100), Medium (40 to 500, at least 3 prime factors) and Hard (150 to 1,000, a
   prime of 7 to 31 in every number).

@@ -95,9 +95,36 @@ export function hintFor(n) {
 }
 
 export const FINAL_HINT =
-  'Write each circled prime, joined with ×. A prime that shows up more than once can use an exponent: 2 × 2 × 2 is 2^3.';
+  'Write each circled prime, joined with ×. A prime that shows up more than once can use an exponent: 2 × 2 × 2 is 2³ (type 2^3).';
 
 const SUPERSCRIPTS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+
+const TO_SUPERSCRIPT = Object.fromEntries(Object.entries(SUPERSCRIPTS).map(([sup, d]) => [d, sup]));
+
+/**
+ * Tidy the answer box as the student types: "^" and the digits after it become a superscript
+ * exponent (2^3 → 2³), and x or * becomes ×. Returns the new text and where the cursor goes.
+ */
+export function liveFormat(value, caret = value.length) {
+  let out = '';
+  let newCaret = null;
+  for (let i = 0; i < value.length; i++) {
+    if (i === caret) newCaret = out.length;
+    const c = value[i];
+    if (c === '^' && /\d/.test(value[i + 1] ?? '')) {
+      let j = i + 1;
+      while (j < value.length && /\d/.test(value[j])) {
+        if (j === caret) newCaret = out.length;
+        out += TO_SUPERSCRIPT[value[j]];
+        j++;
+      }
+      i = j - 1;
+    } else {
+      out += /[xX*]/.test(c) ? '×' : c;
+    }
+  }
+  return { value: out, caret: newCaret ?? out.length };
+}
 
 /**
  * Read a typed factorization such as "2^2 × 3 × 7", "2²·3·7" or "2*2*3*7".
@@ -106,6 +133,7 @@ const SUPERSCRIPTS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', 
 export function parseAnswer(raw) {
   let s = String(raw ?? '').trim();
   if (!s) return { error: 'Type the prime factorization first.' };
+  if (/[⁰¹²³⁴⁵⁶⁷⁸⁹]\s*\d/.test(s)) return { error: 'Put a × between each prime and the next.' };
   s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '^' + [...m].map((c) => SUPERSCRIPTS[c]).join(''));
   s = s.replace(/\s+/g, '').replace(/[×xX*·•⋅]/g, '*').replace(/\*\*/g, '^');
   const parts = s.split('*');
@@ -113,7 +141,7 @@ export function parseAnswer(raw) {
   for (const part of parts) {
     const m = /^(\d+)(?:\^(\d+))?$/.exec(part);
     if (!m) {
-      return { error: 'Write it like 2^2 × 3 × 7: numbers joined with ×, and ^ for an exponent.' };
+      return { error: 'Write it like 2² × 3 × 7: primes joined with ×, and ^ before an exponent.' };
     }
     terms.push({ base: Number(m[1]), exp: m[2] === undefined ? 1 : Number(m[2]), usedExp: m[2] !== undefined });
   }
