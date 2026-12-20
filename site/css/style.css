@@ -525,3 +525,113 @@ input.nl-piece.wrong { border-color: var(--error); }
 .nl-option input:disabled + * , .nl-option label:has(input:disabled) { opacity: 0.55; cursor: default; }
 .nl-predict[hidden], .nl-step[hidden] { display: none; }
 .nl-final { margin-top: 0.75rem; padding-bottom: 0.9rem; }
+
+/* Prime factorization game: the student builds the factor tree. */
+.pf-panel { --pf-prime: #2e9d4f; --pf-hint: #8a5a00; text-align: center; }
+@media (prefers-color-scheme: dark) { .pf-panel { --pf-prime: #4cc073; --pf-hint: #f2c46b; } }
+
+.pf-settings { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.pf-settings label { flex-direction: row; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+.pf-settings select {
+  font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); color: var(--text);
+}
+.pf-settings select:disabled { opacity: 0.6; }
+
+.pf-scorebar {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0.5rem 0; margin-bottom: 1rem;
+}
+.pf-score { margin: 0; color: var(--muted); text-align: left; font-variant-numeric: tabular-nums; }
+.pf-score strong { color: var(--text); }
+.pf-round-score { font-size: 0.9rem; }
+.pf-clock {
+  margin: 0 0 0 auto; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums;
+  border: 2px solid var(--border); border-radius: 999px; padding: 0.05rem 0.8rem;
+}
+.pf-clock.low { color: var(--error); border-color: var(--error); }
+
+.pf-round { padding: 1.5rem 0; }
+.pf-round h2 { margin: 0 0 0.5rem; }
+.pf-round h2:focus { outline: none; }
+.pf-round p { font-size: 1.15rem; }
+.pf-big { font-size: 1.15rem; font-weight: 700; padding: 0.7rem 1.6rem; }
+
+.pf-goal { font-size: 1.2rem; color: var(--muted); margin: 0 0 0.25rem; }
+.pf-goal strong { color: var(--text); font-size: 1.5rem; }
+
+/* The tree: each split hangs two branches under its number. */
+.pf-tree-wrap { overflow-x: auto; padding: 0.25rem 0 0.75rem; }
+.pf-tree { display: inline-block; min-width: 100%; }
+.pf-tree ul { display: flex; justify-content: center; list-style: none; margin: 0; padding: 0; position: relative; }
+.pf-tree ul ul { padding-top: 1.1rem; }
+.pf-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 1.1rem 0.25rem 0; }
+.pf-tree > ul > li { padding-top: 0; }
+.pf-tree ul ul::before {
+  content: ""; position: absolute; top: 0; left: 50%; height: 1.1rem; border-left: 2px solid var(--muted);
+}
+.pf-tree ul ul > li::before, .pf-tree ul ul > li::after {
+  content: ""; position: absolute; top: 0; width: 50%; height: 1.1rem; border-top: 2px solid var(--muted);
+}
+.pf-tree ul ul > li::before { right: 50%; }
+.pf-tree ul ul > li::after { left: 50%; border-left: 2px solid var(--muted); }
+.pf-tree ul ul > li:first-child::before, .pf-tree ul ul > li:last-child::after { border: 0; }
+.pf-tree ul ul > li:first-child::after { border-top-left-radius: 8px; }
+.pf-tree ul ul > li:last-child::before { border-right: 2px solid var(--muted); border-top-right-radius: 8px; }
+
+.pf-node {
+  min-width: 3.2rem; height: 3.2rem; padding: 0 0.6rem; border-radius: 10px;
+  font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums;
+  background: var(--surface); color: var(--text); border: 2px dashed var(--muted);
+}
+.pf-node:disabled { opacity: 1; cursor: default; }
+.pf-node.open:not(:disabled):hover { border-color: var(--accent); }
+.pf-node.selected { border: 3px solid var(--accent); background: var(--accent-soft); color: var(--accent); }
+.pf-node.split { border: 2px solid var(--border); }
+.pf-node.prime {
+  width: 3.2rem; padding: 0; border-radius: 50%; border: 3px solid var(--pf-prime); color: var(--pf-prime);
+  background: color-mix(in srgb, var(--pf-prime) 12%, var(--surface));
+}
+
+/* Splitting the selected number, and the final answer. */
+.pf-step { margin: 0.5rem auto 0; padding: 0.9rem; border: 1px solid var(--border); border-radius: var(--radius); max-width: 34rem; }
+.pf-prompt { margin: 0 0 0.6rem; }
+.pf-split-row { display: flex; justify-content: center; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 1.6rem; font-weight: 800; }
+.pf-split-row input {
+  width: 4.5rem; min-width: 0; font-size: 1.5rem; font-weight: 800; text-align: center; padding: 0.15rem 0.3rem; border-width: 2px;
+}
+.pf-split-row input.pf-answer { width: 13rem; text-align: left; font-size: 1.3rem; }
+.pf-split-row input:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pf-split-row button { font-size: 1.05rem; }
+.pf-on { color: var(--accent); }
+.pf-eq { color: var(--muted); }
+.pf-or { margin: 0.4rem 0; color: var(--muted); font-size: 0.9rem; }
+.pf-or[hidden] { display: none; }
+.pf-keys { display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; }
+.pf-keys button { min-width: 3rem; font-size: 1.15rem; font-weight: 700; padding: 0.3rem 0.8rem; }
+.pf-preview { min-height: 1.8rem; margin: 0.5rem 0 0; font-size: 1.4rem; font-weight: 700; }
+.pf-help { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+
+.pf-feedback { min-height: 1.6rem; font-size: 1.1rem; font-weight: 600; margin: 1rem 0 0.75rem; }
+.pf-feedback.correct { color: var(--pf-prime); }
+.pf-feedback.try { color: var(--error); }
+.pf-feedback.hint { color: var(--pf-hint); }
+.pf-cost { display: inline-block; margin-left: 0.3rem; padding: 0 0.45rem; border-radius: 999px; font-size: 0.85rem; border: 1px solid currentColor; }
+.pf-tip { color: var(--muted); font-weight: 500; font-size: 0.95rem; }
+
+.pf-actions { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+.pf-actions [hidden] { display: none; }
+
+.pf-rules { margin-top: 1.25rem; text-align: left; color: var(--muted); }
+.pf-rules summary { cursor: pointer; font-weight: 600; }
+.pf-reset { text-align: right; }
+
+@media (max-width: 520px) {
+  .pf-node { min-width: 2.6rem; height: 2.6rem; font-size: 1.1rem; padding: 0 0.4rem; }
+  .pf-node.prime { width: 2.6rem; }
+  .pf-tree li { padding-left: 0.15rem; padding-right: 0.15rem; }
+  .pf-split-row { font-size: 1.35rem; gap: 0.35rem; }
+  .pf-split-row input { width: 3.6rem; font-size: 1.3rem; }
+  .pf-split-row input.pf-answer { width: 11rem; font-size: 1.15rem; }
+  .pf-clock { font-size: 1.3rem; }
+}

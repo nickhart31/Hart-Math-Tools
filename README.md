@@ -17,6 +17,7 @@ site/                 everything that gets published
   integer-subtraction/ the Integer Subtraction app (see below)
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
+  js/lib/prime-game.js the Prime factorization game's rules (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
@@ -93,6 +94,21 @@ The operations go ×, then + or −, then ÷, so every step is a whole number fr
 and each box has one right answer. Every new maze is solved again from its start number before it
 is shown (`verifyMaze`), and its answers stay hidden. The page remembers the last 2,000 mazes in
 localStorage (`nm-seen`) and never shows one of them again; a new maze comes on every visit.
+
+## Prime factorization game
+
+`site/tools/prime-factors.html` is a game: the student builds a factor tree instead of the app
+doing the factoring. They split the number into two factors (checked by multiplying back), keep
+splitting until every branch ends on a prime, mark each prime (or let the app circle them), then
+type the answer, such as `2^2 × 3 × 7`, which gets one check.
+
+- Levels: Easy (4 to 100), Medium (40 to 500, at least 3 prime factors) and Hard (150 to 1,000, a
+  prime of 7 to 31 in every number).
+- Points: 10, 15 or 20 a number, −2 per wrong split or prime mark, −3 per hint, +3 for exponents on
+  repeated primes and +2 for smallest to largest. A wrong final answer shows the answer and scores 0.
+- Timer: off, or a 1, 2 or 3 minute round; the best round for each level is kept.
+- `js/lib/prime-game.js` (no DOM, unit tested) holds the numbers, checks, points and saved data
+  (`pf-settings`, `pf-scores` in localStorage); `js/tools/prime-factors.js` draws the page.
 
 ## Run it locally
 
