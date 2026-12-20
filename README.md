@@ -15,6 +15,7 @@ site/                 everything that gets published
   js/tools/*.js       one script per tool page
   tools/*.html        one page per tool
   integer-subtraction/ the Integer Subtraction app (see below)
+  fact-fluency/       the Fact Fluency app (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
@@ -48,6 +49,28 @@ integer-subtraction/
 Progress (`is-progress`) and settings (`is-settings`) are saved in localStorage, apart from the
 original tool's settings. A module is Proficient at over 80% with at least 15 problems, and Master
 at 95% or more with at least 40 problems.
+
+## Fact Fluency app
+
+`site/fact-fluency/` practices the four operations' facts, with no timer.
+
+```
+fact-fluency/
+  index.html          menu: the seven practice modes, the score table, Reset scores
+  practice.html       one mode (?mode=add|sub|mul|div|add-sub|mul-div|all): one check per problem,
+                      the correct answer shown when wrong
+  config.html         Configurations: positive only or negatives, × and ÷ factors to 12 or 25,
+                      missing numbers off, in about half the problems, or in every one
+  css/app.css         styles for this app only (on top of ../css/style.css)
+  js/lib/facts.js     no DOM, unit tested: operations, modes, problems, formatting
+  js/lib/store.js     no DOM, unit tested: settings (`ff-settings`) and scores (`ff-scores`)
+  js/shared/ui.js     DOM helpers and the score table
+  js/pages/           one script per page
+```
+
++ and − use numbers from 1 to 49 in size. With positives only, a subtraction never goes below 0.
+× and ÷ use factors from 1 to 12 (or 25), and every division comes out whole. Scores count correct
+answers and problems for each operation, whichever mode they came from, plus a total.
 
 ## Run it locally
 

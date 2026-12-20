@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurations · Fact Fluency · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/config.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="ff-nav"><a href="./">Fact Fluency menu</a></nav>
+  </header>
+
+  <main>
+    <p class="ff-crumb">Fact Fluency</p>
+    <h1>Configurations</h1>
+    <p class="lede">Changes save as soon as you make them and apply from the next problem.</p>
+    <p class="ff-saved" id="saved" role="status" aria-live="polite"></p>
+
+    <form id="config" class="ff-config" autocomplete="off">
+      <section class="panel">
+        <div class="nl-setup-grid">
+          <fieldset class="nl-option">
+            <legend>Numbers</legend>
+            <label><input type="radio" name="negatives" value="off"> Positive numbers only</label>
+            <label><input type="radio" name="negatives" value="on"> Positive and negative numbers</label>
+            <p class="nl-option-note" id="negatives-note"></p>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Multiplication and division factors</legend>
+            <label><input type="radio" name="factor-max" value="12"> 1 to 12</label>
+            <label><input type="radio" name="factor-max" value="25"> 1 to 25</label>
+            <p class="nl-option-note" id="factor-note"></p>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Missing numbers</legend>
+            <label><input type="radio" name="missing" value="off"> Off: find the answer <span class="nl-option-eg">7 × 8 = ☐</span></label>
+            <label><input type="radio" name="missing" value="some"> About half the problems <span class="nl-option-eg">☐ × 8 = 56</span></label>
+            <label><input type="radio" name="missing" value="all"> Every problem <span class="nl-option-eg">7 × ☐ = 56</span></label>
+            <p class="nl-option-note">Works for all four operations. Either of the two numbers can be the missing one.</p>
+          </fieldset>
+          <fieldset class="nl-option">
+            <legend>Addition and subtraction</legend>
+            <p class="nl-option-note">Both numbers are from 1 to 49 in size (absolute value under 50).</p>
+          </fieldset>
+        </div>
+      </section>
+
+      <div class="ff-toolbar">
+        <a class="ff-button" href="./">Back to the menu</a>
+        <button type="button" class="secondary" id="defaults">Restore default settings</button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Fact Fluency</footer>
+</body>
+</html>
