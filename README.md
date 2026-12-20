@@ -240,10 +240,12 @@ word-flash-cards/
   js/page.js          the card maker, the card list, the card faces and the practice loop
 ```
 
-- Making a card: type the word, tag it with categories (none are preset: the student types their
-  own, and after that they're offered as chips), press Find definitions, and check the definitions
-  wanted on the back. Any definition can be edited (Edit: part of speech, wording, example) or
-  written by hand. The preview shows both sides as they're built.
+- Making a card: type the word, press Find definitions, and pick what goes on the back: a blank
+  row at the top of the list takes the student's own definition (typing in it checks it), and below
+  it are the top two suggestions, with Show more for the rest. Any mix can be checked, and any
+  suggestion can be edited (part of speech, wording, example). Then tag it with categories (none are
+  preset: the student types their own, and after that they're offered as chips). The preview shows
+  both sides as they're built.
 - Definitions come from three free dictionaries at once, straight from the browser: the Free
   Dictionary API, Wiktionary's REST API (English entries only) and WordNet through Datamuse.
   Repeats are dropped and the rest are grouped by part of speech. If one is down the others still

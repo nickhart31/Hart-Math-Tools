@@ -158,7 +158,9 @@ const maker = {
   optionsWord: '', // the word the options were found for
   lookupToken: 0,
   extraCategories: [], // typed in this time but not on a saved card yet
+  expanded: false, // all the suggestions shown, not just the top two
 };
+const TOP_SUGGESTIONS = 2;
 
 let keyCounter = 0;
 const optionKey = () => `o${(keyCounter += 1)}`;
@@ -168,8 +170,23 @@ function draftCard() {
     word: cleanWord($('word').value),
     phonetic: maker.phonetic,
     categories: maker.categories,
-    definitions: maker.options.filter((o) => o.checked),
+    definitions: [...(ownDefinition() ? [ownDefinition()] : []), ...maker.options.filter((o) => o.checked)],
   };
+}
+
+// The blank row at the top of the list: the student's own definition, used when it's checked.
+function ownDefinition() {
+  const text = $('own-text').value.trim();
+  if (!$('own-check').checked || !text) return null;
+  return { pos: $('own-pos').value, text, example: $('own-example').value.trim(), source: '' };
+}
+
+function resetOwn() {
+  $('own-text').value = '';
+  $('own-example').value = '';
+  $('own-pos').value = 'noun';
+  $('own-check').checked = false;
+  $('own-row').classList.remove('checked');
 }
 
 // The draft's categories may be new: give them a color for the preview without saving anything.
@@ -241,7 +258,8 @@ function optionRow(o) {
     $('save-error').hidden = true;
   });
   row.classList.toggle('checked', o.checked);
-  const label = el('label', 'wf-def-text', o.text);
+  const label = el('label', 'wf-def-text');
+  label.append(el('i', 'wf-def-pos', o.pos), ' ', o.text);
   label.htmlFor = box.id;
   if (o.example) label.append(el('em', '', `“${o.example}”`));
   const edit = el('button', 'wf-def-edit secondary', 'Edit');
@@ -305,24 +323,23 @@ function optionEditor(o) {
   return form;
 }
 
+// The suggestions: the top two, plus any the student checked; the rest behind "Show more".
 function drawOptions() {
   const list = $('definition-list');
   list.replaceChildren();
-  const order = [];
-  for (const o of maker.options) if (!order.includes(o.pos)) order.push(o.pos);
-  for (const pos of order) {
-    const group = el('div', 'wf-pos-group');
-    group.append(el('h3', '', pos));
-    for (const o of maker.options.filter((x) => x.pos === pos)) group.append(optionRow(o));
-    list.append(group);
-  }
-  $('select-tools').hidden = maker.options.length < 2;
+  const shown = maker.expanded ? maker.options
+    : maker.options.filter((o, i) => i < TOP_SUGGESTIONS || o.checked);
+  for (const o of shown) list.append(optionRow(o));
+  const hidden = maker.options.length - shown.length;
+  const more = $('more-defs');
+  more.hidden = maker.options.length <= TOP_SUGGESTIONS || (!maker.expanded && hidden === 0);
+  more.textContent = maker.expanded ? 'Show fewer' : `Show ${hidden} more definition${hidden === 1 ? '' : 's'}`;
+  more.setAttribute('aria-expanded', String(maker.expanded));
 }
 
-$('select-none').addEventListener('click', () => {
-  for (const o of maker.options) o.checked = false;
+$('more-defs').addEventListener('click', () => {
+  maker.expanded = !maker.expanded;
   drawOptions();
-  drawPreview();
 });
 
 function sameWord(a, b) {
@@ -383,19 +400,22 @@ $('word-form').addEventListener('submit', async (e) => {
     added += 1;
   }
   // Pick the first definition so a quick card still has a back; the student can change it.
-  if (maker.options.length > 0 && !maker.options.some((o) => o.checked)) maker.options[0].checked = true;
+  if (maker.options.length > 0 && !maker.options.some((o) => o.checked) && !ownDefinition()) maker.options[0].checked = true;
+  maker.expanded = false;
+  // The blank row starts on the word's most likely part of speech.
+  if (!$('own-text').value.trim() && maker.options[0]) $('own-pos').value = maker.options[0].pos;
   drawOptions();
   drawPreview();
   const n = result.definitions.length;
   if (n === 0 && result.failed === 3) {
-    setStatus('The dictionaries could not be reached. Check the internet connection and try again, or write your own definition below.', 'error');
+    setStatus('The dictionaries could not be reached. Check the internet connection and try again, or write your own definition above.', 'error');
   } else if (n === 0) {
-    setStatus(`No definitions found for “${word}”. Check the spelling, or write your own below.`, 'error');
-    $('own-box').open = true;
+    setStatus(`No definitions found for “${word}”. Check the spelling, or write your own here.`, 'error');
+    $('own-text').focus();
   } else {
     const parts = definitionsByPos(result.definitions).length;
     const tail = editingCard() && added < n ? ` (${n - added} already on the card)` : '';
-    setStatus(`Found ${n} definition${n === 1 ? '' : 's'} in ${parts} part${parts === 1 ? '' : 's'} of speech${tail}. Check the ones you want on the back.`);
+    setStatus(`Found ${n} definition${n === 1 ? '' : 's'} in ${parts} part${parts === 1 ? '' : 's'} of speech${tail}. Check the ones you want on the back, or write your own.`);
   }
 });
 
@@ -424,21 +444,22 @@ $('own-pos').replaceChildren(...PARTS_OF_SPEECH.map((p) => {
   return o;
 }));
 
-$('own-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const text = $('own-text').value.trim();
-  if (!text) { $('own-text').focus(); return; }
-  resetOptionsIfNewWord(cleanWord($('word').value));
-  maker.options.push({
-    key: optionKey(), pos: $('own-pos').value, text, example: $('own-example').value.trim(),
-    source: '', checked: true,
-  });
-  $('own-text').value = '';
-  $('own-example').value = '';
-  drawOptions();
+// Typing in the blank row checks it; emptying it unchecks it.
+const ownChanged = () => {
+  $('own-row').classList.toggle('checked', $('own-check').checked);
   drawPreview();
   $('save-error').hidden = true;
+};
+$('own-text').addEventListener('input', () => {
+  $('own-check').checked = $('own-text').value.trim() !== '';
+  ownChanged();
 });
+$('own-check').addEventListener('change', () => {
+  if ($('own-check').checked && !$('own-text').value.trim()) $('own-text').focus();
+  ownChanged();
+});
+$('own-pos').addEventListener('change', ownChanged);
+$('own-example').addEventListener('input', ownChanged);
 
 function editingCard() {
   return maker.editingId ? data.cards.find((c) => c.id === maker.editingId) : null;
@@ -451,12 +472,13 @@ function resetMaker() {
   maker.options = [];
   maker.optionsWord = '';
   maker.extraCategories = [];
+  maker.expanded = false;
   maker.lookupToken += 1;
+  resetOwn();
   $('find').disabled = false;
   $('word').value = '';
   $('dup-note').hidden = true;
   $('save-error').hidden = true;
-  $('own-box').open = false;
   $('maker-title').textContent = 'New card';
   $('save-card').textContent = 'Save card';
   $('cancel-edit').hidden = true;
@@ -500,11 +522,11 @@ $('save-card').addEventListener('click', () => {
   if (!card.word) { error('Type the word first.'); $('word').focus(); return; }
   if (findCardByWord(data, card.word, maker.editingId)) { error(`You already have a card for “${card.word}”.`); return; }
   if (card.definitions.length === 0) {
-    error(maker.options.length ? 'Check at least one definition for the back of the card.'
-      : 'Find definitions (or write your own) and check at least one for the back.');
+    error(maker.options.length ? 'Check at least one definition, or write your own, for the back of the card.'
+      : 'Write your own definition, or press Find definitions and check one, for the back of the card.');
     return;
   }
-  if (!maker.editingId && !sameWord(card.word, maker.optionsWord)) {
+  if (!maker.editingId && maker.options.some((o) => o.checked) && !sameWord(card.word, maker.optionsWord)) {
     error('The word changed after the definitions were found. Press Find definitions again.');
     return;
   }

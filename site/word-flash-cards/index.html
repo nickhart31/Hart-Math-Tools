@@ -48,6 +48,26 @@
             <div class="wf-step">
               <span class="wf-step-num">2</span>
               <div class="wf-step-body">
+                <span class="wf-step-label">Pick the definitions for the back <small>(your own, any of the suggestions, or both)</small></span>
+                <p class="wf-status" id="lookup-status" role="status">Type a word and press Find definitions.</p>
+                <div class="wf-def wf-own-def" id="own-row">
+                  <input type="checkbox" id="own-check" aria-label="Use my own definition">
+                  <div class="wf-own-fields">
+                    <textarea id="own-text" rows="2" maxlength="600" placeholder="Write your own definition…" aria-label="Your own definition"></textarea>
+                    <div class="wf-own-more">
+                      <select id="own-pos" aria-label="Part of speech"></select>
+                      <input id="own-example" maxlength="400" placeholder="Example sentence (optional)" aria-label="Example sentence">
+                    </div>
+                  </div>
+                </div>
+                <div class="wf-defs" id="definition-list"></div>
+                <button type="button" class="link wf-more-defs" id="more-defs" hidden></button>
+              </div>
+            </div>
+
+            <div class="wf-step">
+              <span class="wf-step-num">3</span>
+              <div class="wf-step-body">
                 <span class="wf-step-label" id="cats-label">Tag it with categories <small>(as many as you like)</small></span>
                 <div class="wf-chips" id="category-chips" role="group" aria-labelledby="cats-label"></div>
                 <p class="wf-no-chips" id="no-chips">Your categories show up here. Type one below, such as Science or Chapter 3, and press Add.</p>
@@ -58,26 +78,6 @@
               </div>
             </div>
 
-            <div class="wf-step">
-              <span class="wf-step-num">3</span>
-              <div class="wf-step-body">
-                <span class="wf-step-label">Pick the definitions for the back</span>
-                <p class="wf-status" id="lookup-status" role="status">Type a word and press Find definitions.</p>
-                <div class="wf-select-tools" id="select-tools" hidden>
-                  <button type="button" class="link" id="select-none">Clear all</button>
-                </div>
-                <div class="wf-defs" id="definition-list"></div>
-                <details class="wf-own" id="own-box">
-                  <summary>Write your own definition</summary>
-                  <form class="wf-own-row" id="own-form" autocomplete="off">
-                    <label>Part of speech <select id="own-pos"></select></label>
-                    <label class="wf-own-text">Definition <input id="own-text" maxlength="600" placeholder="What the word means"></label>
-                    <label class="wf-own-text">Example <small>(optional)</small> <input id="own-example" maxlength="400" placeholder="A sentence that uses it"></label>
-                    <button type="submit" class="secondary">Add definition</button>
-                  </form>
-                </details>
-              </div>
-            </div>
           </div>
 
           <aside class="wf-preview" aria-label="Preview of the card">
