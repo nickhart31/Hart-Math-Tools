@@ -364,11 +364,11 @@ const beta = {
           <rect x="116.5" y="193.5" width="9" height="9" rx="2.5" fill="#e53935" stroke="#7f1414" stroke-width="2.2"/>
         </g>
       </g>
-      ${arm('arm-back', 176, 162, 190, 198, c, `
-        <g transform="translate(191 202) rotate(172) scale(1.15) translate(0 38)">${pencil}</g>
-        ${glove('grip', 191, 202, 196, { line: L })}`, { elbow: [202, 172] })}
-      ${arm('arm-front', 56, 140, 30, 194, c, glove('open', 29, 197, 192, { line: L }), { elbow: [30, 158] })}
-      ${arm('arm-think', 56, 140, 98, 204, c, glove('grip', 100, 206, 20, { line: L }), { elbow: [40, 222], hidden: true })}`;
+      ${arm('arm-back', 186, 158, 208, 194, c, `
+        <g transform="translate(210 197) rotate(176) scale(1.15) translate(0 38)">${pencil}</g>
+        ${glove('grip', 210, 198, 200, { line: L })}`, { elbow: [206, 168] })}
+      ${arm('arm-front', 46, 158, 24, 194, c, glove('open', 23, 197, 168, { line: L }), { elbow: [26, 168] })}
+      ${arm('arm-think', 46, 158, 98, 204, c, glove('grip', 100, 206, 20, { line: L }), { elbow: [40, 222], hidden: true })}`;
   },
 };
 
