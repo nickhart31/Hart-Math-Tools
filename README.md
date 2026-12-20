@@ -202,6 +202,9 @@ filter in `index.html`). With the **Write each line in chalk** switch on, Next s
 New equation write each new line in chalk from left to right, one piece after another (a new
 step waits for the chalk to finish the last one). With it off, lines appear at once. The switch
 is saved with the other settings, and starts off on devices set to reduce motion.
+Under it, **Beta does the writing** (off by default, and only with the chalk switch on) brings in
+Beta from Meet the Helpers (`site/characters/js/characters.js`, the same drawing): she walks to
+each piece and the tip of her pencil follows the chalk as it writes, then steps aside.
 
 - Kinds: two-step, distributing, combine like terms, variables on both sides, or mixed.
 - Levels: Easy (positive numbers), Medium (negatives in the numbers and answers), Hard (negative
@@ -211,6 +214,11 @@ is saved with the other settings, and starts off on devices set to reduce motion
 - The order of steps: distribute, combine like terms, move x to the side with the bigger x
   coefficient, move the number, then divide (or multiply for x/3). If x ends up on the right,
   a last line writes it with x first.
+- Derivatives (`js/derivatives.js`, no DOM, unit tested): **Power rule**, **Product rule** and
+  **Quotient rule**, at the same three levels. Each writes the rule, names the pieces (f, f′, g,
+  g′), puts them in, multiplies out, combines like terms and boxes h′(x). Hard power-rule
+  problems have terms like 4/x², rewritten as 4x⁻² and back. The tests check every answer
+  against a numeric derivative.
 - The chosen kind and level are saved in localStorage (`es-settings`).
 
 ## Prime factorization game

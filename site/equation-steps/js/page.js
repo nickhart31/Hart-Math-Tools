@@ -1,5 +1,7 @@
 // The Equation Steps page: makes an equation and writes its solution on the board, one line at a time.
 import { TYPES, LEVELS, makeEquation } from './equations.js';
+import { DERIVATIVE_TYPES, makeDerivative } from './derivatives.js';
+import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 
 const $ = (id) => document.getElementById(id);
 const board = $('board');
@@ -16,19 +18,20 @@ function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
     return {
-      type: TYPES.some((t) => t.id === s.type) ? s.type : 'mixed',
+      type: [...TYPES, ...DERIVATIVE_TYPES].some((t) => t.id === s.type) ? s.type : 'mixed',
       level: LEVELS.some((l) => l.id === s.level) ? s.level : 'easy',
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
+      beta: s.beta === true,
     };
   } catch {
-    return { type: 'mixed', level: 'easy', write: WRITE_DEFAULT };
+    return { type: 'mixed', level: 'easy', write: WRITE_DEFAULT, beta: false };
   }
 }
 const settings = loadSettings();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 
-function chips(containerId, name, list, current, onPick) {
-  const box = $(containerId);
+function chips(box, name, list, current, onPick) {
+  if (typeof box === 'string') box = $(box);
   for (const item of list) {
     const label = document.createElement('label');
     label.className = 'es-chip';
@@ -42,16 +45,132 @@ function chips(containerId, name, list, current, onPick) {
     box.append(label);
   }
 }
-chips('type-options', 'type', TYPES, settings.type, (id) => { settings.type = id; save(); newEquation(); });
+// The kinds of problem, in two groups: equations to solve and derivatives to find.
+for (const [title, list] of [['Equations', TYPES], ['Derivatives', DERIVATIVE_TYPES]]) {
+  const group = document.createElement('div');
+  group.className = 'es-group';
+  const head = document.createElement('span');
+  head.className = 'es-group-name';
+  head.textContent = title;
+  const row = document.createElement('div');
+  row.className = 'es-chips';
+  group.append(head, row);
+  $('type-options').append(group);
+  chips(row, 'type', list, settings.type, (id) => { settings.type = id; save(); newEquation(); });
+}
 chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
 
 const writeToggle = $('write-toggle');
+const betaToggle = $('beta-toggle');
 writeToggle.checked = settings.write;
+betaToggle.checked = settings.beta;
+const syncBetaToggle = () => { betaToggle.disabled = !settings.write; };
+syncBetaToggle();
 writeToggle.addEventListener('change', () => {
   settings.write = writeToggle.checked;
   save();
+  syncBetaToggle();
   if (!settings.write) finishWriting();
+  showBeta();
 });
+betaToggle.addEventListener('change', () => {
+  settings.beta = betaToggle.checked;
+  save();
+  showBeta();
+});
+
+// ---- Beta, who does the writing when her switch is on ----
+// She is drawn by the Meet the Helpers page (characters.js) and moves so that the tip of her
+// pencil follows the chalk as it writes each piece.
+const wrap = board.parentElement;
+const betaEl = document.createElement('div');
+betaEl.className = 'es-beta';
+betaEl.setAttribute('aria-hidden', 'true');
+betaEl.innerHTML = characterSvg(findCharacter('beta'));
+wrap.append(betaEl);
+const BETA_W = 92; // px; her drawing is 200 x 260
+const BETA_SCALE = BETA_W / 200;
+const TIP = { x: 171.5, y: 224 }; // the pencil tip, in her drawing's units
+const REST_STEP = 96; // px to the right of the last piece, so her body clears it
+let betaAt = null; // { x, y } where the pencil tip is resting
+let route = []; // pieces she is writing: { start, end, x0, x1, y } in performance.now() time
+let betaFrame = 0;
+let restAt = null; // where she is stepping to after writing
+
+const betaOn = () => settings.write && settings.beta;
+function showBeta() {
+  betaEl.hidden = !betaOn();
+  wrap.classList.toggle('es-with-beta', betaOn());
+  if (betaEl.hidden) { route = []; return; }
+  if (!betaAt) restBeta();
+  placeBeta(betaAt.x, betaAt.y, false);
+}
+function placeBeta(x, y, writing) {
+  const maxX = wrap.scrollWidth - BETA_W + TIP.x * BETA_SCALE - 4;
+  const cx = Math.min(Math.max(x, TIP.x * BETA_SCALE), maxX);
+  betaEl.style.transform = `translate(${cx - TIP.x * BETA_SCALE}px, ${y - TIP.y * BETA_SCALE}px)`;
+  betaEl.classList.toggle('writing', writing);
+}
+// Where she waits: at the end of the last line on the board.
+function restBeta() {
+  const shownCells = [...board.children].filter((c) => !c.hidden && c.classList.contains('es-r'));
+  const last = shownCells.at(-1);
+  if (!last) { betaAt = { x: 40, y: 60 }; return; }
+  const r = contentRect(last);
+  betaAt = { x: r.right + REST_STEP, y: r.bottom - 6 };
+}
+// A piece's ink, relative to the board's frame (so it scrolls with the board).
+function contentRect(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const r = range.getBoundingClientRect();
+  const w = wrap.getBoundingClientRect();
+  const left = r.left - w.left + wrap.scrollLeft - wrap.clientLeft;
+  const top = r.top - w.top + wrap.scrollTop - wrap.clientTop;
+  return { left, right: left + r.width, top, bottom: top + r.height, width: r.width };
+}
+// Where the pencil goes along a piece: measured when needed, so a late font or a resize can't
+// leave her writing in the wrong place.
+function inkLine(seg) {
+  const ink = contentRect(seg.c);
+  const y = seg.c.classList.contains('es-seprow') ? (ink.top + ink.bottom) / 2 : ink.bottom - (ink.bottom - ink.top) * 0.2;
+  return { x0: ink.left, x1: ink.right, y };
+}
+function moveBeta(now) {
+  betaFrame = 0;
+  if (!betaOn()) return;
+  route = route.filter((seg, i) => seg.end > now - 1000 || i === route.length - 1);
+  let pos = betaAt;
+  let writing = false;
+  const next = route.find((seg) => seg.end > now);
+  if (next) {
+    restAt = null;
+    const line = inkLine(next);
+    if (now >= next.start) {
+      const f = (now - next.start) / (next.end - next.start);
+      pos = { x: line.x0 + (line.x1 - line.x0) * f, y: line.y + Math.sin(now / 45) * 1.5 };
+      writing = true;
+    } else {
+      // Walking to the next piece: go there in the gap before it starts.
+      if (!next.from) next.from = { ...betaAt, at: now };
+      const f = Math.min(1, (now - next.from.at) / Math.max(1, next.start - next.from.at));
+      pos = { x: next.from.x + (line.x0 - next.from.x) * f, y: next.from.y + (line.y - next.from.y) * f };
+    }
+    betaFrame = requestAnimationFrame(moveBeta);
+  } else if (route.length) {
+    // Done: step to the right, so she doesn't stand in front of what she just wrote.
+    const line = inkLine(route.at(-1));
+    restAt = { x: line.x1 + REST_STEP, y: line.y };
+    route = [];
+  }
+  if (!route.length && restAt) {
+    pos = { x: pos.x + (restAt.x - pos.x) * 0.15, y: pos.y + (restAt.y - pos.y) * 0.15 };
+    if (Math.abs(restAt.x - pos.x) + Math.abs(restAt.y - pos.y) < 0.5) { pos = restAt; restAt = null; }
+    else betaFrame = requestAnimationFrame(moveBeta);
+  }
+  betaAt = pos;
+  placeBeta(pos.x, pos.y, writing);
+}
 
 let eq = null;
 let shown = 0; // the last step on the board
@@ -65,7 +184,8 @@ function cell(cls, html, step) {
   board.append(d);
   return d;
 }
-const expr = (w) => `<span class="es-expr">${w.html}</span>`;
+// The handwriting font has no prime mark (as in f′), so primes are drawn in a plain font.
+const expr = (w) => `<span class="es-expr">${w.html.replace(/′/g, '<span class="es-prime">′</span>')}</span>`;
 
 function draw() {
   board.innerHTML = '';
@@ -98,7 +218,7 @@ function draw() {
       checkStarted = true;
       cell('es-checkhead', 'Check', i);
     }
-    const extra = s.kind === 'check' ? ' es-checkline' : '';
+    const extra = s.kind === 'check' ? ' es-checkline' : s.rule ? ' es-ruleline' : '';
     const box = s.answer ? ' es-box' : '';
     cell(`es-l${extra}${box}`, expr(s.left), i);
     cell(`es-eq${extra}${box}`, '=', i);
@@ -156,19 +276,23 @@ function placeOps(animate = false) {
 // A box around the answer line, from the x to the number.
 function boxAnswer(animate) {
   const old = board.querySelector('.es-boxdraw');
-  old?.remove();
   const l = board.querySelector('.es-l.es-box');
   const r = board.querySelector('.es-r.es-box');
-  if (!l || l.hidden) return;
+  if (!l || l.hidden) { old?.remove(); return; }
   const b = board.getBoundingClientRect();
   const a = l.querySelector('.es-expr').getBoundingClientRect();
   const z = r.querySelector('.es-expr').getBoundingClientRect();
   const pad = 10;
-  const box = document.createElement('div');
-  box.className = 'es-boxdraw';
+  // An answer box already drawn is only moved, so a resize can't restart its drawing.
+  const box = old || document.createElement('div');
+  if (!old) box.className = 'es-boxdraw';
   if (animate && !old) {
     box.classList.add(animate === 'write' ? 'es-write' : 'es-new');
-    box.style.setProperty('--delay', `${writeEnd}s`);
+    // Drawn just after the answer line's last piece is written.
+    const after = r.classList.contains('es-write')
+      ? parseFloat(r.style.getPropertyValue('--delay')) + parseFloat(r.style.getPropertyValue('--dur'))
+      : writeEnd;
+    box.style.setProperty('--delay', `${after}s`);
     box.style.setProperty('--dur', '0.6s');
   }
   box.dataset.step = l.dataset.step;
@@ -178,7 +302,7 @@ function boxAnswer(animate) {
     width: `${z.right - a.left + 2 * pad}px`,
     height: `${Math.max(a.bottom, z.bottom) - Math.min(a.top, z.top) + pad}px`,
   });
-  board.append(box);
+  if (!old) board.append(box);
 }
 
 // How long chalk takes to write a piece: longer for more to write.
@@ -196,14 +320,16 @@ let writeEnd = 0; // when the last new piece is done, in seconds from now
 function finishWriting() {
   for (const c of board.children) c.classList.remove('es-write', 'es-new');
   chalkFreeAt = 0;
+  route = [];
 }
 
 // mode 'write' writes the new lines in chalk when the toggle is on (otherwise they appear at
 // once); false shows them at once.
-function show(n, mode = 'write') {
+function show(n, mode = 'write', speed = 1) {
   if (mode === 'write' && !settings.write) mode = false;
   shown = Math.max(0, Math.min(n, eq.steps.length - 1));
   let t = mode === 'write' ? Math.max(0, (chalkFreeAt - performance.now()) / 1000) : 0;
+  const written = [];
   for (const c of board.children) {
     if (c.classList.contains('es-boxdraw')) continue;
     const step = Number(c.dataset.step);
@@ -218,7 +344,10 @@ function show(n, mode = 'write') {
     c.style.removeProperty('--delay');
     c.style.removeProperty('--dur');
     if (mode === 'write') {
-      const dur = writeTime(c);
+      const dur = writeTime(c) * speed;
+      if (dur === 0) continue;
+      if (betaOn()) t += 0.18 * speed; // time for Beta to walk over to the next piece
+      written.push({ c, t, dur });
       c.style.setProperty('--delay', `${t}s`);
       c.style.setProperty('--dur', `${dur}s`);
       void c.offsetWidth; // restart the animation
@@ -228,27 +357,53 @@ function show(n, mode = 'write') {
   }
   writeEnd = t;
   if (mode === 'write') chalkFreeAt = performance.now() + t * 1000 + 600; // the answer box, if any
+  if (betaOn() && mode !== 'write') { route = []; restBeta(); placeBeta(betaAt.x, betaAt.y, false); }
   placeOps(mode);
+  // Now that the operations are in place: the chalk starts where each piece's ink starts, not
+  // at the edge of its cell, and Beta's pencil follows the ink.
+  const now = performance.now();
+  for (const w of written) {
+    const cell = w.c.getBoundingClientRect();
+    const ink = contentRect(w.c);
+    const wr = wrap.getBoundingClientRect();
+    const cellLeft = cell.left - wr.left + wrap.scrollLeft - wrap.clientLeft;
+    const from = cell.width ? Math.max(0, Math.min(100, ((ink.left - cellLeft) / cell.width) * 100)) : 0;
+    w.c.style.setProperty('--from', `${from}%`);
+    if (betaOn()) route.push({ start: now + w.t * 1000, end: now + (w.t + w.dur) * 1000, c: w.c });
+  }
+  if (betaOn() && route.length && !betaFrame) betaFrame = requestAnimationFrame(moveBeta);
   const last = eq.steps.length - 1;
   count.textContent = shown === 0
-    ? `${last} steps to go, counting the check.`
-    : shown === last ? 'Solved and checked.' : `Step ${shown} of ${last}`;
+    ? (eq.kind === 'derivative' ? `${last} steps to go.` : `${last} steps to go, counting the check.`)
+    : shown === last ? (eq.kind === 'derivative' ? 'Done.' : 'Solved and checked.') : `Step ${shown} of ${last}`;
   nextBtn.disabled = allBtn.disabled = shown === last;
   hideBtn.disabled = shown === 0;
 }
 
 function newEquation() {
-  eq = makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
+  const derivative = DERIVATIVE_TYPES.some((t) => t.id === settings.type);
+  eq = derivative
+    ? makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '')
+    : makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
+  board.classList.toggle('es-deriv', derivative);
+  $('prompt').innerHTML = derivative ? 'Find the derivative.' : 'Solve for <i class="es-var">x</i>.';
   draw();
   chalkFreeAt = 0;
+  route = [];
   show(0, 'write');
 }
 
 nextBtn.addEventListener('click', () => show(shown + 1));
-allBtn.addEventListener('click', () => show(eq.steps.length - 1, 'write'));
+// Show all writes the rest a little faster, so a whole solution doesn't take too long.
+allBtn.addEventListener('click', () => show(eq.steps.length - 1, 'write', 0.55));
 hideBtn.addEventListener('click', () => { finishWriting(); show(0, false); });
 newBtn.addEventListener('click', newEquation);
 window.addEventListener('resize', () => placeOps());
+// The board changes size when the handwriting font arrives: put the operations and the answer
+// box in place again.
+if (window.ResizeObserver) new ResizeObserver(() => placeOps()).observe(board);
+document.fonts?.addEventListener?.('loadingdone', () => placeOps()); // e.g. the bold answer font
 document.fonts?.ready.then(() => placeOps());
 
+showBeta();
 newEquation();

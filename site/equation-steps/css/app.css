@@ -95,6 +95,14 @@
 /* Fractions such as x/3. */
 .es-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 0.85em; line-height: 1.1; margin: 0 0.08em; }
 .es-frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 0.15em; }
+/* A whole side that is a fraction (the quotient rule): full size, with room between the lines. */
+.es-frac.es-bigfrac { font-size: 1em; line-height: 1.25; margin: 0.15em 0.08em; }
+.es-frac.es-bigfrac > span { padding: 0.05em 0.25em; }
+.es-board sup { font-size: 0.6em; vertical-align: 0.75em; line-height: 0; margin-left: 0.03em; }
+.es-board .es-ruleline { color: var(--es-note); }
+.es-group { margin-bottom: 0.6rem; }
+.es-group-name { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
+.es-prime { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 400; margin: 0 0.03em; }
 
 /* The answer, boxed (the page draws the box around "x = 6"). */
 .es-board { position: relative; }
@@ -120,7 +128,21 @@
 .es-new { animation: es-fade 0.3s ease-out both; }
 .es-write { animation: es-write var(--dur, 0.5s) linear var(--delay, 0s) both; }
 @keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes es-write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes es-write {
+  from { clip-path: inset(-20% calc(100% - var(--from, 0%)) -20% 0); opacity: 0; }
+  3% { opacity: 1; }
+  to { clip-path: inset(-20% 0 -20% 0); opacity: 1; }
+}
+
+/* Beta, holding the chalk (well, her pencil). The page moves her. */
+.es-beta { position: absolute; left: 0; top: 0; width: 92px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-beta[hidden] { display: none; }
+.es-board-wrap.es-with-beta { padding-top: 6rem; } /* room for Beta above the first line */
+.es-beta svg { display: block; width: 100%; height: auto; }
+.es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 85% 86%; }
+@keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.es-switch.es-sub { margin-left: 1.6rem; margin-top: -0.4rem; }
+.es-switch:has(input:disabled) { opacity: 0.5; cursor: default; }
 /* The write toggle is the person's own choice, so it decides about .es-write; it starts off
    when the device asks for less motion. */
 @media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
@@ -132,8 +154,9 @@
 /* Phones: the notes go under each line. */
 @media (max-width: 640px) {
   .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 8px; }
-  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: center; }
+  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; }
   .es-note:empty { display: none; }
+  .es-board.es-deriv { font-size: 1.1rem; } /* the quotient rule's long fractions */
 }
 
