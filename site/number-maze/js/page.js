@@ -46,13 +46,17 @@ function newMaze() {
 
 function draw() {
   grid.replaceChildren();
-  grid.style.setProperty('--rows', maze.rows);
-  grid.style.setProperty('--cols', maze.cols);
+  // Even tracks hold number boxes, odd tracks the links between them.
+  const tracks = (n) => Array.from({ length: n }, (_, i) => (i % 2 ? 'var(--link)' : 'var(--cell)')).join(' ');
+  grid.style.setProperty('--col-tracks', tracks(maze.cols));
+  grid.style.setProperty('--row-tracks', tracks(maze.rows));
+  grid.style.setProperty('--units', (maze.cols + 1) / 2 + ((maze.cols - 1) / 2) * 0.8);
   inputs = [];
   // The boxes go in path order, so Tab moves along the path, wherever the boxes sit.
   maze.cells.forEach((cell, i) => {
     const box = document.createElement('div');
     box.className = `nm-cell ${cell.kind}`;
+    if (cell.kind === 'op') box.classList.add(cell.row % 2 ? 'down' : 'across');
     box.style.gridRow = cell.row + 1;
     box.style.gridColumn = cell.col + 1;
     if (cell.kind === 'blank') {

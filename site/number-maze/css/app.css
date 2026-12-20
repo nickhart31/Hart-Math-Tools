@@ -11,25 +11,36 @@
   background: var(--bg); color: var(--text);
 }
 
-/* The boxes sit on a grid; the empty spaces between them are the gaps in the maze. */
+/* The number boxes sit on the even rows and columns of a grid. The odd rows and columns are
+   narrower links: an operation sits there, between the two boxes it joins (left or right of a
+   box when the path runs across, above or below when it runs up or down). Empty links are the
+   gaps in the maze. */
 .nm-grid {
-  --cell: min(3.6rem, calc((100vw - 4.5rem) / var(--cols)));
+  --cell: min(4rem, calc((100vw - 4.5rem) / var(--units)));
+  --link: calc(var(--cell) * 0.8);
   display: grid;
-  grid-template-columns: repeat(var(--cols), var(--cell));
-  grid-template-rows: repeat(var(--rows), var(--cell));
+  grid-template-columns: var(--col-tracks);
+  grid-template-rows: var(--row-tracks);
   justify-content: center;
   margin: 0 auto;
 }
 
 .nm-cell {
   display: flex; align-items: center; justify-content: center; position: relative;
-  border: 1px solid var(--text); margin: -0.5px; background: var(--surface);
+  border: 2px solid var(--text); border-radius: 6px; background: var(--surface);
   font-size: calc(var(--cell) * 0.36); font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.nm-cell.op { background: var(--nm-op); font-weight: 600; }
-.nm-cell.start, .nm-cell.end { font-weight: 800; z-index: 1; }
-.nm-cell.start { outline: 3px solid var(--nm-start); outline-offset: -3px; }
-.nm-cell.end { outline: 3px solid var(--nm-end); outline-offset: -3px; }
+
+/* An operation: a shaded bridge across the link, joining the two boxes. */
+.nm-cell.op {
+  z-index: 2; border-width: 1.5px; border-radius: 999px; background: var(--nm-op);
+  font-size: calc(var(--cell) * 0.3); font-weight: 700; white-space: nowrap;
+}
+.nm-cell.op.across { height: calc(var(--cell) * 0.5); align-self: center; margin: 0 -3px; }
+.nm-cell.op.down { width: calc(var(--cell) * 0.72); justify-self: center; margin: -3px 0; }
+.nm-cell.start, .nm-cell.end { font-weight: 800; z-index: 1; padding-top: calc(var(--cell) * 0.16); }
+.nm-cell.start { border-color: var(--nm-start); border-width: 3px; }
+.nm-cell.end { border-color: var(--nm-end); border-width: 3px; }
 .nm-tag {
   position: absolute; top: 4px; left: 0; right: 0; font-size: max(0.55rem, calc(var(--cell) * 0.17));
   font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1;
@@ -38,7 +49,7 @@
 .nm-cell.end .nm-tag { color: var(--nm-end); }
 
 .nm-cell input {
-  width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 0;
+  width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 4px;
   background: transparent; color: var(--text); text-align: center;
   font: inherit; font-size: calc(var(--cell) * 0.36); font-weight: 700;
 }

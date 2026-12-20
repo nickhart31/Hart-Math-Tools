@@ -76,7 +76,9 @@ answers and problems for each operation, whichever mode they came from, plus a t
 ## Number Maze
 
 `site/number-maze/` makes path puzzles: a start number, then an operation box and an empty box,
-again and again, along a winding path that ends on a final number. The student types each step's
+again and again, along a winding path that ends on a final number. Each operation sits between
+the two boxes it joins: left or right of a box when the path runs across, above or below when it
+runs up or down. The student types each step's
 answer; Tab (or Enter) moves to the next box along the path, and Check marks every box right or wrong.
 
 ```
