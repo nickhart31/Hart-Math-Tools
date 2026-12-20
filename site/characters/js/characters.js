@@ -265,7 +265,8 @@ const delta = {
 // Each sits on the top curve of the ε, behind the body so its base tucks in. Only one shows at a
 // time (data-hair); the page switches between them.
 
-const HAIR = '#3b2314', HAIR_LINE = '#1e1009', HAIR_SHINE = '#7a4a2c';
+// Mint green: it reads clearly against Epsilon's orange.
+const HAIR = '#2ec4a0', HAIR_LINE = '#0f5c4b', HAIR_SHINE = '#a6f2df';
 
 function outlined(shapes, fill = HAIR) {
   return `<g fill="${fill}" stroke="${HAIR_LINE}" stroke-width="5" stroke-linejoin="round">${shapes}</g><g fill="${fill}">${shapes}</g>`;
@@ -300,7 +301,7 @@ export const EPSILON_HAIR = [
     id: 'afro', label: 'Mini afro',
     svg: `${outlined(AFRO_PUFFS)}
       <path d="M86,30 q5,-6 12,-6 M104,20 q6,-3 12,0 M122,27 q5,1 8,6" fill="none" stroke="${HAIR_SHINE}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M82,42 q3,-3 6,-2 M112,32 q3,-2 6,0 M96,32 q2,-2 5,-1" fill="none" stroke="#5c3520" stroke-width="2" stroke-linecap="round"/>`,
+      <path d="M82,42 q3,-3 6,-2 M112,32 q3,-2 6,0 M96,32 q2,-2 5,-1" fill="none" stroke="#1f8f74" stroke-width="2" stroke-linecap="round"/>`,
   },
 ];
 export const DEFAULT_HAIR = 'spiky';
