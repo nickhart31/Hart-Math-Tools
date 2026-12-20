@@ -1,0 +1,81 @@
+/* Sieve of Eratosthenes (on top of ../css/style.css). */
+.sv-panel {
+  --sv-prime: #2e9d4f; --sv-c1: #8a8a90; --sv-c2: #2f5bea; --sv-c3: #d9731a; --sv-c5: #8e44c9; --sv-c7: #c2185b;
+  --sv-wrong: #b3261e;
+  text-align: center;
+}
+@media (prefers-color-scheme: dark) {
+  .sv-panel { --sv-prime: #3fae62; --sv-c1: #8a8a90; --sv-c2: #7c9bff; --sv-c3: #f29a4a; --sv-c5: #c08cf0; --sv-c7: #f06292; --sv-wrong: #ff8a80; }
+}
+
+/* The steps across the top. */
+.sv-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.sv-steps li {
+  font-size: 0.8rem; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted);
+}
+.sv-steps li.done { color: var(--sv-prime); border-color: var(--sv-prime); }
+.sv-steps li.done::before { content: '✓ '; }
+.sv-steps li.current { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+.sv-task { max-width: 40rem; margin: 0 auto 1rem; }
+.sv-step-name { font-size: 1.3rem; font-weight: 800; margin: 0 0 0.35rem; }
+.sv-instructions { margin: 0; font-size: 1.05rem; line-height: 1.45; min-height: 3rem; }
+
+/* The hundreds chart. */
+.sv-grid {
+  --cell: min(3.4rem, calc((100vw - 4rem) / 10));
+  display: grid; grid-template-columns: repeat(10, var(--cell)); grid-auto-rows: var(--cell);
+  justify-content: center; gap: 3px; margin: 0 auto;
+}
+.sv-cell {
+  position: relative; padding: 0; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: calc(var(--cell) * 0.36); font-weight: 700;
+  font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.15s, transform 0.1s;
+}
+.sv-cell:hover { border-color: var(--accent); }
+.sv-cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.sv-cell.prime { background: var(--sv-prime); border-color: var(--sv-prime); color: #fff; }
+.sv-cell.crossed { color: var(--muted); background: var(--bg); }
+.sv-cell.crossed::after {
+  content: ''; position: absolute; inset: 14%; pointer-events: none; opacity: 0.8;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1.25px), var(--x) calc(50% - 1.25px), var(--x) calc(50% + 1.25px), transparent calc(50% + 1.25px)),
+    linear-gradient(to top left, transparent calc(50% - 1.25px), var(--x) calc(50% - 1.25px), var(--x) calc(50% + 1.25px), transparent calc(50% + 1.25px));
+}
+.sv-cell.by-1 { --x: var(--sv-c1); }
+.sv-cell.by-2 { --x: var(--sv-c2); }
+.sv-cell.by-3 { --x: var(--sv-c3); }
+.sv-cell.by-5 { --x: var(--sv-c5); }
+.sv-cell.by-7 { --x: var(--sv-c7); }
+.sv-cell.just { animation: sv-pop 0.25s ease-out; }
+.sv-cell.wrong { background: color-mix(in srgb, var(--sv-wrong) 22%, var(--surface)); border-color: var(--sv-wrong); animation: sv-shake 0.35s; }
+.sv-cell.point { box-shadow: 0 0 0 3px var(--accent); animation: sv-pulse 1s ease-in-out infinite; z-index: 1; }
+
+@keyframes sv-pop { from { transform: scale(1.18); } to { transform: scale(1); } }
+@keyframes sv-shake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+@keyframes sv-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .sv-cell { animation: none !important; } }
+
+.sv-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--muted); min-height: 1.2rem; }
+.sv-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sv-legend i { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; }
+.sv-legend .x { font-style: normal; font-weight: 800; color: var(--x); width: auto; height: auto; }
+.sv-legend .g { background: var(--sv-prime); }
+
+.sv-feedback { min-height: 1.6rem; font-size: 1.1rem; font-weight: 600; margin: 1rem auto 0.25rem; max-width: 40rem; }
+.sv-feedback.correct { color: var(--sv-prime); }
+.sv-feedback.try { color: var(--sv-wrong); }
+.sv-hint { min-height: 1.4rem; margin: 0 auto 0.75rem; max-width: 40rem; color: var(--muted); }
+.sv-hint:not(:empty)::before { content: 'Hint: '; font-weight: 700; color: var(--accent); }
+
+.sv-actions { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+.sv-restart { margin-top: 1.25rem; }
+
+.sv-summary { margin: 1rem auto 0; max-width: 40rem; padding: 1rem; border-radius: var(--radius); background: color-mix(in srgb, var(--sv-prime) 12%, var(--surface)); }
+.sv-summary h2 { margin: 0 0 0.5rem; color: var(--sv-prime); }
+.sv-prime-list { font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.6; }
+
+@media print {
+  .site-header, .site-footer, .sv-actions, .lede, .sv-steps { display: none; }
+  .sv-panel { border: 0; }
+}
