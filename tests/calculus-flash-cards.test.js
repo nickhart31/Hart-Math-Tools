@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  DERIVATIVES, INTEGRALS, RULES, ALL_CARDS, cardById, cleanSettings, deckCards, choicesFor, shuffle,
+  DERIVATIVES, INTEGRALS, RULES, ALL_CARDS, LEVEL_OF, cardById, cleanSettings, deckCards, choicesFor, shuffle,
 } from '../site/calculus-flash-cards/js/lib/cards.js';
 import {
   newSession, currentCardId, isDone, answer, stats, missedList, isValidSession,
@@ -71,13 +71,35 @@ test('choices: four, the answer among them, no repeats', () => {
   }
 });
 
-test('deck choice: groups and directions', () => {
-  assert.equal(deckCards({ groups: ['deriv'], direction: 'forward' }).length, 16);
-  assert.equal(deckCards({ groups: ['integ'], direction: 'reverse' }).length, 20);
-  assert.equal(deckCards({ groups: ['rules'], direction: 'both' }).length, 12);
-  assert.equal(deckCards({ groups: ['deriv', 'integ', 'rules'], direction: 'both' }).length, 84);
-  assert.deepEqual(cleanSettings({ groups: ['rules', 'nope'], direction: 'sideways' }), { groups: ['rules'], direction: 'both' });
-  assert.deepEqual(cleanSettings(null), { groups: ['deriv', 'integ'], direction: 'both' });
+test('every pair has a level, and every card is in exactly one topic and level', () => {
+  const ids = [...DERIVATIVES, ...INTEGRALS, ...RULES].map((p) => p.id);
+  assert.deepEqual(Object.keys(LEVEL_OF).sort(), [...ids].sort());
+  for (const card of ALL_CARDS) {
+    assert.ok(['deriv', 'integ'].includes(card.topic), card.id);
+    assert.ok(['easy', 'medium', 'hard'].includes(card.level), card.id);
+  }
+  assert.equal(cardById('r-parts:f').topic, 'integ');
+  assert.equal(cardById('r-chain:f').topic, 'deriv');
+});
+
+test('deck choice: topic, difficulty and direction', () => {
+  const size = (topic, level, direction = 'both') => deckCards({ topic, level, direction }).length;
+  // Derivatives: 5 + 2 rules easy, 6 + 2 rules medium, 5 + 1 rule hard. Integrals: 5, 7 + by parts, 8.
+  assert.deepEqual(['easy', 'medium', 'hard', 'all'].map((l) => size('deriv', l)), [14, 16, 12, 42]);
+  assert.deepEqual(['easy', 'medium', 'hard', 'all'].map((l) => size('integ', l)), [10, 16, 16, 42]);
+  assert.equal(size('deriv', 'easy', 'forward'), 7);
+  assert.equal(size('integ', 'hard', 'reverse'), 8);
+  for (const topic of ['deriv', 'integ']) {
+    for (const level of ['easy', 'medium', 'hard']) {
+      for (const card of deckCards({ topic, level, direction: 'both' })) {
+        assert.equal(card.topic, topic);
+        assert.equal(card.level, level);
+      }
+    }
+  }
+  assert.deepEqual(cleanSettings({ topic: 'integ', level: 'hard', direction: 'reverse' }), { topic: 'integ', level: 'hard', direction: 'reverse' });
+  assert.deepEqual(cleanSettings({ groups: ['rules'], direction: 'sideways' }), { topic: 'deriv', level: 'easy', direction: 'both' });
+  assert.deepEqual(cleanSettings(null), { topic: 'deriv', level: 'easy', direction: 'both' });
 });
 
 test('shuffle keeps every card', () => {
