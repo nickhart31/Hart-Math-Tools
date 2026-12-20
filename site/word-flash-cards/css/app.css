@@ -380,3 +380,18 @@ button.wf-pile:focus-visible { outline: 3px solid var(--accent); outline-offset:
   .wf-keys { display: none; }
   .wf-judge button { min-width: 0; flex: 1; }
 }
+
+/* The blank "write your own" row at the top of the definitions, and the "Show more" link */
+.wf-own-def { cursor: default; margin-bottom: 0.6rem; border-style: dashed; }
+.wf-own-def.checked { border-style: solid; }
+.wf-own-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.wf-own-fields textarea {
+  font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text); resize: vertical; width: 100%;
+}
+.wf-own-more { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.wf-own-more select { font-size: 0.9rem; padding: 0.3rem 0.4rem; background: var(--surface); }
+.wf-own-more input { flex: 1; min-width: 10rem; font-size: 0.9rem; padding: 0.3rem 0.5rem; background: var(--surface); }
+.wf-def-pos { color: var(--accent); font-weight: 600; }
+.wf-defs { max-height: none; gap: 0; }
+.wf-more-defs { margin-top: 0.2rem; font-weight: 600; }
