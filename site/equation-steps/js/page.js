@@ -10,15 +10,18 @@ const hideBtn = $('hide');
 const newBtn = $('new');
 
 const KEY = 'es-settings';
+// Writing each line out in chalk starts on, unless the device asks for less motion.
+const WRITE_DEFAULT = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
     return {
       type: TYPES.some((t) => t.id === s.type) ? s.type : 'mixed',
       level: LEVELS.some((l) => l.id === s.level) ? s.level : 'easy',
+      write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
     };
   } catch {
-    return { type: 'mixed', level: 'easy' };
+    return { type: 'mixed', level: 'easy', write: WRITE_DEFAULT };
   }
 }
 const settings = loadSettings();
@@ -41,6 +44,14 @@ function chips(containerId, name, list, current, onPick) {
 }
 chips('type-options', 'type', TYPES, settings.type, (id) => { settings.type = id; save(); newEquation(); });
 chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
+
+const writeToggle = $('write-toggle');
+writeToggle.checked = settings.write;
+writeToggle.addEventListener('change', () => {
+  settings.write = writeToggle.checked;
+  save();
+  if (!settings.write) finishWriting();
+});
 
 let eq = null;
 let shown = 0; // the last step on the board
@@ -176,21 +187,36 @@ const writeTime = (el) => {
   return n === 0 ? 0 : Math.min(0.12 + n * 0.055, 1.3);
 };
 
-// mode: 'write' writes the new lines in chalk one piece at a time, 'fade' fades them in, and
-// anything else shows them at once.
-let writeEnd = 0; // when the chalk finishes the last piece, in seconds from now
+// When the chalk finishes the piece it is writing (performance.now() time), so new pieces wait
+// their turn instead of being written on top of each other.
+let chalkFreeAt = 0;
+let writeEnd = 0; // when the last new piece is done, in seconds from now
+
+// Shows everything that is still being written, at once.
+function finishWriting() {
+  for (const c of board.children) c.classList.remove('es-write', 'es-new');
+  chalkFreeAt = 0;
+}
+
+// mode 'write' writes the new lines in chalk when the toggle is on (otherwise they appear at
+// once); false shows them at once.
 function show(n, mode = 'write') {
+  if (mode === 'write' && !settings.write) mode = false;
   shown = Math.max(0, Math.min(n, eq.steps.length - 1));
-  let t = 0;
+  let t = mode === 'write' ? Math.max(0, (chalkFreeAt - performance.now()) / 1000) : 0;
   for (const c of board.children) {
     if (c.classList.contains('es-boxdraw')) continue;
     const step = Number(c.dataset.step);
     const appears = c.hidden && step <= shown;
     c.hidden = step > shown;
+    if (!appears) {
+      if (c.hidden) c.classList.remove('es-new', 'es-write');
+      if (mode !== 'write') c.classList.remove('es-new', 'es-write');
+      continue;
+    }
     c.classList.remove('es-new', 'es-write');
     c.style.removeProperty('--delay');
     c.style.removeProperty('--dur');
-    if (!appears) continue;
     if (mode === 'write') {
       const dur = writeTime(c);
       c.style.setProperty('--delay', `${t}s`);
@@ -198,12 +224,10 @@ function show(n, mode = 'write') {
       void c.offsetWidth; // restart the animation
       c.classList.add('es-write');
       t += dur;
-    } else if (mode === 'fade') {
-      void c.offsetWidth;
-      c.classList.add('es-new');
     }
   }
   writeEnd = t;
+  if (mode === 'write') chalkFreeAt = performance.now() + t * 1000 + 600; // the answer box, if any
   placeOps(mode);
   const last = eq.steps.length - 1;
   count.textContent = shown === 0
@@ -216,12 +240,13 @@ function show(n, mode = 'write') {
 function newEquation() {
   eq = makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
   draw();
+  chalkFreeAt = 0;
   show(0, 'write');
 }
 
 nextBtn.addEventListener('click', () => show(shown + 1));
-allBtn.addEventListener('click', () => show(eq.steps.length - 1, 'fade'));
-hideBtn.addEventListener('click', () => show(0, false));
+allBtn.addEventListener('click', () => show(eq.steps.length - 1, 'write'));
+hideBtn.addEventListener('click', () => { finishWriting(); show(0, false); });
 newBtn.addEventListener('click', newEquation);
 window.addEventListener('resize', () => placeOps());
 document.fonts?.ready.then(() => placeOps());

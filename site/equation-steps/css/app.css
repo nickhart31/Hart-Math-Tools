@@ -12,6 +12,16 @@
 .es-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 .es-chip:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+/* The "write each line in chalk" switch. */
+.es-switch { flex-direction: row; align-items: center; gap: 0.7rem; cursor: pointer; color: var(--text); font-size: 1rem; margin: 0.2rem 0 0.9rem; width: fit-content; user-select: none; }
+.es-switch input { appearance: none; -webkit-appearance: none; min-width: 0; margin: 0; padding: 0; flex: none;
+  width: 2.6rem; height: 1.5rem; border-radius: 999px; border: none; background: var(--border); position: relative; cursor: pointer; transition: background 0.15s; }
+.es-switch input::after { content: ''; position: absolute; top: 0.17rem; left: 0.17rem; width: 1.16rem; height: 1.16rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform 0.15s; }
+.es-switch input:checked { background: var(--accent); }
+.es-switch input:checked::after { transform: translateX(1.1rem); }
+.es-switch input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.es-switch small { display: block; color: var(--muted); font-size: 0.85rem; }
+
 /* The board: a chalkboard in a wooden frame, written on in chalk (the same in light and dark mode).
    Kalam is a handwriting font (SIL Open Font License, fonts/OFL.txt), kept here so the page needs no CDN. */
 @font-face { font-family: 'EsChalk'; font-weight: 400; font-display: swap; src: url(../fonts/kalam-latin-400-normal.woff2) format('woff2'); }
@@ -111,7 +121,9 @@
 .es-write { animation: es-write var(--dur, 0.5s) linear var(--delay, 0s) both; }
 @keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes es-write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
-@media (prefers-reduced-motion: reduce) { .es-new, .es-write { animation: none; } }
+/* The write toggle is the person's own choice, so it decides about .es-write; it starts off
+   when the device asks for less motion. */
+@media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
 
 .es-count { text-align: center; color: var(--muted); margin: 0.8rem 0 0; min-height: 1.5em; }
 .es-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
