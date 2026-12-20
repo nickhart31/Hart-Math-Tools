@@ -609,7 +609,6 @@ input.nl-piece.wrong { border-color: var(--error); }
 .pf-or[hidden] { display: none; }
 .pf-keys { display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; }
 .pf-keys button { min-width: 3rem; font-size: 1.15rem; font-weight: 700; padding: 0.3rem 0.8rem; }
-.pf-preview { min-height: 1.8rem; margin: 0.5rem 0 0; font-size: 1.4rem; font-weight: 700; }
 .pf-help { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
 
 .pf-feedback { min-height: 1.6rem; font-size: 1.1rem; font-weight: 600; margin: 1rem 0 0.75rem; }
