@@ -440,3 +440,43 @@ export function practiceStats(p) {
 export function missedList(p) {
   return Object.entries(p.misses).sort((a, b) => b[1] - a[1]).map(([id, times]) => ({ id, times }));
 }
+
+// ---------- Multiple choice ----------
+
+export const CHOICES = 4;
+
+// Multiple choice needs a right answer and three others, all from different cards.
+export function canMultipleChoice(data) {
+  return data.cards.length >= CHOICES;
+}
+
+const choiceText = (card, answer) => (answer === 'word' ? card.word : card.definitions[0].text);
+
+// Four answers for a card, shuffled: the right one and three distractors from the student's other
+// cards (any of them, not just the deck being practiced). answer 'definition' (word shown first)
+// offers each card's first definition; answer 'word' (definitions shown first) offers words.
+// The best distractors are the hardest to rule out: the same part of speech first, then a shared
+// category; ties are broken at random. Returns [{ id, text, pos, right }].
+export function choicesFor(data, cardId, answer = 'definition', rng = Math.random) {
+  const card = data.cards.find((c) => c.id === cardId);
+  if (!card) return [];
+  const pos = card.definitions[0].pos;
+  const seen = new Set([normal(choiceText(card, answer))]);
+  const scored = shuffle(data.cards.filter((c) => c.id !== cardId), rng)
+    .map((c) => ({
+      c,
+      score: (c.definitions.some((d) => d.pos === pos) ? 2 : 0)
+        + (c.categories.some((k) => card.categories.includes(k)) ? 1 : 0),
+    }))
+    .sort((a, b) => b.score - a.score);
+  const picks = [];
+  for (const { c } of scored) {
+    if (picks.length === CHOICES - 1) break;
+    const key = normal(choiceText(c, answer));
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    picks.push(c);
+  }
+  const option = (c, right) => ({ id: c.id, text: choiceText(c, answer), pos: c.definitions[0].pos, right });
+  return shuffle([option(card, true), ...picks.map((c) => option(c, false))], rng);
+}

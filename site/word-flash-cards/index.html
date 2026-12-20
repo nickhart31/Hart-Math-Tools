@@ -125,6 +125,11 @@
             <label class="wf-radio"><input type="radio" name="match" value="any" checked> In <b>any</b> of these categories</label>
             <label class="wf-radio"><input type="radio" name="match" value="all"> In <b>all</b> of these categories</label>
           </fieldset>
+          <fieldset class="wf-options wf-mc-option">
+            <legend>Answer style</legend>
+            <label class="wf-switch"><input type="checkbox" id="mc-toggle" role="switch"> <span class="wf-switch-track" aria-hidden="true"></span> Multiple choice</label>
+            <p class="wf-mc-note" id="mc-note"></p>
+          </fieldset>
           <fieldset class="wf-options">
             <legend>Show first</legend>
             <label class="wf-radio"><input type="radio" name="first" value="word" checked> The word</label>
@@ -178,6 +183,8 @@
         </div>
 
         <p class="wf-flip-hint" id="flip-hint">Tap the card (or press Space) to flip it.</p>
+        <div class="wf-choices" id="choices" role="group" aria-label="Answer choices" hidden></div>
+        <div class="wf-actions" id="next-row"><button type="button" id="next" hidden>Next card</button></div>
         <div class="wf-actions wf-judge" id="judge">
           <button type="button" class="wf-learning" id="still-learning" disabled>Missed it</button>
           <button type="button" class="wf-known" id="got-it" disabled>Got it right</button>
@@ -185,7 +192,7 @@
         <div class="wf-actions">
           <button type="button" class="secondary" id="end">End practice</button>
         </div>
-        <p class="wf-keys">Keys: Space to flip, 1 for Missed it, 2 for Got it right, M to review the missed pile.</p>
+        <p class="wf-keys">Keys: Space to flip, 1 for Missed it, 2 for Got it right, M to review the missed pile. Multiple choice: 1 to 4 to answer, Enter for the next card.</p>
       </section>
 
       <section class="panel wf-summary" id="summary" hidden>

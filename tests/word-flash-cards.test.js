@@ -239,3 +239,41 @@ test('a practice run deals the missed pile again, round by round, until every ca
   assert.equal(missedList(run)[0].times, 2);
   assert.deepEqual([...run.right].sort(), ['a', 'b', 'c', 'd']);
 });
+
+test('multiple choice: the right answer and three distractors, alike ones first', async () => {
+  const { choicesFor, canMultipleChoice } = await import('../site/word-flash-cards/js/lib/words.js');
+  let data = emptyData();
+  const add = (id, word, pos, cats, text = `${word} means this.`) => {
+    data = saveCard(data, { id, word, categories: cats, definitions: [{ pos, text }] });
+  };
+  add('1', 'serene', 'adjective', ['Vocab']);
+  add('2', 'aloof', 'adjective', ['Vocab']);
+  add('3', 'gregarious', 'adjective', []);
+  assert.ok(!canMultipleChoice(data));
+  add('4', 'mitochondria', 'noun', ['Science']);
+  add('5', 'tranquil', 'adjective', ['Vocab']);
+  add('6', 'osmosis', 'noun', ['Vocab']);
+  assert.ok(canMultipleChoice(data));
+
+  for (let seed = 1; seed < 30; seed += 1) {
+    let s = seed / 31;
+    const rng = () => { s = (s * 9301 + 49297) % 1; return s; };
+    const choices = choicesFor(data, '1', 'definition', rng);
+    assert.equal(choices.length, 4);
+    assert.equal(choices.filter((c) => c.right).length, 1);
+    assert.equal(choices.find((c) => c.right).text, 'serene means this.');
+    assert.equal(new Set(choices.map((c) => c.id)).size, 4);
+    // The three other adjectives always beat the nouns.
+    assert.deepEqual(choices.filter((c) => !c.right).map((c) => c.id).sort(), ['2', '3', '5']);
+  }
+  const words = choicesFor(data, '4', 'word');
+  assert.deepEqual(words.map((c) => c.text).sort().includes('mitochondria'), true);
+  assert.ok(words.some((c) => c.id === '6'), 'the other noun is offered');
+
+  // Two cards with the same definition never show it twice.
+  add('7', 'calm', 'adjective', [], 'serene means this.');
+  for (let i = 0; i < 10; i += 1) {
+    const texts = choicesFor(data, '1').map((c) => c.text);
+    assert.equal(new Set(texts).size, texts.length);
+  }
+});
