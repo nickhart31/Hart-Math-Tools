@@ -7,10 +7,17 @@
 // starting functions offered on the reverse card. They are common slips: a sign, a missing 1/a,
 // no + c, or a neighbouring formula.
 
-export const GROUPS = [
+// The two topics a student picks from. The rules join the topic they belong to.
+export const TOPICS = [
   { id: 'deriv', label: 'Derivatives' },
   { id: 'integ', label: 'Integrals' },
-  { id: 'rules', label: 'Rules' },
+];
+
+export const LEVELS = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+  { id: 'all', label: 'All levels' },
 ];
 
 export const DIRECTIONS = [
@@ -154,6 +161,22 @@ export const RULES = [
     hint: 'The product rule, integrated', wrong: ["uv + \\int u'v\\,dx", "u'v - \\int uv'\\,dx", "uv - \\int u'v'\\,dx"] },
 ];
 
+// Which deck each pair is in. Easy: the basic facts. Medium: the next layer (a constant inside, tan and
+// cot, hyperbolic, the trig integrals, the product and chain rules, by parts). Hard: inverse trig and
+// inverse hyperbolic, the power-reducing integrals, e^ax with sin or cos, the quotient rule.
+export const LEVEL_OF = {
+  'd-power': 'easy', 'd-exp': 'easy', 'd-sin': 'easy', 'd-cos': 'easy', 'd-ln': 'easy',
+  'd-exp-ax': 'medium', 'd-a-x': 'medium', 'd-tan': 'medium', 'd-cot': 'medium', 'd-sinh': 'medium', 'd-cosh': 'medium',
+  'd-log-a': 'hard', 'd-arcsin': 'hard', 'd-arccos': 'hard', 'd-arctan': 'hard', 'd-arccot': 'hard',
+  'i-power': 'easy', 'i-recip': 'easy', 'i-exp-ax': 'easy', 'i-sin': 'easy', 'i-cos': 'easy',
+  'i-tan': 'medium', 'i-cot': 'medium', 'i-sec': 'medium', 'i-csc': 'medium', 'i-tan2': 'medium', 'i-cot2': 'medium', 'i-ln': 'medium',
+  'i-arctan': 'hard', 'i-arcsin': 'hard', 'i-arcsinh': 'hard', 'i-arccosh': 'hard', 'i-sin2': 'hard', 'i-cos2': 'hard', 'i-exp-sin': 'hard', 'i-exp-cos': 'hard',
+  'r-const': 'easy', 'r-sum': 'easy', 'r-product': 'medium', 'r-chain': 'medium', 'r-quotient': 'hard', 'r-parts': 'medium',
+};
+
+// The rules are dealt with the topic they belong to: by parts with the integrals, the rest with the derivatives.
+const RULE_TOPIC = { 'r-parts': 'integ' };
+
 const PAIRS_BY_GROUP = { deriv: DERIVATIVES, integ: INTEGRALS, rules: RULES };
 
 // The whole identity, as the back of a card shows it.
@@ -165,7 +188,8 @@ export function identityTex(group, pair) {
 
 function makeCard(group, pair, dir) {
   const id = `${pair.id}:${dir === 'forward' ? 'f' : 'r'}`;
-  const base = { id, group, dir, pairId: pair.id, hint: pair.hint, identity: identityTex(group, pair), note: pair.note || '' };
+  const topic = group === 'rules' ? (RULE_TOPIC[pair.id] || 'deriv') : group;
+  const base = { id, group, topic, level: LEVEL_OF[pair.id], dir, pairId: pair.id, hint: pair.hint, identity: identityTex(group, pair), note: pair.note || '' };
   if (group === 'deriv') {
     return dir === 'forward'
       ? { ...base, prompt: 'Find the derivative.', tex: `\\frac{d}{dx}\\left(${pair.f}\\right)`, answer: pair.result, wrong: pair.wrong }
@@ -187,7 +211,7 @@ function makeCard(group, pair, dir) {
 }
 
 export const ALL_CARDS = [];
-for (const { id: group } of GROUPS) {
+for (const group of ['deriv', 'integ', 'rules']) {
   for (const pair of PAIRS_BY_GROUP[group]) {
     for (const dir of ['forward', 'reverse']) ALL_CARDS.push(makeCard(group, pair, dir));
   }
@@ -198,19 +222,24 @@ export function cardById(id) {
   return CARDS_BY_ID.get(id) || null;
 }
 
-export const DEFAULT_SETTINGS = { groups: ['deriv', 'integ'], direction: 'both' };
+export const DEFAULT_SETTINGS = { topic: 'deriv', level: 'easy', direction: 'both' };
 
-// Keeps only known groups and a known direction, so old or edited saved settings can't break the page.
+// Keeps only a known topic, level and direction, so old or edited saved settings can't break the page.
 export function cleanSettings(raw) {
-  const groups = Array.isArray(raw?.groups) ? GROUPS.map((g) => g.id).filter((g) => raw.groups.includes(g)) : null;
-  const direction = DIRECTIONS.some((d) => d.id === raw?.direction) ? raw.direction : DEFAULT_SETTINGS.direction;
-  return { groups: groups && groups.length ? groups : [...DEFAULT_SETTINGS.groups], direction };
+  const pick = (list, value, fallback) => (list.some((x) => x.id === value) ? value : fallback);
+  return {
+    topic: pick(TOPICS, raw?.topic, DEFAULT_SETTINGS.topic),
+    level: pick(LEVELS, raw?.level, DEFAULT_SETTINGS.level),
+    direction: pick(DIRECTIONS, raw?.direction, DEFAULT_SETTINGS.direction),
+  };
 }
 
 // The cards a deck holds, in table order.
 export function deckCards(settings) {
-  const { groups, direction } = settings;
-  return ALL_CARDS.filter((c) => groups.includes(c.group) && (direction === 'both' || c.dir === direction));
+  const { topic, level, direction } = settings;
+  return ALL_CARDS.filter((c) => c.topic === topic
+    && (level === 'all' || c.level === level)
+    && (direction === 'both' || c.dir === direction));
 }
 
 export function shuffle(list, rng = Math.random) {

@@ -113,7 +113,9 @@ calculus-flash-cards/
 ```
 
 Each pair makes a forward card (find the derivative or integral) and a reverse card (find the
-function). The wrong answers are written by hand from common mistakes: a wrong sign, a missing 1/a,
+function). The student picks a topic (derivatives or integrals), a difficulty (easy, medium, hard or
+all levels) and a direction. `LEVEL_OF` in `cards.js` puts each pair in a level; the rules join
+their topic (by parts with the integrals, the rest with the derivatives). The wrong answers are written by hand from common mistakes: a wrong sign, a missing 1/a,
 a neighbouring formula, or a missing + c. The chosen deck (`cf-settings`) and a deck in progress
 (`cf-session`) are saved in localStorage, so a reload can resume it.
 

@@ -1,6 +1,6 @@
 // The Calculus Flash Cards page: build a deck, deal it one card at a time, and sum it up at the end.
 import {
-  GROUPS, DIRECTIONS, ALL_CARDS, cardById, cleanSettings, deckCards, choicesFor,
+  TOPICS, LEVELS, DIRECTIONS, ALL_CARDS, cardById, cleanSettings, deckCards, choicesFor,
 } from './lib/cards.js';
 import {
   newSession, currentCardId, isDone, answer, stats, missedList, isValidSession,
@@ -9,6 +9,13 @@ import {
 const SETTINGS_KEY = 'cf-settings';
 const SESSION_KEY = 'cf-session';
 const GROUP_TAG = { deriv: 'Derivative', integ: 'Integral', rules: 'Rule' };
+const LEVEL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+function deckName(s) {
+  const topic = TOPICS.find((t) => t.id === s.topic).label;
+  const level = LEVELS.find((l) => l.id === s.level).label;
+  return `${topic}, ${level.toLowerCase()}`;
+}
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,40 +53,40 @@ let lastRight = false;
 
 // ---------- Setup ----------
 
+function chipRow(rowId, name, options, selected) {
+  const row = $(rowId);
+  row.replaceChildren();
+  for (const o of options) {
+    const label = document.createElement('label');
+    label.className = 'cf-chip';
+    label.innerHTML = `<input type="radio" name="${name}" value="${o.id}"> <span></span> <small></small>`;
+    label.querySelector('span').textContent = o.label;
+    label.querySelector('input').checked = selected === o.id;
+    row.append(label);
+  }
+}
+
 function drawSetup() {
-  const groupRow = $('group-options');
-  groupRow.replaceChildren();
-  for (const g of GROUPS) {
-    const n = ALL_CARDS.filter((c) => c.group === g.id).length / 2;
-    const label = document.createElement('label');
-    label.className = 'cf-chip';
-    label.innerHTML = `<input type="checkbox" value="${g.id}"> ${g.label} <small>${n} ${g.id === 'rules' ? 'rules' : 'pairs'}</small>`;
-    label.querySelector('input').checked = settings.groups.includes(g.id);
-    groupRow.append(label);
-  }
-  const dirRow = $('direction-options');
-  dirRow.replaceChildren();
-  for (const d of DIRECTIONS) {
-    const label = document.createElement('label');
-    label.className = 'cf-chip';
-    label.innerHTML = `<input type="radio" name="direction" value="${d.id}"> ${d.label}`;
-    label.querySelector('input').checked = settings.direction === d.id;
-    dirRow.append(label);
-  }
+  chipRow('topic-options', 'topic', TOPICS, settings.topic);
+  chipRow('level-options', 'level', LEVELS, settings.level);
+  chipRow('direction-options', 'direction', DIRECTIONS, settings.direction);
   updateSetup();
 }
 
 function readSetup() {
-  const groups = [...document.querySelectorAll('#group-options input:checked')].map((i) => i.value);
-  const direction = document.querySelector('#direction-options input:checked')?.value;
-  // cleanSettings would put the default groups back for an empty choice, so keep "none" as it is here.
-  settings = { groups, direction: cleanSettings({ direction }).direction };
+  const value = (name) => document.querySelector(`#setup input[name=${name}]:checked`)?.value;
+  settings = cleanSettings({ topic: value('topic'), level: value('level'), direction: value('direction') });
 }
 
 function updateSetup() {
   const n = deckCards(settings).length;
+  // Each difficulty chip shows how many cards it would deal for the chosen topic and direction.
+  for (const label of document.querySelectorAll('#level-options label')) {
+    const level = label.querySelector('input').value;
+    label.querySelector('small').textContent = deckCards({ ...settings, level }).length;
+  }
   const size = $('deck-size');
-  size.textContent = n ? `${n} cards in this deck` : 'Pick at least one kind of card.';
+  size.textContent = `${deckName(settings)}: ${n} cards`;
   size.classList.toggle('empty', n === 0);
   $('start').disabled = n === 0;
   const dir = DIRECTIONS.find((d) => d.id === settings.direction);
@@ -94,7 +101,7 @@ function updateSetup() {
 
 $('setup').addEventListener('change', () => {
   readSetup();
-  if (settings.groups.length) save(SETTINGS_KEY, settings);
+  save(SETTINGS_KEY, settings);
   updateSetup();
 });
 
@@ -165,7 +172,7 @@ function dealCard() {
   answered = false;
   const el = $('card');
   el.className = 'cf-card';
-  $('card-tag').textContent = GROUP_TAG[card.group];
+  $('card-tag').textContent = `${GROUP_TAG[card.group]} · ${LEVEL_LABEL[card.level]}`;
   $('card-tag').className = `cf-tag ${card.group}`;
   $('card-prompt').textContent = card.prompt;
   tex($('card-math'), card.tex, true);
@@ -311,7 +318,7 @@ function formatTime(ms) {
 
 function showSummary(endedEarly) {
   const s = stats(session);
-  $('summary-title').textContent = endedEarly ? 'Deck ended' : 'Deck complete!';
+  $('summary-title').textContent = `${endedEarly ? 'Deck ended' : 'Deck complete!'} (${deckName(settings)})`;
   const items = [
     ['Cards', endedEarly ? `${s.done} of ${session.total}` : session.total],
     ['Right first try', `${s.firstTryPct ?? 0}%`],
