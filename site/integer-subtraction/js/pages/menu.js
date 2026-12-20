@@ -4,6 +4,7 @@ import { MODULES, scoreIds } from '../lib/modules.js';
 import {
   loadProgress, updateProgress, resetIds, entry, percentOf, statusOf, STATUS_LABELS,
 } from '../lib/progress.js';
+import { loadSettings } from '../lib/settings.js';
 import { $, make } from '../shared/dom.js';
 
 function scoreCells(totals) {
@@ -52,12 +53,18 @@ function moduleRow(module, data) {
   row.append(make('div', { class: 'is-row' }, heading,
     make('span', { class: 'is-actions' }, openLink(module), resetButton(scoreIds(module), module.title, data))));
   const levels = make('ul', { class: 'is-levels', 'aria-label': `${module.title} levels` });
+  const enabled = loadSettings().wordLevels;
   for (const level of module.levels) {
+    // Each level opens on its own; a level turned off in Configurations says so.
+    const open = !module.page ? null : enabled.includes(level.id)
+      ? make('a', { class: 'is-button is-open', href: `${module.page}?level=${level.id}`,
+        'aria-label': `Open ${module.title}, ${level.title}` }, 'Open')
+      : make('span', { class: 'is-soon' }, 'Turned off');
     const id = `${module.id}:${level.id}`;
     const totals = entry(data, id);
     levels.append(make('li', { class: 'is-row is-level' },
       make('span', { class: 'is-level-name' }, level.title), ...scoreCells(totals), statusPill(statusOf(totals)),
-      make('span', { class: 'is-actions' }, resetButton([id], `${module.title}, ${level.title}`, data))));
+      make('span', { class: 'is-actions' }, ...(open ? [open] : []), resetButton([id], `${module.title}, ${level.title}`, data))));
   }
   row.append(levels);
   return row;

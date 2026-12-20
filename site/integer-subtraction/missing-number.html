@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Missing number · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/missing-number.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main>
+    <p class="is-crumb">Integer Subtraction · Module 7</p>
+    <h1>Missing number</h1>
+    <p class="lede">One number in each subtraction is missing. Use the facts to find it. Some problems are stories: there, the end minus the start is the change. Stuck? Press Show a hint.</p>
+
+    <section class="panel nl-panel is-practice" id="practice" aria-label="Practice">
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
+        <p class="is-story" id="story">Find the missing number.</p>
+      </div>
+      <p class="is-question" id="question" hidden></p>
+
+      <form id="answer-form" class="nl-step nl-final is-answer" autocomplete="off" aria-labelledby="answer-q">
+        <p class="nl-question" id="answer-q">Fill in the missing number</p>
+        <div class="nl-answer-row equation is-missing-eq" id="equation"></div>
+        <p class="is-eq-labels" id="eq-labels" hidden>end − start = change</p>
+        <div class="nl-answer-row">
+          <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+          <button type="button" class="secondary" id="show-hint">Show a hint</button>
+        </div>
+        <div class="is-hint" id="hint" hidden>
+          <p id="hint-text"></p>
+          <div class="nl-wrap">
+            <svg id="number-line" class="number-line" viewBox="0 0 1000 226" role="img" aria-labelledby="nl-title">
+              <title id="nl-title">Number line</title>
+            </svg>
+          </div>
+        </div>
+        <div class="nl-answer-row nl-buttons-row">
+          <button type="submit" id="check">Check</button>
+          <button type="button" class="nl-next" id="next" disabled>Next problem</button>
+        </div>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+      <div class="is-tally">
+        <p>This session: <strong id="session-score">0 / 0</strong></p>
+        <p>Module score: <strong id="module-score">—</strong> <span class="is-status" id="module-status"></span></p>
+        <a class="is-button secondary" href="./">Back to the menu</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>

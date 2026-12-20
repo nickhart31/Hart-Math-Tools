@@ -111,3 +111,29 @@
 .is-given-item strong { font-size: 1.5rem; }
 .is-given-value.is-positive { color: var(--bar-pos); }
 .is-given-value.is-negative { color: var(--bar-neg); }
+
+/* Module 6: word problems. */
+.is-levels-nav { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.5rem; }
+.is-level-link {
+  display: inline-flex; flex-direction: column; align-items: center; padding: 0.35rem 1rem; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 700;
+}
+.is-level-link span { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.is-level-link.is-current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.is-story { flex: 1; margin: 0; text-align: left; font-size: 1.2rem; line-height: 1.55; }
+.is-question { margin: 0 0 0.75rem; text-align: left; font-size: 1.15rem; font-weight: 700; }
+.is-word .nl-final > .nl-step { margin-bottom: 0.6rem; }
+.is-word .nl-final { padding-top: 0.75rem; }
+.is-choice-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding-bottom: 0.5rem; }
+.is-meanings { flex-direction: column; align-items: stretch; }
+.is-meanings .nl-choice { text-align: left; font-size: 1rem; font-weight: 600; white-space: normal; }
+.is-answer .nl-choice.chosen, .is-answer .nl-choice.wrong { opacity: 1; }
+.is-expression { font-weight: 800; }
+.is-unit { font-size: 1.1rem; font-weight: 600; color: var(--muted); }
+
+/* Module 7: missing number. */
+.is-missing-eq input#answer { width: 4.6rem; }
+.is-missing-eq .is-result { font-weight: 800; }
+.is-eq-labels { margin: 0.2rem 0 0; color: var(--muted); font-weight: 600; }
+.is-hint { margin: 0.5rem 0; text-align: left; }
+.is-hint p { margin: 0 0 0.25rem; color: var(--accent); font-weight: 600; text-align: center; }

@@ -32,10 +32,13 @@ integer-subtraction/
   config.html         Configurations: every setting for the app
   place.html, compare.html, distance.html, sign-distance.html
                       modules 1 to 4: one check per problem, the correct answer shown when wrong
+  word-problems.html  module 6, one level at a time (?level=easy|medium|hard)
+  missing-number.html module 7
   full-problem.html   module 5 (a copy of the original tool, built from the shared pieces)
   css/app.css         styles for this app only (on top of ../css/style.css)
   js/lib/             no DOM, unit tested: modules list, progress and status rules, settings,
-                      number formatting, vocabulary
+                      number formatting, vocabulary, word problems (word-problems.js: add a
+                      setting there for a new kind of story), missing number equations
   js/shared/          pieces every module uses: number line, slider, step cards, answer box,
                       scoring, the practice loop (practice.js), problems, DOM helpers
   js/pages/           one script per page

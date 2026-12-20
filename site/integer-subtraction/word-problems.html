@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Word problems · Integer Subtraction · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/word-problems.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="is-nav"><a href="./">Integer Subtraction menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main>
+    <p class="is-crumb">Integer Subtraction · Module 6</p>
+    <h1>Word problems</h1>
+    <p class="lede">Read each situation, find the answer to the subtraction, and decide what the answer means. A positive or negative answer tells you something about the world, like warmer or colder, ahead or behind, early or late.</p>
+
+    <nav class="is-levels-nav" id="levels" aria-label="Level"></nav>
+
+    <section class="panel nl-panel is-practice is-word" id="practice" aria-label="Practice">
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
+        <p class="is-story" id="story"></p>
+      </div>
+      <p class="is-question" id="question"></p>
+
+      <form id="answer-form" class="nl-step nl-final is-answer" autocomplete="off" aria-labelledby="answer-q">
+        <p class="visually-hidden" id="answer-q">Your answer</p>
+        <div class="nl-step" id="expression-step" role="group" aria-labelledby="expression-q" hidden>
+          <p class="nl-question" id="expression-q"><span class="nl-step-num">1</span> Which subtraction answers the question?</p>
+          <div class="nl-choices is-choice-list" id="expression-choices"></div>
+        </div>
+        <div class="nl-step" role="group" aria-labelledby="number-q">
+          <p class="nl-question" id="number-q"><span class="nl-step-num" id="number-num">1</span> Answer</p>
+          <div class="nl-answer-row equation">
+            <span class="is-expression" id="expression" hidden></span>
+            <input id="answer" name="answer" type="text" inputmode="text" maxlength="4" placeholder="?" aria-label="Your answer">
+            <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+            <span class="is-unit" id="unit"></span>
+          </div>
+        </div>
+        <div class="nl-step" role="group" aria-labelledby="meaning-q">
+          <p class="nl-question" id="meaning-q"><span class="nl-step-num" id="meaning-num">2</span> What does the answer mean?</p>
+          <div class="is-choice-list is-meanings" id="meaning-choices"></div>
+        </div>
+        <div class="nl-answer-row nl-buttons-row">
+          <button type="submit" id="check">Check</button>
+          <button type="button" class="nl-next" id="next" disabled>Next problem</button>
+        </div>
+      </form>
+
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+      <div class="is-tally">
+        <p>This session: <strong id="session-score">0 / 0</strong></p>
+        <p><span id="level-name">Level</span> score: <strong id="module-score">—</strong> <span class="is-status" id="module-status"></span></p>
+        <a class="is-button secondary" href="./">Back to the menu</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Integer Subtraction</footer>
+</body>
+</html>
