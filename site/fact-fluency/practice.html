@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice · Fact Fluency · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/practice.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="ff-nav"><a href="./">Fact Fluency menu</a> <a href="config.html">Configurations</a></nav>
+  </header>
+
+  <main>
+    <p class="ff-crumb">Fact Fluency</p>
+    <h1 id="mode-title">Practice</h1>
+    <nav class="ff-tabs" id="tabs" aria-label="Practice modes"></nav>
+
+    <section class="panel nl-panel ff-practice" aria-label="Practice">
+      <div class="nl-head">
+        <span class="nl-count" id="problem-count">#1</span>
+        <p class="ff-op-label" id="op-label"></p>
+      </div>
+      <form id="answer-form" autocomplete="off">
+        <div class="equation" id="equation"></div>
+        <div class="ff-buttons">
+          <button type="button" class="secondary nl-sign" id="flip-sign" aria-label="Make the answer negative or positive">±</button>
+          <button type="submit" id="check">Check</button>
+          <button type="button" class="nl-next" id="next" disabled>Next problem</button>
+        </div>
+      </form>
+      <p class="dot-feedback" id="feedback" role="status" aria-live="polite"></p>
+      <p class="ff-fact" id="fact"></p>
+      <div class="ff-tally">
+        <p>This session: <strong id="session-score">0 / 0</strong></p>
+        <p class="ff-note" id="settings-summary"></p>
+      </div>
+    </section>
+
+    <section class="panel ff-panel" aria-labelledby="scores-title">
+      <div class="ff-panel-head">
+        <h2 id="scores-title">Scores</h2>
+        <a href="./">All scores</a>
+      </div>
+      <table class="ff-scores">
+        <thead><tr><th scope="col">Operation</th><th scope="col">Correct</th><th scope="col">Problems</th><th scope="col">Accuracy</th></tr></thead>
+        <tbody id="scores"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Fact Fluency</footer>
+</body>
+</html>

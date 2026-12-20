@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fact Fluency · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/pages/menu.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <nav class="ff-nav"><a href="../">All tools</a></nav>
+  </header>
+
+  <main>
+    <h1>Fact Fluency</h1>
+    <p class="lede">Practice the facts for addition, subtraction, multiplication and division. Start with one
+      operation at a time, then mix addition with subtraction and multiplication with division, then all four.
+      There is no timer.</p>
+
+    <div class="ff-toolbar">
+      <a class="ff-button" href="config.html">Configurations</a>
+      <span class="ff-note" id="settings-summary"></span>
+    </div>
+
+    <div class="ff-groups" id="groups"></div>
+
+    <section class="panel ff-panel" aria-labelledby="scores-title">
+      <div class="ff-panel-head">
+        <h2 id="scores-title">Scores</h2>
+        <button type="button" class="secondary" id="reset">Reset scores</button>
+      </div>
+      <p class="ff-note">Each operation keeps its own score, whichever mode the problems come from.</p>
+      <table class="ff-scores">
+        <thead><tr><th scope="col">Operation</th><th scope="col">Correct</th><th scope="col">Problems</th><th scope="col">Accuracy</th></tr></thead>
+        <tbody id="scores"></tbody>
+      </table>
+    </section>
+    <p class="ff-note">Scores and settings are saved in this browser only.</p>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Fact Fluency</footer>
+</body>
+</html>

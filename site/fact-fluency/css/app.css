@@ -1,0 +1,73 @@
+/* Fact Fluency: styles for this app only, on top of ../css/style.css. */
+
+.ff-nav { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: flex-end; }
+.ff-crumb { margin: 0; color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+.ff-note { color: var(--muted); font-size: 0.9rem; }
+.ff-toolbar { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
+.ff-button {
+  display: inline-block; padding: 0.55rem 1.1rem; border-radius: 8px; background: var(--accent);
+  color: #fff; text-decoration: none; font-weight: 600; text-align: center;
+}
+.ff-button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+/* The menu: the practice modes in three groups. */
+.ff-groups { display: grid; gap: 1rem; }
+.ff-group h2 { font-size: 1.05rem; margin: 0 0 0.4rem; color: var(--muted); }
+.ff-modes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+.ff-mode {
+  display: flex; flex-direction: column; gap: 0.2rem; height: 100%; box-sizing: border-box;
+  padding: 0.8rem 1rem; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); text-decoration: none;
+}
+.ff-mode:hover { border-color: var(--accent); }
+.ff-mode-symbols { font-size: 1.7rem; font-weight: 800; color: var(--accent); letter-spacing: 0.15em; }
+.ff-mode-name { font-weight: 700; }
+.ff-mode-score { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+/* Score tables. */
+.ff-scores { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ff-scores th, .ff-scores td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); text-align: right; }
+.ff-scores th:first-child { text-align: left; }
+.ff-op-symbol { display: inline-block; width: 1.3em; }
+.ff-scores thead th { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.ff-scores .ff-total th, .ff-scores .ff-total td { font-weight: 800; border-bottom: none; border-top: 2px solid var(--border); }
+.ff-pct { font-weight: 700; }
+.ff-panel h2 { font-size: 1.2rem; margin: 0 0 0.5rem; }
+.ff-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.ff-panel-head h2 { margin: 0; }
+.ff-panel-head button { padding: 0.35rem 0.8rem; font-size: 0.92rem; }
+
+/* The practice page. */
+.ff-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.5rem 0 1rem; }
+.ff-tab {
+  padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); text-decoration: none; font-weight: 700; font-size: 0.95rem;
+}
+.ff-tab[aria-current="page"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ff-practice { text-align: center; --ok: #2e9d4f; }
+@media (prefers-color-scheme: dark) { .ff-practice { --ok: #4cc073; } }
+.ff-practice .dot-feedback.correct { color: var(--ok); }
+.ff-op-label { color: var(--muted); font-weight: 700; margin: 0; }
+.ff-practice .equation { margin: 0.5rem 0 1rem; font-variant-numeric: tabular-nums; }
+.ff-practice .equation .op { color: var(--muted); }
+.ff-practice .equation input { width: 6rem; }
+.ff-practice .equation input.right { border-color: var(--ok); color: var(--ok); }
+.ff-practice .equation input.wrong { border-color: var(--error); color: var(--error); }
+.ff-buttons { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
+.ff-buttons button { font-size: 1.1rem; }
+.ff-fact { font-size: 1.3rem; font-weight: 800; margin: 0.25rem 0 0; min-height: 1.6rem; }
+.ff-tally { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; justify-content: center; margin-top: 0.75rem; color: var(--muted); }
+.ff-tally p { margin: 0; font-weight: 600; }
+.ff-tally strong { color: var(--text); }
+
+/* Configurations. */
+.ff-saved { min-height: 1.5rem; margin: 0; color: #2e9d4f; font-weight: 700; }
+.ff-config .panel h2 { margin: 0 0 0.4rem; font-size: 1.25rem; }
+
+@media (max-width: 520px) {
+  .ff-practice .equation { font-size: 2rem; gap: 0.45rem; }
+  .ff-practice .equation input { width: 4.6rem; font-size: 1.8rem; }
+  .ff-scores th, .ff-scores td { padding: 0.35rem 0.25rem; font-size: 0.88rem; }
+  .ff-scores thead th { font-size: 0.75rem; }
+  .ff-panel { padding-left: 0.75rem; padding-right: 0.75rem; }
+}
