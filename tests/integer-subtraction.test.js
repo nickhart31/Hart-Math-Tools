@@ -91,3 +91,60 @@ test('modules 1 to 4 problems stay within the number range', async () => {
   }
   delete globalThis.localStorage;
 });
+
+test('word problems: the answer is a − b, the right meaning and subtraction are marked, the text reads cleanly', async () => {
+  const { wordProblem, missingNumberStory, LEVELS, SETTING_IDS } = await import('../site/integer-subtraction/js/lib/word-problems.js');
+  let seed = 42;
+  const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const seen = new Set();
+  const signs = new Set();
+  const minus = (n) => (n < 0 ? `−${-n}` : String(n));
+  for (const level of LEVELS) {
+    let previous;
+    for (let i = 0; i < 400; i++) {
+      const p = wordProblem(level, { rng, avoid: previous?.setting });
+      assert.notEqual(p.setting, previous?.setting);
+      previous = p;
+      seen.add(p.setting);
+      signs.add(Math.sign(p.answer));
+      assert.equal(p.answer, p.a - p.b);
+      assert.equal(p.meaning.options.length, 3);
+      const meant = p.meaning.options[p.meaning.index];
+      assert.ok(p.explain.includes(meant));
+      if (level === 'hard') {
+        const paren = (n) => (n < 0 ? `(${minus(n)})` : minus(n));
+        assert.equal(p.expression.options[p.expression.index], `${paren(p.a)} − ${paren(p.b)}`);
+      } else {
+        assert.equal(p.expression, undefined);
+      }
+      assert.equal(p.showExpression, level === 'easy');
+      for (const text of [p.story, p.question, p.explain, ...p.meaning.options]) {
+        assert.doesNotMatch(text, /undefined|NaN|\.\.|\s-\d|\$-/, text);
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), [...SETTING_IDS].sort());
+  assert.deepEqual([...signs].sort(), [-1, 0, 1]);
+  for (let i = 0; i < 300; i++) {
+    const s = missingNumberStory(10, { rng });
+    const values = s.equation.map((t) => (t === '☐' ? s.answer : Number(t.replace(/[()]/g, '').replace('−', '-'))));
+    assert.equal(values[0] - values[1], values[2], JSON.stringify(s));
+    assert.equal(s.equation.filter((t) => t === '☐').length, 1);
+    assert.doesNotMatch(`${s.story} ${s.question}`, /undefined|NaN|\.\./);
+  }
+});
+
+test('missing number equations are true and stay within the range', async () => {
+  const { missingNumberEquation } = await import('../site/integer-subtraction/js/lib/missing-number.js');
+  let previous;
+  for (const max of [5, 10, 20]) {
+    for (let i = 0; i < 300; i++) {
+      const e = missingNumberEquation(max, { previous });
+      previous = e;
+      assert.equal(e.a - e.b, e.c);
+      for (const v of [e.a, e.b, e.c]) assert.ok(Math.abs(v) <= max);
+      assert.equal(e.answer, e.slot === 'first' ? e.a : e.b);
+      assert.ok(e.hint.includes('☐') && e.explain.includes('Check'));
+    }
+  }
+});

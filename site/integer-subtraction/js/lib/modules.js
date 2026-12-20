@@ -14,11 +14,11 @@ export const MODULES = [
     description: 'Put the sign and the distance together into the answer.' },
   { id: 'full-problem', number: 5, title: 'Full problem', page: 'full-problem.html',
     description: 'Every step on the number line, from comparing to the final answer.' },
-  { id: 'word-problems', number: 6, title: 'Word problems', page: null,
+  { id: 'word-problems', number: 6, title: 'Word problems', page: 'word-problems.html',
     description: 'Temperatures, elevations, money and more.',
     levels: [{ id: 'easy', title: 'Easy' }, { id: 'medium', title: 'Medium' }, { id: 'hard', title: 'Hard' }] },
-  { id: 'missing-number', number: 7, title: 'Missing number', page: null,
-    description: 'Find the number that makes the subtraction true.' },
+  { id: 'missing-number', number: 7, title: 'Missing number', page: 'missing-number.html',
+    description: 'Find the number that makes the subtraction true, in equations and stories.' },
 ];
 
 export const moduleById = (id) => MODULES.find((m) => m.id === id);
