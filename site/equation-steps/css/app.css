@@ -51,6 +51,8 @@
 /* A division: a solid fraction bar under the line above, and the number under it. */
 .es-denrow { padding-top: 0.45rem; padding-bottom: 0.3rem; }
 .es-denrow .es-rule { top: 0; bottom: auto; border-top: 3px solid var(--es-ink); }
+.es-denrow { padding-bottom: 0.75rem; }
+.es-denrow .es-rule.es-rule-under { top: auto; bottom: 0.15rem; border-top-style: dotted; }
 /* A dotted line on its own, before the same line tidied up. */
 .es-seprow { padding: 0; height: 0.7rem; position: relative; }
 .es-seprow .es-rule { bottom: auto; top: 0.25rem; }
