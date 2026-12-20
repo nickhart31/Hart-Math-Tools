@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sieve of Eratosthenes · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Sieve of Eratosthenes</h1>
+    <p class="lede">More than 2,000 years ago the Greek mathematician Eratosthenes found every prime number up to 100
+      by crossing out the numbers that can't be prime. Follow the steps on the chart to do it yourself.</p>
+
+    <section class="panel sv-panel">
+      <ol class="sv-steps" id="steps" aria-label="Steps"></ol>
+
+      <div class="sv-task">
+        <p class="sv-step-name" id="step-name"></p>
+        <p class="sv-instructions" id="instructions"></p>
+      </div>
+
+      <div class="sv-grid" id="grid" role="group" aria-label="Hundreds chart"></div>
+
+      <div class="sv-legend" id="legend"></div>
+
+      <p class="sv-feedback" id="feedback" role="status" aria-live="polite"></p>
+      <p class="sv-hint" id="hint" aria-live="polite"></p>
+
+      <div class="sv-actions">
+        <button type="button" class="secondary" id="hint-btn">Hint</button>
+        <button type="button" id="done">Done</button>
+        <button type="button" id="rest">Highlight the rest</button>
+      </div>
+
+      <div class="sv-summary" id="summary" hidden>
+        <h2>You found all the primes up to 100!</h2>
+        <p id="summary-count"></p>
+        <p class="sv-prime-list" id="prime-list"></p>
+        <p id="summary-mistakes"></p>
+      </div>
+
+      <div class="sv-actions sv-restart">
+        <button type="button" class="secondary" id="restart">Start over</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>

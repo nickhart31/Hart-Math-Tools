@@ -18,6 +18,7 @@ site/                 everything that gets published
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
+  sieve/              the Sieve of Eratosthenes walkthrough (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
@@ -118,6 +119,25 @@ a neighbouring formula, or a missing + c. The chosen deck (`cf-settings`) and a 
 
 To add a card, add a pair to `DERIVATIVES`, `INTEGRALS` or `RULES` in `cards.js`; the tests check
 that its math renders and that it has three different wrong answers.
+
+## Sieve of Eratosthenes
+
+`site/sieve/` walks a student through the sieve on a hundreds chart, one step at a time: cross out
+1, then for 2, 3, 5 and 7 click the prime (it turns green) and click each of its multiples that is
+still open (it gets an ✕ in that prime's color). Then find 11 and see that the rest are all prime.
+
+A wrong click (a number that isn't a multiple, the prime itself, or not the smallest open number)
+is stopped: nothing changes, the number shakes red, and a hint shows. Done checks that no multiple
+was missed before the next step opens. The Hint button gives a nudge first, then points at the next
+number. The end shows the 25 primes and how many mistakes were fixed.
+
+```
+sieve/
+  index.html          the page
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/sieve.js         no DOM, unit tested: the steps, the click and Done checks, the hints
+  js/page.js          draws the chart and runs the steps
+```
 
 ## Run it locally
 
