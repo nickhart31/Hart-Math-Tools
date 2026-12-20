@@ -59,6 +59,17 @@ a { color: var(--accent); }
 h1 { font-size: 1.9rem; margin: 0.5rem 0; }
 .lede { color: var(--muted); margin-top: 0; }
 
+.tool-group { margin-top: 2rem; }
+.tool-group > h2 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+}
+.tool-group .tool-grid { margin-top: 0.75rem; }
+
 .tool-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -85,7 +96,7 @@ h1 { font-size: 1.9rem; margin: 0.5rem 0; }
   transform: translateY(-2px);
 }
 
-.tool-card h2 { font-size: 1.1rem; margin: 0 0 0.3rem; }
+.tool-card h3 { font-size: 1.1rem; margin: 0 0 0.3rem; }
 .tool-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
 .panel {
