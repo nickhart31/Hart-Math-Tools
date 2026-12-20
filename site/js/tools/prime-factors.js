@@ -2,7 +2,7 @@
 import {
   LEVELS, LEVEL_IDS, TIMERS, POINTS, makeNumber, readWhole, checkSplit, checkPrimeMark, hintFor, FINAL_HINT,
   parseAnswer, checkAnswer, scoreProblem, factorText, isPrime, loadSettings, saveSettings, loadScores,
-  recordProblem, recordRound, resetScores, accuracy,
+  recordProblem, recordRound, resetScores, accuracy, liveFormat,
 } from '../lib/prime-game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +13,7 @@ const el = {
   play: $('play'), target: $('target'), tree: $('tree'),
   splitForm: $('split-form'), prompt: $('prompt'), splitOn: $('split-on'), a: $('factor-a'), b: $('factor-b'),
   markPrime: $('mark-prime'),
-  finalForm: $('final-form'), finalN: $('final-n'), finalOn: $('final-on'), answer: $('answer'), preview: $('preview'),
+  finalForm: $('final-form'), finalN: $('final-n'), finalOn: $('final-on'), answer: $('answer'),
   feedback: $('feedback'), hint: $('hint'), skip: $('skip'), next: $('next'), reset: $('reset'),
 };
 
@@ -135,7 +135,6 @@ function newProblem() {
   el.finalN.textContent = n;
   el.finalOn.textContent = n;
   el.answer.value = '';
-  el.preview.innerHTML = '';
   el.next.hidden = true;
   el.hint.disabled = false;
   el.skip.disabled = false;
@@ -267,7 +266,15 @@ el.markPrime.addEventListener('click', () => {
 
 // ---- The final answer ----
 
-el.answer.addEventListener('input', () => { el.preview.innerHTML = pretty(el.answer.value); });
+// Exponents show as superscripts in the box itself: typing 2^3 turns into 2³.
+function tidyAnswer() {
+  const { value, caret } = liveFormat(el.answer.value, el.answer.selectionStart ?? el.answer.value.length);
+  if (value !== el.answer.value) {
+    el.answer.value = value;
+    el.answer.setSelectionRange(caret, caret);
+  }
+}
+el.answer.addEventListener('input', tidyAnswer);
 
 for (const key of el.finalForm.querySelectorAll('[data-key]')) {
   key.addEventListener('click', () => {
@@ -276,7 +283,7 @@ for (const key of el.finalForm.querySelectorAll('[data-key]')) {
     el.answer.value = value.slice(0, s) + text + value.slice(e);
     el.answer.focus();
     el.answer.setSelectionRange(s + text.length, s + text.length);
-    el.preview.innerHTML = pretty(el.answer.value);
+    tidyAnswer();
   });
 }
 
