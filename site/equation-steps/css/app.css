@@ -12,38 +12,60 @@
 .es-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 .es-chip:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* The board: a whiteboard with marker colors. */
+/* The board: a chalkboard in a wooden frame, written on in chalk (the same in light and dark mode).
+   Kalam is a handwriting font (SIL Open Font License, fonts/OFL.txt), kept here so the page needs no CDN. */
+@font-face { font-family: 'EsChalk'; font-weight: 400; font-display: swap; src: url(../fonts/kalam-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'EsChalk'; font-weight: 700; font-display: swap; src: url(../fonts/kalam-latin-700-normal.woff2) format('woff2'); }
 .es-panel {
-  --es-ink: #1d1d1f; --es-op: #c62828; --es-note: #2f5bea; --es-box: #2e7d32; --es-board: #fdfdfb; --es-frame: #c9ccd1;
-}
-@media (prefers-color-scheme: dark) {
-  .es-panel { --es-ink: #f1f1ee; --es-op: #ff7a70; --es-note: #8fb0ff; --es-box: #63d471; --es-board: #1b2421; --es-frame: #3a4743; }
+  --es-ink: #f3f1e7; --es-op: #ffa3a3; --es-note: #f6e49a; --es-box: #a9e8a0; --es-board: #2c463a; --es-frame: #8a5a33;
 }
 .es-prompt { margin: 0 0 0.6rem; font-weight: 600; color: var(--muted); }
 .es-var { font-family: "Cambria Math", "STIX Two Text", "Times New Roman", Georgia, serif; font-style: italic; font-size: 1.12em; padding: 0 0.04em; }
+.es-board .es-var { font-family: inherit; font-style: normal; font-size: 1.08em; padding: 0 0.02em; }
 
 .es-board-wrap {
-  background: var(--es-board); border: 6px solid var(--es-frame); border-radius: 10px;
-  padding: 1.2rem 1.2rem 1.4rem; overflow-x: auto;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--es-frame) 50%, transparent);
+  position: relative; overflow-x: auto; padding: 1.4rem 1.3rem 1.8rem;
+  border: 12px solid var(--es-frame); border-radius: 6px;
+  border-image: linear-gradient(135deg, #a8743f, #7a4b26 30%, #9b6634 55%, #6e4220 80%, #8d5a2e) 1;
+  background-color: var(--es-board);
+  /* Old chalk smudges, and a fine grain. */
+  background-image:
+    radial-gradient(ellipse 40% 25% at 22% 30%, rgba(255, 255, 255, 0.06), transparent 70%),
+    radial-gradient(ellipse 35% 30% at 75% 65%, rgba(255, 255, 255, 0.05), transparent 70%),
+    radial-gradient(ellipse 50% 20% at 55% 12%, rgba(255, 255, 255, 0.035), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+.es-defs { position: absolute; width: 0; height: 0; }
+/* The chalk tray under the board. */
+.es-tray {
+  position: relative; height: 14px; margin: 0 -4px; border-radius: 0 0 5px 5px;
+  background: linear-gradient(#7a4b26, #5e3819); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25);
+}
+.es-stick { position: absolute; top: -5px; left: 18%; width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
+.es-stick-short { left: calc(18% + 54px); width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
+.es-eraser {
+  position: absolute; top: -11px; right: 16%; width: 64px; height: 14px; border-radius: 3px;
+  background: linear-gradient(#c49a6c 0 55%, #4a4a4a 55%);
 }
 .es-board {
   display: grid; grid-template-columns: max-content max-content max-content minmax(10rem, 1fr);
   column-gap: 0.55rem; align-items: center;
-  font-size: 1.6rem; color: var(--es-ink); font-variant-numeric: tabular-nums; line-height: 1.25;
+  font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: 1.75rem; line-height: 1.25;
+  color: var(--es-ink); text-shadow: 0 0 1px rgba(255, 255, 255, 0.35), 0 0 6px rgba(255, 255, 255, 0.12);
+  filter: url(#es-chalk); /* grainy chalk edges; see the SVG filter in index.html */
 }
 .es-board > [hidden] { display: none; }
 .es-l { text-align: right; padding: 0.3rem 0.35rem; white-space: nowrap; }
 .es-eq { text-align: center; padding: 0.3rem 0.1rem; }
 .es-r { text-align: left; padding: 0.3rem 0.35rem; white-space: nowrap; }
 .es-note {
-  font-size: 0.95rem; color: var(--es-note); padding-left: 1.4rem; line-height: 1.3;
-  font-style: italic;
+  font-size: 1.05rem; color: var(--es-note); padding-left: 1.4rem; line-height: 1.3;
 }
 .es-expr { display: inline-block; }
 
 /* An operation, written under both sides in red, with a line under it. */
-.es-oprow { position: relative; color: var(--es-op); font-weight: 600; padding-top: 0; padding-bottom: 0.4rem; text-align: left; }
+.es-oprow { position: relative; color: var(--es-op); font-weight: 700; padding-top: 0; padding-bottom: 0.4rem; text-align: left; }
 .es-oprow.es-l { text-align: right; }
 .es-oprow.measured { text-align: left; }
 .es-op { position: relative; display: inline-block; }
@@ -58,6 +80,7 @@
 .es-seprow .es-rule { bottom: auto; top: 0.25rem; }
 .es-oprow.measured .es-rule { display: block; }
 .es-opnote { color: var(--es-op); }
+.es-times { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400; font-size: 0.8em; padding-right: 0.08em; }
 
 /* Fractions such as x/3. */
 .es-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 0.85em; line-height: 1.1; margin: 0 0.08em; }
@@ -66,21 +89,29 @@
 /* The answer, boxed (the page draws the box around "x = 6"). */
 .es-board { position: relative; }
 .es-box { font-weight: 700; }
-.es-boxdraw { position: absolute; border: 3px solid var(--es-box); border-radius: 8px; pointer-events: none; }
-.es-answer-note { color: var(--es-box); font-weight: 600; font-style: normal; }
+.es-boxdraw {
+  position: absolute; border: 3px solid var(--es-box); pointer-events: none;
+  border-radius: 14px 6px 16px 5px / 6px 14px 5px 12px; /* a hand-drawn box */
+  transform: rotate(-0.6deg);
+}
+.es-answer-note { color: var(--es-box); font-weight: 700; }
 
 /* The check, below a dashed line. */
 .es-checkhead {
-  grid-column: 1 / -1; margin-top: 0.8rem; padding-top: 0.5rem; border-top: 2px dashed var(--es-frame);
-  font-size: 0.95rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+  grid-column: 1 / -1; margin-top: 0.8rem; padding-top: 0.5rem; border-top: 2px dashed rgba(243, 241, 231, 0.45);
+  font-size: 1.1rem; font-weight: 700; color: var(--es-note); text-decoration: underline; text-underline-offset: 4px;
 }
 .es-checkline { font-size: 0.9em; }
 .es-tick { color: var(--es-box); font-weight: 800; margin-left: 0.4rem; }
-.es-done-note { color: var(--es-box); font-style: normal; font-weight: 600; }
+.es-done-note { color: var(--es-box); font-weight: 700; }
 
-.es-new { animation: es-write 0.45s ease-out; }
-@keyframes es-write { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
+/* Writing: each new piece is wiped in from left to right, one after another, like chalk on the
+   board. The page sets --dur and --delay on each piece. */
+.es-new { animation: es-fade 0.3s ease-out both; }
+.es-write { animation: es-write var(--dur, 0.5s) linear var(--delay, 0s) both; }
+@keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes es-write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@media (prefers-reduced-motion: reduce) { .es-new, .es-write { animation: none; } }
 
 .es-count { text-align: center; color: var(--muted); margin: 0.8rem 0 0; min-height: 1.5em; }
 .es-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
@@ -88,8 +119,8 @@
 
 /* Phones: the notes go under each line. */
 @media (max-width: 640px) {
-  .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 4px; }
-  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.3rem; column-gap: 0.3rem; justify-content: center; }
+  .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 8px; }
+  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: center; }
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; }
   .es-note:empty { display: none; }
 }

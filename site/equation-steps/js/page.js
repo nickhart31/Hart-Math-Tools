@@ -50,6 +50,7 @@ function cell(cls, html, step) {
   d.className = cls;
   d.innerHTML = html;
   d.dataset.step = step;
+  d.hidden = true;
   board.append(d);
   return d;
 }
@@ -153,7 +154,12 @@ function boxAnswer(animate) {
   const z = r.querySelector('.es-expr').getBoundingClientRect();
   const pad = 10;
   const box = document.createElement('div');
-  box.className = animate && !old ? 'es-boxdraw es-new' : 'es-boxdraw';
+  box.className = 'es-boxdraw';
+  if (animate && !old) {
+    box.classList.add(animate === 'write' ? 'es-write' : 'es-new');
+    box.style.setProperty('--delay', `${writeEnd}s`);
+    box.style.setProperty('--dur', '0.6s');
+  }
   box.dataset.step = l.dataset.step;
   Object.assign(box.style, {
     left: `${a.left - b.left - pad}px`,
@@ -164,15 +170,41 @@ function boxAnswer(animate) {
   board.append(box);
 }
 
-function show(n, animate = true) {
+// How long chalk takes to write a piece: longer for more to write.
+const writeTime = (el) => {
+  const n = el.textContent.trim().length + el.querySelectorAll('.es-rule').length * 3;
+  return n === 0 ? 0 : Math.min(0.12 + n * 0.055, 1.3);
+};
+
+// mode: 'write' writes the new lines in chalk one piece at a time, 'fade' fades them in, and
+// anything else shows them at once.
+let writeEnd = 0; // when the chalk finishes the last piece, in seconds from now
+function show(n, mode = 'write') {
   shown = Math.max(0, Math.min(n, eq.steps.length - 1));
+  let t = 0;
   for (const c of board.children) {
+    if (c.classList.contains('es-boxdraw')) continue;
     const step = Number(c.dataset.step);
-    const wasHidden = c.hidden;
+    const appears = c.hidden && step <= shown;
     c.hidden = step > shown;
-    c.classList.toggle('es-new', animate && wasHidden && !c.hidden);
+    c.classList.remove('es-new', 'es-write');
+    c.style.removeProperty('--delay');
+    c.style.removeProperty('--dur');
+    if (!appears) continue;
+    if (mode === 'write') {
+      const dur = writeTime(c);
+      c.style.setProperty('--delay', `${t}s`);
+      c.style.setProperty('--dur', `${dur}s`);
+      void c.offsetWidth; // restart the animation
+      c.classList.add('es-write');
+      t += dur;
+    } else if (mode === 'fade') {
+      void c.offsetWidth;
+      c.classList.add('es-new');
+    }
   }
-  placeOps(animate);
+  writeEnd = t;
+  placeOps(mode);
   const last = eq.steps.length - 1;
   count.textContent = shown === 0
     ? `${last} steps to go, counting the check.`
@@ -184,11 +216,11 @@ function show(n, animate = true) {
 function newEquation() {
   eq = makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
   draw();
-  show(0, false);
+  show(0, 'write');
 }
 
 nextBtn.addEventListener('click', () => show(shown + 1));
-allBtn.addEventListener('click', () => show(eq.steps.length - 1));
+allBtn.addEventListener('click', () => show(eq.steps.length - 1, 'fade'));
 hideBtn.addEventListener('click', () => show(0, false));
 newBtn.addEventListener('click', newEquation);
 window.addEventListener('resize', () => placeOps());
