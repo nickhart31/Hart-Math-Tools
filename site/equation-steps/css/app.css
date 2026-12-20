@@ -120,7 +120,21 @@
 .es-new { animation: es-fade 0.3s ease-out both; }
 .es-write { animation: es-write var(--dur, 0.5s) linear var(--delay, 0s) both; }
 @keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes es-write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes es-write {
+  from { clip-path: inset(-20% calc(100% - var(--from, 0%)) -20% 0); opacity: 0; }
+  3% { opacity: 1; }
+  to { clip-path: inset(-20% 0 -20% 0); opacity: 1; }
+}
+
+/* Beta, holding the chalk (well, her pencil). The page moves her. */
+.es-beta { position: absolute; left: 0; top: 0; width: 92px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-beta[hidden] { display: none; }
+.es-board-wrap.es-with-beta { padding-top: 6rem; } /* room for Beta above the first line */
+.es-beta svg { display: block; width: 100%; height: auto; }
+.es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 85% 86%; }
+@keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.es-switch.es-sub { margin-left: 1.6rem; margin-top: -0.4rem; }
+.es-switch:has(input:disabled) { opacity: 0.5; cursor: default; }
 /* The write toggle is the person's own choice, so it decides about .es-write; it starts off
    when the device asks for less motion. */
 @media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
