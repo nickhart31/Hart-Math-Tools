@@ -54,13 +54,16 @@ function glove(kind, x, y, angle = 0, { line = '#333', scale = 1 } = {}) {
 // ---- Limbs ----
 
 function leg(name, hx, hy, footY, { color, line, shoe }) {
+  // A sneaker: a coloured upper, a white toe cap, laces and a thick white sole.
+  const x = hx - 13, y = footY;
   return `<g data-part="${name}" data-pivot="${hx},${hy}">
-    <path d="M${hx},${hy} L${hx},${footY - 6}" stroke="${line}" stroke-width="13" stroke-linecap="round"/>
-    <path d="M${hx},${hy} L${hx},${footY - 6}" stroke="${color}" stroke-width="8" stroke-linecap="round"/>
-    <path d="M${hx - 12},${footY} q0,-15 14,-15 q15,0 18,12 q1,3 -4,3 z" fill="${shoe}" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M${hx - 4},${footY - 12} q6,-2 10,2" fill="none" stroke="${WHITE}" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
-    <path d="M${hx - 13},${footY} h34" stroke="${line}" stroke-width="3" stroke-linecap="round"/>
-    <path d="M${hx - 11},${footY - 2} h30" stroke="${WHITE}" stroke-width="2.4"/>
+    <path d="M${hx},${hy} L${hx},${footY - 8}" stroke="${line}" stroke-width="14" stroke-linecap="round"/>
+    <path d="M${hx},${hy} L${hx},${footY - 8}" stroke="${color}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M${x + 1},${y - 5} q0,-15 12,-16 q7,0 9,5 q11,1 15,9 v2 z" fill="${shoe}" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M${x + 25},${y - 11} q8,1 12,6 v1 h-13 z" fill="${WHITE}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M${x + 13},${y - 15} l4,4 M${x + 17},${y - 16} l4,4" stroke="${WHITE}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M${x + 4},${y - 15} q3,-4 7,-4" fill="none" stroke="${WHITE}" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+    <rect x="${x - 1}" y="${y - 6}" width="${40}" height="7" rx="3.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
   </g>`;
 }
 
@@ -183,7 +186,7 @@ const delta = {
       </defs>
       ${leg('leg-back', 76, 198, 250, c)}
       ${leg('leg-front', 124, 198, 250, c)}
-      ${arm('arm-back', 148, 126, 176, 146, c, `
+      ${arm('arm-back', 156, 132, 178, 146, c, `
         <g transform="rotate(8 180 146)">
           <rect x="163" y="114" width="36" height="46" rx="3.5" fill="#b9814a" stroke="#5c3b1c" stroke-width="2.5"/>
           <rect x="167.5" y="120" width="27" height="35" rx="1" fill="#fffaf0"/>
@@ -193,15 +196,19 @@ const delta = {
         </g>
         ${glove('grip', 177, 152, 180 + 12, { line: L })}`)}
       <g data-part="body">
-        <path d="M100,28 L190,204 L10,204 Z M100,63 L36,188 L164,188 Z" fill-rule="evenodd" fill="url(#cs-delta-body)" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
-        <path d="M100,63 L36,188 L164,188 Z" fill="url(#cs-delta-face)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M96,42 L24,186" stroke="#a6efe6" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
-        <path d="M108,46 L118,66" stroke="#a6efe6" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
-        <path d="M18,200 H182" stroke="#13534c" stroke-width="3" opacity="0.35"/>
+        <path d="M100,26 L194,206 L6,206 Z M90.4,76.8 L31.3,190 L149.5,190 Z" fill-rule="evenodd" fill="url(#cs-delta-body)" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+        <!-- the thick right side is a shade darker, like the side of a block -->
+        <path d="M100,26 L194,206 L149.5,190 L90.4,76.8 Z" fill="#1f8174" opacity="0.45"/>
+        <path d="M100,26 L194,206 L6,206 Z" fill="none" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M90.4,76.8 L31.3,190 L149.5,190 Z" fill="url(#cs-delta-face)" stroke="#1d6f65" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M90.4,76.8 L31.3,190 L149.5,190 Z" fill="none" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M95,42 L20,188" stroke="#a6efe6" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
+        <path d="M108,46 L170,166" stroke="#a6efe6" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+        <path d="M14,202 H186" stroke="#13534c" stroke-width="3" opacity="0.35"/>
         <!-- lanyard and whistle -->
-        <path d="M62,150 Q80,170 100,170 Q120,170 138,150" fill="none" stroke="#e4572e" stroke-width="3.2" stroke-linecap="round"/>
-        <path d="M62,150 Q80,170 100,170 Q120,170 138,150" fill="none" stroke="#ff9b72" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
-        <g transform="rotate(-10 100 177)">
+        <path d="M56,160 Q72,178 90,178 Q108,178 124,160" fill="none" stroke="#e4572e" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M56,160 Q72,178 90,178 Q108,178 124,160" fill="none" stroke="#ff9b72" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+        <g transform="translate(-10 6) rotate(-10 100 177)">
           <circle cx="100" cy="171" r="3" fill="none" stroke="#5d6670" stroke-width="2"/>
           <path d="M88,174 h18 q6,0 6,6 q0,6 -6,6 h-10 q-8,0 -8,-6 z" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2.2" stroke-linejoin="round"/>
           <rect x="78" y="174" width="12" height="6" rx="1.5" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2"/>
@@ -209,19 +216,21 @@ const delta = {
           <path d="M92,176.5 h10" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
         </g>
         ${face({
-          cx: 100, eyeY: 122, gap: 28, eye: { rx: 9.5, ry: 12, iris: '#2b5a54' }, browY: 102,
-          mouthY: 138, mouthW: 30, line: L, cheeks: [[76, 140], [124, 140]], drop: [138, 96],
+          cx: 90, eyeY: 132, gap: 25, eye: { rx: 9, ry: 11.5, iris: '#2b5a54' }, browY: 114,
+          mouthY: 148, mouthW: 28, line: L, cheeks: [[67, 150], [113, 150]], drop: [116, 104],
         })}
-        <!-- cap -->
+        <!-- cap, tipped a little to one side -->
+        <g transform="rotate(-7 100 40)">
         <path d="M74,40 Q74,6 101,6 Q128,6 128,40 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
         <path d="M101,6 L101,40 M88,10 Q83,25 85,40 M114,10 Q119,25 117,40" fill="none" stroke="${L}" stroke-width="1.6" opacity="0.5"/>
         <path d="M82,16 Q88,10 96,10" fill="none" stroke="#c6fbf3" stroke-width="3" stroke-linecap="round"/>
         <path d="M120,35 Q146,28 158,40 Q142,50 118,43 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
         <path d="M72,40 H128" stroke="${L}" stroke-width="3.5" stroke-linecap="round"/>
         <circle cx="101" cy="6" r="4.2" fill="#2fb3a3" stroke="${L}" stroke-width="2.5"/>
+        </g>
       </g>
       ${arm('arm-front', 56, 122, 28, 116, c, glove('thumb', 26, 120, 0, { line: L }))}
-      ${arm('arm-think', 58, 124, 86, 166, c, glove('grip', 88, 170, 20, { line: L }), { elbow: [30, 172], hidden: true })}`;
+      ${arm('arm-think', 56, 124, 78, 176, c, glove('grip', 80, 180, 20, { line: L }), { elbow: [26, 182], hidden: true })}`;
   },
 };
 
@@ -231,7 +240,7 @@ const epsilon = {
   id: 'epsilon',
   name: 'Epsilon',
   symbol: 'ε',
-  blurb: 'Full of energy, with a backpack and a tablet.',
+  blurb: 'Full of energy, with a tablet always in hand.',
   catchphrase: "Let's go, let's go!",
   color: '#f07f2a',
   voice: 520,
@@ -247,41 +256,30 @@ const epsilon = {
         <linearGradient id="cs-eps-body" gradientUnits="userSpaceOnUse" x1="40" y1="50" x2="150" y2="220">
           <stop offset="0" stop-color="#ffab5e"/><stop offset="0.5" stop-color="#f07f2a"/><stop offset="1" stop-color="#cf5f12"/>
         </linearGradient>
-        ${gradient('cs-eps-pack', '#86bdf0', '#4f8fc9', '#356ea6')}
       </defs>
       ${leg('leg-back', 86, 200, 250, c)}
       ${leg('leg-front', 118, 200, 250, c)}
-      <!-- backpack -->
-      <g>
-        <rect x="24" y="88" width="42" height="70" rx="15" fill="url(#cs-eps-pack)" stroke="#1f4a73" stroke-width="3"/>
-        <rect x="29" y="120" width="32" height="26" rx="8" fill="#6aa7dd" stroke="#1f4a73" stroke-width="2.5"/>
-        <path d="M34,104 h22" stroke="#1f4a73" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M32,96 q6,-5 14,-5" fill="none" stroke="#c4e2ff" stroke-width="3" stroke-linecap="round"/>
-      </g>
       <g data-part="body">
         <path d="${eps}" fill="none" stroke="${L}" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="${eps}" fill="none" stroke="url(#cs-eps-body)" stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M80,66 C94,56 120,56 134,68" fill="none" stroke="#ffd2a8" stroke-width="6" stroke-linecap="round" opacity="0.9"/>
         <path d="M70,160 C70,150 76,143 86,141" fill="none" stroke="#ffd2a8" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
         <path d="M150,184 C136,200 112,204 92,200" fill="none" stroke="#b9500c" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
-        <!-- backpack strap over the shoulder -->
-        <path d="M46,92 C50,74 60,66 70,66" fill="none" stroke="#1f4a73" stroke-width="6.5" stroke-linecap="round"/>
-        <path d="M46,92 C50,74 60,66 70,66" fill="none" stroke="#6aa7dd" stroke-width="3" stroke-linecap="round"/>
         ${face({
           cx: 96, eyeY: 100, gap: 26, eye: { rx: 10, ry: 12.5, iris: '#6b3a1a' }, browY: 80,
           mouthY: 116, mouthW: 30, line: L, cheeks: [[72, 120], [121, 118]], drop: [128, 80],
         })}
       </g>
-      ${arm('arm-back', 142, 112, 168, 76, c, glove('open', 170, 74, 28, { line: L }))}
-      ${arm('arm-front', 104, 150, 118, 162, c, `
-        <g transform="rotate(-14 122 160)">
-          <rect x="109" y="136" width="30" height="40" rx="5" fill="#4b535d" stroke="#2c3239" stroke-width="2.5"/>
-          <rect x="113" y="140" width="22" height="30" rx="2" fill="#bfe3ff"/>
-          <path d="M115,143 l8,0 l-8,10 z" fill="#ffffff" opacity="0.6"/>
-          <circle cx="124" cy="173" r="1.6" fill="#9aa3ad"/>
+      ${arm('arm-back', 124, 132, 166, 98, c, glove('open', 168, 95, 40, { line: L }))}
+      ${arm('arm-front', 48, 134, 26, 150, c, `
+        <g transform="rotate(-12 20 150)">
+          <rect x="4" y="124" width="30" height="40" rx="5" fill="#4b535d" stroke="#2c3239" stroke-width="2.5"/>
+          <rect x="8" y="128" width="22" height="30" rx="2" fill="#bfe3ff"/>
+          <path d="M10,131 l8,0 l-8,10 z" fill="#ffffff" opacity="0.6"/>
+          <circle cx="19" cy="161" r="1.6" fill="#9aa3ad"/>
         </g>
-        ${glove('grip', 112, 168, -120, { line: L })}`)}
-      ${arm('arm-think', 142, 112, 112, 146, c, glove('grip', 110, 148, -30, { line: L }), { elbow: [164, 156], hidden: true })}`;
+        ${glove('grip', 27, 154, -150, { line: L })}`)}
+      ${arm('arm-think', 124, 132, 112, 146, c, glove('grip', 110, 148, -30, { line: L }), { elbow: [168, 168], hidden: true })}`;
   },
 };
 
@@ -321,7 +319,7 @@ const beta = {
       </defs>
       ${leg('leg-back', 94, 206, 250, c)}
       ${leg('leg-front', 132, 206, 250, c)}
-      ${arm('arm-back', 166, 170, 182, 194, c, glove('grip', 183, 198, 150, { line: L }))}
+      ${arm('arm-back', 168, 160, 180, 186, c, glove('open', 181, 188, 165, { line: L }))}
       <g data-part="body">
         <path d="${bowl}" fill="url(#cs-beta-face)"/>
         <path d="${b}" fill="none" stroke="${L}" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
