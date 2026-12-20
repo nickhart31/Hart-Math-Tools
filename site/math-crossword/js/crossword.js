@@ -90,6 +90,44 @@ export function checkLine(nums, ops, cap) {
   return 'open';
 }
 
+/**
+ * Works out one side exactly as plain math would, with fractions and numbers below 0 allowed
+ * on the way: × and ÷ first, then + and − from left to right. Returns [numerator, denominator].
+ */
+function evalPlain(nums, ops) {
+  let sumN = 0;
+  let sumD = 1;
+  let sign = 1;
+  let i = 0;
+  for (;;) {
+    let n = nums[i];
+    let d = 1;
+    let j = i;
+    while (j < ops.length && (ops[j] === '*' || ops[j] === '/')) {
+      if (ops[j] === '*') n *= nums[j + 1];
+      else d *= nums[j + 1];
+      j++;
+    }
+    sumN = sumN * d + sign * n * sumD;
+    sumD *= d;
+    if (j === ops.length) return [sumN, sumD];
+    sign = ops[j] === '+' ? 1 : -1;
+    i = j + 1;
+  }
+}
+
+/**
+ * Checks one line the way a student could read it: true as plain math, whatever the steps on
+ * the way. Returns 'open' until all four numbers are known, then 'ok' or 'bad'.
+ */
+export function checkLinePlain(nums, ops) {
+  if (nums.some((v) => v == null)) return 'open';
+  const e = ops.indexOf('=');
+  const [ln, ld] = evalPlain(nums.slice(0, e + 1), ops.slice(0, e));
+  const [rn, rd] = evalPlain(nums.slice(e + 1), ops.slice(e + 1));
+  return ln * rd === rn * ld ? 'ok' : 'bad';
+}
+
 /** A line's text, such as "8 = 9 + 4 − 5", with ? for a null number. */
 export function lineText(nums, ops) {
   return nums.map((n, k) => (k ? `${SYMBOLS[ops[k - 1]]} ` : '') + (n ?? '?')).join(' ');
@@ -210,9 +248,12 @@ function isLively(grid, max, big) {
 /**
  * How many ways there are to place the bank numbers in the blanks so that every equation is
  * true, stopping at `limit`. `numbers` has null in the blanks.
+ *
+ * This counts every placement that is true as plain math, even one whose steps break the rules
+ * the puzzles are made with (a step below 0, a fraction on the way). A student could find such
+ * an answer, and Check would call it wrong, so a puzzle must not have one.
  */
 export function countSolutions(numbers, rowOps, colOps, bank, max, limit = 2) {
-  const cap = capFor(max);
   const grid = numbers.map((row) => [...row]);
   const blanks = [];
   grid.forEach((row, i) => row.forEach((v, j) => v == null && blanks.push([i, j])));
@@ -231,7 +272,7 @@ export function countSolutions(numbers, rowOps, colOps, bank, max, limit = 2) {
       tried.add(bank[b]);
       used[b] = true;
       grid[i][j] = bank[b];
-      if (fits(grid, rowOps, colOps, i, j, cap)) place(k + 1);
+      if (checkLinePlain(rowOf(grid, i), rowOps[i]) !== 'bad' && checkLinePlain(colOf(grid, j), colOps[j]) !== 'bad') place(k + 1);
       used[b] = false;
     }
     grid[i][j] = null;

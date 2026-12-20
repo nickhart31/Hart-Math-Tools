@@ -122,7 +122,8 @@ math-crossword/
   below 0. In a × or ÷ step, one of the two numbers (or the answer of a ÷) is 12 or less.
 - The first three rows are made on their own; then every way to finish each column is listed and
   the last row is picked from those. The blanks are picked so that only one way of placing the bank
-  numbers makes all eight equations true (`countSolutions`), and every new puzzle is checked again
+  numbers makes all eight equations true as plain math (`countSolutions`; this counts
+  answers whose steps go below 0 or through a fraction too, since a student could find one), and every new puzzle is checked again
   from scratch before it is shown (`verifyPuzzle`). Its answers stay hidden.
 - The page remembers the last 2,000 puzzles in localStorage (`mc-seen`) and never shows one of them
   again; the level is kept in `mc-settings`.
