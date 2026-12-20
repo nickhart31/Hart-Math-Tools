@@ -311,8 +311,8 @@ const beta = {
   color: '#7b3fd1',
   voice: 260,
   bounce: 0.8,
-  waveArm: 'arm-back',
-  waveLift: 125,
+  waveArm: 'arm-front',
+  waveLift: 150,
   build() {
     const c = { color: '#7b3fd1', line: '#3a1772', shoe: '#7b3fd1' };
     const L = c.line;
@@ -336,7 +336,6 @@ const beta = {
       </defs>
       ${leg('leg-back', 94, 206, 250, c)}
       ${leg('leg-front', 132, 206, 250, c)}
-      ${arm('arm-back', 168, 160, 180, 186, c, glove('open', 181, 188, 165, { line: L }))}
       <g data-part="body">
         <path d="${bowl}" fill="url(#cs-beta-face)"/>
         <path d="${b}" fill="none" stroke="${L}" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
@@ -365,12 +364,11 @@ const beta = {
           <rect x="116.5" y="193.5" width="9" height="9" rx="2.5" fill="#e53935" stroke="#7f1414" stroke-width="2.2"/>
         </g>
       </g>
-      ${arm('arm-front', 56, 138, 50, 186, c, `
-        <g transform="translate(52 188) rotate(-38) scale(0.8)">${pencil}</g>
-        ${glove('grip', 52, 190, -15, { line: L })}`, { elbow: [24, 174] })}
-      ${arm('arm-think', 56, 140, 96, 204, c, `
-        <g data-part="pencil-tap" data-pivot="98,198"><g transform="translate(98 200) rotate(-38)">${pencil}</g></g>
-        ${glove('grip', 98, 200, -38, { line: L })}`, { elbow: [40, 216], hidden: true })}`;
+      ${arm('arm-back', 176, 162, 190, 198, c, `
+        <g transform="translate(191 202) rotate(172) scale(1.15) translate(0 38)">${pencil}</g>
+        ${glove('grip', 191, 202, 196, { line: L })}`, { elbow: [202, 172] })}
+      ${arm('arm-front', 56, 140, 30, 194, c, glove('open', 29, 197, 192, { line: L }), { elbow: [30, 158] })}
+      ${arm('arm-think', 56, 140, 98, 204, c, glove('grip', 100, 206, 20, { line: L }), { elbow: [40, 222], hidden: true })}`;
   },
 };
 
