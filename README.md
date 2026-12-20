@@ -77,7 +77,9 @@ answers and problems for each operation, whichever mode they came from, plus a t
 
 `site/number-maze/` makes path puzzles: a start number, then an operation box and an empty box,
 again and again, along a winding path that ends on a final number. The student types each step's
-answer; Tab (or Enter) moves to the next box along the path, and Check marks every box right or wrong.
+answer; the problem for the selected box (such as `36 ÷ 6 = ?`, using what they typed in the box
+before) shows above the maze. Tab (or Enter) moves to the next box along the path, and Check marks
+every box right or wrong.
 
 ```
 number-maze/
