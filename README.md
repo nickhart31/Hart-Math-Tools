@@ -180,8 +180,9 @@ teacher writes it on the board: the equals signs line up, each +, − or × is w
 both sides (right under the term it works on) with a dotted line under it, a division is written
 as a fraction (a solid bar under each side with the number under it), a note beside each step says
 what was done, the answer is boxed, and a check puts the answer back into the first equation.
-Each operation's line is written out in full first (`10x + 0 = 20`, `1x = 2`), then, under a
-dotted line, tidied up (`10x = 20`, `x = 2`).
+Each operation's line is written out in full first (`10x + 0 = 20`, `1x = 2`), then tidied up
+(`10x = 20` under a dotted line; `x = 2` with no dotted line, boxed). A division's numbers get a
+dotted line under them too, before the `1x` line.
 Next step shows one more line, Show all shows the rest, Start over hides them again, and New
 equation makes another.
 

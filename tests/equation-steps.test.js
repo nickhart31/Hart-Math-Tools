@@ -41,8 +41,8 @@ test('the board example: 3(x − 4) + 2x = 18', () => {
   assert.deepEqual(ops, ['+12', '5']);
   // + and − get a dotted line; a division is a fraction bar with the number under it.
   assert.deepEqual(r.steps.filter((s) => s.op).map((s) => s.op.style), ['op', 'den']);
-  // The tidied lines come under a dotted line.
-  assert.deepEqual(r.steps.map((s) => !!s.sep), [false, false, false, false, true, false, true, false, false, false, false]);
+  // The tidied lines come under a dotted line, apart from 1x to x.
+  assert.deepEqual(r.steps.map((s) => !!s.sep), [false, false, false, false, true, false, false, false, false, false, false]);
   assert.equal(r.steps[6].answer, true);
   assert.equal(r.steps.at(-1).done, true);
   assert.match(r.steps[1].note, /Distribute the 3/);

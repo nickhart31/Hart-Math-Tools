@@ -64,7 +64,9 @@ function draw() {
       // number under it.
       const den = s.op.style === 'den';
       const cls = den ? 'es-oprow es-denrow' : 'es-oprow';
-      const opHtml = `<span class="es-op">${s.op.html}</span><span class="es-rule"></span>`;
+      // A division gets a dotted line under the number too, before the 1x line.
+      const opHtml = `<span class="es-op">${s.op.html}</span><span class="es-rule"></span>`
+        + (den ? '<span class="es-rule es-rule-under"></span>' : '');
       const l = cell(`es-l ${cls}`, opHtml, i);
       l.dataset.under = s.op.under;
       cell(`es-eq ${cls}`, '', i);
@@ -131,8 +133,10 @@ function placeOps(animate = false) {
     op.style.marginLeft = `${left}px`;
     const start = Math.min(e.left - base, left);
     const end = Math.max(e.right - base, left + w);
-    rule.style.left = `${start + parseFloat(getComputedStyle(c).paddingLeft)}px`;
-    rule.style.width = `${end - start}px`;
+    for (const r of c.querySelectorAll('.es-rule')) {
+      r.style.left = `${start + pad}px`;
+      r.style.width = `${end - start}px`;
+    }
   });
   boxAnswer(animate);
 }

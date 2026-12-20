@@ -209,8 +209,8 @@ export function solve(eq) {
   if (rzero(l.a) && rzero(r.a)) throw new Error('No x left in the equation');
   if (!rzero(l.a) && !rzero(r.a) && l.a.p * r.a.q === r.a.p * l.a.q) throw new Error('The x terms cancel');
 
-  // An operation, then the line it makes written out in full (10x + 0 = 20, or 1x = 2), then,
-  // under a dotted line, the same line tidied up (10x = 20, or x = 2).
+  // An operation, then the line it makes written out in full (10x + 0 = 20, or 1x = 2), then
+  // the same line tidied up (10x = 20, under a dotted line, or x = 2).
   const opStep = (op, note, rawL, rawR, tidyNote) => {
     const w = writeOp(op);
     const under = op.kind === 'add-x' ? 'x' : op.kind === 'add' ? 'n' : 'all';
@@ -220,7 +220,8 @@ export function solve(eq) {
     R = tidy(r);
     const last = steps.at(-1);
     if (last.left.text !== writeSide(L).text || last.right.text !== writeSide(R).text) {
-      line('line', L, R, tidyNote, { sep: true });
+      // 1x to x gets no dotted line: the box around the answer sets it apart instead.
+      line('line', L, R, tidyNote, { sep: tidyNote !== ONE_X });
     }
   };
   // The full form of a side: its x term (or 0 when the x was just taken away) and its number
