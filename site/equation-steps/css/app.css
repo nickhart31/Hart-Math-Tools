@@ -47,7 +47,13 @@
 .es-oprow.es-l { text-align: right; }
 .es-oprow.measured { text-align: left; }
 .es-op { position: relative; display: inline-block; }
-.es-rule { position: absolute; bottom: 0.15rem; height: 2px; background: var(--es-ink); border-radius: 1px; display: none; }
+.es-rule { position: absolute; bottom: 0.15rem; height: 0; border-top: 3px dotted var(--es-ink); display: none; }
+/* A division: a solid fraction bar under the line above, and the number under it. */
+.es-denrow { padding-top: 0.45rem; padding-bottom: 0.3rem; }
+.es-denrow .es-rule { top: 0; bottom: auto; border-top: 3px solid var(--es-ink); }
+/* A dotted line on its own, before the same line tidied up. */
+.es-seprow { padding: 0; height: 0.7rem; position: relative; }
+.es-seprow .es-rule { bottom: auto; top: 0.25rem; }
 .es-oprow.measured .es-rule { display: block; }
 .es-opnote { color: var(--es-op); }
 

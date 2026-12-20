@@ -28,7 +28,9 @@ test('the board example: 3(x − 4) + 2x = 18', () => {
     '3(x − 4) + 2x = 18',
     '3x − 12 + 2x = 18',
     '5x − 12 = 18',
+    '5x + 0 = 30',
     '5x = 30',
+    '1x = 6',
     'x = 6',
     '3(6 − 4) + 2(6) = 18',
     '3(2) + 12 = 18',
@@ -36,8 +38,12 @@ test('the board example: 3(x − 4) + 2x = 18', () => {
     '18 = 18',
   ]);
   const ops = r.steps.filter((s) => s.op).map((s) => s.op.text);
-  assert.deepEqual(ops, ['+12', '÷5']);
-  assert.equal(r.steps[4].answer, true);
+  assert.deepEqual(ops, ['+12', '5']);
+  // + and − get a dotted line; a division is a fraction bar with the number under it.
+  assert.deepEqual(r.steps.filter((s) => s.op).map((s) => s.op.style), ['op', 'den']);
+  // The tidied lines come under a dotted line.
+  assert.deepEqual(r.steps.map((s) => !!s.sep), [false, false, false, false, true, false, true, false, false, false, false]);
+  assert.equal(r.steps[6].answer, true);
   assert.equal(r.steps.at(-1).done, true);
   assert.match(r.steps[1].note, /Distribute the 3/);
   assert.equal(r.steps[2].note, 'Combine like terms');
@@ -46,17 +52,21 @@ test('the board example: 3(x − 4) + 2x = 18', () => {
 test('variables on both sides go to the bigger coefficient, then x is written first', () => {
   const r = solve({ left: [X(5), N(-15)], right: [X(9), N(-27)] });
   assert.equal(r.answer, 3);
-  assert.deepEqual(r.steps.filter((s) => s.op).map((s) => s.op.text), ['−5x', '+27', '÷4']);
-  assert.deepEqual(lines(r).slice(0, 6), ['5x − 15 = 9x − 27', '−15 = 4x − 27', '12 = 4x', '3 = x', 'x = 3', '5(3) − 15 = 9(3) − 27']);
+  assert.deepEqual(r.steps.filter((s) => s.op).map((s) => s.op.text), ['−5x', '+27', '4']);
+  assert.deepEqual(lines(r).slice(0, 10), [
+    '5x − 15 = 9x − 27', '0 − 15 = 4x − 27', '−15 = 4x − 27', '12 = 4x + 0', '12 = 4x', '3 = 1x', '3 = x', 'x = 3',
+    '5(3) − 15 = 9(3) − 27', '15 − 15 = 27 − 27',
+  ]);
 });
 
 test('negative coefficients and x/3 terms', () => {
   const a = solve({ left: [N(15), X(-2)], right: [N(7)] });
   assert.equal(a.answer, 4);
-  assert.deepEqual(a.steps.filter((s) => s.op).map((s) => s.op.text), ['−15', '÷(−2)']);
+  assert.deepEqual(a.steps.filter((s) => s.op).map((s) => s.op.text), ['−15', '−2']);
   const b = solve({ left: [X(1, 3), N(4)], right: [N(9)] });
   assert.equal(b.answer, 15);
   assert.deepEqual(b.steps.filter((s) => s.op).map((s) => s.op.text), ['−4', '×3']);
+  assert.deepEqual(lines(b).slice(0, 5), ['x/3 + 4 = 9', 'x/3 + 0 = 5', 'x/3 = 5', '1x = 15', 'x = 15']);
   const c = solve({ left: [G(-2, [X(1), N(-3)])], right: [N(14)] });
   assert.equal(c.answer, -4);
   assert.equal(c.steps[1].left.text, '−2x + 6');

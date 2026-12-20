@@ -20,7 +20,7 @@ export const LEVELS = [
   { id: 'hard', label: 'Hard' },
 ];
 
-export const X = (c, den = 1) => ({ t: 'x', c, den });
+export const X = (c, den = 1, one = false) => ({ t: 'x', c, den, one });
 export const N = (c) => ({ t: 'n', c });
 export const G = (k, items) => ({ t: 'g', k, items });
 
@@ -76,8 +76,8 @@ function joinPieces(pieces) {
   return { text, html };
 }
 
-function xBody(absC, den) {
-  const coef = absC === 1 ? '' : String(absC);
+function xBody(absC, den, one = false) {
+  const coef = absC === 1 && !one ? '' : String(absC);
   if (den === 1) return { text: coef + 'x', html: esc(coef) + VAR_HTML };
   return frac(coef + 'x', esc(coef) + VAR_HTML, den);
 }
@@ -85,7 +85,7 @@ function xBody(absC, den) {
 function itemPiece(item) {
   if (item.t === 'n') return piece(item.c < 0, String(Math.abs(item.c)), undefined, 'n');
   if (item.t === 'x') {
-    const b = xBody(Math.abs(item.c), item.den);
+    const b = xBody(Math.abs(item.c), item.den, item.one);
     return piece(item.c < 0, b.text, b.html, 'x');
   }
   const inner = joinPieces(item.items.map(itemPiece));
@@ -103,7 +103,8 @@ export function equationText(eq) {
   return `${writeSide(eq.left).text} = ${writeSide(eq.right).text}`;
 }
 
-// The operation written under both sides: "+12", "−2x", "÷5", "÷(−3)", "×4".
+// The operation written under both sides: "+12", "−2x", "×4", or for a division the number
+// written under a fraction bar: "5", "−3".
 function writeOp(op) {
   if (op.kind === 'add-x') {
     const b = xBody(Math.abs(op.a.p), op.a.q);
@@ -114,10 +115,7 @@ function writeOp(op) {
     const s = op.n < 0 ? MINUS : '+';
     return { text: s + Math.abs(op.n), html: s + Math.abs(op.n) };
   }
-  if (op.kind === 'div') {
-    const d = op.n < 0 ? `(${num(op.n)})` : String(op.n);
-    return { text: '÷' + d, html: '÷' + d };
-  }
+  if (op.kind === 'div') return { text: num(op.n), html: num(op.n) };
   return { text: '×' + op.n, html: '×' + op.n }; // 'mul'
 }
 
@@ -211,13 +209,32 @@ export function solve(eq) {
   if (rzero(l.a) && rzero(r.a)) throw new Error('No x left in the equation');
   if (!rzero(l.a) && !rzero(r.a) && l.a.p * r.a.q === r.a.p * l.a.q) throw new Error('The x terms cancel');
 
-  const opStep = (op, note) => {
-    L = tidy(l);
-    R = tidy(r);
+  // An operation, then the line it makes written out in full (10x + 0 = 20, or 1x = 2), then,
+  // under a dotted line, the same line tidied up (10x = 20, or x = 2).
+  const opStep = (op, note, rawL, rawR, tidyNote) => {
     const w = writeOp(op);
     const under = op.kind === 'add-x' ? 'x' : op.kind === 'add' ? 'n' : 'all';
-    line('op', L, R, note, { op: { ...w, under } });
+    const style = op.kind === 'div' ? 'den' : 'op';
+    line('op', rawL, rawR, note, { op: { ...w, under, style } });
+    L = tidy(l);
+    R = tidy(r);
+    const last = steps.at(-1);
+    if (last.left.text !== writeSide(L).text || last.right.text !== writeSide(R).text) {
+      line('line', L, R, tidyNote, { sep: true });
+    }
   };
+  // The full form of a side: its x term (or 0 when the x was just taken away) and its number
+  // (or 0 when the number was just taken away).
+  const full = (s, { zeroX = false, zeroN = false, one = false } = {}) => {
+    const out = [];
+    if (zeroX) out.push(N(0));
+    else if (!rzero(s.a)) out.push(X(s.a.p, s.a.q, one));
+    if (zeroN) out.push(N(0));
+    else if (s.b !== 0 || out.length === 0) out.push(N(s.b));
+    return out;
+  };
+  const DROP_ZERO = 'Adding 0 changes nothing, so drop the 0';
+  const ONE_X = '1x is the same as x';
 
   // Keep x on the side with the bigger x coefficient, so it stays positive when it can.
   let side = 'L';
@@ -228,7 +245,8 @@ export function solve(eq) {
     r = { a: rsub(r.a, move), b: r.b };
     const xs = xBody(Math.abs(move.p), move.q).text;
     opStep({ kind: 'add-x', a: rat(-move.p, move.q) },
-      move.p > 0 ? `Subtract ${xs} from both sides` : `Add ${xs} to both sides`);
+      move.p > 0 ? `Subtract ${xs} from both sides` : `Add ${xs} to both sides`,
+      full(l, { zeroX: side === 'R' }), full(r, { zeroX: side === 'L' }), DROP_ZERO);
   } else if (rzero(l.a)) {
     side = 'R';
   }
@@ -241,7 +259,8 @@ export function solve(eq) {
     const n = -xSide().b;
     l = { a: l.a, b: l.b + n };
     r = { a: r.a, b: r.b + n };
-    opStep({ kind: 'add', n }, n < 0 ? `Subtract ${Math.abs(n)} from both sides` : `Add ${n} to both sides`);
+    opStep({ kind: 'add', n }, n < 0 ? `Subtract ${Math.abs(n)} from both sides` : `Add ${n} to both sides`,
+      full(l, { zeroN: side === 'L' }), full(r, { zeroN: side === 'R' }), DROP_ZERO);
   }
 
   // Undo the x coefficient.
@@ -255,14 +274,16 @@ export function solve(eq) {
     const v = other().b * a.q;
     if (side === 'L') { l = { a: rat(a.p), b: 0 }; r = { a: rat(0), b: v }; }
     else { r = { a: rat(a.p), b: 0 }; l = { a: rat(0), b: v }; }
-    opStep({ kind: 'mul', n: a.q }, `Multiply both sides by ${a.q}`);
+    opStep({ kind: 'mul', n: a.q }, `Multiply both sides by ${a.q}`,
+      full(l, { one: true }), full(r, { one: true }), ONE_X);
   }
   const p = xSide().a.p;
   if (p !== 1) {
     const v = other().b / p;
     if (!Number.isInteger(v)) throw new Error('The answer is not a whole number');
     setX(v);
-    opStep({ kind: 'div', n: p }, `Divide both sides by ${num(p)}`);
+    opStep({ kind: 'div', n: p }, `Divide both sides by ${num(p)}`,
+      full(l, { one: true }), full(r, { one: true }), ONE_X);
   }
 
   const answer = other().b;
