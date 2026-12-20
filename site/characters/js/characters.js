@@ -365,9 +365,9 @@ const beta = {
           <rect x="116.5" y="193.5" width="9" height="9" rx="2.5" fill="#e53935" stroke="#7f1414" stroke-width="2.2"/>
         </g>
       </g>
-      ${arm('arm-front', 54, 132, 30, 122, c, `
-        <g transform="translate(30 126) rotate(-8)">${pencil}</g>
-        ${glove('grip', 30, 126, -8, { line: L })}`)}
+      ${arm('arm-front', 56, 138, 50, 186, c, `
+        <g transform="translate(52 188) rotate(-38) scale(0.8)">${pencil}</g>
+        ${glove('grip', 52, 190, -15, { line: L })}`, { elbow: [24, 174] })}
       ${arm('arm-think', 56, 140, 96, 204, c, `
         <g data-part="pencil-tap" data-pivot="98,198"><g transform="translate(98 200) rotate(-38)">${pencil}</g></g>
         ${glove('grip', 98, 200, -38, { line: L })}`, { elbow: [40, 216], hidden: true })}`;
