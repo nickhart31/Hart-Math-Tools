@@ -264,6 +264,8 @@ word-flash-cards/
   speech first, then a shared category, ties at random, never the same text twice. A pick flips the
   card, marks the right answer green (and says whose definition a wrong pick was), and Next card
   sends it to its pile.
+- My cards: category toggles at the top (All shows every card; turn on one or more categories to
+  see only their cards), plus a word search.
 - Cards are kept in localStorage (`wf-cards`): the cards and each category's color. Save cards to a
   file / Load cards from a file move them to another browser (a word already there is skipped).
 

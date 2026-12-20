@@ -522,11 +522,49 @@ $('save-card').addEventListener('click', () => {
 
 // ---------- My cards ----------
 
+// The category toggles above My cards: All (every card), or any mix of categories.
+let libraryFilter = [];
+
+function categoryChip(name, count, pressed, onClick) {
+  const chip = el('button', `wf-chip${name === null ? ' all' : ''}`);
+  chip.type = 'button';
+  chip.setAttribute('aria-pressed', String(pressed));
+  const label = name === null ? 'All' : name === UNSORTED ? 'No category' : name;
+  chip.append(el('span', 'wf-dot'), el('span', '', label), el('small', '', String(count)));
+  if (name === UNSORTED) {
+    chip.style.setProperty('--c-light', 'var(--muted)');
+    chip.style.setProperty('--c-dark', 'var(--muted)');
+  } else if (name !== null) {
+    setColors(chip, name);
+  }
+  chip.addEventListener('click', onClick);
+  return chip;
+}
+
+function drawLibraryToggles() {
+  const cats = practiceCategories(data);
+  libraryFilter = libraryFilter.filter((c) => cats.some((x) => x.name === c));
+  const row = $('library-toggles');
+  row.replaceChildren(categoryChip(null, data.cards.length, libraryFilter.length === 0, () => {
+    libraryFilter = [];
+    drawLibrary();
+  }));
+  for (const c of cats) {
+    row.append(categoryChip(c.name, c.count, libraryFilter.includes(c.name), () => {
+      libraryFilter = libraryFilter.includes(c.name) ? libraryFilter.filter((x) => x !== c.name) : [...libraryFilter, c.name];
+      drawLibrary();
+    }));
+  }
+  row.hidden = data.cards.length === 0;
+}
+
 function drawLibrary() {
+  drawLibraryToggles();
+  const shown = new Set(deckFor(data, libraryFilter, 'any'));
   const query = $('search').value.trim().toLowerCase();
   const list = $('card-list');
   list.replaceChildren();
-  const cards = [...data.cards].reverse().filter((c) => !query || c.word.toLowerCase().includes(query)
+  const cards = [...data.cards].reverse().filter((c) => shown.has(c.id)).filter((c) => !query || c.word.toLowerCase().includes(query)
     || c.categories.some((k) => k.toLowerCase().includes(query)));
   for (const card of cards) {
     const li = el('li', 'wf-mini');
@@ -569,7 +607,7 @@ function drawLibrary() {
   $('library-empty').textContent = n === 0 ? 'No cards yet. Make your first one above.' : '';
   if (n > 0 && cards.length === 0) {
     $('library-empty').hidden = false;
-    $('library-empty').textContent = 'No cards match that search.';
+    $('library-empty').textContent = query ? 'No cards match that search.' : 'No cards in those categories.';
   }
   $('search').hidden = n === 0;
   $('export').disabled = n === 0;
