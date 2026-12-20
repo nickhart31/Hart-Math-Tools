@@ -1,0 +1,228 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  cleanPos, stripHtml, fromFreeDictionary, fromWiktionary, fromDatamuse, phoneticFrom, mergeDefinitions,
+  lookUp, lookupUrls, definitionsByPos, emptyData, cleanData, saveCard, deleteCard, findCardByWord,
+  categoryChoices, categoryColor, mergeImport, practiceCategories, deckFor, UNSORTED, newPractice, markCard,
+  practiceDone, SUGGESTED_CATEGORIES,
+} from '../site/word-flash-cards/js/lib/words.js';
+
+const FREE_DICTIONARY = [{
+  word: 'serene',
+  phonetic: '/səˈɹiːn/',
+  meanings: [
+    { partOfSpeech: 'adjective', definitions: [
+      { definition: 'Without worry, stress or disquiet; tranquil.', example: 'a serene smile' },
+      { definition: 'fair and unclouded' },
+    ] },
+    { partOfSpeech: 'noun', definitions: [{ definition: 'Serenity; tranquility.' }] },
+  ],
+}];
+
+const WIKTIONARY = {
+  en: [
+    { partOfSpeech: 'Adjective', language: 'English', definitions: [
+      { definition: 'Without <a href="/wiki/worry">worry</a>, stress or disquiet; <a>tranquil</a>.' },
+      { definition: '<span>Fair &amp; unclouded</span>', parsedExamples: [{ example: '<i>a serene sky</i>' }] },
+    ] },
+    { partOfSpeech: 'Verb', language: 'English', definitions: [{ definition: 'To make serene.' }, { definition: '' }] },
+  ],
+  fr: [{ partOfSpeech: 'Adjective', language: 'French', definitions: [{ definition: 'serein' }] }],
+};
+
+const DATAMUSE = [
+  { word: 'serene', score: 1, defs: ['adj\tnot agitated; without losing self-possession', 'adj\tcompletely clear and fine'] },
+  { word: 'serenely', score: 1, defs: ['adv\tin a serene manner'] },
+];
+
+test('parts of speech are tidied up', () => {
+  assert.equal(cleanPos('Adjective'), 'adjective');
+  assert.equal(cleanPos('n'), 'noun');
+  assert.equal(cleanPos('adv'), 'adverb');
+  assert.equal(cleanPos('Proper noun'), 'noun');
+  assert.equal(cleanPos('gibberish'), 'other');
+  assert.equal(cleanPos(undefined), 'other');
+});
+
+test('HTML from Wiktionary turns into plain text', () => {
+  assert.equal(stripHtml('<b>calm</b> &amp; <i>quiet</i>&#39;s &#x2014; yes'), "calm & quiet's — yes");
+});
+
+test('each dictionary is read into the same shape', () => {
+  const fd = fromFreeDictionary(FREE_DICTIONARY);
+  assert.equal(fd.length, 3);
+  assert.deepEqual(fd[0], {
+    pos: 'adjective', text: 'Without worry, stress or disquiet; tranquil.', example: 'a serene smile', source: 'Free Dictionary',
+  });
+  assert.equal(fd[1].text, 'Fair and unclouded.', 'capital letter and full stop added');
+  assert.equal(phoneticFrom(FREE_DICTIONARY), '/səˈɹiːn/');
+
+  const wk = fromWiktionary(WIKTIONARY);
+  assert.equal(wk.length, 3, 'English only, empty definitions dropped');
+  assert.equal(wk[1].text, 'Fair & unclouded.');
+  assert.equal(wk[1].example, 'a serene sky');
+  assert.equal(wk[2].pos, 'verb');
+
+  const dm = fromDatamuse(DATAMUSE, 'Serene');
+  assert.deepEqual(dm.map((d) => d.pos), ['adjective', 'adjective'], 'only the exact word, not serenely');
+  assert.equal(dm[0].text, 'Not agitated; without losing self-possession.');
+
+  for (const bad of [null, {}, 'x', [{}], [{ meanings: [{}] }]]) {
+    assert.deepEqual(fromFreeDictionary(bad), []);
+    assert.deepEqual(fromWiktionary(bad), []);
+    assert.deepEqual(fromDatamuse(bad, 'x'), []);
+  }
+});
+
+test('definitions from several dictionaries are merged without repeats, grouped by part of speech', () => {
+  const merged = mergeDefinitions([fromFreeDictionary(FREE_DICTIONARY), fromWiktionary(WIKTIONARY), fromDatamuse(DATAMUSE, 'serene')]);
+  assert.deepEqual(merged.map((d) => d.pos), ['adjective', 'adjective', 'adjective', 'adjective', 'noun', 'verb']);
+  const texts = merged.map((d) => d.text);
+  assert.equal(new Set(texts.map((t) => t.toLowerCase().replace(/[^a-z ]/g, ''))).size, texts.length);
+  assert.ok(texts.includes('Completely clear and fine.'));
+});
+
+test('lookUp asks all three dictionaries and survives one failing', async () => {
+  const urls = lookupUrls('Serene');
+  const asked = [];
+  const result = await lookUp('Serene', async (url) => {
+    asked.push(url);
+    if (url === urls.freeDictionary) return FREE_DICTIONARY;
+    if (url === urls.wiktionary) throw new Error('offline');
+    return DATAMUSE;
+  });
+  assert.equal(asked.length, 3);
+  assert.ok(urls.freeDictionary.endsWith('/serene'));
+  assert.ok(urls.wiktionary.endsWith('/Serene'));
+  assert.equal(result.failed, 1);
+  assert.equal(result.phonetic, '/səˈɹiːn/');
+  assert.equal(result.definitions.length, 5);
+
+  const none = await lookUp('zzqx', async () => null);
+  assert.deepEqual(none, { definitions: [], phonetic: '', failed: 0 });
+  assert.ok(lookupUrls('ice cream').wiktionary.endsWith('/ice_cream'));
+});
+
+test('the back of a card groups definitions under their part of speech', () => {
+  const groups = definitionsByPos([
+    { pos: 'noun', text: 'a' }, { pos: 'verb', text: 'b' }, { pos: 'noun', text: 'c' },
+  ]);
+  assert.deepEqual(groups.map((g) => [g.pos, g.items.map((i) => i.text)]), [['noun', ['a', 'c']], ['verb', ['b']]]);
+});
+
+const def = (text, pos = 'noun') => ({ pos, text });
+
+test('saving, editing and deleting cards', () => {
+  let data = emptyData();
+  data = saveCard(data, { id: 'a', word: '  Serene ', categories: ['Vocabulary', 'vocabulary', 'SAT / ACT'], definitions: [def('Calm.', 'adjective')] });
+  assert.equal(data.cards.length, 1);
+  assert.equal(data.cards[0].word, 'Serene');
+  assert.deepEqual(data.cards[0].categories, ['Vocabulary', 'SAT / ACT'], 'repeats dropped');
+  assert.deepEqual(Object.keys(data.categories), ['Vocabulary', 'SAT / ACT']);
+  assert.notDeepEqual(categoryColor(data, 'Vocabulary'), categoryColor(data, 'SAT / ACT'));
+
+  // A card with no word or no definition is not saved.
+  assert.equal(saveCard(data, { word: 'x', definitions: [] }).cards.length, 1);
+  assert.equal(saveCard(data, { word: ' ', definitions: [def('y')] }).cards.length, 1);
+
+  // A category's spelling stays the one it was first saved with.
+  data = saveCard(data, { id: 'b', word: 'gregarious', categories: ['vocabulary'], definitions: [def('Sociable.', 'adjective')] });
+  assert.deepEqual(data.cards[1].categories, ['Vocabulary']);
+  assert.equal(findCardByWord(data, 'GREGARIOUS').id, 'b');
+  assert.equal(findCardByWord(data, 'gregarious', 'b'), null);
+
+  // Editing keeps the id and the place; a category nobody uses any more is dropped.
+  data = saveCard(data, { id: 'a', word: 'serene', categories: ['Science'], definitions: [def('Calm.', 'adjective')] });
+  assert.equal(data.cards[0].id, 'a');
+  assert.deepEqual(Object.keys(data.categories).sort(), ['Science', 'Vocabulary']);
+
+  data = deleteCard(data, 'b');
+  assert.deepEqual(data.cards.map((c) => c.id), ['a']);
+  assert.deepEqual(Object.keys(data.categories), ['Science']);
+});
+
+test('the category choices put the student\'s own first, then the suggestions', () => {
+  let data = emptyData();
+  assert.deepEqual(categoryChoices(data), SUGGESTED_CATEGORIES);
+  data = saveCard(data, { word: 'a', categories: ['Spanish', 'Science'], definitions: [def('x')] });
+  data = saveCard(data, { word: 'b', categories: ['Science'], definitions: [def('x')] });
+  const choices = categoryChoices(data);
+  assert.deepEqual(choices.slice(0, 2), ['Science', 'Spanish']);
+  assert.equal(choices.filter((c) => c === 'Science').length, 1);
+});
+
+test('saved data is checked when it is read back', () => {
+  assert.deepEqual(cleanData(null), emptyData());
+  assert.deepEqual(cleanData('junk'), emptyData());
+  const data = cleanData({
+    cards: [
+      { id: 'x', word: 'one', categories: ['A'], definitions: [def('d')] },
+      { id: 'x', word: 'two', categories: ['b', 7], definitions: [def('d'), { text: '' }] },
+      { word: 'no definitions', definitions: [] },
+      'junk',
+    ],
+    categories: { A: 3, B: 4, Unused: 1, bad: -1 },
+  });
+  assert.equal(data.cards.length, 2);
+  assert.notEqual(data.cards[0].id, data.cards[1].id);
+  assert.deepEqual(data.cards[1].categories, ['B', '7'], 'spelled like the saved category');
+  assert.equal(data.cards[1].definitions.length, 1);
+  assert.deepEqual(Object.keys(data.categories).sort(), ['7', 'A', 'B']);
+  assert.equal(data.categories.A, 3);
+});
+
+test('importing a file adds new words and skips ones already there', () => {
+  let data = saveCard(emptyData(), { word: 'serene', categories: ['Vocabulary'], definitions: [def('Calm.')] });
+  const file = {
+    cards: [
+      { word: 'Serene', categories: [], definitions: [def('Other.')] },
+      { word: 'aloof', categories: ['Vocabulary', 'Hard words'], definitions: [def('Distant.')] },
+    ],
+    categories: { 'Hard words': 6 },
+  };
+  const result = mergeImport(data, file);
+  assert.equal(result.added, 1);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.data.cards.length, 2);
+  assert.equal(result.data.categories['Hard words'], 6);
+});
+
+test('practice decks by category: any or all of the chosen ones', () => {
+  let data = emptyData();
+  data = saveCard(data, { id: '1', word: 'a', categories: ['Science', 'SAT / ACT'], definitions: [def('x')] });
+  data = saveCard(data, { id: '2', word: 'b', categories: ['Science'], definitions: [def('x')] });
+  data = saveCard(data, { id: '3', word: 'c', categories: ['History'], definitions: [def('x')] });
+  data = saveCard(data, { id: '4', word: 'd', categories: [], definitions: [def('x')] });
+
+  assert.deepEqual(practiceCategories(data), [
+    { name: 'History', count: 1 }, { name: 'SAT / ACT', count: 1 }, { name: 'Science', count: 2 }, { name: UNSORTED, count: 1 },
+  ]);
+  assert.deepEqual(deckFor(data, []), ['1', '2', '3', '4']);
+  assert.deepEqual(deckFor(data, ['Science']), ['1', '2']);
+  assert.deepEqual(deckFor(data, ['Science', 'History']), ['1', '2', '3']);
+  assert.deepEqual(deckFor(data, ['Science', 'SAT / ACT'], 'all'), ['1']);
+  assert.deepEqual(deckFor(data, ['History', 'SAT / ACT'], 'all'), []);
+  assert.deepEqual(deckFor(data, [UNSORTED, 'History']), ['3', '4']);
+});
+
+test('a practice run ends once every card is marked Got it', () => {
+  let rng = 0.42;
+  let run = newPractice(['a', 'b', 'c', 'd', 'e'], () => { rng = (rng * 9301 + 49297) % 1; return rng; });
+  assert.equal(run.deck.length, 5);
+  const first = run.deck[0];
+  run = markCard(run, false);
+  assert.notEqual(run.deck[0], first, 'not shown twice in a row');
+  assert.equal(run.deck.length, 5);
+  assert.equal(run.learning[first], 1);
+  let guard = 0;
+  while (!practiceDone(run) && guard < 50) { run = markCard(run, true); guard += 1; }
+  assert.equal(guard, 5);
+  assert.deepEqual([...run.known].sort(), ['a', 'b', 'c', 'd', 'e']);
+
+  let one = newPractice(['solo']);
+  one = markCard(one, false);
+  assert.deepEqual(one.deck, ['solo']);
+  one = markCard(one, true);
+  assert.ok(practiceDone(one));
+  assert.equal(markCard(one, true), one);
+});

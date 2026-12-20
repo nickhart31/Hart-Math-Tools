@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Word Flash Cards · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Word Flash Cards</h1>
+    <p class="lede">Make your own vocabulary cards: type a word, tag it with categories, and pick the
+      definitions you want from the dictionary. Then practice by category.</p>
+
+    <nav class="wf-tabs" role="tablist" aria-label="Word Flash Cards">
+      <button type="button" role="tab" id="tab-make" aria-controls="make" aria-selected="true">Make cards</button>
+      <button type="button" role="tab" id="tab-practice" aria-controls="practice" aria-selected="false">
+        Practice <span class="wf-count" id="tab-count">0</span></button>
+    </nav>
+
+    <!-- ============ Make cards ============ -->
+    <div id="make" role="tabpanel" aria-labelledby="tab-make">
+      <section class="panel wf-maker" id="maker">
+        <h2 id="maker-title">New card</h2>
+
+        <div class="wf-maker-grid">
+          <div class="wf-maker-form">
+            <div class="wf-step">
+              <span class="wf-step-num">1</span>
+              <div class="wf-step-body">
+                <label for="word" class="wf-step-label">Type the word</label>
+                <form class="wf-word-row" id="word-form" autocomplete="off">
+                  <input id="word" maxlength="60" placeholder="for example, serene" spellcheck="true">
+                  <button type="submit" id="find">Find definitions</button>
+                </form>
+                <p class="wf-dup" id="dup-note" hidden></p>
+              </div>
+            </div>
+
+            <div class="wf-step">
+              <span class="wf-step-num">2</span>
+              <div class="wf-step-body">
+                <span class="wf-step-label" id="cats-label">Tag it with categories <small>(as many as you like)</small></span>
+                <div class="wf-chips" id="category-chips" role="group" aria-labelledby="cats-label"></div>
+                <form class="wf-add-row" id="category-form" autocomplete="off">
+                  <input id="new-category" maxlength="30" placeholder="New category" aria-label="New category">
+                  <button type="submit" class="secondary">Add</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="wf-step">
+              <span class="wf-step-num">3</span>
+              <div class="wf-step-body">
+                <span class="wf-step-label">Pick the definitions for the back</span>
+                <p class="wf-status" id="lookup-status" role="status">Type a word and press Find definitions.</p>
+                <div class="wf-select-tools" id="select-tools" hidden>
+                  <button type="button" class="link" id="select-none">Clear all</button>
+                </div>
+                <div class="wf-defs" id="definition-list"></div>
+                <details class="wf-own" id="own-box">
+                  <summary>Write your own definition</summary>
+                  <form class="wf-own-row" id="own-form" autocomplete="off">
+                    <label>Part of speech <select id="own-pos"></select></label>
+                    <label class="wf-own-text">Definition <input id="own-text" maxlength="600" placeholder="What the word means"></label>
+                    <label class="wf-own-text">Example <small>(optional)</small> <input id="own-example" maxlength="400" placeholder="A sentence that uses it"></label>
+                    <button type="submit" class="secondary">Add definition</button>
+                  </form>
+                </details>
+              </div>
+            </div>
+          </div>
+
+          <aside class="wf-preview" aria-label="Preview of the card">
+            <p class="wf-preview-label">Preview <small>(tap to flip)</small></p>
+            <div class="wf-card wf-card-small" id="preview-card" tabindex="0" role="button" aria-label="Flip the preview">
+              <div class="wf-card-inner" id="preview-inner"></div>
+            </div>
+          </aside>
+        </div>
+
+        <p class="wf-save-error" id="save-error" role="alert" hidden></p>
+        <div class="wf-actions">
+          <button type="button" class="secondary" id="cancel-edit" hidden>Cancel</button>
+          <button type="button" class="secondary" id="clear-form">Start over</button>
+          <button type="button" id="save-card">Save card</button>
+        </div>
+      </section>
+
+      <section class="panel wf-library" id="library">
+        <div class="wf-library-head">
+          <h2>My cards <span class="wf-count" id="library-count">0</span></h2>
+          <input type="search" id="search" placeholder="Search words" aria-label="Search your cards">
+        </div>
+        <p class="wf-empty" id="library-empty">No cards yet. Make your first one above.</p>
+        <ul class="wf-card-list" id="card-list"></ul>
+        <div class="wf-file-row">
+          <button type="button" class="secondary" id="export">Save cards to a file</button>
+          <button type="button" class="secondary" id="import">Load cards from a file</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+          <span class="wf-file-note" id="file-note" role="status"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ Practice ============ -->
+    <div id="practice" role="tabpanel" aria-labelledby="tab-practice" hidden>
+      <section class="panel wf-setup" id="setup">
+        <h2>Choose what to practice</h2>
+        <p class="wf-empty" id="setup-empty" hidden>Make a few cards first, then come back here.</p>
+        <div id="setup-body">
+          <span class="wf-step-label" id="toggle-label">Categories <small>(turn on one or more)</small></span>
+          <div class="wf-toggles" id="practice-toggles" role="group" aria-labelledby="toggle-label"></div>
+          <fieldset class="wf-options" id="match-options" hidden>
+            <legend>Cards to include</legend>
+            <label class="wf-radio"><input type="radio" name="match" value="any" checked> In <b>any</b> of these categories</label>
+            <label class="wf-radio"><input type="radio" name="match" value="all"> In <b>all</b> of these categories</label>
+          </fieldset>
+          <fieldset class="wf-options">
+            <legend>Show first</legend>
+            <label class="wf-radio"><input type="radio" name="first" value="word" checked> The word</label>
+            <label class="wf-radio"><input type="radio" name="first" value="definition"> The definitions</label>
+          </fieldset>
+          <p class="wf-deck-size" id="deck-size"></p>
+          <div class="wf-actions">
+            <button type="button" id="start">Start practicing</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel wf-play" id="play" hidden>
+        <dl class="wf-stats" aria-live="polite">
+          <div><dt>Left</dt><dd id="stat-left">0</dd></div>
+          <div><dt>Got it</dt><dd id="stat-known">0</dd></div>
+          <div><dt>Still learning</dt><dd id="stat-learning">0</dd></div>
+        </dl>
+        <div class="wf-progress" aria-hidden="true"><div class="wf-progress-bar" id="progress-bar"></div></div>
+
+        <div class="wf-stage">
+          <div class="wf-card wf-card-big" id="play-card" tabindex="0" role="button" aria-label="Flip the card">
+            <div class="wf-card-inner" id="play-inner"></div>
+          </div>
+        </div>
+        <p class="wf-flip-hint" id="flip-hint">Tap the card (or press Space) to flip it.</p>
+
+        <div class="wf-actions wf-judge" id="judge" hidden>
+          <button type="button" class="wf-learning" id="still-learning">Still learning</button>
+          <button type="button" class="wf-known" id="got-it">Got it</button>
+        </div>
+        <div class="wf-actions">
+          <button type="button" class="secondary" id="end">End practice</button>
+        </div>
+        <p class="wf-keys">Keys: Space to flip, 1 for Still learning, 2 for Got it.</p>
+      </section>
+
+      <section class="panel wf-summary" id="summary" hidden>
+        <h2>Deck done!</h2>
+        <p id="summary-text"></p>
+        <ul class="wf-review" id="review"></ul>
+        <div class="wf-actions">
+          <button type="button" class="secondary" id="change">Change categories</button>
+          <button type="button" class="secondary" id="again-learning">Practice the hard ones</button>
+          <button type="button" id="again">Practice again</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools · Definitions from the
+    <a href="https://dictionaryapi.dev/">Free Dictionary API</a>, <a href="https://en.wiktionary.org/">Wiktionary</a>
+    (CC BY-SA) and <a href="https://wordnet.princeton.edu/">WordNet</a> through <a href="https://www.datamuse.com/api/">Datamuse</a>.
+    Your cards are kept in this browser.</footer>
+</body>
+</html>
