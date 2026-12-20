@@ -16,17 +16,98 @@
 
   <main>
     <h1>Prime factorization</h1>
-    <p class="lede">Enter a whole number of 2 or more.</p>
+    <p class="lede">Build a factor tree. Split the number into two factors, and keep splitting until every
+      branch ends on a prime. Circle each prime, then write the number as a product of primes.</p>
 
-    <section class="panel">
-      <form id="prime-form">
-        <div class="row">
-          <label>Number <input name="n" inputmode="numeric" value="360" required></label>
-          <button type="submit">Calculate</button>
+    <section class="panel pf-panel">
+      <div class="pf-settings">
+        <label>Level
+          <select id="level"></select>
+        </label>
+        <label>Timer
+          <select id="timer"></select>
+        </label>
+        <label>Primes
+          <select id="auto-prime">
+            <option value="no">I circle them</option>
+            <option value="yes">Circle them for me</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="pf-scorebar">
+        <p class="pf-score" id="score" aria-live="polite"></p>
+        <p class="pf-clock" id="clock" hidden></p>
+      </div>
+
+      <div id="round-start" class="pf-round" hidden>
+        <p id="round-text"></p>
+        <button type="button" class="pf-big" id="start-round">Start</button>
+      </div>
+
+      <div id="round-end" class="pf-round" hidden>
+        <h2 tabindex="-1" id="round-title">Time!</h2>
+        <p id="round-summary"></p>
+        <button type="button" class="pf-big" id="again">Play again</button>
+      </div>
+
+      <div id="play">
+        <p class="pf-goal">Factor <strong id="target"></strong></p>
+        <div class="pf-tree-wrap"><div class="pf-tree" id="tree" role="group" aria-label="Factor tree"></div></div>
+
+        <form id="split-form" class="pf-step" autocomplete="off">
+          <p class="pf-prompt" id="prompt"></p>
+          <div class="pf-split-row">
+            <span class="pf-on" id="split-on"></span>
+            <span class="pf-eq">=</span>
+            <input id="factor-a" inputmode="numeric" aria-label="First factor">
+            <span class="pf-eq">×</span>
+            <input id="factor-b" inputmode="numeric" aria-label="Second factor">
+            <button type="submit">Split</button>
+          </div>
+          <p class="pf-or">or</p>
+          <button type="button" class="secondary" id="mark-prime"></button>
+        </form>
+
+        <form id="final-form" class="pf-step" autocomplete="off" hidden>
+          <p class="pf-prompt">Every branch ends on a prime. Write <strong id="final-n"></strong> as a product of primes.</p>
+          <div class="pf-split-row">
+            <span class="pf-on" id="final-on"></span>
+            <span class="pf-eq">=</span>
+            <input id="answer" class="pf-answer" aria-label="Prime factorization" aria-describedby="answer-help"
+              autocapitalize="off" spellcheck="false">
+            <button type="submit" id="check">Check</button>
+          </div>
+          <div class="pf-keys" aria-label="Symbols">
+            <button type="button" class="secondary" data-key=" × ">×</button>
+            <button type="button" class="secondary" data-key="^">x<sup>y</sup></button>
+          </div>
+          <p class="pf-preview" id="preview" aria-hidden="true"></p>
+          <p class="pf-help" id="answer-help">Use ^ for an exponent: 2^3 × 5 means 2³ × 5.</p>
+        </form>
+
+        <p class="pf-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+        <div class="pf-actions">
+          <button type="button" class="secondary" id="hint">Hint (−3)</button>
+          <button type="button" class="secondary" id="skip">Skip</button>
+          <button type="button" id="next" hidden>Next number</button>
         </div>
-      </form>
-      <div class="result" role="status" aria-live="polite"></div>
+      </div>
+
+      <details class="pf-rules">
+        <summary>How points work</summary>
+        <ul>
+          <li>A solved number is worth 10 points on Easy, 15 on Medium and 20 on Hard.</li>
+          <li>Each wrong split or wrong prime mark costs 2 points, and each hint costs 3.</li>
+          <li>Bonus: +3 for writing repeated primes with exponents (2^2, not 2 × 2), and +2 for writing the primes from smallest to largest.</li>
+          <li>The final answer gets one check. If it's wrong, the answer is shown and the number counts as missed.</li>
+          <li>With a timer on, solve as many numbers as you can before the time runs out. Your best round for each level is saved.</li>
+        </ul>
+      </details>
     </section>
+
+    <p class="pf-reset"><button type="button" class="secondary" id="reset">Reset scores</button></p>
   </main>
 
   <footer class="site-footer">Hart Math Tools</footer>
