@@ -1,22 +1,31 @@
-// Meet the Helpers: a stage where one character (or all three) walks, jumps, waves and talks in
-// comic bubbles, so the look can be judged before the characters go into the other apps.
-import { CHARACTERS, characterSvg, findCharacter } from './characters.js';
+// Meet the Helpers: a stage where one character (or all three) walks, jumps, waves, thinks and
+// talks in comic bubbles, so the look can be judged before the characters go into the other apps.
+import { CHARACTERS, EXPRESSIONS, characterSvg, findCharacter } from './characters.js';
 import {
-  PHRASES, JUMP_TIME, jumpPose, walkPose, cloudPath, speechPath, thoughtTrail, holdTime, pickPhrase,
+  PHRASES, JUMP_TIME, jumpPose, walkPose, idleBounce, phraseMood,
+  cloudPath, speechPath, thoughtTrail, holdTime, pickPhrase,
 } from './motion.js';
+import { sounds, setMuted } from './audio.js';
 
-const SVG_W = 200, SVG_H = 260, FEET = 250, HEAD = 14;
-const FLOOR = 30;          // px from the stage's bottom edge to the characters' feet
+const SVG_W = 200, SVG_H = 260, FEET = 250, HEAD = 6;
+const FLOOR = 40;          // px from the stage's bottom edge to the characters' feet
 const TYPE_RATE = 0.035;   // seconds per letter as a bubble's text appears
 const STORE = 'hart-helpers';
+const SIZES = { small: 0.72, medium: 1, large: 1.22 };
+const THINK_TIME = 2.6, OOPS_TIME = 1.5, WAVE_TIME = 1.8;
 
 const stage = document.getElementById('stage');
 const caption = document.getElementById('caption');
 const said = document.getElementById('said');
 const roamButton = document.getElementById('roam');
 
+const prefersCalm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
-const settings = { who: saved.who || 'delta', bubble: saved.bubble || 'thought', roam: !!saved.roam };
+const settings = {
+  who: 'delta', bubble: 'thought', roam: false, size: 'medium', view: 'wide',
+  names: true, sound: true, calm: prefersCalm,
+  ...saved,
+};
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private mode */ } };
 
 let clock = 0;
@@ -26,7 +35,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const stageW = () => stage.clientWidth;
 const stageH = () => stage.clientHeight;
-const actorWidth = () => (stageW() < 520 ? 112 : 170);
+const actorWidth = () => (stageW() < 520 ? 118 : 170) * (SIZES[settings.size] || 1);
 
 class Actor {
   constructor(ch, x) {
@@ -36,16 +45,18 @@ class Actor {
     this.phase = 0;
     this.queue = [];
     this.action = null;
+    this.expr = 'happy';
     this.nextBlink = clock + rand(1, 3);
     this.nextRoam = clock + rand(0.5, 1.5);
     this.talkUntil = 0;
     this.bubble = null;
     this.lastPhrase = '';
-    this.pose = { y: 0 };
+    this.pose = { y: 0, bob: 0 };
+    this.wasAir = false;
 
     this.el = document.createElement('div');
     this.el.className = 'cs-actor';
-    this.el.innerHTML = characterSvg(ch);
+    this.el.innerHTML = `${characterSvg(ch)}<span class="cs-name">${ch.symbol} ${ch.name}</span>`;
     this.el.setAttribute('role', 'button');
     this.el.setAttribute('tabindex', '0');
     this.el.setAttribute('aria-label', `${ch.name}: tap to make ${ch.name} jump and talk`);
@@ -57,8 +68,14 @@ class Actor {
     this.shadow = part('shadow');
     this.eyes = part('eyes');
     this.pupils = [...this.el.querySelectorAll('[data-part="pupil"]')];
-    this.mouthOpen = part('mouth-open');
-    this.mouthClosed = part('mouth-closed');
+    this.mouthTalk = part('mouth-talk');
+    this.armThink = part('arm-think');
+    this.pencilTap = part('pencil-tap');
+    this.faces = {};
+    for (const expr of EXPRESSIONS) {
+      const g = this.el.querySelector(`[data-expr="${expr}"]`);
+      this.faces[expr] = { g, mouth: g.querySelector('[data-role="mouth"]') };
+    }
     this.limbs = {};
     for (const name of ['leg-front', 'leg-back', 'arm-front', 'arm-back']) {
       const g = part(name);
@@ -67,6 +84,7 @@ class Actor {
       this.limbs[name] = { g, px, py, up: px < SVG_W / 2 ? 1 : -1 };
     }
     this.eyePivot = pivot(this.eyes)[1];
+    this.nameTag = this.el.querySelector('.cs-name');
 
     this.el.addEventListener('click', (e) => { e.stopPropagation(); this.tapped(); });
     this.el.addEventListener('keydown', (e) => {
@@ -90,20 +108,24 @@ class Actor {
     this.action = null;
   }
 
-  // Queue a move. A move button replaces what the character was doing, after `delay` seconds.
+  // Queue moves. A move button replaces what the character was doing, after `delay` seconds.
   play(moves, delay = 0) {
     this.interrupt();
     if (delay) this.queue.push({ kind: 'pause', time: delay });
     this.queue.push(...moves);
   }
 
-  say(text, delay = 0) {
-    if (delay) { setTimeout(() => this.say(text), delay * 1000); return; }
+  // Say something. A thinking or "oops" phrase brings its own face and pose along with it.
+  say(text, delay = 0, { act = true } = {}) {
+    if (delay) { setTimeout(() => this.say(text, 0, { act }), delay * 1000); return; }
     this.lastPhrase = text;
     this.removeBubble();
     this.bubble = new Bubble(this, text, settings.bubble);
     this.talkUntil = clock + text.length * TYPE_RATE;
     said.textContent = `${this.ch.name} says: ${text}`;
+    sounds.pop();
+    const mood = act ? phraseMood(text) : null;
+    if (mood && this.action?.kind !== mood) this.play([{ kind: mood }]);
   }
 
   removeBubble() {
@@ -112,14 +134,18 @@ class Actor {
 
   roam() {
     const r = Math.random();
-    if (r < 0.5) {
+    if (r < 0.42) {
       const x = rand(this.minX, this.maxX);
       if (Math.abs(x - this.x) > 40) this.queue.push({ kind: 'walk', to: x });
-    } else if (r < 0.68) {
+    } else if (r < 0.58) {
       this.queue.push({ kind: 'jump' });
-    } else if (r < 0.8) {
+    } else if (r < 0.68) {
       this.queue.push({ kind: 'wave' });
       if (Math.random() < 0.6) this.say(pickPhrase(this.lastPhrase));
+    } else if (r < 0.76) {
+      this.say(this.ch.catchphrase);
+    } else if (r < 0.84) {
+      this.say("Hmm… let's think.");
     } else {
       this.say(pickPhrase(this.lastPhrase));
       this.queue.push({ kind: 'pause', time: 1.2 });
@@ -131,14 +157,20 @@ class Actor {
     if (!this.action && this.queue.length) {
       this.action = { ...this.queue.shift(), t: 0 };
       if (this.action.kind === 'walk') this.action.to = clamp(this.action.to, this.minX, this.maxX);
+      if (this.action.kind === 'jump') sounds.jump(this.ch.voice / 330);
+      if (this.action.kind === 'think') sounds.think(this.ch.voice);
+      if (this.action.kind === 'oops') sounds.oops(this.ch.voice);
     }
     if (!this.action && settings.roam && clock > this.nextRoam) this.roam();
 
-    // Start from the idle pose: a slow breath and a little arm sway.
+    const calm = settings.calm;
+    const bounce = this.ch.bounce;
+    // Start from the idle pose: a little bounce in place and a slow arm sway.
+    const idle = idleBounce(clock + this.x * 0.01, bounce, calm);
+    const sway = calm ? 0 : Math.sin(clock * 2.4) * 3;
     const pose = {
-      y: 0, bob: Math.sin(clock * 2.4 + this.x) * 1.2, squash: 1,
-      'leg-front': 0, 'leg-back': 0,
-      'arm-front': Math.sin(clock * 2.4) * 3, 'arm-back': -Math.sin(clock * 2.4) * 3,
+      y: 0, bob: idle.y * (this.w / 170), squash: idle.squash, expr: 'happy', think: false, look: 0,
+      'leg-front': 0, 'leg-back': 0, 'arm-front': sway, 'arm-back': -sway,
     };
     const a = this.action;
     if (a) {
@@ -151,26 +183,52 @@ class Actor {
         this.dir = Math.sign(dx) || this.dir;
         const step = Math.min(Math.abs(dx), speed * dt);
         this.x += this.dir * step;
+        const before = Math.floor(this.phase / Math.PI);
         this.phase += dt * 10;
+        if (Math.floor(this.phase / Math.PI) !== before) sounds.step();
         const wp = walkPose(this.phase);
         pose['leg-front'] = wp.leg; pose['leg-back'] = -wp.leg;
         pose['arm-front'] = wp.arm; pose['arm-back'] = -wp.arm;
-        pose.bob = wp.bob * (this.w / 140);
+        pose.bob = calm ? 0 : wp.bob * (this.w / 140) * Math.sqrt(bounce);
+        pose.squash = 1;
         if (Math.abs(a.to - this.x) < 0.5) { this.phase = 0; this.action = null; }
       } else if (a.kind === 'jump') {
-        const jp = jumpPose(a.t, this.w * 0.62);
-        pose.y = jp.y; pose.squash = jp.squash;
+        const peak = this.w * (calm ? 0.3 : 0.55 * bounce ** 0.6);
+        const jp = jumpPose(a.t, peak);
+        pose.y = jp.y;
+        pose.bob = 0;
+        pose.squash = calm ? 1 : 1 - (1 - jp.squash) * Math.min(1.6, bounce);
         if (jp.air) {
           pose['leg-front'] = -20; pose['leg-back'] = 24;
           const lift = a.cheer ? 120 : 40;
           for (const name of ['arm-front', 'arm-back']) pose[name] = this.limbs[name].up * lift;
         }
-        if (jp.done || a.t >= JUMP_TIME) this.action = null;
+        if (this.wasAir && !jp.air) sounds.land();
+        this.wasAir = jp.air;
+        if (jp.done || a.t >= JUMP_TIME) { this.action = null; this.wasAir = false; }
       } else if (a.kind === 'wave') {
         const name = this.ch.waveArm;
-        const fade = Math.min(1, a.t / 0.2, (1.8 - a.t) / 0.2);
+        const fade = Math.min(1, a.t / 0.2, (WAVE_TIME - a.t) / 0.2);
         pose[name] = this.limbs[name].up * (this.ch.waveLift + 22 * Math.sin(a.t * 13)) * Math.max(0, fade);
-        if (a.t >= 1.8) this.action = null;
+        if (a.t >= WAVE_TIME) this.action = null;
+      } else if (a.kind === 'think') {
+        pose.expr = 'think';
+        pose.think = true;
+        pose.look = -2.5;
+        pose.bob = calm ? 0 : pose.bob * 0.3;
+        pose.tap = Math.sin(a.t * 9) * 7;
+        if (a.t >= THINK_TIME) this.action = null;
+      } else if (a.kind === 'oops') {
+        // A startled hop backward with the arms thrown up.
+        pose.expr = 'oops';
+        const hop = Math.min(a.t / 0.35, 1);
+        pose.y = calm ? 0 : Math.sin(hop * Math.PI) * this.w * 0.12;
+        if (a.t < 0.35) this.x = clamp(this.x - this.dir * this.w * 0.5 * dt, this.minX, this.maxX);
+        const shake = calm || a.t > 0.8 ? 0 : 10 * Math.sin(a.t * 20);
+        for (const name of ['arm-front', 'arm-back']) {
+          pose[name] = this.limbs[name].up * ((name === this.ch.waveArm ? 70 : 30) + shake);
+        }
+        if (a.t >= OOPS_TIME) this.action = null;
       }
     }
     this.pose = pose;
@@ -183,7 +241,10 @@ class Actor {
       if (bt >= 0.14) this.nextBlink = clock + rand(2, 5);
     }
     // Talk: the mouth opens and closes while the bubble's words appear.
-    const talking = clock < this.talkUntil && Math.floor(clock / 0.11) % 2 === 0;
+    const syllable = Math.floor(clock / 0.11);
+    const talking = clock < this.talkUntil && syllable % 2 === 0;
+    if (talking && syllable !== this.lastSyllable) sounds.blip(this.ch.voice);
+    this.lastSyllable = talking ? syllable : -1;
 
     this.render(pose, eyeScale, talking);
     if (this.bubble) this.bubble.update(dt);
@@ -195,10 +256,12 @@ class Actor {
     this.el.style.height = `${this.h}px`;
     this.el.style.bottom = `${FLOOR - (SVG_H - FEET) * k}px`;
     this.el.style.transform = `translate(${this.x - this.w / 2}px, ${-(pose.y + pose.bob)}px)`;
-    const sq = pose.squash;
+    // The name tag stays on the floor.
+    this.nameTag.style.transform = `translate(-50%, ${pose.y + pose.bob}px)`;
     // The letters are never mirrored (a backwards β is not a β): only the feet and eyes turn.
+    const sq = pose.squash;
     const sx = 1 + (1 - sq) * 0.6;
-    this.inner.setAttribute('transform', `translate(100 ${FEET}) scale(${sx} ${sq}) translate(-100 -${FEET})`);
+    this.inner.setAttribute('transform', `translate(100 ${FEET}) scale(${sx.toFixed(3)} ${sq.toFixed(3)}) translate(-100 -${FEET})`);
     // The shadow stays on the floor and shrinks as the character goes up.
     const floorY = FEET + 1 + (pose.y + pose.bob) / k;
     const s = Math.max(0.45, 1 - pose.y / (this.w * 1.2));
@@ -210,10 +273,20 @@ class Actor {
       const flip = name.startsWith('leg') && this.dir < 0 ? ` translate(${2 * l.px} 0) scale(-1 1)` : '';
       l.g.setAttribute('transform', turn + flip);
     }
-    this.pupils.forEach((g) => g.setAttribute('transform', `translate(${this.dir * 1.6} 0)`));
+    // Thinking swaps the front arm for one raised to the chin.
+    this.limbs['arm-front'].g.style.display = pose.think ? 'none' : '';
+    this.armThink.style.display = pose.think ? '' : 'none';
+    if (this.pencilTap) {
+      const [px, py] = this.pencilTap.dataset.pivot.split(',');
+      this.pencilTap.setAttribute('transform', `rotate(${(pose.tap || 0).toFixed(2)} ${px} ${py})`);
+    }
+    this.pupils.forEach((g) => g.setAttribute('transform', `translate(${this.dir * 1.6} ${pose.look})`));
     this.eyes.setAttribute('transform', `translate(0 ${this.eyePivot}) scale(1 ${eyeScale}) translate(0 -${this.eyePivot})`);
-    this.mouthOpen.style.display = talking ? '' : 'none';
-    this.mouthClosed.style.display = talking ? 'none' : '';
+    for (const [expr, f] of Object.entries(this.faces)) {
+      f.g.style.display = expr === pose.expr ? '' : 'none';
+      f.mouth.style.display = talking ? 'none' : '';
+    }
+    this.mouthTalk.style.display = talking ? '' : 'none';
   }
 
   // Where the top of the head is, in stage pixels.
@@ -310,6 +383,7 @@ class Bubble {
 const characterOptions = document.getElementById('character-options');
 const choices = [...CHARACTERS.map((c) => ({ id: c.id, label: `${c.name} ${c.symbol}`, chars: [c] })),
   { id: 'all', label: 'All three', chars: CHARACTERS }];
+if (!choices.some((c) => c.id === settings.who)) settings.who = 'delta';
 for (const choice of choices) {
   const label = document.createElement('label');
   label.className = 'cs-chip';
@@ -320,13 +394,13 @@ for (const choice of choices) {
   input.addEventListener('change', () => { settings.who = choice.id; save(); cast(true); });
   characterOptions.append(label);
 }
-if (!choices.some((c) => c.id === settings.who)) settings.who = 'delta';
 
 function cast(greet) {
   for (const a of actors) a.destroy();
   const chars = settings.who === 'all' ? CHARACTERS : [findCharacter(settings.who)];
   const W = stageW();
   actors = chars.map((ch, i) => new Actor(ch, (W * (i + 1)) / (chars.length + 1)));
+  actors.forEach((a) => { a.x = clamp(a.x, a.minX, a.maxX); });
   // In a group, look toward the middle.
   actors.forEach((a, i) => { a.dir = i > (actors.length - 1) / 2 ? -1 : 1; });
   caption.textContent = chars.length === 1 ? `${chars[0].symbol} ${chars[0].name}: ${chars[0].blurb}` : 'Δ ε β · The whole crew';
@@ -347,9 +421,13 @@ document.querySelectorAll('[data-move]').forEach((button) => {
       if (move === 'right') a.play([{ kind: 'walk', to: a.x + stride }], delay);
       if (move === 'jump') a.play([{ kind: 'jump' }], delay);
       if (move === 'wave') a.play([{ kind: 'wave' }], delay);
+      if (move === 'think') { a.play([{ kind: 'think' }], delay); a.say("Hmm… let's think.", delay * 4, { act: false }); }
+      if (move === 'oops') { a.play([{ kind: 'oops' }], delay); a.say('Oops!', delay * 4, { act: false }); }
+      if (move === 'catchphrase') { a.play([{ kind: 'wave' }], delay * 6); a.say(a.ch.catchphrase, delay * 6); }
       if (move === 'cheer') {
         a.play([{ kind: 'jump', cheer: true }, { kind: 'jump', cheer: true }], delay);
         a.say(a.lastPhrase === 'Awesome!' ? 'Way to go!' : 'Awesome!', delay);
+        if (!delay) sounds.cheer();
       }
     });
   });
@@ -383,10 +461,30 @@ document.getElementById('say-form').addEventListener('submit', (e) => {
   if (text) sayAll(text);
 });
 
-document.querySelectorAll('input[name="bubble"]').forEach((input) => {
-  input.checked = input.value === settings.bubble;
-  input.addEventListener('change', () => { settings.bubble = input.value; save(); sayAll(pickPhrase()); });
-});
+// Radio groups that are saved as settings.
+function radios(name, apply) {
+  document.querySelectorAll(`input[name="${name}"]`).forEach((input) => {
+    input.checked = input.value === settings[name];
+    input.addEventListener('change', () => { settings[name] = input.value; save(); apply(); });
+  });
+}
+radios('bubble', () => sayAll(pickPhrase()));
+radios('size', () => actors.forEach((a) => { a.x = clamp(a.x, a.minX, a.maxX); }));
+radios('view', () => { applyView(); cast(false); });
+
+function applyView() {
+  stage.classList.toggle('cs-phone', settings.view === 'phone');
+  stage.classList.toggle('cs-no-names', !settings.names);
+  stage.classList.toggle('cs-calm', settings.calm);
+  setMuted(!settings.sound);
+}
+
+// Checkboxes that are saved as settings.
+for (const [id, key] of [['opt-names', 'names'], ['opt-sound', 'sound'], ['opt-calm', 'calm']]) {
+  const input = document.getElementById(id);
+  input.checked = settings[key];
+  input.addEventListener('change', () => { settings[key] = input.checked; save(); applyView(); });
+}
 
 // Tap the floor: the nearest character walks there.
 stage.addEventListener('click', (e) => {
@@ -415,6 +513,7 @@ window.helpers = {
   step(seconds, fps = 60) { for (let i = 0; i < seconds * fps; i++) { clock += 1 / fps; for (const a of actors) a.update(1 / fps); } },
 };
 
+applyView();
 setRoam(settings.roam);
 cast(true);
 requestAnimationFrame(frame);

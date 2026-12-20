@@ -9,8 +9,25 @@ export const PHRASES = [
   'Nice work!',
   "Hmm… let's think.",
   'Try that one again!',
+  'Oops!',
   'Way to go!',
 ];
+
+// The face that goes with a phrase: "think" for thinking out loud, "oops" for a slip, else none.
+export function phraseMood(text) {
+  const t = text.toLowerCase();
+  if (/\b(hmm+|think|wonder|let me see)\b/.test(t)) return 'think';
+  if (/\b(oops|uh[ -]oh|whoops|try (that|it) (one )?again|not quite)\b/.test(t)) return 'oops';
+  return null;
+}
+
+// A gentle idle bounce: how far up (px) and how squashed the body is at time t. "bounce" scales
+// it per character (Epsilon is the bounciest); calm motion turns it off.
+export function idleBounce(t, bounce = 1, calm = false) {
+  if (calm) return { y: 0, squash: 1 };
+  const s = Math.abs(Math.sin(t * 3.1));
+  return { y: s * 2.6 * bounce, squash: 1 - (1 - s) * 0.025 * bounce };
+}
 
 const round = (n) => Math.round(n * 10) / 10;
 
