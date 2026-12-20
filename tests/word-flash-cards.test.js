@@ -4,7 +4,7 @@ import {
   cleanPos, stripHtml, fromFreeDictionary, fromWiktionary, fromDatamuse, phoneticFrom, mergeDefinitions,
   lookUp, lookupUrls, definitionsByPos, emptyData, cleanData, saveCard, deleteCard, findCardByWord,
   categoryChoices, categoryColor, mergeImport, practiceCategories, deckFor, UNSORTED, newPractice, markCard,
-  practiceDone, SUGGESTED_CATEGORIES,
+  practiceDone, roundOver, nextRound, currentCard, practiceStats, missedList,
 } from '../site/word-flash-cards/js/lib/words.js';
 
 const FREE_DICTIONARY = [{
@@ -141,13 +141,13 @@ test('saving, editing and deleting cards', () => {
   assert.deepEqual(Object.keys(data.categories), ['Science']);
 });
 
-test('the category choices put the student\'s own first, then the suggestions', () => {
+test('the category choices are only the student\'s own, most used first', () => {
   let data = emptyData();
-  assert.deepEqual(categoryChoices(data), SUGGESTED_CATEGORIES);
+  assert.deepEqual(categoryChoices(data), [], 'none preset');
   data = saveCard(data, { word: 'a', categories: ['Spanish', 'Science'], definitions: [def('x')] });
   data = saveCard(data, { word: 'b', categories: ['Science'], definitions: [def('x')] });
   const choices = categoryChoices(data);
-  assert.deepEqual(choices.slice(0, 2), ['Science', 'Spanish']);
+  assert.deepEqual(choices, ['Science', 'Spanish']);
   assert.equal(choices.filter((c) => c === 'Science').length, 1);
 });
 
@@ -205,24 +205,37 @@ test('practice decks by category: any or all of the chosen ones', () => {
   assert.deepEqual(deckFor(data, [UNSORTED, 'History']), ['3', '4']);
 });
 
-test('a practice run ends once every card is marked Got it', () => {
-  let rng = 0.42;
-  let run = newPractice(['a', 'b', 'c', 'd', 'e'], () => { rng = (rng * 9301 + 49297) % 1; return rng; });
-  assert.equal(run.deck.length, 5);
-  const first = run.deck[0];
+test('a practice run deals the missed pile again, round by round, until every card is right', () => {
+  let r = 0.42;
+  const rng = () => { r = (r * 9301 + 49297) % 1; return r; };
+  let run = newPractice(['a', 'b', 'c', 'd'], rng);
+  assert.equal(run.deck.length, 4);
+  const first = currentCard(run);
   run = markCard(run, false);
-  assert.notEqual(run.deck[0], first, 'not shown twice in a row');
-  assert.equal(run.deck.length, 5);
-  assert.equal(run.learning[first], 1);
-  let guard = 0;
-  while (!practiceDone(run) && guard < 50) { run = markCard(run, true); guard += 1; }
-  assert.equal(guard, 5);
-  assert.deepEqual([...run.known].sort(), ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(run.missed, [first]);
+  run = markCard(run, true);
+  run = markCard(run, true);
+  assert.ok(!roundOver(run));
+  run = markCard(run, false);
+  assert.ok(roundOver(run));
+  assert.ok(!practiceDone(run));
+  let s = practiceStats(run);
+  assert.deepEqual([s.answered, s.left, s.done, s.accuracy, s.streak, s.bestStreak, s.round], [4, 2, 2, 50, 0, 2, 1]);
+  assert.equal(markCard(run, true), run, 'nothing to mark between rounds');
 
-  let one = newPractice(['solo']);
-  one = markCard(one, false);
-  assert.deepEqual(one.deck, ['solo']);
-  one = markCard(one, true);
-  assert.ok(practiceDone(one));
-  assert.equal(markCard(one, true), one);
+  run = nextRound(run, rng);
+  assert.equal(run.round, 2);
+  assert.equal(run.deck.length, 2);
+  assert.deepEqual(run.missed, []);
+  run = markCard(run, true);
+  run = markCard(run, false);
+  run = nextRound(run, rng);
+  assert.equal(run.round, 3);
+  run = markCard(run, true);
+  assert.ok(practiceDone(run));
+  assert.equal(nextRound(run), run);
+  s = practiceStats(run);
+  assert.equal(s.firstTry, 2);
+  assert.equal(missedList(run)[0].times, 2);
+  assert.deepEqual([...run.right].sort(), ['a', 'b', 'c', 'd']);
 });

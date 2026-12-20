@@ -3,6 +3,7 @@ import {
   PARTS_OF_SPEECH, STORE_KEY, UNSORTED, emptyData, cleanData, cleanWord, cleanCategory, uniqueCategories,
   categoryChoices, categoryColor, withCategoryColors, lookUp, definitionsByPos, findCardByWord, saveCard,
   deleteCard, mergeImport, practiceCategories, deckFor, newPractice, markCard, practiceDone, newId,
+  currentCard, roundOver, nextRound, practiceStats, missedList,
 } from './lib/words.js';
 
 const $ = (id) => document.getElementById(id);
@@ -201,6 +202,7 @@ function drawCategoryChips() {
     });
     row.append(chip);
   }
+  $('no-chips').hidden = names.length > 0;
 }
 
 $('category-form').addEventListener('submit', (e) => {
@@ -223,6 +225,85 @@ function setStatus(text, kind = '') {
   s.className = `wf-status${kind ? ` ${kind}` : ''}`;
 }
 
+// One definition to pick: a checkbox and the text, and an Edit button that turns the row into a
+// small form (part of speech, definition, example), so any definition can be reworded.
+function optionRow(o) {
+  const row = el('div', 'wf-def');
+  const box = el('input');
+  box.type = 'checkbox';
+  box.checked = o.checked;
+  box.id = `def-${o.key}`;
+  box.addEventListener('change', () => {
+    o.checked = box.checked;
+    row.classList.toggle('checked', o.checked);
+    drawPreview();
+    $('save-error').hidden = true;
+  });
+  row.classList.toggle('checked', o.checked);
+  const label = el('label', 'wf-def-text', o.text);
+  label.htmlFor = box.id;
+  if (o.example) label.append(el('em', '', `“${o.example}”`));
+  const edit = el('button', 'wf-def-edit secondary', 'Edit');
+  edit.type = 'button';
+  edit.setAttribute('aria-label', `Edit the definition: ${o.text}`);
+  edit.addEventListener('click', () => row.replaceWith(optionEditor(o)));
+  row.append(box, label, edit);
+  return row;
+}
+
+function optionEditor(o) {
+  const form = el('form', 'wf-def wf-def-editing');
+  form.autocomplete = 'off';
+  const pos = el('select');
+  pos.setAttribute('aria-label', 'Part of speech');
+  pos.replaceChildren(...PARTS_OF_SPEECH.map((p) => {
+    const opt = el('option', '', p);
+    opt.value = p;
+    return opt;
+  }));
+  pos.value = o.pos;
+  const text = el('textarea');
+  text.rows = 3;
+  text.maxLength = 600;
+  text.value = o.text;
+  text.setAttribute('aria-label', 'Definition');
+  const example = el('input');
+  example.maxLength = 400;
+  example.value = o.example || '';
+  example.placeholder = 'Example sentence (optional)';
+  example.setAttribute('aria-label', 'Example sentence');
+  const done = el('button', '', 'Done');
+  done.type = 'submit';
+  const cancel = el('button', 'secondary', 'Cancel');
+  cancel.type = 'button';
+  const remove = el('button', 'secondary danger', 'Remove');
+  remove.type = 'button';
+  const buttons = el('div', 'wf-def-edit-actions');
+  buttons.append(remove, cancel, done);
+  form.append(pos, text, example, buttons);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = text.value.trim();
+    if (!t) { text.focus(); return; }
+    Object.assign(o, { pos: pos.value, text: t, example: example.value.trim(), checked: true });
+    drawOptions();
+    drawPreview();
+    $('save-error').hidden = true;
+  });
+  cancel.addEventListener('click', () => drawOptions());
+  remove.addEventListener('click', () => {
+    maker.options = maker.options.filter((x) => x !== o);
+    drawOptions();
+    drawPreview();
+  });
+  text.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  });
+  form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); drawOptions(); } });
+  setTimeout(() => { text.focus(); text.setSelectionRange(text.value.length, text.value.length); });
+  return form;
+}
+
 function drawOptions() {
   const list = $('definition-list');
   list.replaceChildren();
@@ -231,22 +312,7 @@ function drawOptions() {
   for (const pos of order) {
     const group = el('div', 'wf-pos-group');
     group.append(el('h3', '', pos));
-    for (const o of maker.options.filter((x) => x.pos === pos)) {
-      const label = el('label', 'wf-def');
-      const box = el('input');
-      box.type = 'checkbox';
-      box.checked = o.checked;
-      box.addEventListener('change', () => {
-        o.checked = box.checked;
-        drawPreview();
-        $('save-error').hidden = true;
-      });
-      const text = el('span', 'wf-def-text', o.text);
-      if (o.example) text.append(el('em', '', `“${o.example}”`));
-      label.append(box, text);
-      if (o.source) label.append(el('span', 'wf-source', o.source));
-      group.append(label);
-    }
+    for (const o of maker.options.filter((x) => x.pos === pos)) group.append(optionRow(o));
     list.append(group);
   }
   $('select-tools').hidden = maker.options.length < 2;
@@ -364,7 +430,7 @@ $('own-form').addEventListener('submit', (e) => {
   resetOptionsIfNewWord(cleanWord($('word').value));
   maker.options.push({
     key: optionKey(), pos: $('own-pos').value, text, example: $('own-example').value.trim(),
-    source: 'Mine', checked: true,
+    source: '', checked: true,
   });
   $('own-text').value = '';
   $('own-example').value = '';
@@ -552,8 +618,12 @@ $('import-file').addEventListener('change', async () => {
 flipper($('preview-card'));
 
 // ---------- Practice ----------
+// Dealt like the Calculus Flash Cards: a deck on the left, the card in the middle, and the right and
+// missed piles on the right. Flip the card, then mark it; it flies to its pile and the next is dealt.
+// The missed pile can be opened at any time to look through its cards.
 
-const prac = { chosen: [], match: 'any', defFirst: false, run: null, ids: [] };
+const prac = { chosen: [], match: 'any', defFirst: false, run: null, ids: [], flipped: false, moving: false };
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function playing() {
   return !$('play').hidden;
@@ -617,81 +687,229 @@ function startRun(ids) {
   if (ids.length === 0) return;
   prac.ids = ids;
   prac.run = newPractice(ids);
+  prac.moving = false;
   $('setup').hidden = true;
   $('summary').hidden = true;
   $('play').hidden = false;
-  drawPlay();
+  dealCard();
   $('play-card').focus({ preventScroll: true });
 }
 
 $('start').addEventListener('click', () => startRun(chosenDeck()));
 
-function drawPlay() {
-  const run = prac.run;
-  if (practiceDone(run)) { drawSummary(); return; }
-  const card = data.cards.find((c) => c.id === run.deck[0]);
-  if (!card) { prac.run = { ...run, deck: run.deck.slice(1) }; drawPlay(); return; }
-  const cardEl = $('play-card');
-  cardEl.classList.remove('flipped', 'deal');
-  drawCard($('play-inner'), card, { defFirst: prac.defFirst });
-  void cardEl.offsetWidth;
-  cardEl.classList.add('deal');
-  $('judge').hidden = true;
-  $('flip-hint').textContent = prac.defFirst ? 'What word is it? Tap the card (or press Space) to flip it.'
-    : 'What does it mean? Tap the card (or press Space) to flip it.';
-  $('stat-left').textContent = run.deck.length;
-  $('stat-known').textContent = run.known.length;
-  $('stat-learning').textContent = Object.keys(run.learning).filter((id) => !run.known.includes(id)).length;
-  $('progress-bar').style.width = `${(run.known.length / run.total) * 100}%`;
+const cardById = (id) => data.cards.find((c) => c.id === id);
+
+function drawStack(node, count) {
+  node.replaceChildren();
+  for (let i = 0; i < Math.min(count, 5); i += 1) {
+    const span = el('span');
+    span.style.transform = `translate(${i * 2}px, ${-i * 2}px)`;
+    node.append(span);
+  }
+  node.classList.toggle('empty', count === 0);
 }
 
+function drawTable() {
+  const run = prac.run;
+  // The card on the table is out of the deck.
+  const inDeck = Math.max(0, run.deck.length - (currentCard(run) ? 1 : 0));
+  drawStack($('deck-stack'), inDeck);
+  $('deck-count').textContent = inDeck;
+  drawStack($('right-stack'), run.right.length);
+  $('right-count').textContent = run.right.length;
+  drawStack($('missed-stack'), run.missed.length);
+  $('missed-count').textContent = run.missed.length;
+  $('missed-pile').disabled = run.missed.length === 0;
+  $('missed-tip').hidden = run.missed.length === 0;
+
+  const s = practiceStats(run);
+  $('stat-answered').textContent = s.answered;
+  $('stat-left').textContent = s.left;
+  $('stat-accuracy').textContent = s.accuracy === null ? '–' : `${s.accuracy}%`;
+  $('stat-streak').textContent = s.streak;
+  $('progress-bar').style.width = `${run.total ? (s.done / run.total) * 100 : 0}%`;
+  $('round-note').hidden = s.round === 1;
+  $('round-note').textContent = `Round ${s.round}: your missed cards, dealt again`;
+}
+
+function setJudging(on) {
+  $('got-it').disabled = !on;
+  $('still-learning').disabled = !on;
+}
+
+function dealCard() {
+  const run = prac.run;
+  // A card deleted in the other tab is skipped.
+  while (currentCard(run) && !cardById(currentCard(run))) run.deck.shift();
+  drawTable();
+  const cardEl = $('play-card');
+  cardEl.classList.remove('flipped', 'deal', 'to-right', 'to-missed');
+  prac.flipped = false;
+  setJudging(false);
+  if (practiceDone(run)) { drawSummary(false); return; }
+  if (roundOver(run)) { showBetween(); return; }
+  $('between').hidden = true;
+  $('judge').hidden = false;
+  cardEl.hidden = false;
+  drawCard($('play-inner'), cardById(currentCard(run)), { defFirst: prac.defFirst });
+  void cardEl.offsetWidth;
+  if (!reducedMotion()) cardEl.classList.add('deal');
+  $('flip-hint').textContent = prac.defFirst ? 'What word is it? Tap the card (or press Space) to flip it.'
+    : 'What does it mean? Tap the card (or press Space) to flip it.';
+}
+
+// The deck ran out with cards in the missed pile: a pause to look through them before they come again.
+function showBetween() {
+  const n = prac.run.missed.length;
+  $('play-card').hidden = true;
+  $('judge').hidden = true;
+  $('between').hidden = false;
+  $('between-title').textContent = `Round ${prac.run.round} done`;
+  $('between-text').textContent = `${n} card${n === 1 ? '' : 's'} in the missed pile. Click the pile to look through `
+    + `${n === 1 ? 'it' : 'them'}, then deal ${n === 1 ? 'it' : 'them'} again.`;
+  $('flip-hint').textContent = '';
+  $('deal-missed').focus({ preventScroll: true });
+}
+
+$('deal-missed').addEventListener('click', () => {
+  prac.run = nextRound(prac.run);
+  dealCard();
+  $('play-card').focus({ preventScroll: true });
+});
+
 flipper($('play-card'), (flipped) => {
-  if (flipped) {
-    $('judge').hidden = false;
-    $('flip-hint').textContent = 'Did you know it?';
+  if (prac.moving) return;
+  if (flipped) prac.flipped = true;
+  if (prac.flipped) {
+    setJudging(true);
+    $('flip-hint').textContent = 'Did you get it right?';
   }
 });
 
 function judge(knewIt) {
-  if (!playing() || $('judge').hidden) return;
+  if (!playing() || !prac.flipped || prac.moving || !currentCard(prac.run)) return;
+  prac.moving = true;
+  setJudging(false);
   prac.run = markCard(prac.run, knewIt);
-  drawPlay();
-  $('play-card').focus({ preventScroll: true });
+  const cardEl = $('play-card');
+  const pile = document.querySelector(knewIt ? '.wf-right' : '.wf-missed');
+  const land = () => {
+    prac.moving = false;
+    pile.classList.remove('bump');
+    void pile.offsetWidth;
+    pile.classList.add('bump');
+    dealCard();
+    if (!$('play-card').hidden) $('play-card').focus({ preventScroll: true });
+  };
+  if (reducedMotion()) { land(); return; }
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    land();
+  };
+  cardEl.addEventListener('animationend', finish, { once: true });
+  setTimeout(finish, 600);
+  cardEl.classList.remove('deal');
+  cardEl.classList.add(knewIt ? 'to-right' : 'to-missed');
 }
 $('got-it').addEventListener('click', () => judge(true));
 $('still-learning').addEventListener('click', () => judge(false));
-$('end').addEventListener('click', drawSetup);
-
-document.addEventListener('keydown', (e) => {
-  if (!playing() || e.target.closest('input, select, textarea')) return;
-  if (e.key === ' ' && e.target !== $('play-card')) { e.preventDefault(); $('play-card').click(); }
-  if (e.key === '1') judge(false);
-  if (e.key === '2') judge(true);
+$('end').addEventListener('click', () => {
+  if (prac.run.answers > 0 && !window.confirm('End this deck now? You will see your results so far.')) return;
+  drawSummary(true);
 });
 
-function drawSummary() {
+// ---------- Looking through the missed pile ----------
+
+const review = { ids: [], at: 0 };
+
+function openReview() {
+  if (!playing() || prac.run.missed.length === 0) return;
+  review.ids = [...prac.run.missed];
+  review.at = 0;
+  drawReview();
+  $('review-dialog').showModal();
+  $('review-card').focus();
+}
+
+function drawReview() {
+  const card = cardById(review.ids[review.at]);
+  $('review-card').classList.remove('flipped');
+  if (card) drawCard($('review-inner'), card, { defFirst: prac.defFirst });
+  $('review-count').textContent = `Card ${review.at + 1} of ${review.ids.length}`;
+  $('review-prev').disabled = review.at === 0;
+  $('review-next').disabled = review.at === review.ids.length - 1;
+}
+
+function stepReview(by) {
+  const at = review.at + by;
+  if (at < 0 || at >= review.ids.length) return;
+  review.at = at;
+  drawReview();
+}
+
+$('missed-pile').addEventListener('click', openReview);
+$('review-prev').addEventListener('click', () => stepReview(-1));
+$('review-next').addEventListener('click', () => stepReview(1));
+$('review-close').addEventListener('click', () => $('review-dialog').close());
+$('review-dialog').addEventListener('click', (e) => { if (e.target === $('review-dialog')) $('review-dialog').close(); });
+$('review-dialog').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') stepReview(-1);
+  if (e.key === 'ArrowRight') stepReview(1);
+});
+$('review-dialog').addEventListener('close', () => {
+  const target = $('play-card').hidden ? $('deal-missed') : $('play-card');
+  target.focus({ preventScroll: true });
+});
+flipper($('review-card'));
+
+document.addEventListener('keydown', (e) => {
+  if (!playing() || $('review-dialog').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest('input, select, textarea')) return;
+  if (e.key === ' ' && e.target !== $('play-card') && !$('play-card').hidden) {
+    e.preventDefault();
+    $('play-card').click();
+  }
+  if (e.key === '1') judge(false);
+  if (e.key === '2') judge(true);
+  if (e.key === 'm' || e.key === 'M') openReview();
+});
+
+// ---------- End of the deck ----------
+
+function drawSummary(endedEarly) {
   $('play').hidden = true;
   $('summary').hidden = false;
   const run = prac.run;
-  const hard = Object.entries(run.learning).sort((a, b) => b[1] - a[1]);
-  const first = run.total - hard.length;
-  $('summary-text').textContent = hard.length === 0
-    ? `You knew all ${run.total} card${run.total === 1 ? '' : 's'} the first time through.`
-    : `You knew ${first} of ${run.total} the first time. These took more than one try:`;
-  const review = $('review');
-  review.replaceChildren();
-  for (const [id, times] of hard) {
-    const card = data.cards.find((c) => c.id === id);
-    if (!card) continue;
-    const li = el('li', '', card.word);
-    li.append(' ', el('small', '', `×${times}`));
-    review.append(li);
+  const s = practiceStats(run);
+  $('summary-title').textContent = endedEarly ? 'Practice ended' : 'Deck done!';
+  const stats = $('summary-stats');
+  stats.replaceChildren();
+  for (const [label, value] of [
+    ['Cards', run.total], ['Right first try', `${s.firstTry} of ${run.total}`],
+    ['Score', s.accuracy === null ? '–' : `${s.accuracy}%`], ['Best streak', s.bestStreak],
+  ]) {
+    const div = el('div');
+    div.append(el('dt', '', label), el('dd', '', String(value)));
+    stats.append(div);
   }
-  $('again-learning').hidden = hard.length === 0;
+  const missed = missedList(run).filter((m) => cardById(m.id));
+  $('summary-text').textContent = missed.length === 0
+    ? (endedEarly ? '' : `You got all ${run.total} right the first time!`)
+    : 'Missed at least once:';
+  const list = $('review');
+  list.replaceChildren();
+  for (const { id, times } of missed) {
+    const li = el('li', '', cardById(id).word);
+    li.append(' ', el('small', '', `×${times}`));
+    list.append(li);
+  }
+  $('again-learning').hidden = missed.length === 0;
 }
 
-$('again').addEventListener('click', () => startRun(prac.ids));
-$('again-learning').addEventListener('click', () => startRun(Object.keys(prac.run.learning)));
+$('again').addEventListener('click', () => startRun(prac.ids.filter(cardById)));
+$('again-learning').addEventListener('click', () => startRun(missedList(prac.run).map((m) => m.id).filter(cardById)));
 $('change').addEventListener('click', drawSetup);
 
 // ---------- Start ----------

@@ -235,9 +235,10 @@ word-flash-cards/
   js/page.js          the card maker, the card list, the card faces and the practice loop
 ```
 
-- Making a card: type the word, tag it with any categories (a list of suggestions, the student's
-  own categories, or a new one), press Find definitions, and check the definitions wanted on the
-  back. A definition can also be written by hand. The preview shows both sides as they're built.
+- Making a card: type the word, tag it with categories (none are preset: the student types their
+  own, and after that they're offered as chips), press Find definitions, and check the definitions
+  wanted on the back. Any definition can be edited (Edit: part of speech, wording, example) or
+  written by hand. The preview shows both sides as they're built.
 - Definitions come from three free dictionaries at once, straight from the browser: the Free
   Dictionary API, Wiktionary's REST API (English entries only) and WordNet through Datamuse.
   Repeats are dropped and the rest are grouped by part of speech. If one is down the others still
@@ -247,8 +248,11 @@ word-flash-cards/
   the same color. The back lists the chosen definitions under their part of speech, with examples.
 - Practice: toggle buttons turn categories on (All cards, or any mix, plus No category for untagged
   cards). With two or more on, the deck is the cards in any of them, or in all of them. The word or
-  the definitions can go first. A card marked Still learning comes back a few cards later until it
-  is marked Got it.
+  the definitions can go first. It plays like the Calculus Flash Cards: a deck on the left, right
+  and missed piles on the right, and Answered, Left, Score and Streak at the top. Flip the card,
+  then mark it Got it right or Missed it, and it flies to its pile. When the deck runs out, the
+  missed pile is dealt again (round 2, 3, ...) until every card is right. The missed pile can be
+  clicked (or M pressed) at any time to look through its cards.
 - Cards are kept in localStorage (`wf-cards`): the cards and each category's color. Save cards to a
   file / Load cards from a file move them to another browser (a word already there is skipped).
 
