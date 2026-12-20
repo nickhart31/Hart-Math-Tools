@@ -18,7 +18,7 @@
   <main>
     <h1>Number Maze</h1>
     <p class="lede">Start at the green box and follow the path. Do each operation and type the answer in the next
-      empty box. Press Tab to move to the next box. If every step is right, the path ends on the last number.</p>
+      empty box. The problem for the box you are on shows above the maze. Press Tab to move to the next box. If every step is right, the path ends on the last number.</p>
 
     <section class="panel nm-panel">
       <div class="nm-settings">
@@ -31,6 +31,7 @@
       </div>
 
       <form id="maze-form" autocomplete="off">
+        <p class="nm-problem" id="problem" aria-live="polite"></p>
         <div class="nm-grid" id="grid" role="group" aria-label="Number maze"></div>
 
         <p class="nm-feedback" id="feedback" role="status" aria-live="polite"></p>

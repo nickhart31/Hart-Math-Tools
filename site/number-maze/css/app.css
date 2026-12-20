@@ -48,6 +48,16 @@
 .nm-cell.wrong { background: color-mix(in srgb, var(--error) 15%, var(--surface)); }
 .nm-cell.wrong input { color: var(--error); text-decoration: line-through; }
 
+/* The problem for the selected box, above the maze. */
+.nm-problem {
+  display: flex; justify-content: center; align-items: baseline; gap: 0.6rem; flex-wrap: wrap;
+  min-height: 3rem; margin: 0 0 1rem;
+}
+.nm-problem-label { color: var(--muted); font-weight: 600; }
+.nm-problem-eq { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nm-problem-note { flex-basis: 100%; color: var(--muted); font-size: 0.95rem; }
+.nm-cell.op.nm-current { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+
 .nm-feedback { min-height: 1.6rem; font-size: 1.15rem; font-weight: 600; margin: 1.25rem 0 0.75rem; }
 .nm-feedback.correct { color: var(--nm-right); }
 .nm-feedback.try { color: var(--error); }

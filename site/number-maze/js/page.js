@@ -1,5 +1,5 @@
 // The Number Maze page: draws a maze, moves between the boxes, checks the answers.
-import { LENGTHS, LARGEST, DEFAULT_SETTINGS, makeNewMaze, mazeKey, parseAnswer } from './maze.js';
+import { LENGTHS, LARGEST, DEFAULT_SETTINGS, MINUS, makeNewMaze, mazeKey, parseAnswer } from './maze.js';
 
 const SETTINGS_KEY = 'nm-settings';
 const SEEN_KEY = 'nm-seen';
@@ -8,6 +8,7 @@ const SEEN_LIMIT = 2000; // mazes remembered so none comes back
 const $ = (id) => document.getElementById(id);
 const grid = $('grid');
 const feedback = $('feedback');
+const problem = $('problem');
 const lengthSelect = $('length');
 const largestSelect = $('largest');
 
@@ -30,6 +31,7 @@ function save(key, value) {
 const settings = { ...DEFAULT_SETTINGS, ...load(SETTINGS_KEY, {}) };
 let maze = null;
 let inputs = [];
+let current = 0; // the box whose problem shows at the top
 
 for (const [value, { label }] of Object.entries(LENGTHS)) lengthSelect.add(new Option(label, value));
 for (const n of LARGEST) largestSelect.add(new Option(String(n), String(n)));
@@ -61,8 +63,10 @@ function draw() {
       input.inputMode = 'numeric';
       input.maxLength = 4;
       input.setAttribute('aria-label', `Box ${inputs.length + 1}: after ${maze.cells[i - 1].text}`);
+      input.addEventListener('focus', () => showProblem(inputs.indexOf(input)));
       input.addEventListener('input', () => {
         box.classList.remove('right', 'wrong');
+        if (inputs.indexOf(input) === current - 1) showProblem(current);
         feedback.textContent = '';
         feedback.className = 'nm-feedback';
       });
@@ -89,6 +93,38 @@ function draw() {
   });
   feedback.textContent = '';
   feedback.className = 'nm-feedback';
+  showProblem(0);
+}
+
+const SYMBOLS = { '*': '×', '/': '÷', '+': '+', '-': MINUS };
+
+// Writes the problem for box `index` at the top, such as "36 ÷ 6 = ?". The first number is the
+// box before it: the start number, or what the student typed there.
+function showProblem(index) {
+  const input = inputs[index];
+  if (!input) return;
+  current = index;
+  const cellIndex = Array.prototype.indexOf.call(grid.children, input.parentElement);
+  const before = maze.cells[cellIndex - 2];
+  const op = maze.cells[cellIndex - 1];
+  const typed = before.kind === 'start' ? String(before.value) : inputs[index - 1].value.trim();
+  const first = typed === '' ? '?' : typed;
+  problem.replaceChildren();
+  const label = document.createElement('span');
+  label.className = 'nm-problem-label';
+  label.textContent = `Box ${index + 1}:`;
+  const eq = document.createElement('span');
+  eq.className = 'nm-problem-eq';
+  eq.textContent = `${first} ${SYMBOLS[op.op.op]} ${op.op.n} = ?`;
+  problem.append(label, eq);
+  if (typed === '') {
+    const note = document.createElement('span');
+    note.className = 'nm-problem-note';
+    note.textContent = 'Fill in the box before this one first.';
+    problem.append(note);
+  }
+  grid.querySelectorAll('.nm-current').forEach((el) => el.classList.remove('nm-current'));
+  grid.children[cellIndex - 1].classList.add('nm-current');
 }
 
 // The hidden solution is only used here, to mark each box right or wrong.
