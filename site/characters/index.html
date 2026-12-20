@@ -17,8 +17,8 @@
 
   <main>
     <h1>Meet the Helpers</h1>
-    <p class="lede">A test stage for the math helper characters. Pick one, make it walk, jump and wave,
-      and see what it looks like when it talks in a comic bubble.</p>
+    <p class="lede">A test stage for the math helper characters. Pick one, make it walk, jump, wave and
+      think, and see what it looks like when it talks in a comic bubble.</p>
 
     <section class="panel cs-controls" aria-label="Character">
       <fieldset class="cs-options">
@@ -46,6 +46,14 @@
         </div>
       </div>
       <div class="cs-row">
+        <span class="cs-label">Act</span>
+        <div class="cs-buttons">
+          <button type="button" data-move="think">Think</button>
+          <button type="button" data-move="oops">Oops</button>
+          <button type="button" data-move="catchphrase">Catchphrase</button>
+        </div>
+      </div>
+      <div class="cs-row">
         <span class="cs-label">Say</span>
         <div class="cs-buttons" id="phrases"></div>
       </div>
@@ -58,9 +66,32 @@
       </form>
       <fieldset class="cs-row cs-options">
         <legend class="cs-label">Bubble</legend>
-        <div class="cs-chips" id="bubble-options">
+        <div class="cs-chips">
           <label class="cs-chip"><input type="radio" name="bubble" value="thought" checked> Thought bubble</label>
           <label class="cs-chip"><input type="radio" name="bubble" value="speech"> Speech bubble</label>
+        </div>
+      </fieldset>
+      <fieldset class="cs-row cs-options">
+        <legend class="cs-label">Size</legend>
+        <div class="cs-chips">
+          <label class="cs-chip"><input type="radio" name="size" value="small"> Small</label>
+          <label class="cs-chip"><input type="radio" name="size" value="medium" checked> Medium</label>
+          <label class="cs-chip"><input type="radio" name="size" value="large"> Large</label>
+        </div>
+      </fieldset>
+      <fieldset class="cs-row cs-options">
+        <legend class="cs-label">Stage</legend>
+        <div class="cs-chips">
+          <label class="cs-chip"><input type="radio" name="view" value="wide" checked> Full width</label>
+          <label class="cs-chip"><input type="radio" name="view" value="phone"> Phone size</label>
+        </div>
+      </fieldset>
+      <fieldset class="cs-row cs-options">
+        <legend class="cs-label">Options</legend>
+        <div class="cs-chips">
+          <label class="cs-chip"><input type="checkbox" id="opt-names" checked> Show names</label>
+          <label class="cs-chip"><input type="checkbox" id="opt-sound" checked> Sound</label>
+          <label class="cs-chip"><input type="checkbox" id="opt-calm"> Calm motion</label>
         </div>
       </fieldset>
     </section>

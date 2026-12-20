@@ -252,9 +252,11 @@ so their look can be settled before they go into the other apps.
 ```
 characters/
   index.html          the stage and its controls
-  js/characters.js    the three characters, drawn as SVG with named parts (legs, arms, eyes, mouths)
+  js/characters.js    the three characters, drawn as SVG with named parts (legs, arms, gloves,
+                      eyes) and happy, thinking and oops faces
   js/motion.js        pure helpers: phrases, walk and jump poses, bubble outlines (unit tested)
   js/page.js          the animation loop, the bubbles and the controls
+  js/audio.js         small Web Audio sound effects (no sound files), with mute
   fonts/              Comic Neue Bold (SIL Open Font License) for the bubble lettering
 ```
 

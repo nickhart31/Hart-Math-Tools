@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PHRASES, JUMP_TIME, jumpHeight, jumpPose, walkPose, cloudPath, speechPath, thoughtTrail, holdTime, pickPhrase,
+  PHRASES, JUMP_TIME, jumpHeight, phraseMood, idleBounce, jumpPose, walkPose, cloudPath, speechPath, thoughtTrail, holdTime, pickPhrase,
 } from '../site/characters/js/motion.js';
-import { CHARACTERS, characterSvg, findCharacter } from '../site/characters/js/characters.js';
+import { CHARACTERS, EXPRESSIONS, characterSvg, findCharacter } from '../site/characters/js/characters.js';
 
 test('the phrases Hart asked for are there', () => {
   for (const p of ['Great!', 'Awesome!', 'Let me help you!']) assert.ok(PHRASES.includes(p));
@@ -54,11 +54,26 @@ test('each character draws every moving part', () => {
   assert.deepEqual(CHARACTERS.map((c) => c.symbol), ['Δ', 'ε', 'β']);
   for (const ch of CHARACTERS) {
     const svg = characterSvg(ch);
-    for (const part of ['inner', 'shadow', 'leg-front', 'leg-back', 'arm-front', 'arm-back', 'eyes', 'mouth-open', 'mouth-closed', 'pupil']) {
+    for (const part of ['inner', 'shadow', 'leg-front', 'leg-back', 'arm-front', 'arm-back', 'arm-think', 'eyes', 'mouth-talk', 'pupil']) {
       assert.ok(svg.includes(`data-part="${part}"`), `${ch.name} has ${part}`);
     }
+    for (const expr of EXPRESSIONS) assert.ok(svg.includes(`data-expr="${expr}"`), `${ch.name} has a ${expr} face`);
+    assert.ok(ch.catchphrase.length > 0);
+    assert.ok(ch.bounce > 0 && ch.voice > 0);
     assert.ok(['arm-front', 'arm-back'].includes(ch.waveArm));
   }
   assert.equal(findCharacter('beta').name, 'Beta');
   assert.equal(findCharacter('nobody').name, 'Delta');
+});
+
+test('thinking and slip-up phrases bring the matching face', () => {
+  assert.equal(phraseMood("Hmm… let's think."), 'think');
+  assert.equal(phraseMood('Oops!'), 'oops');
+  assert.equal(phraseMood('Try that one again!'), 'oops');
+  assert.equal(phraseMood('Great!'), null);
+});
+
+test('the idle bounce stops with calm motion and is bigger for a bouncier character', () => {
+  assert.deepEqual(idleBounce(0.5, 1.5, true), { y: 0, squash: 1 });
+  assert.ok(idleBounce(0.5, 1.5).y > idleBounce(0.5, 1).y);
 });
