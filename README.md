@@ -198,8 +198,10 @@ equation-steps/
 ```
 
 The board is a chalkboard: the math is in a handwriting font with grainy chalk edges (an SVG
-filter in `index.html`), and Next step writes each new line in chalk from left to right, one
-piece after another. Show all fades the rest in at once.
+filter in `index.html`). With the **Write each line in chalk** switch on, Next step, Show all and
+New equation write each new line in chalk from left to right, one piece after another (a new
+step waits for the chalk to finish the last one). With it off, lines appear at once. The switch
+is saved with the other settings, and starts off on devices set to reduce motion.
 
 - Kinds: two-step, distributing, combine like terms, variables on both sides, or mixed.
 - Levels: Easy (positive numbers), Medium (negatives in the numbers and answers), Hard (negative
