@@ -1,6 +1,8 @@
 // Meet the Helpers: a stage where one character (or all three) walks, jumps, waves, thinks and
 // talks in comic bubbles, so the look can be judged before the characters go into the other apps.
-import { CHARACTERS, EXPRESSIONS, characterSvg, findCharacter } from './characters.js';
+import {
+  CHARACTERS, EXPRESSIONS, EPSILON_HAIR, DEFAULT_HAIR, characterSvg, findCharacter, setHair,
+} from './characters.js';
 import {
   PHRASES, JUMP_TIME, jumpPose, walkPose, idleBounce, phraseMood,
   cloudPath, speechPath, thoughtTrail, holdTime, pickPhrase,
@@ -23,7 +25,7 @@ const prefersCalm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
 const settings = {
   who: 'delta', bubble: 'thought', roam: false, size: 'medium', view: 'wide',
-  names: true, sound: true, calm: prefersCalm,
+  names: true, sound: true, calm: prefersCalm, hair: DEFAULT_HAIR,
   ...saved,
 };
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private mode */ } };
@@ -404,6 +406,7 @@ function cast(greet) {
   // In a group, look toward the middle.
   actors.forEach((a, i) => { a.dir = i > (actors.length - 1) / 2 ? -1 : 1; });
   caption.textContent = chars.length === 1 ? `${chars[0].symbol} ${chars[0].name}: ${chars[0].blurb}` : 'Δ ε β · The whole crew';
+  setHair(document.body, settings.hair);
   actors.forEach((a) => a.update(0));
   if (greet) actors.forEach((a, i) => a.say(`Hi, I'm ${a.ch.name}!`, i * 1.1));
 }
@@ -461,6 +464,17 @@ document.getElementById('say-form').addEventListener('submit', (e) => {
   if (text) sayAll(text);
 });
 
+// Epsilon's hairstyles: one chip each, and Epsilon says something when the style changes.
+if (!EPSILON_HAIR.some((h) => h.id === settings.hair)) settings.hair = DEFAULT_HAIR;
+const hairOptions = document.getElementById('hair-options');
+for (const h of EPSILON_HAIR) {
+  const label = document.createElement('label');
+  label.className = 'cs-chip';
+  label.innerHTML = `<input type="radio" name="hair" value="${h.id}"> <span></span>`;
+  label.lastElementChild.textContent = h.label;
+  hairOptions.append(label);
+}
+
 // Radio groups that are saved as settings.
 function radios(name, apply) {
   document.querySelectorAll(`input[name="${name}"]`).forEach((input) => {
@@ -469,6 +483,10 @@ function radios(name, apply) {
   });
 }
 radios('bubble', () => sayAll(pickPhrase()));
+radios('hair', () => {
+  setHair(document.body, settings.hair);
+  actors.filter((a) => a.ch.id === 'epsilon').forEach((a) => a.say('New look!'));
+});
 radios('size', () => actors.forEach((a) => { a.x = clamp(a.x, a.minX, a.maxX); }));
 radios('view', () => { applyView(); cast(false); });
 
