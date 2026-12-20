@@ -21,6 +21,7 @@ site/                 everything that gets published
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
+  characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
@@ -242,3 +243,20 @@ Open the pages through a server rather than as files, because the scripts are ES
 On a push to `main`, it then publishes `site/` to GitHub Pages.
 
 One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
+## Meet the Helpers
+
+`site/characters/` is a test stage for the math helper characters (Δ Delta, ε Epsilon and β Beta),
+so their look can be settled before they go into the other apps.
+
+```
+characters/
+  index.html          the stage and its controls
+  js/characters.js    the three characters, drawn as SVG with named parts (legs, arms, eyes, mouths)
+  js/motion.js        pure helpers: phrases, walk and jump poses, bubble outlines (unit tested)
+  js/page.js          the animation loop, the bubbles and the controls
+  fonts/              Comic Neue Bold (SIL Open Font License) for the bubble lettering
+```
+
+The letters are never mirrored when a character walks left: only the feet and eyes turn, so β
+always reads as β. `characterSvg()` can be reused by another app to drop a character in.

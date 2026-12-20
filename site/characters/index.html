@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meet the Helpers · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Meet the Helpers</h1>
+    <p class="lede">A test stage for the math helper characters. Pick one, make it walk, jump and wave,
+      and see what it looks like when it talks in a comic bubble.</p>
+
+    <section class="panel cs-controls" aria-label="Character">
+      <fieldset class="cs-options">
+        <legend>Character</legend>
+        <div class="cs-chips" id="character-options"></div>
+      </fieldset>
+    </section>
+
+    <section class="cs-stage" id="stage" aria-label="Stage. Tap the floor to send the character there, or tap the character.">
+      <p class="cs-caption" id="caption"></p>
+      <div class="cs-ground"></div>
+      <p class="cs-sr" id="said" aria-live="polite"></p>
+    </section>
+
+    <section class="panel cs-controls" aria-label="Controls">
+      <div class="cs-row">
+        <span class="cs-label">Move</span>
+        <div class="cs-buttons">
+          <button type="button" data-move="left">← Walk</button>
+          <button type="button" data-move="right">Walk →</button>
+          <button type="button" data-move="jump">Jump</button>
+          <button type="button" data-move="wave">Wave</button>
+          <button type="button" data-move="cheer">Cheer</button>
+          <button type="button" id="roam" aria-pressed="false">Roam on its own</button>
+        </div>
+      </div>
+      <div class="cs-row">
+        <span class="cs-label">Say</span>
+        <div class="cs-buttons" id="phrases"></div>
+      </div>
+      <form class="cs-row cs-say" id="say-form">
+        <label class="cs-label" for="say-text">Your words</label>
+        <div class="cs-buttons">
+          <input id="say-text" type="text" maxlength="80" placeholder="Type something for them to say" autocomplete="off">
+          <button type="submit">Say it</button>
+        </div>
+      </form>
+      <fieldset class="cs-row cs-options">
+        <legend class="cs-label">Bubble</legend>
+        <div class="cs-chips" id="bubble-options">
+          <label class="cs-chip"><input type="radio" name="bubble" value="thought" checked> Thought bubble</label>
+          <label class="cs-chip"><input type="radio" name="bubble" value="speech"> Speech bubble</label>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>
