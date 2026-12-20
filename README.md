@@ -21,6 +21,7 @@ site/                 everything that gets published
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
+  word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
 tests/                Node unit tests for js/lib
@@ -219,6 +220,37 @@ type the answer, such as `2² × 3 × 7` (typing `^` turns the next digits into 
 - Timer: off, or a 1, 2 or 3 minute round; the best round for each level is kept.
 - `js/lib/prime-game.js` (no DOM, unit tested) holds the numbers, checks, points and saved data
   (`pf-settings`, `pf-scores` in localStorage); `js/tools/prime-factors.js` draws the page.
+
+## Word Flash Cards
+
+`site/word-flash-cards/` lets a student make their own vocabulary cards (none come preset) and
+practice them by category.
+
+```
+word-flash-cards/
+  index.html          two tabs: Make cards (the card maker and My cards) and Practice
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/lib/words.js     no DOM, unit tested: reading the three dictionaries, merging their
+                      definitions, the saved cards and categories, practice decks and runs
+  js/page.js          the card maker, the card list, the card faces and the practice loop
+```
+
+- Making a card: type the word, tag it with any categories (a list of suggestions, the student's
+  own categories, or a new one), press Find definitions, and check the definitions wanted on the
+  back. A definition can also be written by hand. The preview shows both sides as they're built.
+- Definitions come from three free dictionaries at once, straight from the browser: the Free
+  Dictionary API, Wiktionary's REST API (English entries only) and WordNet through Datamuse.
+  Repeats are dropped and the rest are grouped by part of speech. If one is down the others still
+  answer; if all fail, the page says so and the student can write their own.
+- The front shows the word (and its pronunciation, when the Free Dictionary has one); the border is
+  split into one colored slice per category, and the category names sit on the edge in labels of
+  the same color. The back lists the chosen definitions under their part of speech, with examples.
+- Practice: toggle buttons turn categories on (All cards, or any mix, plus No category for untagged
+  cards). With two or more on, the deck is the cards in any of them, or in all of them. The word or
+  the definitions can go first. A card marked Still learning comes back a few cards later until it
+  is marked Got it.
+- Cards are kept in localStorage (`wf-cards`): the cards and each category's color. Save cards to a
+  file / Load cards from a file move them to another browser (a word already there is skipped).
 
 ## Run it locally
 

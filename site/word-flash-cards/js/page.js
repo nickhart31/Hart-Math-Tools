@@ -1,0 +1,704 @@
+// The Word Flash Cards page: make cards (word, categories, chosen definitions) and practice them.
+import {
+  PARTS_OF_SPEECH, STORE_KEY, UNSORTED, emptyData, cleanData, cleanWord, cleanCategory, uniqueCategories,
+  categoryChoices, categoryColor, withCategoryColors, lookUp, definitionsByPos, findCardByWord, saveCard,
+  deleteCard, mergeImport, practiceCategories, deckFor, newPractice, markCard, practiceDone, newId,
+} from './lib/words.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, className, text) => {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function loadData() {
+  try {
+    return cleanData(JSON.parse(localStorage.getItem(STORE_KEY)));
+  } catch {
+    return emptyData();
+  }
+}
+
+function storeData() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  } catch {
+    // Private browsing or a full disk: the cards last until the page is closed.
+  }
+}
+
+let data = loadData();
+
+// ---------- Drawing a card ----------
+
+function setColors(node, name, d = data) {
+  const [light, dark] = categoryColor(d, name);
+  node.style.setProperty('--c-light', light);
+  node.style.setProperty('--c-dark', dark);
+}
+
+// The card's edge: an equal slice of the border for each category, in its color.
+function setEdge(node, categories, d = data) {
+  if (categories.length === 0) {
+    node.style.removeProperty('--edge-light');
+    node.style.removeProperty('--edge-dark');
+    return;
+  }
+  for (const [mode, i] of [['light', 0], ['dark', 1]]) {
+    const step = 360 / categories.length;
+    const stops = categories.map((c, k) => `${categoryColor(d, c)[i]} ${k * step}deg ${(k + 1) * step}deg`);
+    node.style.setProperty(`--edge-${mode}`, `conic-gradient(from -45deg, ${stops.join(', ')})`);
+  }
+}
+
+function edgeLabels(categories, d = data, allTop = false) {
+  const top = el('div', 'wf-edge top');
+  const bottom = el('div', 'wf-edge bottom');
+  const half = allTop || categories.length <= 3 ? categories.length : Math.ceil(categories.length / 2);
+  categories.forEach((name, i) => {
+    const label = el('span', 'wf-label', name);
+    label.title = name;
+    setColors(label, name, d);
+    (i < half ? top : bottom).append(label);
+  });
+  return [top, bottom];
+}
+
+function definitionsBlock(definitions) {
+  const body = el('div', 'wf-back-body');
+  if (definitions.length === 0) {
+    body.append(el('p', 'wf-back-empty', 'Pick a definition and it shows here.'));
+    return body;
+  }
+  for (const group of definitionsByPos(definitions)) {
+    body.append(el('p', 'wf-back-pos', group.pos));
+    const ol = el('ol');
+    for (const d of group.items) {
+      const li = el('li', '', d.text);
+      if (d.example) li.append(el('em', '', `“${d.example}”`));
+      ol.append(li);
+    }
+    body.append(ol);
+  }
+  return body;
+}
+
+function wordBlock(card, placeholder) {
+  const wrap = el('div');
+  wrap.append(el('div', `wf-word${card.word ? '' : ' placeholder'}`, card.word || placeholder));
+  if (card.phonetic) wrap.append(el('div', 'wf-phonetic', card.phonetic));
+  return wrap;
+}
+
+// Fills a .wf-card-inner with the two faces. defFirst puts the definitions on the front.
+function drawCard(inner, card, { defFirst = false, d = data } = {}) {
+  const front = el('div', 'wf-face wf-front');
+  const back = el('div', 'wf-face wf-back');
+  back.setAttribute('aria-hidden', 'true');
+  setEdge(front, card.categories, d);
+  setEdge(back, card.categories, d);
+  front.append(...edgeLabels(card.categories, d));
+
+  if (defFirst) {
+    front.classList.add('wf-defs-face');
+    front.append(definitionsBlock(card.definitions));
+    back.append(wordBlock(card, ''));
+  } else {
+    front.append(wordBlock(card, 'your word'));
+    if (card.categories.length === 0) front.append(el('div', 'wf-front-hint', 'No categories yet'));
+    back.classList.add('wf-defs-face');
+    back.append(el('p', 'wf-back-word', card.word), definitionsBlock(card.definitions));
+  }
+  inner.replaceChildren(front, back);
+  inner.parentElement.classList.toggle('def-first', defFirst);
+}
+
+function flipper(cardEl, onFlip) {
+  const flip = () => {
+    cardEl.classList.toggle('flipped');
+    const flipped = cardEl.classList.contains('flipped');
+    const [front, back] = cardEl.querySelectorAll('.wf-face');
+    front?.setAttribute('aria-hidden', String(flipped));
+    back?.setAttribute('aria-hidden', String(!flipped));
+    onFlip?.(flipped);
+  };
+  cardEl.addEventListener('click', flip);
+  cardEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); flip(); }
+  });
+  return flip;
+}
+
+// ---------- Tabs ----------
+
+function showTab(name) {
+  const make = name === 'make';
+  $('make').hidden = !make;
+  $('practice').hidden = make;
+  $('tab-make').setAttribute('aria-selected', String(make));
+  $('tab-practice').setAttribute('aria-selected', String(!make));
+  if (!make && !playing()) drawSetup();
+  if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
+}
+$('tab-make').addEventListener('click', () => showTab('make'));
+$('tab-practice').addEventListener('click', () => showTab('practice'));
+
+// ---------- Making a card ----------
+
+const maker = {
+  editingId: null,
+  word: '',
+  phonetic: '',
+  categories: [],
+  options: [], // { key, pos, text, example, source, checked }
+  optionsWord: '', // the word the options were found for
+  lookupToken: 0,
+  extraCategories: [], // typed in this time but not on a saved card yet
+};
+
+let keyCounter = 0;
+const optionKey = () => `o${(keyCounter += 1)}`;
+
+function draftCard() {
+  return {
+    word: cleanWord($('word').value),
+    phonetic: maker.phonetic,
+    categories: maker.categories,
+    definitions: maker.options.filter((o) => o.checked),
+  };
+}
+
+// The draft's categories may be new: give them a color for the preview without saving anything.
+function draftData() {
+  return withCategoryColors(data, [...maker.extraCategories, ...maker.categories]);
+}
+
+function drawPreview() {
+  const card = draftCard();
+  drawCard($('preview-inner'), card, { d: draftData() });
+}
+
+function drawCategoryChips() {
+  const d = draftData();
+  const row = $('category-chips');
+  row.replaceChildren();
+  const names = uniqueCategories([...maker.extraCategories, ...categoryChoices(data), ...maker.categories]);
+  for (const name of names) {
+    const chip = el('button', 'wf-chip');
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(maker.categories.includes(name)));
+    const isNew = !Object.keys(d.categories).includes(name);
+    if (isNew) chip.classList.add('new');
+    chip.append(el('span', 'wf-dot'), el('span', '', name));
+    if (!isNew) setColors(chip, name, d);
+    chip.addEventListener('click', () => {
+      if (maker.categories.includes(name)) maker.categories = maker.categories.filter((c) => c !== name);
+      else maker.categories = [...maker.categories, name];
+      drawCategoryChips();
+      drawPreview();
+    });
+    row.append(chip);
+  }
+}
+
+$('category-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = cleanCategory($('new-category').value);
+  if (!name) return;
+  const known = categoryChoices(data).concat(maker.extraCategories)
+    .find((c) => c.toLowerCase() === name.toLowerCase());
+  const use = known ?? name;
+  if (!known) maker.extraCategories.push(use);
+  if (!maker.categories.includes(use)) maker.categories = [...maker.categories, use];
+  $('new-category').value = '';
+  drawCategoryChips();
+  drawPreview();
+});
+
+function setStatus(text, kind = '') {
+  const s = $('lookup-status');
+  s.textContent = text;
+  s.className = `wf-status${kind ? ` ${kind}` : ''}`;
+}
+
+function drawOptions() {
+  const list = $('definition-list');
+  list.replaceChildren();
+  const order = [];
+  for (const o of maker.options) if (!order.includes(o.pos)) order.push(o.pos);
+  for (const pos of order) {
+    const group = el('div', 'wf-pos-group');
+    group.append(el('h3', '', pos));
+    for (const o of maker.options.filter((x) => x.pos === pos)) {
+      const label = el('label', 'wf-def');
+      const box = el('input');
+      box.type = 'checkbox';
+      box.checked = o.checked;
+      box.addEventListener('change', () => {
+        o.checked = box.checked;
+        drawPreview();
+        $('save-error').hidden = true;
+      });
+      const text = el('span', 'wf-def-text', o.text);
+      if (o.example) text.append(el('em', '', `“${o.example}”`));
+      label.append(box, text);
+      if (o.source) label.append(el('span', 'wf-source', o.source));
+      group.append(label);
+    }
+    list.append(group);
+  }
+  $('select-tools').hidden = maker.options.length < 2;
+}
+
+$('select-none').addEventListener('click', () => {
+  for (const o of maker.options) o.checked = false;
+  drawOptions();
+  drawPreview();
+});
+
+function sameWord(a, b) {
+  return cleanWord(a).toLowerCase() === cleanWord(b).toLowerCase();
+}
+
+// A new word throws away the definitions found for the old one.
+function resetOptionsIfNewWord(word) {
+  if (!sameWord(word, maker.optionsWord)) {
+    maker.options = [];
+    maker.phonetic = '';
+    maker.optionsWord = word;
+  }
+}
+
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    if (res.status === 404) return null; // no entry for this word
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+$('word-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const word = cleanWord($('word').value);
+  if (!word) {
+    setStatus('Type a word first.', 'error');
+    $('word').focus();
+    return;
+  }
+  resetOptionsIfNewWord(word);
+  const token = (maker.lookupToken += 1);
+  setStatus(`Looking up “${word}”…`, 'busy');
+  $('find').disabled = true;
+  let result;
+  try {
+    result = await lookUp(word, fetchJson);
+  } catch {
+    result = { definitions: [], phonetic: '', failed: 3 };
+  }
+  if (token !== maker.lookupToken) return;
+  $('find').disabled = false;
+  if (!sameWord($('word').value, word)) return; // typed something else meanwhile
+  if (result.phonetic) maker.phonetic = result.phonetic;
+  const have = new Set(maker.options.map((o) => `${o.pos}|${o.text.toLowerCase()}`));
+  let added = 0;
+  for (const d of result.definitions) {
+    const k = `${d.pos}|${d.text.toLowerCase()}`;
+    if (have.has(k)) continue;
+    have.add(k);
+    maker.options.push({ ...d, key: optionKey(), checked: false });
+    added += 1;
+  }
+  // Pick the first definition so a quick card still has a back; the student can change it.
+  if (maker.options.length > 0 && !maker.options.some((o) => o.checked)) maker.options[0].checked = true;
+  drawOptions();
+  drawPreview();
+  const n = result.definitions.length;
+  if (n === 0 && result.failed === 3) {
+    setStatus('The dictionaries could not be reached. Check the internet connection and try again, or write your own definition below.', 'error');
+  } else if (n === 0) {
+    setStatus(`No definitions found for “${word}”. Check the spelling, or write your own below.`, 'error');
+    $('own-box').open = true;
+  } else {
+    const parts = definitionsByPos(result.definitions).length;
+    const tail = editingCard() && added < n ? ` (${n - added} already on the card)` : '';
+    setStatus(`Found ${n} definition${n === 1 ? '' : 's'} in ${parts} part${parts === 1 ? '' : 's'} of speech${tail}. Check the ones you want on the back.`);
+  }
+});
+
+$('word').addEventListener('input', () => {
+  $('save-error').hidden = true;
+  const word = cleanWord($('word').value);
+  const dup = word && findCardByWord(data, word, maker.editingId);
+  const note = $('dup-note');
+  note.hidden = !dup;
+  if (dup) {
+    note.replaceChildren(`You already have a card for “${dup.word}”. `);
+    const edit = el('button', 'link', 'Edit that card');
+    edit.type = 'button';
+    edit.addEventListener('click', () => startEdit(dup.id));
+    note.append(edit);
+  }
+  if (!maker.editingId && maker.options.length > 0 && !sameWord(word, maker.optionsWord)) {
+    setStatus('The word changed. Press Find definitions to look it up.');
+  }
+  drawPreview();
+});
+
+$('own-pos').replaceChildren(...PARTS_OF_SPEECH.map((p) => {
+  const o = el('option', '', p);
+  o.value = p;
+  return o;
+}));
+
+$('own-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('own-text').value.trim();
+  if (!text) { $('own-text').focus(); return; }
+  resetOptionsIfNewWord(cleanWord($('word').value));
+  maker.options.push({
+    key: optionKey(), pos: $('own-pos').value, text, example: $('own-example').value.trim(),
+    source: 'Mine', checked: true,
+  });
+  $('own-text').value = '';
+  $('own-example').value = '';
+  drawOptions();
+  drawPreview();
+  $('save-error').hidden = true;
+});
+
+function editingCard() {
+  return maker.editingId ? data.cards.find((c) => c.id === maker.editingId) : null;
+}
+
+function resetMaker() {
+  maker.editingId = null;
+  maker.phonetic = '';
+  maker.categories = [];
+  maker.options = [];
+  maker.optionsWord = '';
+  maker.extraCategories = [];
+  maker.lookupToken += 1;
+  $('find').disabled = false;
+  $('word').value = '';
+  $('dup-note').hidden = true;
+  $('save-error').hidden = true;
+  $('own-box').open = false;
+  $('maker-title').textContent = 'New card';
+  $('save-card').textContent = 'Save card';
+  $('cancel-edit').hidden = true;
+  $('clear-form').hidden = false;
+  $('preview-card').classList.remove('flipped');
+  setStatus('Type a word and press Find definitions.');
+  drawCategoryChips();
+  drawOptions();
+  drawPreview();
+}
+
+function startEdit(id) {
+  const card = data.cards.find((c) => c.id === id);
+  if (!card) return;
+  resetMaker();
+  maker.editingId = id;
+  maker.phonetic = card.phonetic;
+  maker.categories = [...card.categories];
+  maker.optionsWord = card.word;
+  maker.options = card.definitions.map((d) => ({ ...d, key: optionKey(), checked: true }));
+  $('word').value = card.word;
+  $('maker-title').textContent = `Edit “${card.word}”`;
+  $('save-card').textContent = 'Save changes';
+  $('cancel-edit').hidden = false;
+  $('clear-form').hidden = true;
+  setStatus('These are the definitions on the card. Press Find definitions to see more.');
+  drawCategoryChips();
+  drawOptions();
+  drawPreview();
+  showTab('make');
+  $('maker').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('word').focus({ preventScroll: true });
+}
+
+$('cancel-edit').addEventListener('click', resetMaker);
+$('clear-form').addEventListener('click', () => { resetMaker(); $('word').focus(); });
+
+$('save-card').addEventListener('click', () => {
+  const card = draftCard();
+  const error = (text) => { $('save-error').textContent = text; $('save-error').hidden = false; };
+  if (!card.word) { error('Type the word first.'); $('word').focus(); return; }
+  if (findCardByWord(data, card.word, maker.editingId)) { error(`You already have a card for “${card.word}”.`); return; }
+  if (card.definitions.length === 0) {
+    error(maker.options.length ? 'Check at least one definition for the back of the card.'
+      : 'Find definitions (or write your own) and check at least one for the back.');
+    return;
+  }
+  if (!maker.editingId && !sameWord(card.word, maker.optionsWord)) {
+    error('The word changed after the definitions were found. Press Find definitions again.');
+    return;
+  }
+  const id = maker.editingId ?? newId();
+  const wasEditing = Boolean(maker.editingId);
+  // The extra categories go in first so they keep the colors the preview showed.
+  data = saveCard(withCategoryColors(data, maker.extraCategories.filter((c) => card.categories.includes(c))),
+    { ...card, id });
+  storeData();
+  resetMaker();
+  drawLibrary();
+  flash(id, wasEditing ? 'Saved' : 'Card made');
+  $('word').focus();
+});
+
+// ---------- My cards ----------
+
+function drawLibrary() {
+  const query = $('search').value.trim().toLowerCase();
+  const list = $('card-list');
+  list.replaceChildren();
+  const cards = [...data.cards].reverse().filter((c) => !query || c.word.toLowerCase().includes(query)
+    || c.categories.some((k) => k.toLowerCase().includes(query)));
+  for (const card of cards) {
+    const li = el('li', 'wf-mini');
+    li.dataset.id = card.id;
+    setEdge(li, card.categories);
+    // Room for two labels on the small card; the rest are counted in a "+2" label.
+    const shown = card.categories.length > 3 ? card.categories.slice(0, 2) : card.categories;
+    const [top] = edgeLabels(shown, data, true);
+    if (shown.length < card.categories.length) {
+      const more = el('span', 'wf-label wf-more', `+${card.categories.length - shown.length}`);
+      more.title = card.categories.slice(2).join(', ');
+      top.append(more);
+    }
+    li.append(top, el('div', 'wf-mini-word', card.word));
+    const first = card.definitions[0];
+    li.append(el('p', 'wf-mini-def', `${first.pos}: ${first.text}`));
+    const actions = el('div', 'wf-mini-actions');
+    const edit = el('button', 'secondary', 'Edit');
+    edit.type = 'button';
+    edit.addEventListener('click', () => startEdit(card.id));
+    const del = el('button', 'secondary danger', 'Delete');
+    del.type = 'button';
+    del.setAttribute('aria-label', `Delete ${card.word}`);
+    del.addEventListener('click', () => {
+      if (!window.confirm(`Delete the card for “${card.word}”?`)) return;
+      data = deleteCard(data, card.id);
+      storeData();
+      if (maker.editingId === card.id) resetMaker();
+      drawLibrary();
+      drawCategoryChips();
+    });
+    actions.append(edit, del);
+    li.append(actions);
+    list.append(li);
+  }
+  const n = data.cards.length;
+  $('library-count').textContent = n;
+  $('tab-count').textContent = n;
+  $('library-empty').hidden = n > 0;
+  $('library-empty').textContent = n === 0 ? 'No cards yet. Make your first one above.' : '';
+  if (n > 0 && cards.length === 0) {
+    $('library-empty').hidden = false;
+    $('library-empty').textContent = 'No cards match that search.';
+  }
+  $('search').hidden = n === 0;
+  $('export').disabled = n === 0;
+}
+
+function flash(id, text) {
+  const li = document.querySelector(`.wf-mini[data-id="${id}"]`);
+  $('file-note').textContent = '';
+  if (!li) return;
+  li.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
+  const word = li.querySelector('.wf-mini-word')?.textContent ?? '';
+  setStatus(`${text}: “${word}”. Type the next word.`);
+}
+
+$('search').addEventListener('input', drawLibrary);
+
+$('export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'word-flash-cards.json';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('file-note').textContent = `Saved ${data.cards.length} card${data.cards.length === 1 ? '' : 's'}.`;
+});
+
+$('import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', async () => {
+  const file = $('import-file').files[0];
+  $('import-file').value = '';
+  if (!file) return;
+  try {
+    const result = mergeImport(data, JSON.parse(await file.text()));
+    data = result.data;
+    storeData();
+    drawLibrary();
+    drawCategoryChips();
+    $('file-note').textContent = `Added ${result.added} card${result.added === 1 ? '' : 's'}`
+      + (result.skipped ? `, skipped ${result.skipped} already here.` : '.');
+  } catch {
+    $('file-note').textContent = 'That file is not a Word Flash Cards file.';
+  }
+});
+
+flipper($('preview-card'));
+
+// ---------- Practice ----------
+
+const prac = { chosen: [], match: 'any', defFirst: false, run: null, ids: [] };
+
+function playing() {
+  return !$('play').hidden;
+}
+
+function chosenDeck() {
+  return deckFor(data, prac.chosen, prac.match);
+}
+
+function drawSetup() {
+  $('play').hidden = true;
+  $('summary').hidden = true;
+  $('setup').hidden = false;
+  const cats = practiceCategories(data);
+  $('setup-empty').hidden = data.cards.length > 0;
+  $('setup-body').hidden = data.cards.length === 0;
+  prac.chosen = prac.chosen.filter((c) => cats.some((x) => x.name === c));
+
+  const row = $('practice-toggles');
+  row.replaceChildren();
+  const all = el('button', 'wf-chip all');
+  all.type = 'button';
+  all.setAttribute('aria-pressed', String(prac.chosen.length === 0));
+  all.append(el('span', 'wf-dot'), el('span', '', 'All cards'), el('small', '', String(data.cards.length)));
+  all.addEventListener('click', () => { prac.chosen = []; drawSetup(); });
+  row.append(all);
+  for (const c of cats) {
+    const chip = el('button', 'wf-chip');
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(prac.chosen.includes(c.name)));
+    chip.append(el('span', 'wf-dot'), el('span', '', c.name === UNSORTED ? 'No category' : c.name), el('small', '', String(c.count)));
+    if (c.name === UNSORTED) {
+      chip.style.setProperty('--c-light', 'var(--muted)');
+      chip.style.setProperty('--c-dark', 'var(--muted)');
+    } else {
+      setColors(chip, c.name);
+    }
+    chip.addEventListener('click', () => {
+      prac.chosen = prac.chosen.includes(c.name) ? prac.chosen.filter((x) => x !== c.name) : [...prac.chosen, c.name];
+      drawSetup();
+    });
+    row.append(chip);
+  }
+  $('match-options').hidden = prac.chosen.length < 2;
+  const n = chosenDeck().length;
+  const size = $('deck-size');
+  size.textContent = n === 0 ? 'No card is in all of those categories.' : `${n} card${n === 1 ? '' : 's'} in this deck`;
+  size.classList.toggle('empty', n === 0);
+  $('start').disabled = n === 0;
+}
+
+document.querySelectorAll('input[name=match]').forEach((r) => r.addEventListener('change', () => {
+  prac.match = document.querySelector('input[name=match]:checked').value;
+  drawSetup();
+}));
+document.querySelectorAll('input[name=first]').forEach((r) => r.addEventListener('change', () => {
+  prac.defFirst = document.querySelector('input[name=first]:checked').value === 'definition';
+}));
+
+function startRun(ids) {
+  if (ids.length === 0) return;
+  prac.ids = ids;
+  prac.run = newPractice(ids);
+  $('setup').hidden = true;
+  $('summary').hidden = true;
+  $('play').hidden = false;
+  drawPlay();
+  $('play-card').focus({ preventScroll: true });
+}
+
+$('start').addEventListener('click', () => startRun(chosenDeck()));
+
+function drawPlay() {
+  const run = prac.run;
+  if (practiceDone(run)) { drawSummary(); return; }
+  const card = data.cards.find((c) => c.id === run.deck[0]);
+  if (!card) { prac.run = { ...run, deck: run.deck.slice(1) }; drawPlay(); return; }
+  const cardEl = $('play-card');
+  cardEl.classList.remove('flipped', 'deal');
+  drawCard($('play-inner'), card, { defFirst: prac.defFirst });
+  void cardEl.offsetWidth;
+  cardEl.classList.add('deal');
+  $('judge').hidden = true;
+  $('flip-hint').textContent = prac.defFirst ? 'What word is it? Tap the card (or press Space) to flip it.'
+    : 'What does it mean? Tap the card (or press Space) to flip it.';
+  $('stat-left').textContent = run.deck.length;
+  $('stat-known').textContent = run.known.length;
+  $('stat-learning').textContent = Object.keys(run.learning).filter((id) => !run.known.includes(id)).length;
+  $('progress-bar').style.width = `${(run.known.length / run.total) * 100}%`;
+}
+
+flipper($('play-card'), (flipped) => {
+  if (flipped) {
+    $('judge').hidden = false;
+    $('flip-hint').textContent = 'Did you know it?';
+  }
+});
+
+function judge(knewIt) {
+  if (!playing() || $('judge').hidden) return;
+  prac.run = markCard(prac.run, knewIt);
+  drawPlay();
+  $('play-card').focus({ preventScroll: true });
+}
+$('got-it').addEventListener('click', () => judge(true));
+$('still-learning').addEventListener('click', () => judge(false));
+$('end').addEventListener('click', drawSetup);
+
+document.addEventListener('keydown', (e) => {
+  if (!playing() || e.target.closest('input, select, textarea')) return;
+  if (e.key === ' ' && e.target !== $('play-card')) { e.preventDefault(); $('play-card').click(); }
+  if (e.key === '1') judge(false);
+  if (e.key === '2') judge(true);
+});
+
+function drawSummary() {
+  $('play').hidden = true;
+  $('summary').hidden = false;
+  const run = prac.run;
+  const hard = Object.entries(run.learning).sort((a, b) => b[1] - a[1]);
+  const first = run.total - hard.length;
+  $('summary-text').textContent = hard.length === 0
+    ? `You knew all ${run.total} card${run.total === 1 ? '' : 's'} the first time through.`
+    : `You knew ${first} of ${run.total} the first time. These took more than one try:`;
+  const review = $('review');
+  review.replaceChildren();
+  for (const [id, times] of hard) {
+    const card = data.cards.find((c) => c.id === id);
+    if (!card) continue;
+    const li = el('li', '', card.word);
+    li.append(' ', el('small', '', `×${times}`));
+    review.append(li);
+  }
+  $('again-learning').hidden = hard.length === 0;
+}
+
+$('again').addEventListener('click', () => startRun(prac.ids));
+$('again-learning').addEventListener('click', () => startRun(Object.keys(prac.run.learning)));
+$('change').addEventListener('click', drawSetup);
+
+// ---------- Start ----------
+
+resetMaker();
+drawLibrary();
+showTab(location.hash === '#practice' || (location.hash !== '#make' && data.cards.length > 0) ? 'practice' : 'make');
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#make' || location.hash === '#practice') showTab(location.hash.slice(1));
+});
