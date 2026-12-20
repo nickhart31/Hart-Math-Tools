@@ -16,6 +16,7 @@ site/                 everything that gets published
   tools/*.html        one page per tool
   integer-subtraction/ the Integer Subtraction app (see below)
   fact-fluency/       the Fact Fluency app (see below)
+  number-maze/        the Number Maze puzzle (see below)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
@@ -71,6 +72,25 @@ fact-fluency/
 + and − use numbers from 1 to 49 in size. With positives only, a subtraction never goes below 0.
 × and ÷ use factors from 1 to 12 (or 25), and every division comes out whole. Scores count correct
 answers and problems for each operation, whichever mode they came from, plus a total.
+
+## Number Maze
+
+`site/number-maze/` makes path puzzles: a start number, then an operation box and an empty box,
+again and again, along a winding path that ends on a final number. The student types each step's
+answer; Tab (or Enter) moves to the next box along the path, and Check marks every box right or wrong.
+
+```
+number-maze/
+  index.html          the puzzle, its two settings and the Clear, Check and New puzzle buttons
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/maze.js          no DOM, unit tested: the path, the numbers, the check of each new maze
+  js/page.js          draws the maze and checks the answers
+```
+
+The operations go ×, then + or −, then ÷, so every step is a whole number from 1 to 50 (or 100)
+and each box has one right answer. Every new maze is solved again from its start number before it
+is shown (`verifyMaze`), and its answers stay hidden. The page remembers the last 2,000 mazes in
+localStorage (`nm-seen`) and never shows one of them again; a new maze comes on every visit.
 
 ## Run it locally
 
