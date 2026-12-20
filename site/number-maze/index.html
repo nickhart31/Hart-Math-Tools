@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Number Maze · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Number Maze</h1>
+    <p class="lede">Start at the green box and follow the path. Do each operation and type the answer in the next
+      empty box. Press Tab to move to the next box. If every step is right, the path ends on the last number.</p>
+
+    <section class="panel nm-panel">
+      <div class="nm-settings">
+        <label>Path
+          <select id="length"></select>
+        </label>
+        <label>Numbers up to
+          <select id="largest"></select>
+        </label>
+      </div>
+
+      <form id="maze-form" autocomplete="off">
+        <div class="nm-grid" id="grid" role="group" aria-label="Number maze"></div>
+
+        <p class="nm-feedback" id="feedback" role="status" aria-live="polite"></p>
+
+        <div class="nm-actions">
+          <button type="button" class="secondary" id="clear">Clear</button>
+          <button type="submit" id="check">Check</button>
+          <button type="button" id="new-maze">New puzzle</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>

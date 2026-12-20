@@ -1,0 +1,60 @@
+/* Number Maze (on top of ../css/style.css). */
+.nm-panel { --nm-op: #ececea; --nm-right: #2e9d4f; --nm-start: #2e9d4f; --nm-end: #2f5bea; text-align: center; }
+@media (prefers-color-scheme: dark) {
+  .nm-panel { --nm-op: #2c2c31; --nm-right: #4cc073; --nm-start: #4cc073; --nm-end: #7c9bff; }
+}
+
+.nm-settings { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.nm-settings label { flex-direction: row; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+.nm-settings select {
+  font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); color: var(--text);
+}
+
+/* The boxes sit on a grid; the empty spaces between them are the gaps in the maze. */
+.nm-grid {
+  --cell: min(3.6rem, calc((100vw - 4.5rem) / var(--cols)));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-template-rows: repeat(var(--rows), var(--cell));
+  justify-content: center;
+  margin: 0 auto;
+}
+
+.nm-cell {
+  display: flex; align-items: center; justify-content: center; position: relative;
+  border: 1px solid var(--text); margin: -0.5px; background: var(--surface);
+  font-size: calc(var(--cell) * 0.36); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.nm-cell.op { background: var(--nm-op); font-weight: 600; }
+.nm-cell.start, .nm-cell.end { font-weight: 800; z-index: 1; }
+.nm-cell.start { outline: 3px solid var(--nm-start); outline-offset: -3px; }
+.nm-cell.end { outline: 3px solid var(--nm-end); outline-offset: -3px; }
+.nm-tag {
+  position: absolute; top: 4px; left: 0; right: 0; font-size: max(0.55rem, calc(var(--cell) * 0.17));
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1;
+}
+.nm-cell.start .nm-tag { color: var(--nm-start); }
+.nm-cell.end .nm-tag { color: var(--nm-end); }
+
+.nm-cell input {
+  width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; color: var(--text); text-align: center;
+  font: inherit; font-size: calc(var(--cell) * 0.36); font-weight: 700;
+}
+.nm-cell input:focus { outline: 3px solid var(--accent); outline-offset: -3px; background: var(--accent-soft); }
+.nm-cell.right { background: color-mix(in srgb, var(--nm-right) 18%, var(--surface)); }
+.nm-cell.right input { color: var(--nm-right); }
+.nm-cell.wrong { background: color-mix(in srgb, var(--error) 15%, var(--surface)); }
+.nm-cell.wrong input { color: var(--error); text-decoration: line-through; }
+
+.nm-feedback { min-height: 1.6rem; font-size: 1.15rem; font-weight: 600; margin: 1.25rem 0 0.75rem; }
+.nm-feedback.correct { color: var(--nm-right); }
+.nm-feedback.try { color: var(--error); }
+
+.nm-actions { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+
+@media print {
+  .site-header, .site-footer, .nm-settings, .nm-actions, .lede { display: none; }
+  .nm-panel { border: 0; }
+}
