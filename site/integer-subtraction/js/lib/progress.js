@@ -14,6 +14,8 @@ export const STATUS_LABELS = {
   'in-progress': 'In progress',
   proficient: 'Proficient ✓',
   master: 'Master',
+  passed: 'Passed ✓',
+  'not-passed': 'Not passed yet',
 };
 
 const empty = () => ({ count: 0, points: 0 });
@@ -77,4 +79,28 @@ export function updateProgress(change, storage = globalThis.localStorage) {
   const next = change(loadProgress(storage));
   saveProgress(next, storage);
   return next;
+}
+
+// Quizzes (the Learn module) need 100% to pass, and each attempt starts fresh: nothing adds up
+// between attempts. What's saved is the number of attempts, the last attempt's percent, and
+// whether any attempt passed.
+
+/** The data with one more quiz attempt for `id` that scored `percent`. */
+export function recordQuiz(data, id, percent) {
+  const now = data?.[id] ?? {};
+  const count = Number.isFinite(now.count) ? now.count : 0;
+  return { ...data, [id]: { count: count + 1, points: 0, last: percent, passed: Boolean(now.passed) || percent === 100 } };
+}
+
+/** { attempts, last, passed } for a quiz. last is null before any attempt. */
+export function quizOf(data, id) {
+  const saved = data?.[id];
+  const attempts = Number.isFinite(saved?.count) ? saved.count : 0;
+  return { attempts, last: attempts && Number.isFinite(saved.last) ? saved.last : null, passed: Boolean(attempts && saved.passed) };
+}
+
+/** 'not-started', 'not-passed' or 'passed'. */
+export function quizStatus(quiz) {
+  if (!quiz.attempts) return 'not-started';
+  return quiz.passed ? 'passed' : 'not-passed';
 }

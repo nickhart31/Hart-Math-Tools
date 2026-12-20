@@ -32,6 +32,7 @@ integer-subtraction/
   config.html         Configurations: every setting for the app
   place.html, compare.html, distance.html, sign-distance.html
                       modules 1 to 4: one check per problem, the correct answer shown when wrong
+  learn.html          module 0: the lesson and the vocabulary quiz (100% to pass)
   word-problems.html  module 6, one level at a time (?level=easy|medium|hard)
   missing-number.html module 7
   full-problem.html   module 5 (a copy of the original tool, built from the shared pieces)

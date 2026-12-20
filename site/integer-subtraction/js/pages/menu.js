@@ -2,7 +2,7 @@
 import { formatScore } from '../../../js/lib/math.js';
 import { MODULES, scoreIds } from '../lib/modules.js';
 import {
-  loadProgress, updateProgress, resetIds, entry, percentOf, statusOf, STATUS_LABELS,
+  loadProgress, updateProgress, resetIds, entry, percentOf, statusOf, quizOf, quizStatus, STATUS_LABELS,
 } from '../lib/progress.js';
 import { loadSettings } from '../lib/settings.js';
 import { $, make } from '../shared/dom.js';
@@ -43,6 +43,17 @@ function moduleRow(module, data) {
         make('span', { class: 'visually-hidden' }, `, module ${module.number}`)),
       make('p', {}, module.description)));
   const row = make('li', { class: `is-module${module.page ? '' : ' is-unbuilt'}`, id: `module-${module.id}` });
+  if (module.quiz) {
+    // The Learn quiz: the last attempt's score, the number of attempts, and passed or not.
+    const quiz = quizOf(data, module.id);
+    row.append(make('div', { class: 'is-row' }, heading,
+      make('span', { class: 'is-score' }, make('span', { class: 'is-cell-label' }, 'Last quiz '),
+        quiz.last === null ? '—' : `${quiz.last}%`),
+      make('span', { class: 'is-count' }, make('span', { class: 'is-cell-label' }, 'Attempts '), String(quiz.attempts)),
+      statusPill(quizStatus(quiz)),
+      make('span', { class: 'is-actions' }, openLink(module), resetButton([module.id], module.title, data))));
+    return row;
+  }
   if (!module.levels) {
     const totals = entry(data, module.id);
     row.append(make('div', { class: 'is-row' }, heading, ...scoreCells(totals), statusPill(statusOf(totals)),
