@@ -21,6 +21,7 @@ site/                 everything that gets published
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
+  calculus-steps/     Calculus Steps, derivatives written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
@@ -185,7 +186,7 @@ what was done, the answer is boxed, and a check puts the answer back into the fi
 Each operation's line is written out in full first (`10x + 0 = 20`, `1x = 2`), then tidied up
 (`10x = 20` under a dotted line; `x = 2` with no dotted line, boxed). A division's numbers get a
 dotted line under them too, before the `1x` line.
-The board starts with what the problem asks ("Solve for x.", "Find the derivative of h(x).").
+The board starts with what the problem asks ("Solve for x.").
 Next step shows one more line, Show all shows the rest, Start over hides them again, and New
 problem makes another.
 
@@ -194,7 +195,6 @@ equation-steps/
   index.html          the settings (kind of equation, level) and the board
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/equations.js     no DOM, unit tested: the equation makers, the solver and the check
-  js/derivatives.js   no DOM, unit tested: power, product and quotient rule problems and steps
   js/coach.js         no DOM, unit tested: what Delta says (hints for each move, greetings, cheers)
   js/page.js          writes the steps on the board and places each operation under its term
   fonts/              Kalam (SIL Open Font License, OFL.txt), the handwriting font for the chalk
@@ -226,12 +226,41 @@ Tapping the bubble hides it.
 - The order of steps: distribute, combine like terms, move x to the side with the bigger x
   coefficient, move the number, then divide (or multiply for x/3). If x ends up on the right,
   a last line writes it with x first.
-- Derivatives (`js/derivatives.js`, no DOM, unit tested): **Power rule**, **Product rule** and
-  **Quotient rule**, at the same three levels. Each writes the rule, names the pieces (f, f′, g,
-  g′), puts them in, multiplies out, combines like terms and boxes h′(x). Hard power-rule
-  problems have terms like 4/x², rewritten as 4x⁻² and back. The tests check every answer
-  against a numeric derivative.
 - The chosen kind and level are saved in localStorage (`es-settings`).
+
+## Calculus Steps
+
+`site/calculus-steps/` writes out a derivative one line at a time on the same kind of chalkboard,
+with the same switches (chalk writing, Beta does the writing, Delta coaches) and buttons. It
+started as a copy of Equation Steps (its own `page.js`, `coach.js`, `app.css` and fonts), so the
+two can be changed on their own and brought back together later if that works better.
+
+```
+calculus-steps/
+  index.html          the settings (kind of problem, level) and the board
+  css/app.css         styles for this page only (started as a copy of Equation Steps')
+  js/functions.js     no DOM, unit tested: the kinds of function (xⁿ, ln, log_b, eˣ, bˣ and the six
+                      trig functions), their rules, and the algebra to multiply, combine and write them
+  js/derivatives.js   no DOM, unit tested: power, term-by-term, product and quotient rule problems
+  js/coach.js         no DOM, unit tested: what Delta says about each derivative step
+  js/page.js          writes the steps on the board
+  fonts/              Kalam (SIL Open Font License, OFL.txt)
+```
+
+- **Power rule**, **Product rule** and **Quotient rule**, at three levels. Each writes the rule,
+  names the pieces (f, f′, g, g′), puts them in, multiplies out, combines like terms and boxes
+  the derivative. Hard power-rule problems have terms like 4/x², rewritten as 4x⁻² and back. The
+  tests check every answer against a numeric derivative.
+- **Functions in the problems**: checkboxes for powers of x, ln x, log_b x, eˣ, bˣ, sin, cos, tan,
+  csc, sec and cot (at least one stays on; saved with the settings). **Term by term**, **Product
+  rule** and **Quotient rule** problems use only the checked ones; **Power rule** problems stay
+  polynomials. Term by term writes the rule for each kind of function in the problem, then each
+  term's derivative with its number in front, then multiplies. With only powers of x checked, the
+  product and quotient rules make the same polynomial problems as before. The list is kept in
+  `functions.js` so integrals can use the same kinds of function.
+- The tests check every answer, for every set of functions, against a numeric derivative.
+- The board starts with "Find the derivative of f(x)." (or h(x)).
+- Settings are saved in localStorage (`cs-settings`), apart from Equation Steps'.
 
 ## Prime factorization game
 

@@ -1,6 +1,6 @@
 // The Equation Steps page: makes an equation and writes its solution on the board, one line at a time.
+// (Calculus Steps started as a copy of this page; the two can change on their own.)
 import { TYPES, LEVELS, makeEquation } from './equations.js';
-import { DERIVATIVE_TYPES, makeDerivative } from './derivatives.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 import { hintsFor, taskFor, greeting, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER } from './coach.js';
 
@@ -20,7 +20,7 @@ function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
     return {
-      type: [...TYPES, ...DERIVATIVE_TYPES].some((t) => t.id === s.type) ? s.type : 'mixed',
+      type: TYPES.some((t) => t.id === s.type) ? s.type : 'mixed',
       level: LEVELS.some((l) => l.id === s.level) ? s.level : 'easy',
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
@@ -48,19 +48,7 @@ function chips(box, name, list, current, onPick) {
     box.append(label);
   }
 }
-// The kinds of problem, in two groups: equations to solve and derivatives to find.
-for (const [title, list] of [['Equations', TYPES], ['Derivatives', DERIVATIVE_TYPES]]) {
-  const group = document.createElement('div');
-  group.className = 'es-group';
-  const head = document.createElement('span');
-  head.className = 'es-group-name';
-  head.textContent = title;
-  const row = document.createElement('div');
-  row.className = 'es-chips';
-  group.append(head, row);
-  $('type-options').append(group);
-  chips(row, 'type', list, settings.type, (id) => { settings.type = id; save(); newEquation(); });
-}
+chips('type-options', 'type', TYPES, settings.type, (id) => { settings.type = id; save(); newEquation(); });
 chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
 
 const writeToggle = $('write-toggle');
@@ -485,18 +473,14 @@ function show(n, mode = 'write', speed = 1) {
   if (betaOn() && route.length && !betaFrame) betaFrame = requestAnimationFrame(moveBeta);
   const last = eq.steps.length - 1;
   count.textContent = shown === 0
-    ? (eq.kind === 'derivative' ? `${last} steps to go.` : `${last} steps to go, counting the check.`)
-    : shown === last ? (eq.kind === 'derivative' ? 'Done.' : 'Solved and checked.') : `Step ${shown} of ${last}`;
+    ? `${last} steps to go, counting the check.`
+    : shown === last ? 'Solved and checked.' : `Step ${shown} of ${last}`;
   nextBtn.disabled = allBtn.disabled = shown === last;
   hideBtn.disabled = shown === 0;
 }
 
 function newEquation() {
-  const derivative = DERIVATIVE_TYPES.some((t) => t.id === settings.type);
-  eq = derivative
-    ? makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '')
-    : makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
-  board.classList.toggle('es-deriv', derivative);
+  eq = makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
   draw();
   chalkFreeAt = 0;
   route = [];
