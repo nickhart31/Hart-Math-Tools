@@ -21,6 +21,7 @@ site/                 everything that gets published
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
+  showing-work/       Showing Work, equations the student solves by typing each step (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
@@ -234,6 +235,36 @@ Tapping the bubble hides it.
   coefficient, move the number, then divide (or multiply for x/3). If x ends up on the right,
   a last line writes it with x first.
 - The chosen kind and level are saved in localStorage (`es-settings`).
+
+## Showing Work
+
+`site/showing-work/` gives the same equations as Equation Steps, but the student does the work. They
+pick a move (distribute, combine like terms, or add, subtract, multiply or divide both sides), boxes
+open where that move is written on paper, and they type it under the matching term on each side.
+Then a box opens under each column that changed and they type what is left. Terms that don't change
+are brought down for them.
+
+```
+showing-work/
+  index.html          the settings, the board and the buttons
+  css/app.css         styles for this page only (on top of ../css/style.css and work-board.css)
+  js/work.js          no DOM, unit tested: the moves, the checks and their hints, undo
+  js/view.js          no DOM, unit tested: turns the work into lines for the board
+  js/page.js          connects the settings, buttons and board
+js/lib/work-board.js  the board itself: lines of math with typing boxes under them
+css/work-board.css    its styles
+```
+
+- The equations, kinds and levels come from `equation-steps/js/equations.js`.
+- **Check my work** is after each step (a wrong step gets a hint and stays open) or only at the end
+  (the student writes all of it, then Check my work marks the first wrong step, and Fix this step
+  goes back to it with what they typed still there).
+- Any balanced move is allowed, helpful or not, and fractions are fine along the way.
+- Settings are saved in localStorage (`sw-settings`).
+
+The work board knows nothing about equations. A page describes each line (its columns, what is
+written or typed under them, the notes) and gets back what was typed, so other tools can use it for
+their own kind of work. The format is at the top of `work-board.js`.
 
 ## Calculus Steps
 

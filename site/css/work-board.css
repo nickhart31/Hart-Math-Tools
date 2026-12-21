@@ -1,0 +1,65 @@
+/* The work board (js/lib/work-board.js): a chalkboard with boxes to type in. The same in light and
+   dark mode. The chalk filter is an SVG filter with the id wb-chalk, in the page that uses it. */
+@font-face { font-family: 'WbChalk'; font-weight: 400; font-display: swap; src: url(../equation-steps/fonts/kalam-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'WbChalk'; font-weight: 700; font-display: swap; src: url(../equation-steps/fonts/kalam-latin-700-normal.woff2) format('woff2'); }
+
+.wb-frame {
+  --wb-ink: #f3f1e7; --wb-op: #ffa3a3; --wb-note: #f6e49a; --wb-box: #a9e8a0; --wb-row: 3.1rem;
+  overflow-x: auto; padding: 1.3rem 1.3rem 1.6rem; color: var(--wb-ink);
+  border: 12px solid #8a5a33; border-radius: 6px;
+  border-image: linear-gradient(135deg, #a8743f, #7a4b26 30%, #9b6634 55%, #6e4220 80%, #8d5a2e) 1;
+  background:
+    radial-gradient(ellipse 40% 25% at 22% 30%, rgba(255, 255, 255, 0.06), transparent 70%),
+    radial-gradient(ellipse 35% 30% at 75% 65%, rgba(255, 255, 255, 0.05), transparent 70%), #2c463a;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+.wb-task { font: 400 1.25rem/1.3 'WbChalk', 'Segoe Print', cursive; color: var(--wb-note); margin: 0 0 0.5rem; }
+.wb-board { font: 400 1.75rem/1 'WbChalk', 'Segoe Print', 'Comic Sans MS', cursive; }
+
+/* Math on the left with the separators lined up, notes on the right. */
+.wb-line { display: grid; grid-template-columns: max-content minmax(9rem, 1fr); grid-template-rows: auto auto 1fr; column-gap: 1.4rem; border-radius: 8px; }
+.wb-math { grid-column: 1; grid-row: 1 / span 3; display: grid; grid-template-columns: minmax(max-content, 13rem) 2.4rem minmax(max-content, 13rem); }
+.wb-line:not(.wb-active) .wb-math { filter: url(#wb-chalk); }
+.wb-side { display: grid; grid-auto-rows: var(--wb-row); align-items: center; column-gap: 0.45rem; justify-content: start; }
+.wb-side:first-child { justify-content: end; }
+.wb-sep span { display: block; height: var(--wb-row); line-height: var(--wb-row); text-align: center; }
+.wb-term, .wb-under, .wb-result { text-align: center; white-space: nowrap; }
+.wb-dim { opacity: 0.65; }
+.wb-under { color: var(--wb-op); font-weight: 700; }
+.wb-rule { align-self: end; border-top: 3px dotted var(--wb-ink); }
+.wb-bar { align-self: start; border-top: 3px solid var(--wb-ink); }
+.wb-note { grid-column: 2; grid-row: 1; min-height: var(--wb-row); display: flex; align-items: center; font-size: 1.05rem; line-height: 1.25; color: var(--wb-note); }
+.wb-undernote { grid-row: 2; color: var(--wb-op); }
+.wb-frac { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.72em; line-height: 1.15; }
+.wb-frac span:first-child { border-bottom: 2px solid currentColor; padding: 0 0.15em; }
+
+/* The boxes. */
+.wb-slot { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.1rem; }
+.wb-slot input {
+  width: 4.6rem; min-width: 0; height: 2.6rem; padding: 0 0.2rem; text-align: center; font: 700 1.45rem/1 'WbChalk', 'Segoe Print', cursive;
+  color: inherit; background: rgba(255, 255, 255, 0.1); border: 2px dashed rgba(255, 255, 255, 0.6); border-radius: 8px;
+}
+.wb-slot input:focus { outline: 3px solid var(--wb-note); outline-offset: 1px; background: rgba(255, 255, 255, 0.18); }
+.wb-slot input[aria-invalid] { border: 2px solid #ff7b7b; background: rgba(255, 90, 90, 0.28); }
+.wb-pick { font: inherit; color: inherit; background: none; border: 2px dashed rgba(255, 255, 255, 0.6); padding: 0 0.4rem; height: 2.7rem; }
+.wb-pick[aria-pressed='true'] { background: var(--wb-note); color: #23352c; border-style: solid; }
+.wb-pick:focus-visible { outline: 3px solid var(--wb-ink); outline-offset: 2px; }
+
+.wb-bad { background: rgba(255, 90, 90, 0.2); box-shadow: 0 0 0 2px #ff7b7b; border-radius: 0; }
+.wb-answer .wb-term, .wb-answer .wb-sep span { border: solid var(--wb-box); border-width: 3px 0; height: var(--wb-row); line-height: calc(var(--wb-row) - 6px); font-weight: 700; }
+.wb-answer .wb-side:first-child .wb-term { border-left-width: 3px; padding-left: 0.8rem; border-radius: 14px 0 0 5px; }
+.wb-answer .wb-side:last-child .wb-term { border-right-width: 3px; padding-right: 0.8rem; border-radius: 0 6px 16px 0; }
+.wb-answer .wb-note { color: var(--wb-box); font-weight: 700; }
+
+@media (max-width: 720px) {
+  .wb-frame { padding: 0.8rem 0.4rem 1rem; border-width: 8px; --wb-row: 2.8rem; }
+  .wb-task { text-align: center; font-size: 1.05rem; }
+  .wb-board { font-size: 1.35rem; width: max-content; min-width: 100%; }
+  .wb-line { display: block; }
+  .wb-math { grid-template-columns: minmax(max-content, 1fr) 1.5rem minmax(max-content, 1fr); }
+  .wb-side { column-gap: 0.25rem; }
+  .wb-note { min-height: 0; justify-content: center; text-align: center; font-size: 0.95rem; padding: 0.15rem 0; }
+  .wb-note:empty { display: none; }
+  .wb-slot { gap: 0; padding: 0; }
+  .wb-slot input { width: 2.95rem; font-size: 1.15rem; height: 2.4rem; }
+}
