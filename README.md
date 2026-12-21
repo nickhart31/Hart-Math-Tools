@@ -90,8 +90,8 @@ answer; the problem for the selected box (such as `36 ÷ 6 = ?`, using what they
 before) shows above the maze. Tab (or Enter) moves to the next box along the path, and Check marks
 every box right or wrong. When all are right, the last step shows at the top, Epsilon hops onto the
 END stone and jumps for joy, and the boxes lock until Clear or New puzzle. Beta and Delta never stop
-moving, and the water keeps flowing. With reduced motion on, the river, Beta and Delta stay still and Epsilon
-moves without the jump.
+moving, and the water keeps flowing. With Reduce Motion on, all of it still moves, only slower and
+gentler.
 
 ```
 number-maze/
