@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   PHRASES, JUMP_TIME, jumpHeight, phraseMood, idleBounce, jumpPose, walkPose, cloudPath, speechPath, thoughtTrail, holdTime, pickPhrase,
 } from '../site/characters/js/motion.js';
-import { CHARACTERS, EXPRESSIONS, EPSILON_HAIR, DEFAULT_HAIR, characterSvg, findCharacter } from '../site/characters/js/characters.js';
+import {
+  CHARACTERS, EXPRESSIONS, EPSILON_HAIR, DEFAULT_HAIR, CARROT, bitePose, carrotArm, carrotHold, characterSvg, findCharacter,
+} from '../site/characters/js/characters.js';
 
 test('the phrases Hart asked for are there', () => {
   for (const p of ['Great!', 'Awesome!', 'Let me help you!']) assert.ok(PHRASES.includes(p));
@@ -87,4 +89,26 @@ test('Epsilon carries every hairstyle, with only the default showing', () => {
     assert.equal(tag.includes('display:none'), h.id !== DEFAULT_HAIR, h.id);
   }
   assert.ok(!characterSvg(findCharacter('beta')).includes('data-hair'));
+});
+
+test('Epsilon holds a carrot and has an arm for bringing it to the mouth', () => {
+  const svg = characterSvg(findCharacter('epsilon'));
+  assert.match(svg, /data-part="arm-back"[^>]*>[\s\S]*#ff7a00/);
+  assert.match(svg, /data-part="arm-bite" style="display:none"/);
+  assert.match(svg, /data-part="crumbs"/);
+  for (const id of ['delta', 'beta']) assert.ok(!findCharacter(id).carrot);
+});
+
+test('every bite brings the shorter carrot right to the mouth', () => {
+  const [mx, my] = CARROT.mouth;
+  for (let bites = 0; bites < CARROT.bites; bites++) {
+    const { tip } = carrotHold(bitePose(bites), bites);
+    assert.ok(Math.hypot(tip[0] - mx, tip[1] - my) < 4, `bite ${bites} misses by too much`);
+  }
+});
+
+test('a bitten carrot shows its cut end and fewer ridges', () => {
+  const line = { color: '#f07f2a', line: '#7a3510' };
+  assert.doesNotMatch(carrotArm(CARROT.rest, 0, line), /#ffd39a/);
+  assert.match(carrotArm(CARROT.rest, 2, line), /#ffd39a/);
 });
