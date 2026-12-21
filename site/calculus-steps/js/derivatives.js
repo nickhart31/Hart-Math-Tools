@@ -1,4 +1,4 @@
-// Equation Steps: derivatives by the power rule, the product rule and the quotient rule, written
+// Calculus Steps: derivatives by the power rule, the product rule and the quotient rule, written
 // out one line at a time like the equations. No DOM here, so the tests can run it in Node.
 //
 // A polynomial is a list of terms [c, e], meaning c·x^e, in the order they are written. A list
@@ -229,7 +229,12 @@ const MAKERS = {
   },
 };
 
-const LEVEL_IDS = ['easy', 'medium', 'hard'];
+export const LEVELS = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+const LEVEL_IDS = LEVELS.map((l) => l.id);
 
 /**
  * Makes a derivative problem of a type (power, product or quotient) and level, never the same

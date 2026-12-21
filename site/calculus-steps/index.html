@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculus Steps · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Calculus Steps</h1>
+    <p class="lede">See how to find a derivative with the power, product or quotient rule, and how to write out
+      the work, one line at a time, the way it goes on the board.</p>
+
+    <section class="panel es-settings" aria-label="Settings">
+      <fieldset class="es-options">
+        <legend>Kind of problem</legend>
+        <div class="es-chips" id="type-options"></div>
+      </fieldset>
+      <fieldset class="es-options">
+        <legend>Level</legend>
+        <div class="es-chips" id="level-options"></div>
+      </fieldset>
+      <label class="es-switch">
+        <input type="checkbox" role="switch" id="write-toggle">
+        <span>Write each line in chalk<small>On: each line is written out, one after another. Off: lines appear at once.</small></span>
+      </label>
+      <label class="es-switch es-sub">
+        <input type="checkbox" role="switch" id="beta-toggle">
+        <span>Beta does the writing<small>Beta from Meet the Helpers writes each line, pencil in hand. Needs the switch above on.</small></span>
+      </label>
+      <label class="es-switch">
+        <input type="checkbox" role="switch" id="coach-toggle">
+        <span>Delta coaches<small>Delta stands in the corner of the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes beside the board.</small></span>
+      </label>
+    </section>
+
+    <section class="panel es-panel">
+      <!-- Grainy chalk: a little wobble on the edges, and a few specks where the chalk skipped. -->
+      <svg class="es-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="es-chalk" x="-2%" y="-2%" width="104%" height="104%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="wobble"/>
+          <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/>
+          <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="8" result="grain"/>
+          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.75" result="specks"/>
+          <feComposite in="drawn" in2="specks" operator="in"/>
+        </filter>
+      </svg>
+      <div class="es-stage">
+        <div class="es-boardcol" id="boardcol">
+          <div class="es-board-wrap">
+            <div class="es-board" id="board" aria-live="polite"></div>
+          </div>
+          <div class="es-tray" aria-hidden="true"><span class="es-stick"></span><span class="es-stick es-stick-short"></span><span class="es-eraser"></span></div>
+        </div>
+        <!-- Delta's notes: everything the coach says, and what it was answering. -->
+        <aside class="es-transcript" id="transcript" aria-label="Delta's notes" hidden>
+          <h2 class="es-transcript-head"><span aria-hidden="true">Δ</span> Delta's notes</h2>
+          <ol class="es-log" id="log"></ol>
+        </aside>
+      </div>
+      <p class="es-count" id="count"></p>
+      <div class="es-actions">
+        <button type="button" id="next">Next step</button>
+        <button type="button" class="secondary es-hintbtn" id="hint" hidden>Hint</button>
+        <button type="button" class="secondary" id="all">Show all</button>
+        <button type="button" class="secondary" id="hide">Start over</button>
+        <button type="button" class="secondary" id="new">New problem</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>

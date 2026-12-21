@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, LEVELS, makeEquation } from '../site/equation-steps/js/equations.js';
-import { DERIVATIVE_TYPES, makeDerivative } from '../site/equation-steps/js/derivatives.js';
 import { hintsFor, taskFor, greeting, cheer } from '../site/equation-steps/js/coach.js';
 
 function seeded(seed) {
@@ -17,7 +16,6 @@ const problems = [];
 const rng = seeded(7);
 for (const level of LEVELS.map((l) => l.id)) {
   for (const { id } of TYPES) for (let i = 0; i < 40; i++) problems.push(makeEquation(id, level, rng));
-  for (const { id } of DERIVATIVE_TYPES) for (let i = 0; i < 40; i++) problems.push(makeDerivative(id, level, rng));
 }
 
 test('every step after the first says which move it is', () => {
@@ -51,8 +49,6 @@ test('hints name the actual numbers', () => {
 test('the task, greeting and cheers', () => {
   const eq = makeEquation('mixed', 'easy', seeded(5));
   assert.equal(taskFor(eq), 'Solve for x.');
-  assert.equal(taskFor(makeDerivative('power', 'easy', seeded(1))), 'Find the derivative of f(x).');
-  assert.equal(taskFor(makeDerivative('quotient', 'easy', seeded(1))), 'Find the derivative of h(x).');
   assert.match(greeting(eq, seeded(2)), /Hint/);
   const answer = eq.steps.findIndex((s) => s.answer);
   assert.match(cheer(eq, answer, false, seeded(1)), /answer/);

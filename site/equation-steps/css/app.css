@@ -208,7 +208,6 @@
   /* contain: a long note wraps instead of widening the columns of the work above it. */
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; contain: inline-size; }
   .es-note:empty { display: none; }
-  .es-board.es-deriv { font-size: 1.1rem; } /* the quotient rule's long fractions */
   .es-task { font-size: 1.05rem; text-align: center; }
   .es-board-wrap.es-with-delta { padding-bottom: 9rem; }
   .es-delta { left: 12px; bottom: 24px; right: 12px; }

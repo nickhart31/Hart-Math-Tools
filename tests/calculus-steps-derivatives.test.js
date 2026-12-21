@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DERIVATIVE_TYPES, combine, derive, multiply, evaluate, writePoly, makeDerivative,
-} from '../site/equation-steps/js/derivatives.js';
+} from '../site/calculus-steps/js/derivatives.js';
 
 function seeded(seed) {
   return () => {
