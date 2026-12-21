@@ -5,7 +5,10 @@ import { jumpPose, JUMP_TIME } from '../../characters/js/motion.js';
 import { rideSvg, nextMode, SPEED, WATERLINE, BOX } from './rides.js';
 import { waterCells } from './maze.js';
 
+// With Reduce Motion on, the scene still moves (the water, Beta and Delta are part of the game),
+// just slower and gentler.
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const pace = () => (calm() ? 0.55 : 1);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 // Ride box: 320 x 260 units (x from -20), the character's middle at x = 150.
@@ -96,12 +99,8 @@ export function createRiver({ river, grid }) {
     if (to.x === stone.x && to.y === stone.y && !jump) return;
     const from = jump ? currentEps() : { ...stone };
     if (to.x !== from.x) face = to.x > from.x ? 1 : -1;
-    if (calm()) {
-      stone = to;
-      render();
-      return;
-    }
-    jump = { from, to, t: 0, peak: Math.max(0.8, Math.hypot(to.x - from.x, to.y - from.y) * 0.35) };
+    const peak = Math.max(0.8, Math.hypot(to.x - from.x, to.y - from.y) * 0.35);
+    jump = { from, to, t: 0, peak: calm() ? peak * 0.5 : peak };
   }
 
   // Epsilon's position (in cells), height above it (in cells) and squash right now.
@@ -120,7 +119,7 @@ export function createRiver({ river, grid }) {
     const dx = f.tx - f.x;
     const dy = f.ty - f.y;
     const dist = Math.hypot(dx, dy);
-    const step = SPEED[f.mode] * dt;
+    const step = SPEED[f.mode] * pace() * dt;
     if (dist <= step) {
       f.x = f.tx;
       f.y = f.ty;
@@ -162,7 +161,7 @@ export function createRiver({ river, grid }) {
   function frame(now) {
     const dt = Math.min(0.1, (now - (last || now)) / 1000);
     last = now;
-    if (maze && !calm()) {
+    if (maze) {
       if (jump) {
         jump.t += dt;
         if (jump.t >= JUMP_TIME) {
@@ -186,7 +185,7 @@ export function createRiver({ river, grid }) {
   function finish() {
     if (!maze) return;
     hopTo(maze.cells.length - 1);
-    cheers = calm() ? 0 : 3;
+    cheers = calm() ? 1 : 3;
     if (!jump && cheers) {
       cheers--;
       jump = { from: { ...stone }, to: { ...stone }, t: 0, peak: 0.45 };

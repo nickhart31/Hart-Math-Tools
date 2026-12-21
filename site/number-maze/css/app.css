@@ -95,8 +95,11 @@
 @keyframes nm-bob { 50% { translate: 0 3px; rotate: 1.5deg; } }
 @keyframes nm-spray { from { opacity: 0.3; translate: 4px 2px; } to { opacity: 1; translate: -3px -3px; } }
 @keyframes nm-bobber { 0%, 70%, 100% { translate: 0 0; } 80% { translate: 0 7px; } 90% { translate: 0 -1px; } }
+/* Reduce Motion: everything still moves (it is part of the game), but slower and gentler. */
 @media (prefers-reduced-motion: reduce) {
-  .nm-river, .nm-ride, .nm-spray, .nm-bobber, .nm-splash { animation: none; }
+  .nm-river { animation-duration: 10s; }
+  .nm-ride, .nm-floater[data-mode="jetski"] .nm-ride, .nm-floater[data-mode="swim"] .nm-ride { animation-duration: 4s; }
+  .nm-spray, .nm-splash { animation-duration: 1.4s; }
 }
 
 /* The problem for the selected box, above the maze. */
