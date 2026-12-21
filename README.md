@@ -84,10 +84,12 @@ answers and problems for each operation, whichever mode they came from, plus a t
 ## Number Maze
 
 `site/number-maze/` makes path puzzles: a start number, then an operation box and an empty box,
-again and again, along a winding path that ends on a final number. The student types each step's
+again and again, along a winding path that ends on a final number. It is drawn as stepping stones
+(the numbers) joined by wooden planks (the operations) over a river. The student types each step's
 answer; the problem for the selected box (such as `36 ÷ 6 = ?`, using what they typed in the box
 before) shows above the maze. Tab (or Enter) moves to the next box along the path, and Check marks
-every box right or wrong.
+every box right or wrong. With reduced motion on, the river, Beta and Delta stay still and Epsilon
+moves without the jump.
 
 ```
 number-maze/
@@ -95,6 +97,9 @@ number-maze/
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/maze.js          no DOM, unit tested: the path, the numbers, the check of each new maze
   js/page.js          draws the maze and checks the answers
+  js/river.js         the river scene: Epsilon hops onto each answered stone; Beta and Delta
+                      move around the open water (uses ../characters/js)
+  js/rides.js         no DOM, unit tested: the boat, fishing boat, jet ski, raft and swimming drawings
 ```
 
 The operations go ×, then + or −, then ÷, so every step is a whole number from 1 to 50 (or 100)

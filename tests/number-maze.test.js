@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LENGTHS, LARGEST, opText, applyOp, makeNumbers, makePath, makeMaze, verifyMaze, mazeKey, makeNewMaze, parseAnswer,
+  LENGTHS, LARGEST, waterCells, opText, applyOp, makeNumbers, makePath, makeMaze, verifyMaze, mazeKey, makeNewMaze, parseAnswer,
 } from '../site/number-maze/js/maze.js';
+import { MODES, SPEED, rideSvg, nextMode } from '../site/number-maze/js/rides.js';
 
 // A repeatable random number generator, so a failure can be run again.
 function seeded(seed) {
@@ -110,4 +111,23 @@ test('typed answers', () => {
   assert.equal(parseAnswer(''), null);
   assert.equal(parseAnswer('4.5'), null);
   assert.equal(parseAnswer('abc'), null);
+});
+
+test('open water is every grid cell off the path', () => {
+  const maze = makeMaze({ length: 'short', largest: 50 }, seeded(5));
+  const water = waterCells(maze);
+  assert.equal(water.length, maze.rows * maze.cols - maze.cells.length);
+  const path = new Set(maze.cells.map((c) => `${c.row},${c.col}`));
+  for (const [r, c] of water) assert.ok(!path.has(`${r},${c}`));
+});
+
+test('every ride draws the character, and the next ride is always a different one', () => {
+  for (const mode of MODES) {
+    const svg = rideSvg('<g id="who"/>', mode);
+    assert.ok(svg.startsWith('<svg') && svg.includes('id="who"'), mode);
+    assert.ok(mode in SPEED);
+  }
+  const rand = seeded(6);
+  for (const mode of MODES) for (let i = 0; i < 20; i++) assert.notEqual(nextMode(mode, rand), mode);
+  assert.equal(SPEED.fishing, 0);
 });

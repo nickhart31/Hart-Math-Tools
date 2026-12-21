@@ -1,4 +1,5 @@
 // The Number Maze page: draws a maze, moves between the boxes, checks the answers.
+import { createRiver } from './river.js';
 import { LENGTHS, LARGEST, DEFAULT_SETTINGS, MINUS, makeNewMaze, mazeKey, parseAnswer } from './maze.js';
 
 const SETTINGS_KEY = 'nm-settings';
@@ -7,6 +8,7 @@ const SEEN_LIMIT = 2000; // mazes remembered so none comes back
 
 const $ = (id) => document.getElementById(id);
 const grid = $('grid');
+const river = createRiver({ river: $('river'), grid });
 const feedback = $('feedback');
 const problem = $('problem');
 const lengthSelect = $('length');
@@ -48,13 +50,14 @@ function newMaze() {
 
 function draw() {
   grid.replaceChildren();
-  grid.style.setProperty('--rows', maze.rows);
-  grid.style.setProperty('--cols', maze.cols);
+  $('river').style.setProperty('--rows', maze.rows);
+  $('river').style.setProperty('--cols', maze.cols);
   inputs = [];
   // The boxes go in path order, so Tab moves along the path, wherever the boxes sit.
   maze.cells.forEach((cell, i) => {
     const box = document.createElement('div');
     box.className = `nm-cell ${cell.kind}`;
+    if (cell.kind === 'op') box.classList.add(cell.row % 2 ? 'down' : 'across');
     box.style.gridRow = cell.row + 1;
     box.style.gridColumn = cell.col + 1;
     if (cell.kind === 'blank') {
@@ -69,6 +72,10 @@ function draw() {
         if (inputs.indexOf(input) === current - 1) showProblem(current);
         feedback.textContent = '';
         feedback.className = 'nm-feedback';
+      });
+      // Epsilon hops onto a stone once its answer is in.
+      input.addEventListener('change', () => {
+        if (input.value.trim() !== '') river.hopTo(i);
       });
       input.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
@@ -94,6 +101,7 @@ function draw() {
   feedback.textContent = '';
   feedback.className = 'nm-feedback';
   showProblem(0);
+  river.reset(maze);
 }
 
 const SYMBOLS = { '*': '×', '/': '÷', '+': '+', '-': MINUS };

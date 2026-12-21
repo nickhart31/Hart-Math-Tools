@@ -227,3 +227,13 @@ export function makeNewMaze(settings = DEFAULT_SETTINGS, seen = new Set(), rand 
   }
   throw new Error('Could not make a new maze');
 }
+
+/** The grid cells the path does not use: open water, as [row, col] pairs. */
+export function waterCells(maze) {
+  const used = new Set(maze.cells.map((c) => `${c.row},${c.col}`));
+  const out = [];
+  for (let row = 0; row < maze.rows; row++) {
+    for (let col = 0; col < maze.cols; col++) if (!used.has(`${row},${col}`)) out.push([row, col]);
+  }
+  return out;
+}
