@@ -1,11 +1,18 @@
 // Calculus Steps: derivatives by the power rule, the product rule and the quotient rule, written
 // out one line at a time like the equations. No DOM here, so the tests can run it in Node.
 //
-// A polynomial is a list of terms [c, e], meaning c·x^e, in the order they are written. A list
-// can hold like terms (a line before they are combined); `combine` tidies it.
+// For the power rule, a polynomial is a list of terms [c, e], meaning c·x^e, in the order they
+// are written. A list can hold like terms (a line before they are combined); `combine` tidies it.
+// The other rules use the terms in functions.js, so they work on logs, exponentials and trig too.
+
+import {
+  FUNCTION_TYPES, term, fromPoly, multiplyOut, combineTerms, negate, deriveTerms, deriveOne, valueAt,
+  writeTerms, derivativeRule, FUNCTION_WORDS,
+} from './functions.js';
 
 export const DERIVATIVE_TYPES = [
   { id: 'power', label: 'Power rule' },
+  { id: 'basic', label: 'Term by term' },
   { id: 'product', label: 'Product rule' },
   { id: 'quotient', label: 'Quotient rule' },
 ];
@@ -131,22 +138,31 @@ function powerSteps(terms) {
   return steps;
 }
 
+// The product and quotient rules work on any of the functions in functions.js: f and g are
+// lists of terms there (a polynomial is turned into one with fromPoly).
+const onlyPowers = (terms) => terms.every((t) => t.fs.every((fc) => fc.f === 'x'));
+function ruleName(terms) {
+  if (onlyPowers(terms)) return 'Its derivative, by the power rule';
+  const kinds = kindsIn(terms);
+  return kinds.length === 1 ? `Its derivative, by the rule for ${FUNCTION_WORDS[kinds[0]]}` : 'Its derivative, by the rule for each term';
+}
+
 function piecesSteps(f, g, first, second, rule) {
-  const fp = derive(f);
-  const gp = derive(g);
-  const move = (which, of) => ({ move: { id: 'piece', which, rule, of: writePoly(of).text } });
+  const fp = deriveTerms(f);
+  const gp = deriveTerms(g);
+  const move = (which, of) => ({ move: { id: 'piece', which, rule, of: writeTerms(of).text, kinds: kindsIn(of) } });
   return [
-    line(lit('f'), writePoly(f), first, move('f', f)),
-    line(lit('f' + PRIME), writePoly(fp), 'Its derivative, by the power rule', move('fp', f)),
-    line(lit('g'), writePoly(g), second, move('g', g)),
-    line(lit('g' + PRIME), writePoly(gp), 'Its derivative, by the power rule', move('gp', g)),
+    line(lit('f'), writeTerms(f), first, move('f', f)),
+    line(lit('f' + PRIME), writeTerms(fp), ruleName(f), move('fp', f)),
+    line(lit('g'), writeTerms(g), second, move('g', g)),
+    line(lit('g' + PRIME), writeTerms(gp), ruleName(g), move('gp', g)),
   ];
 }
 
 function productSteps(f, g) {
-  const fp = derive(f);
-  const gp = derive(g);
-  const F = writePoly(f), G = writePoly(g), FP = writePoly(fp), GP = writePoly(gp);
+  const fp = deriveTerms(f);
+  const gp = deriveTerms(g);
+  const F = writeTerms(f), G = writeTerms(g), FP = writeTerms(fp), GP = writeTerms(gp);
   const steps = [{ kind: 'start', left: name('h'), right: cat(paren(F), paren(G)), note: '' }];
   steps.push(line(lit(`(fg)${PRIME}`), lit(`f${PRIME}g + fg${PRIME}`), 'The product rule', { rule: true, move: { id: 'rule', rule: 'product' } }));
   steps.push(...piecesSteps(f, g, 'The first piece', 'The second piece', 'product'));
@@ -154,19 +170,19 @@ function productSteps(f, g) {
     piece(false, `(${FP.text})(${G.text})`, `(${FP.html})(${G.html})`),
     piece(false, `(${F.text})(${GP.text})`, `(${F.html})(${GP.html})`),
   ]), `Put the pieces in: f${PRIME}g + fg${PRIME}`, { move: { id: 'plug', rule: 'product' } }));
-  const raw = [...multiply(fp, g), ...multiply(f, gp)];
-  steps.push(line(lit(''), writePoly(raw.filter(([c]) => c !== 0)), 'Multiply out each part', { move: { id: 'mult-out', rule: 'product' } }));
-  const done = combine(raw);
-  if (writePoly(done).text !== steps.at(-1).right.text) steps.push(line(lit(''), writePoly(done), 'Combine like terms', { move: { id: 'combine' } }));
+  const raw = [...multiplyOut(fp, g), ...multiplyOut(f, gp)];
+  steps.push(line(lit(''), writeTerms(raw), 'Multiply out each part', { move: { id: 'mult-out', rule: 'product' } }));
+  const done = combineTerms(raw);
+  if (writeTerms(done).text !== steps.at(-1).right.text) steps.push(line(lit(''), writeTerms(done), 'Combine like terms', { move: { id: 'combine' } }));
   steps.at(-1).left = name('h', 1);
   steps.at(-1).answer = true;
-  return steps;
+  return { steps, value: (x) => valueAt(f, x) * valueAt(g, x), derivative: (x) => valueAt(done, x) };
 }
 
 function quotientSteps(f, g) {
-  const fp = derive(f);
-  const gp = derive(g);
-  const F = writePoly(f), G = writePoly(g), FP = writePoly(fp), GP = writePoly(gp);
+  const fp = deriveTerms(f);
+  const gp = deriveTerms(g);
+  const F = writeTerms(f), G = writeTerms(g), FP = writeTerms(fp), GP = writeTerms(gp);
   const bottom = cat(paren(G), lit('²', '<sup>2</sup>'));
   const steps = [{ kind: 'start', left: name('h'), right: fracW(F, G), note: '' }];
   steps.push(line(lit(`(f/g)${PRIME}`, `(${frac('<i>f</i>', '<i>g</i>')})${PRIME}`),
@@ -177,19 +193,55 @@ function quotientSteps(f, g) {
     html: `(${FP.html})(${G.html}) ${MINUS} (${F.html})(${GP.html})`,
   };
   steps.push(line(name('h', 1), fracW(plugged, bottom), `Put the pieces in: f${PRIME}g ${MINUS} fg${PRIME} over g²`, { move: { id: 'plug', rule: 'quotient' } }));
-  const a = multiply(fp, g).filter(([c]) => c !== 0);
-  const b = multiply(f, gp).filter(([c]) => c !== 0);
-  const A = writePoly(a), B = writePoly(b);
+  const a = multiplyOut(fp, g);
+  const b = multiplyOut(f, gp);
+  const A = writeTerms(a), B = writeTerms(b);
   steps.push(line(lit(''), fracW({ text: `${A.text} ${MINUS} (${B.text})`, html: `${A.html} ${MINUS} (${B.html})` }, bottom), 'Multiply out the top', { move: { id: 'mult-out', rule: 'quotient' } }));
-  const negB = b.map(([c, e]) => [-c, e]);
-  steps.push(line(lit(''), fracW(writePoly([...a, ...negB]), bottom), 'Take away every term in the ( ): the minus changes each sign', { move: { id: 'minus' } }));
-  const top = combine([...a, ...negB]);
-  if (writePoly(top).text !== writePoly([...a, ...negB]).text) {
-    steps.push(line(lit(''), fracW(writePoly(top), bottom), 'Combine like terms on top', { move: { id: 'combine', top: true } }));
+  const negB = negate(b);
+  steps.push(line(lit(''), fracW(writeTerms([...a, ...negB]), bottom), 'Take away every term in the ( ): the minus changes each sign', { move: { id: 'minus' } }));
+  const top = combineTerms([...a, ...negB]);
+  if (writeTerms(top).text !== writeTerms([...a, ...negB]).text) {
+    steps.push(line(lit(''), fracW(writeTerms(top), bottom), 'Combine like terms on top', { move: { id: 'combine', top: true } }));
   }
   steps.at(-1).left = name('h', 1);
   steps.at(-1).answer = true;
-  return steps;
+  return { steps, value: (x) => valueAt(f, x) / valueAt(g, x), derivative: (x) => valueAt(top, x) / valueAt(g, x) ** 2 };
+}
+
+// The kinds of function in an expression, in the order they first show up ('x' for powers).
+function kindsIn(terms) {
+  const out = [];
+  for (const t of terms) for (const fc of t.fs) if (!out.includes(fc.f)) out.push(fc.f);
+  return out;
+}
+
+// Term by term: a sum of functions, each with its own rule.
+function basicSteps(terms) {
+  const steps = [{ kind: 'start', left: name('f'), right: writeTerms(terms), note: '' }];
+  for (const kind of kindsIn(terms)) {
+    if (kind === 'x') {
+      steps.push(line(lit('(xⁿ)' + PRIME, `(${VAR}<sup><i>n</i></sup>)${PRIME}`), lit('n·xⁿ⁻¹', `<i>n</i>·${VAR}<sup><i>n</i>−1</sup>`),
+        'The power rule', { rule: true, move: { id: 'rule', rule: 'fn', fn: 'x' } }));
+    } else {
+      const r = derivativeRule(kind);
+      steps.push(line(r.left, r.right, `The rule for ${FUNCTION_WORDS[kind]}`, { rule: true, move: { id: 'rule', rule: 'fn', fn: kind } }));
+    }
+  }
+  // Each term: the number in front stays, the function changes by its rule.
+  const pieces = [];
+  for (const t of terms) {
+    const a = Math.abs(t.k);
+    const d = t.fs.length ? writeTerms(deriveOne(t.fs[0])) : { text: '0', html: '0' };
+    const k = a === 1 ? '' : String(a);
+    pieces.push(piece(t.k < 0, `${k}(${d.text})`, `${k}(${d.html})`));
+  }
+  const constant = terms.some((t) => !t.fs.length);
+  steps.push(line(name('f', 1), join(pieces), 'Take the derivative of each term by its rule; the number in front stays',
+    { move: { id: 'each-term', first: writeTerms([terms[0]]).text, constant } }));
+  const d = deriveTerms(terms);
+  steps.push(line(name('f', 1), writeTerms(d), constant ? 'Multiply, and drop the 0' : 'Multiply', { move: { id: 'tidy' } }));
+  steps.at(-1).answer = true;
+  return { steps, value: (x) => valueAt(terms, x), derivative: (x) => valueAt(d, x) };
 }
 
 // ---- Making problems ----
@@ -236,32 +288,103 @@ export const LEVELS = [
 ];
 const LEVEL_IDS = LEVELS.map((l) => l.id);
 
-/**
- * Makes a derivative problem of a type (power, product or quotient) and level, never the same
- * text as `avoid`. Returns { type, level, text, steps, kind: 'derivative', f, g? }.
- */
-export function makeDerivative(type = 'power', level = 'easy', rng = Math.random, avoid = '') {
-  if (!MAKERS[type]) type = 'power';
-  if (!LEVEL_IDS.includes(level)) level = 'easy';
-  for (let tries = 0; tries < 200; tries++) {
-    const made = MAKERS[type][level](rng);
-    let steps;
-    let parts;
-    if (type === 'power') {
-      parts = { f: combine(made) };
-      if (parts.f.length < 2) continue;
-      steps = powerSteps(parts.f);
-    } else {
-      const [f, g] = made.map(combine);
-      if (f.length < 2 || g.length < 2) continue;
-      // A quotient that simplifies (the same top and bottom, or one a multiple of the other) is dull.
-      if (type === 'quotient' && f.length === g.length && f.every(([c, e], i) => e === g[i][1] && c * g[0][0] === g[i][0] * f[0][0])) continue;
-      parts = { f, g };
-      steps = type === 'product' ? productSteps(f, g) : quotientSteps(f, g);
+// Problems that use the chosen functions (logs, exponentials, trig) besides powers of x.
+const BASES = [2, 3, 5, 10];
+function fnTerm(rng, kind, k) {
+  if (kind === 'x') return term(k, 'x', ri(rng, 1, 4));
+  return term(k, kind, 1, kind === 'exp' || kind === 'log' ? pick(rng, BASES) : undefined);
+}
+function shuffle(rng, arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const coef = (rng, level) => (level === 'easy' ? ri(rng, 1, 9) : nz(rng, -9, 9));
+
+const FN_MAKERS = {
+  basic(rng, level, kinds) {
+    const count = level === 'easy' ? 2 : 3;
+    const chosen = shuffle(rng, kinds).slice(0, count);
+    // x first, the way it is usually written.
+    chosen.sort((a, b) => (a === 'x' ? -1 : 0) - (b === 'x' ? -1 : 0));
+    const terms = chosen.map((kind) => {
+      if (kind === 'x') return term(coef(rng, level), 'x', level === 'hard' ? pick(rng, [-2, -1, 2, 3, 4, 5]) : ri(rng, 2, 5));
+      return fnTerm(rng, kind, coef(rng, level));
+    });
+    if (terms.length < count) terms.push(term(coef(rng, level), 'const'));
+    return [terms];
+  },
+  product(rng, level, kinds) {
+    const fns = kinds.filter((k) => k !== 'x');
+    const [k1, k2] = shuffle(rng, fns);
+    const one = level === 'easy' ? 1 : null;
+    const fnPiece = (kind, extra) => {
+      const t = [fnTerm(rng, kind, one ?? nz(rng, -5, 5))];
+      if (extra) t.push(term(nz(rng, -9, 9), 'const'));
+      return t;
+    };
+    if (kinds.includes('x')) {
+      const n = ri(rng, 1, 3);
+      const f = level === 'easy' ? [term(ri(rng, 1, 5), 'x', n)]
+        : level === 'medium' ? [term(nz(rng, -5, 5), 'x', n), term(nz(rng, -9, 9), 'const')]
+          : [term(nz(rng, -4, 4), 'x', n + 1), term(nz(rng, -6, 6), 'x', 1)];
+      return [f, fnPiece(k1, level === 'hard')];
     }
+    return [fnPiece(k1, false), fnPiece(k2 || k1, level === 'hard')];
+  },
+  quotient(rng, level, kinds) {
+    const fns = kinds.filter((k) => k !== 'x');
+    const [k1, k2] = shuffle(rng, fns);
+    const k = level === 'easy' ? 1 : nz(rng, -5, 5);
+    // The bottom always has two terms with a number, so it is never just a power or one function.
+    if (kinds.includes('x') && rng() < 0.5) {
+      return [[fnTerm(rng, k1, k)], [term(1, 'x', ri(rng, 1, 2)), term(ri(rng, 1, 9), 'const')]];
+    }
+    if (kinds.includes('x')) {
+      return [[term(level === 'easy' ? ri(rng, 1, 5) : nz(rng, -5, 5), 'x', ri(rng, 1, 3))], [fnTerm(rng, k1, 1), term(ri(rng, 2, 9), 'const')]];
+    }
+    return [[fnTerm(rng, k1, k)], [fnTerm(rng, k2 || k1, 1), term(ri(rng, 2, 9), 'const')]];
+  },
+};
+
+/**
+ * Makes a derivative problem of a type (power, basic, product or quotient) and level, never the
+ * same text as `avoid`. `functions` are the kinds of function to use (ids from FUNCTION_TYPES;
+ * 'x' is powers of x). Returns { type, level, text, steps, kind: 'derivative', value(x),
+ * derivative(x) }, where derivative(x) is the value of the boxed answer.
+ */
+export function makeDerivative(type = 'power', level = 'easy', rng = Math.random, avoid = '', functions = ['x']) {
+  if (!MAKERS[type] && !FN_MAKERS[type]) type = 'power';
+  if (!LEVEL_IDS.includes(level)) level = 'easy';
+  const kinds = FUNCTION_TYPES.map((t) => t.id).filter((id) => functions.includes(id));
+  if (!kinds.length) kinds.push('x');
+  const onlyX = kinds.length === 1 && kinds[0] === 'x';
+  for (let tries = 0; tries < 200; tries++) {
+    let made;
+    if (type === 'power') {
+      const f = combine(MAKERS.power[level](rng));
+      if (f.length < 2) continue;
+      made = { steps: powerSteps(f), value: (x) => evaluate(f, x), derivative: (x) => evaluate(derive(f), x) };
+    } else if (type === 'basic') {
+      made = basicSteps(FN_MAKERS.basic(rng, level, kinds)[0]);
+    } else {
+      let f;
+      let g;
+      if (onlyX) {
+        [f, g] = MAKERS[type][level](rng).map(combine);
+        if (f.length < 2 || g.length < 2) continue;
+        // A quotient that simplifies (the same top and bottom, or one a multiple of the other) is dull.
+        if (type === 'quotient' && f.length === g.length && f.every(([c, e], i) => e === g[i][1] && c * g[0][0] === g[i][0] * f[0][0])) continue;
+        [f, g] = [fromPoly(f), fromPoly(g)];
+      } else {
+        [f, g] = FN_MAKERS[type](rng, level, kinds).map(combineTerms);
+      }
+      made = type === 'product' ? productSteps(f, g) : quotientSteps(f, g);
+    }
+    const { steps } = made;
     const text = `${steps[0].left.text} = ${steps[0].right.text}`;
     if (text === avoid) continue;
-    return { type, level, text, steps, kind: 'derivative', ...parts };
+    return { type, level, text, steps, kind: 'derivative', value: made.value, derivative: made.derivative };
   }
   throw new Error('Could not make a derivative');
 }

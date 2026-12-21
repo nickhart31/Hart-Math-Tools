@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DERIVATIVE_TYPES, combine, derive, multiply, evaluate, writePoly, makeDerivative,
 } from '../site/calculus-steps/js/derivatives.js';
+import { FUNCTION_TYPES, term, writeTerms, deriveTerms, derivativeRule } from '../site/calculus-steps/js/functions.js';
 
 function seeded(seed) {
   return () => {
@@ -40,40 +41,64 @@ test('the product rule, written out', () => {
   assert.equal(d.steps.at(-1).left.text, 'h′(x)');
 });
 
-test('every type and level gives the right derivative', () => {
+const ALL = FUNCTION_TYPES.map((t) => t.id);
+// The boxed answer against a numeric derivative of the problem, at a few x (where both are defined).
+function checkAnswer(d) {
+  const answer = d.steps.at(-1);
+  assert.equal(answer.answer, true, d.text);
+  assert.equal(d.steps.filter((s) => s.answer).length, 1, d.text);
+  for (const x of [0.7, 1.3, 2.1]) {
+    const want = slope(d.value, x);
+    const got = d.derivative(x);
+    if (!Number.isFinite(got) || !Number.isFinite(want) || Math.abs(d.value(x)) > 1e6) continue;
+    assert.ok(close(got, want), `${d.text}: ${got} vs ${want} at ${x}`);
+  }
+  for (const s of d.steps) assert.doesNotMatch(s.right.text + s.left.text, /undefined|NaN/, d.text);
+}
+
+test('every type and level gives the right derivative (powers of x)', () => {
   const rng = seeded(42);
   for (const { id } of DERIVATIVE_TYPES) {
     for (const level of ['easy', 'medium', 'hard']) {
       for (let i = 0; i < 100; i++) {
         const d = makeDerivative(id, level, rng);
         assert.equal(d.type, id);
-        const answer = d.steps.at(-1);
-        assert.equal(answer.answer, true, d.text);
-        for (const x of [0.7, 1.3, 2.1]) {
-          if (id === 'power') {
-            const want = slope((t) => evaluate(d.f, t), x);
-            // the line before any fractions are written holds the plain polynomial
-            const got = evaluate(derive(d.f), x);
-            assert.ok(close(got, want), `${d.text}: ${got} vs ${want}`);
-          } else {
-            const fn = id === 'product'
-              ? (t) => evaluate(d.f, t) * evaluate(d.g, t)
-              : (t) => evaluate(d.f, t) / evaluate(d.g, t);
-            const fp = derive(d.f), gp = derive(d.g);
-            const got = id === 'product'
-              ? evaluate(combine([...multiply(fp, d.g), ...multiply(d.f, gp)]), x)
-              : evaluate(combine([...multiply(fp, d.g), ...multiply(d.f, gp).map(([c, e]) => [-c, e])]), x) / evaluate(d.g, x) ** 2;
-            if (!Number.isFinite(got)) continue; // x on a pole of the quotient
-            assert.ok(close(got, slope(fn, x)), `${d.text}: ${got}`);
-          }
-        }
-        // The answer line matches the combined polynomial.
-        if (id === 'product') {
-          assert.equal(answer.right.text, writePoly(combine([...multiply(derive(d.f), d.g), ...multiply(d.f, derive(d.g))])).text);
-        }
+        checkAnswer(d);
       }
     }
   }
+});
+
+test('with logs, exponentials and trig, every answer is right', () => {
+  const rng = seeded(11);
+  const sets = [ALL, ALL.filter((k) => k !== 'x'), ...ALL.map((k) => [k]), ['x', 'sin'], ['e', 'ln'], ['tan', 'sec'], ['log', 'exp']];
+  for (const fns of sets) {
+    for (const id of ['basic', 'product', 'quotient']) {
+      for (const level of ['easy', 'medium', 'hard']) {
+        for (let i = 0; i < 30; i++) checkAnswer(makeDerivative(id, level, rng, '', fns));
+      }
+    }
+  }
+});
+
+test('the problems only use the chosen functions', () => {
+  const rng = seeded(4);
+  for (let i = 0; i < 50; i++) {
+    const d = makeDerivative('product', 'medium', rng, '', ['sin', 'e']);
+    assert.doesNotMatch(d.steps[0].right.text, /ln|log|cos|tan|sec|csc|cot|\d+ˣ/, d.text);
+    assert.match(d.steps[0].right.text, /sin|eˣ/);
+  }
+});
+
+test('writes functions the usual way', () => {
+  const t = [term(3, 'x', 2), term(2, 'sin'), term(-4, 'ln'), term(5, 'exp', 1, 2), term(1, 'log', 1, 3), term(-1, 'sec'), term(7, 'e')];
+  assert.equal(writeTerms(t).text, '3x² + 2 sin x − 4 ln x + 5·2ˣ + log₃ x − sec x + 7eˣ');
+  assert.equal(writeTerms(deriveTerms(t)).text, '6x + 2 cos x − 4/x + 5·2ˣ ln 2 + 1/(x ln 3) − sec x tan x + 7eˣ');
+  for (const [f, want] of [['tan', 'sec²x'], ['cot', '−csc²x'], ['csc', '−csc x cot x'], ['cos', '−sin x']]) {
+    assert.equal(derivativeRule(f).right.text, want);
+  }
+  assert.equal(derivativeRule('exp').right.text, 'bˣ ln b');
+  assert.equal(derivativeRule('log').right.text, '1/(x ln b)');
 });
 
 test('a new problem is never the same as the one to avoid', () => {

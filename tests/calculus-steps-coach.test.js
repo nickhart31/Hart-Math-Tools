@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DERIVATIVE_TYPES, LEVELS, makeDerivative } from '../site/calculus-steps/js/derivatives.js';
+import { FUNCTION_TYPES } from '../site/calculus-steps/js/functions.js';
 import { hintsFor, taskFor, greeting, cheer } from '../site/calculus-steps/js/coach.js';
 
 function seeded(seed) {
@@ -12,10 +13,13 @@ function seeded(seed) {
   };
 }
 
+const ALL = FUNCTION_TYPES.map((t) => t.id);
 const problems = [];
 const rng = seeded(7);
 for (const level of LEVELS.map((l) => l.id)) {
   for (const { id } of DERIVATIVE_TYPES) for (let i = 0; i < 40; i++) problems.push(makeDerivative(id, level, rng));
+  // and with every kind of function
+  for (const { id } of DERIVATIVE_TYPES) for (let i = 0; i < 40; i++) problems.push(makeDerivative(id, level, rng, '', ALL));
 }
 
 test('every step after the first says which move it is', () => {

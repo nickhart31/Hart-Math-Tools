@@ -5,6 +5,22 @@
 // and why it works. Delta also greets each new problem and cheers
 // the answer.
 
+import { derivativeRule, FUNCTION_WORDS } from './functions.js';
+
+// Why each function's rule is what it is, in a sentence.
+const WHY = {
+  e: 'eˣ is the one function that is its own derivative.',
+  exp: 'An exponential keeps its shape and picks up the ln of its base: (2ˣ)′ = 2ˣ ln 2.',
+  ln: 'The slope of ln x at any x is 1 over x.',
+  log: 'log_b x is ln x divided by ln b, so its derivative is 1/x divided by ln b.',
+  sin: 'Where sine climbs fastest, cosine is at its top.',
+  cos: 'Cosine starts by going down, so its derivative is negative sine. The "co" functions (cos, cot, csc) all get a minus.',
+  tan: 'tan x is sin x over cos x; the quotient rule turns that into 1/cos²x, which is sec²x.',
+  cot: 'cot x is cos x over sin x; the quotient rule gives −1/sin²x, which is −csc²x. A "co" function, so a minus.',
+  sec: 'sec x is 1/cos x, so its derivative is sin x/cos²x, which is sec x tan x.',
+  csc: 'csc x is 1/sin x, so its derivative is −cos x/sin²x, which is −csc x cot x. A "co" function, so a minus.',
+};
+
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 
 // [question, statement] for one move.
@@ -13,7 +29,14 @@ function derivativeHints(move, step) {
   const bottom = (rule) => (rule === 'product' ? 'second piece' : 'bottom');
   switch (move.id) {
     case 'rule':
-      if (move.rule === 'power') {
+      if (move.rule === 'fn' && move.fn !== 'x') {
+        const r = derivativeRule(move.fn);
+        return [
+          `This problem has ${FUNCTION_WORDS[move.fn]} in it. What's the derivative of ${move.fn === 'exp' ? 'bˣ' : move.fn === 'log' ? 'log_b x' : FUNCTION_WORDS[move.fn]}?`,
+          `${r.left.text} = ${r.right.text}. ${WHY[move.fn]}`,
+        ];
+      }
+      if (move.rule === 'power' || move.rule === 'fn') {
         return [
           'Each term is a number times a power of x. Which rule takes the derivative of a power of x?',
           'The power rule: bring the exponent down in front, then take 1 off the exponent. Write the rule at the top so you can follow it.',
@@ -64,7 +87,20 @@ function derivativeHints(move, step) {
       }
       return [
         `How do you find the derivative of ${move.which === 'fp' ? 'f' : 'g'} = ${move.of}?`,
-        `Use the power rule on each term of ${move.which === 'fp' ? 'f' : 'g'}: bring the exponent down and take 1 off. A plain number goes to 0.`,
+        (move.kinds || ['x']).every((k) => k === 'x')
+          ? `Use the power rule on each term of ${move.which === 'fp' ? 'f' : 'g'}: bring the exponent down and take 1 off. A plain number goes to 0.`
+          : `Take the derivative of each term of ${move.which === 'fp' ? 'f' : 'g'} by its own rule, and keep the number in front. A plain number goes to 0.`,
+      ];
+    case 'each-term':
+      return [
+        `Start with ${move.first}. Which rule does it use, and what happens to the number in front?`,
+        'Take each term\'s derivative by its own rule. The number in front just stays and multiplies.'
+          + (move.constant ? ' A plain number on its own has derivative 0.' : ''),
+      ];
+    case 'tidy':
+      return [
+        'What\'s left to do with the numbers in front of each part?',
+        'Multiply each number by what\'s in its parentheses, and tidy up the signs: a minus times a minus is a plus.',
       ];
     case 'plug':
       return move.rule === 'product'
@@ -107,12 +143,12 @@ export const ALL_DONE = 'This one\'s finished, every step! Press New problem for
 
 /** What the problem asks for, written at the top of the board. */
 export function taskFor(eq) {
-  return `Find the derivative of ${eq.type === 'power' ? 'f' : 'h'}(x).`;
+  return `Find the derivative of ${eq.type === 'power' || eq.type === 'basic' ? 'f' : 'h'}(x).`;
 }
 
 /** Delta's hello for a new problem. */
 export function greeting(eq, rng = Math.random) {
-  const look = 'Look at how the function is built. Is it a sum of powers of x, two pieces multiplied, or one piece divided by another? That tells you which rule to use.';
+  const look = 'Look at how the function is built. Is it a sum of terms, two pieces multiplied, or one piece divided by another? That tells you which rule to use.';
   return `${pick(rng, ['New problem!', 'Here\'s a fresh one.', 'Let\'s try this one.'])} ${look} Press Hint any time you want help with the next step.`;
 }
 

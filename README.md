@@ -239,7 +239,9 @@ two can be changed on their own and brought back together later if that works be
 calculus-steps/
   index.html          the settings (kind of problem, level) and the board
   css/app.css         styles for this page only (started as a copy of Equation Steps')
-  js/derivatives.js   no DOM, unit tested: power, product and quotient rule problems and steps
+  js/functions.js     no DOM, unit tested: the kinds of function (xⁿ, ln, log_b, eˣ, bˣ and the six
+                      trig functions), their rules, and the algebra to multiply, combine and write them
+  js/derivatives.js   no DOM, unit tested: power, term-by-term, product and quotient rule problems
   js/coach.js         no DOM, unit tested: what Delta says about each derivative step
   js/page.js          writes the steps on the board
   fonts/              Kalam (SIL Open Font License, OFL.txt)
@@ -249,6 +251,14 @@ calculus-steps/
   names the pieces (f, f′, g, g′), puts them in, multiplies out, combines like terms and boxes
   the derivative. Hard power-rule problems have terms like 4/x², rewritten as 4x⁻² and back. The
   tests check every answer against a numeric derivative.
+- **Functions in the problems**: checkboxes for powers of x, ln x, log_b x, eˣ, bˣ, sin, cos, tan,
+  csc, sec and cot (at least one stays on; saved with the settings). **Term by term**, **Product
+  rule** and **Quotient rule** problems use only the checked ones; **Power rule** problems stay
+  polynomials. Term by term writes the rule for each kind of function in the problem, then each
+  term's derivative with its number in front, then multiplies. With only powers of x checked, the
+  product and quotient rules make the same polynomial problems as before. The list is kept in
+  `functions.js` so integrals can use the same kinds of function.
+- The tests check every answer, for every set of functions, against a numeric derivative.
 - The board starts with "Find the derivative of f(x)." (or h(x)).
 - Settings are saved in localStorage (`cs-settings`), apart from Equation Steps'.
 

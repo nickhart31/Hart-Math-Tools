@@ -1,6 +1,7 @@
 // The Calculus Steps page: makes a derivative problem and writes its solution on the board, one
 // line at a time. It started as a copy of the Equation Steps page; the two can change on their own.
 import { DERIVATIVE_TYPES, LEVELS, makeDerivative } from './derivatives.js';
+import { FUNCTION_TYPES } from './functions.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 import { hintsFor, taskFor, greeting, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER } from './coach.js';
 
@@ -28,9 +29,11 @@ function loadSettings() {
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
       coach: s.coach !== false,
+      functions: Array.isArray(s.functions) && s.functions.some((f) => FUNCTION_TYPES.some((t) => t.id === f))
+        ? s.functions.filter((f) => FUNCTION_TYPES.some((t) => t.id === f)) : ['x'],
     };
   } catch {
-    return { type: 'power', level: 'easy', write: WRITE_DEFAULT, beta: false, coach: true };
+    return { type: 'power', level: 'easy', write: WRITE_DEFAULT, beta: false, coach: true, functions: ['x'] };
   }
 }
 const settings = loadSettings();
@@ -67,6 +70,28 @@ for (const [title, list] of GROUPS) {
   group.append(head, row);
   $('type-options').append(group);
   chips(row, 'type', list, settings.type, (id) => { settings.type = id; save(); newEquation(); });
+}
+// The functions to use: any of them, at least one.
+const FN_HTML = { log: 'log<sub><i>b</i></sub> <i>x</i>', exp: '<i>b</i><sup><i>x</i></sup>', e: 'e<sup><i>x</i></sup>', x: '<i>x</i><sup><i>n</i></sup>' };
+for (const fn of FUNCTION_TYPES) {
+  const label = document.createElement('label');
+  label.className = 'es-chip es-fnchip';
+  label.title = fn.label;
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.value = fn.id;
+  input.checked = settings.functions.includes(fn.id);
+  input.addEventListener('change', () => {
+    const on = [...$('function-options').querySelectorAll('input:checked')].map((i) => i.value);
+    if (!on.length) { input.checked = true; return; } // keep at least one
+    settings.functions = on;
+    save();
+    if (settings.type !== 'power') newEquation();
+  });
+  const text = document.createElement('span');
+  text.innerHTML = FN_HTML[fn.id] || fn.sample.replace(/ x$/, ' <i>x</i>');
+  label.append(input, text);
+  $('function-options').append(label);
 }
 chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
 
@@ -499,7 +524,7 @@ function show(n, mode = 'write', speed = 1) {
 }
 
 function newEquation() {
-  eq = makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '');
+  eq = makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '', settings.functions);
   board.classList.add('es-deriv');
   draw();
   chalkFreeAt = 0;
