@@ -196,13 +196,14 @@ export function solve(eq) {
     const note = distributeNote(eq);
     L = distribute(L);
     R = distribute(R);
-    line('line', L, R, note);
+    const ks = [...new Set([...groupFactors(eq.left), ...groupFactors(eq.right)])];
+    line('line', L, R, note, { move: { id: 'distribute', ks } });
   }
 
   if (needsCombining(L) || needsCombining(R)) {
     L = tidy(collect(L));
     R = tidy(collect(R));
-    line('line', L, R, 'Combine like terms');
+    line('line', L, R, 'Combine like terms', { move: { id: 'combine' } });
   }
 
   let l = collect(L);
@@ -212,17 +213,22 @@ export function solve(eq) {
 
   // An operation, then the line it makes written out in full (10x + 0 = 20, or 1x = 2), then
   // the same line tidied up (10x = 20, under a dotted line, or x = 2).
+  // Each step also says which move it is (step.move), so Delta can give hints about it.
   const opStep = (op, note, rawL, rawR, tidyNote) => {
     const w = writeOp(op);
     const under = op.kind === 'add-x' ? 'x' : op.kind === 'add' ? 'n' : 'all';
     const style = op.kind === 'div' ? 'den' : 'op';
-    line('op', rawL, rawR, note, { op: { ...w, under, style } });
+    const before = steps.at(-1);
+    const move = { id: op.kind, op: w.text, side, from: { left: before.left.text, right: before.right.text } };
+    if (op.kind === 'add-x') { move.amount = xBody(Math.abs(op.a.p), op.a.q).text; move.take = op.a.p < 0; }
+    if (op.kind !== 'add-x') move.n = op.n;
+    line('op', rawL, rawR, note, { op: { ...w, under, style }, move });
     L = tidy(l);
     R = tidy(r);
     const last = steps.at(-1);
     if (last.left.text !== writeSide(L).text || last.right.text !== writeSide(R).text) {
       // 1x to x gets no dotted line: the box around the answer sets it apart instead.
-      line('line', L, R, tidyNote, { sep: tidyNote !== ONE_X });
+      line('line', L, R, tidyNote, { sep: tidyNote !== ONE_X, move: { id: tidyNote === ONE_X ? 'one-x' : 'drop-zero' } });
     }
   };
   // The full form of a side: its x term (or 0 when the x was just taken away) and its number
@@ -290,7 +296,7 @@ export function solve(eq) {
 
   const answer = other().b;
   if (side === 'R') {
-    line('line', [X(1)], [N(answer)], `Same as ${num(answer)} = x, written with x first`);
+    line('line', [X(1)], [N(answer)], `Same as ${num(answer)} = x, written with x first`, { move: { id: 'flip' } });
   }
   steps.at(-1).answer = true;
 
@@ -348,10 +354,12 @@ function checkSteps(eq, x) {
   const times = hasFraction ? 'Divide' : 'Multiply';
   const sides = (f) => ({ left: joinPieces(f(eq.left)), right: joinPieces(f(eq.right)) });
   const lines = [
-    { ...sides((s) => substitutePieces(s, x)), note: `Check: put ${num(x)} in for x` },
-    { ...sides((s) => insidePieces(s, x)), note: hasGroup(eq.left) || hasGroup(eq.right) ? 'Work inside the parentheses' : times },
-    { ...sides((s) => sumPieces(s.map((i) => value(i, x)))), note: times },
-    { ...sides((s) => sumPieces([s.reduce((t, i) => t + value(i, x), 0)])), note: 'Add up each side' },
+    { ...sides((s) => substitutePieces(s, x)), note: `Check: put ${num(x)} in for x`, move: { id: 'check-in', x } },
+    hasGroup(eq.left) || hasGroup(eq.right)
+      ? { ...sides((s) => insidePieces(s, x)), note: 'Work inside the parentheses', move: { id: 'check-parens' } }
+      : { ...sides((s) => insidePieces(s, x)), note: times, move: { id: 'check-times', fraction: hasFraction } },
+    { ...sides((s) => sumPieces(s.map((i) => value(i, x)))), note: times, move: { id: 'check-times', fraction: hasFraction } },
+    { ...sides((s) => sumPieces([s.reduce((t, i) => t + value(i, x), 0)])), note: 'Add up each side', move: { id: 'check-add' } },
   ];
   const out = [];
   for (const ln of lines) {
@@ -362,6 +370,7 @@ function checkSteps(eq, x) {
   const last = out.at(-1);
   if (last.left.text !== last.right.text) throw new Error('The check does not match');
   last.done = true;
+  last.move = { ...last.move, done: true, x };
   last.note = `Both sides match, so x = ${num(x)} is right`;
   return out;
 }

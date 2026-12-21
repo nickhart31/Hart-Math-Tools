@@ -115,27 +115,31 @@ function powerSteps(terms) {
   const hasNegative = terms.some(([, e]) => e < 0);
   const steps = [{ kind: 'start', left: name('f'), right: writePoly(terms, { fraction: true }), note: '' }];
   steps.push(line(lit('(xⁿ)' + PRIME, `(${VAR}<sup><i>n</i></sup>)${PRIME}`), lit('n·xⁿ⁻¹', `<i>n</i>·${VAR}<sup><i>n</i>−1</sup>`),
-    'The power rule: bring the exponent down, then take 1 off it', { rule: true }));
-  if (hasNegative) steps.push(line(name('f'), writePoly(terms), 'Rewrite each x in the bottom with a negative exponent'));
-  steps.push(line(name('f', 1), broughtDown(terms), 'Use the power rule on each term (a number alone gives 0)'));
+    'The power rule: bring the exponent down, then take 1 off it', { rule: true, move: { id: 'rule', rule: 'power' } }));
+  if (hasNegative) steps.push(line(name('f'), writePoly(terms), 'Rewrite each x in the bottom with a negative exponent', { move: { id: 'neg-exp' } }));
+  const [c0, e0] = terms[0];
+  steps.push(line(name('f', 1), broughtDown(terms), 'Use the power rule on each term (a number alone gives 0)',
+    { move: { id: 'bring-down', first: writePoly([[c0, e0]]).text, firstD: writePoly(derive([[c0, e0]])).text, constant: terms.some(([, e]) => e === 0) } }));
   const d = derive(terms);
   const extras = [];
   if (terms.some(([, e]) => e === 0)) extras.push('drop the 0');
   if (terms.some(([, e]) => e === 1)) extras.push('x⁰ is 1');
-  steps.push(line(name('f', 1), writePoly(d), ['Multiply', ...extras].join(', ').replace(/, ([^,]*)$/, extras.length ? ' and $1' : ', $1')));
-  if (d.some(([, e]) => e < 0)) steps.push(line(name('f', 1), writePoly(d, { fraction: true }), 'Write the negative exponents as fractions'));
+  steps.push(line(name('f', 1), writePoly(d), ['Multiply', ...extras].join(', ').replace(/, ([^,]*)$/, extras.length ? ' and $1' : ', $1'),
+    { move: { id: 'pr-multiply', constant: terms.some(([, e]) => e === 0), linear: terms.some(([, e]) => e === 1) } }));
+  if (d.some(([, e]) => e < 0)) steps.push(line(name('f', 1), writePoly(d, { fraction: true }), 'Write the negative exponents as fractions', { move: { id: 'neg-frac' } }));
   steps.at(-1).answer = true;
   return steps;
 }
 
-function piecesSteps(f, g, first, second) {
+function piecesSteps(f, g, first, second, rule) {
   const fp = derive(f);
   const gp = derive(g);
+  const move = (which, of) => ({ move: { id: 'piece', which, rule, of: writePoly(of).text } });
   return [
-    line(lit('f'), writePoly(f), first),
-    line(lit('f' + PRIME), writePoly(fp), 'Its derivative, by the power rule'),
-    line(lit('g'), writePoly(g), second),
-    line(lit('g' + PRIME), writePoly(gp), 'Its derivative, by the power rule'),
+    line(lit('f'), writePoly(f), first, move('f', f)),
+    line(lit('f' + PRIME), writePoly(fp), 'Its derivative, by the power rule', move('fp', f)),
+    line(lit('g'), writePoly(g), second, move('g', g)),
+    line(lit('g' + PRIME), writePoly(gp), 'Its derivative, by the power rule', move('gp', g)),
   ];
 }
 
@@ -144,16 +148,16 @@ function productSteps(f, g) {
   const gp = derive(g);
   const F = writePoly(f), G = writePoly(g), FP = writePoly(fp), GP = writePoly(gp);
   const steps = [{ kind: 'start', left: name('h'), right: cat(paren(F), paren(G)), note: '' }];
-  steps.push(line(lit(`(fg)${PRIME}`), lit(`f${PRIME}g + fg${PRIME}`), 'The product rule', { rule: true }));
-  steps.push(...piecesSteps(f, g, 'The first piece', 'The second piece'));
+  steps.push(line(lit(`(fg)${PRIME}`), lit(`f${PRIME}g + fg${PRIME}`), 'The product rule', { rule: true, move: { id: 'rule', rule: 'product' } }));
+  steps.push(...piecesSteps(f, g, 'The first piece', 'The second piece', 'product'));
   steps.push(line(name('h', 1), join([
     piece(false, `(${FP.text})(${G.text})`, `(${FP.html})(${G.html})`),
     piece(false, `(${F.text})(${GP.text})`, `(${F.html})(${GP.html})`),
-  ]), `Put the pieces in: f${PRIME}g + fg${PRIME}`));
+  ]), `Put the pieces in: f${PRIME}g + fg${PRIME}`, { move: { id: 'plug', rule: 'product' } }));
   const raw = [...multiply(fp, g), ...multiply(f, gp)];
-  steps.push(line(lit(''), writePoly(raw.filter(([c]) => c !== 0)), 'Multiply out each part'));
+  steps.push(line(lit(''), writePoly(raw.filter(([c]) => c !== 0)), 'Multiply out each part', { move: { id: 'mult-out', rule: 'product' } }));
   const done = combine(raw);
-  if (writePoly(done).text !== steps.at(-1).right.text) steps.push(line(lit(''), writePoly(done), 'Combine like terms'));
+  if (writePoly(done).text !== steps.at(-1).right.text) steps.push(line(lit(''), writePoly(done), 'Combine like terms', { move: { id: 'combine' } }));
   steps.at(-1).left = name('h', 1);
   steps.at(-1).answer = true;
   return steps;
@@ -166,22 +170,22 @@ function quotientSteps(f, g) {
   const bottom = cat(paren(G), lit('²', '<sup>2</sup>'));
   const steps = [{ kind: 'start', left: name('h'), right: fracW(F, G), note: '' }];
   steps.push(line(lit(`(f/g)${PRIME}`, `(${frac('<i>f</i>', '<i>g</i>')})${PRIME}`),
-    fracW(lit(`f${PRIME}g ${MINUS} fg${PRIME}`), lit('g²', 'g<sup>2</sup>')), 'The quotient rule (low d-high minus high d-low, over low squared)', { rule: true }));
-  steps.push(...piecesSteps(f, g, 'The top', 'The bottom'));
+    fracW(lit(`f${PRIME}g ${MINUS} fg${PRIME}`), lit('g²', 'g<sup>2</sup>')), 'The quotient rule (low d-high minus high d-low, over low squared)', { rule: true, move: { id: 'rule', rule: 'quotient' } }));
+  steps.push(...piecesSteps(f, g, 'The top', 'The bottom', 'quotient'));
   const plugged = {
     text: `(${FP.text})(${G.text}) ${MINUS} (${F.text})(${GP.text})`,
     html: `(${FP.html})(${G.html}) ${MINUS} (${F.html})(${GP.html})`,
   };
-  steps.push(line(name('h', 1), fracW(plugged, bottom), `Put the pieces in: f${PRIME}g ${MINUS} fg${PRIME} over g²`));
+  steps.push(line(name('h', 1), fracW(plugged, bottom), `Put the pieces in: f${PRIME}g ${MINUS} fg${PRIME} over g²`, { move: { id: 'plug', rule: 'quotient' } }));
   const a = multiply(fp, g).filter(([c]) => c !== 0);
   const b = multiply(f, gp).filter(([c]) => c !== 0);
   const A = writePoly(a), B = writePoly(b);
-  steps.push(line(lit(''), fracW({ text: `${A.text} ${MINUS} (${B.text})`, html: `${A.html} ${MINUS} (${B.html})` }, bottom), 'Multiply out the top'));
+  steps.push(line(lit(''), fracW({ text: `${A.text} ${MINUS} (${B.text})`, html: `${A.html} ${MINUS} (${B.html})` }, bottom), 'Multiply out the top', { move: { id: 'mult-out', rule: 'quotient' } }));
   const negB = b.map(([c, e]) => [-c, e]);
-  steps.push(line(lit(''), fracW(writePoly([...a, ...negB]), bottom), 'Take away every term in the ( ): the minus changes each sign'));
+  steps.push(line(lit(''), fracW(writePoly([...a, ...negB]), bottom), 'Take away every term in the ( ): the minus changes each sign', { move: { id: 'minus' } }));
   const top = combine([...a, ...negB]);
   if (writePoly(top).text !== writePoly([...a, ...negB]).text) {
-    steps.push(line(lit(''), fracW(writePoly(top), bottom), 'Combine like terms on top'));
+    steps.push(line(lit(''), fracW(writePoly(top), bottom), 'Combine like terms on top', { move: { id: 'combine', top: true } }));
   }
   steps.at(-1).left = name('h', 1);
   steps.at(-1).answer = true;

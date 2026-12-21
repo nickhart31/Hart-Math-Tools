@@ -185,14 +185,17 @@ what was done, the answer is boxed, and a check puts the answer back into the fi
 Each operation's line is written out in full first (`10x + 0 = 20`, `1x = 2`), then tidied up
 (`10x = 20` under a dotted line; `x = 2` with no dotted line, boxed). A division's numbers get a
 dotted line under them too, before the `1x` line.
+The board starts with what the problem asks ("Solve for x.", "Find the derivative of h(x).").
 Next step shows one more line, Show all shows the rest, Start over hides them again, and New
-equation makes another.
+problem makes another.
 
 ```
 equation-steps/
   index.html          the settings (kind of equation, level) and the board
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/equations.js     no DOM, unit tested: the equation makers, the solver and the check
+  js/derivatives.js   no DOM, unit tested: power, product and quotient rule problems and steps
+  js/coach.js         no DOM, unit tested: what Delta says (hints for each move, greetings, cheers)
   js/page.js          writes the steps on the board and places each operation under its term
   fonts/              Kalam (SIL Open Font License, OFL.txt), the handwriting font for the chalk
 ```
@@ -205,6 +208,15 @@ is saved with the other settings, and starts off on devices set to reduce motion
 Under it, **Beta does the writing** (off by default, and only with the chalk switch on) brings in
 Beta from Meet the Helpers (`site/characters/js/characters.js`, the same drawing): she walks to
 each piece and the tip of her pencil follows the chalk as it writes, then steps aside.
+
+**Delta coaches** (on by default) puts Delta, the coach from Meet the Helpers, in the lower left
+corner of the board with a speech bubble, a **Hint** button under the board, and **Delta's
+notes** beside the board (under it on narrow screens): every line Delta says, with what prompted
+it and the time. Each step records which move it is (`step.move`), and for the next step Delta
+has two hints: first a question that points the way, then the move and why it works. A third
+press says that's all the hints for that step. Delta also greets each new problem with something
+to look for, cheers the answer and the check, and says when a hinted step was the one shown.
+Tapping the bubble hides it.
 
 - Kinds: two-step, distributing, combine like terms, variables on both sides, or mixed.
 - Levels: Easy (positive numbers), Medium (negatives in the numbers and answers), Hard (negative

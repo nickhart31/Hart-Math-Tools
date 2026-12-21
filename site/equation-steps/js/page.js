@@ -2,6 +2,7 @@
 import { TYPES, LEVELS, makeEquation } from './equations.js';
 import { DERIVATIVE_TYPES, makeDerivative } from './derivatives.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
+import { hintsFor, taskFor, greeting, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
 const board = $('board');
@@ -10,6 +11,7 @@ const nextBtn = $('next');
 const allBtn = $('all');
 const hideBtn = $('hide');
 const newBtn = $('new');
+const hintBtn = $('hint');
 
 const KEY = 'es-settings';
 // Writing each line out in chalk starts on, unless the device asks for less motion.
@@ -22,9 +24,10 @@ function loadSettings() {
       level: LEVELS.some((l) => l.id === s.level) ? s.level : 'easy',
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
+      coach: s.coach !== false,
     };
   } catch {
-    return { type: 'mixed', level: 'easy', write: WRITE_DEFAULT, beta: false };
+    return { type: 'mixed', level: 'easy', write: WRITE_DEFAULT, beta: false, coach: true };
   }
 }
 const settings = loadSettings();
@@ -77,6 +80,14 @@ betaToggle.addEventListener('change', () => {
   settings.beta = betaToggle.checked;
   save();
   showBeta();
+});
+const coachToggle = $('coach-toggle');
+coachToggle.checked = settings.coach;
+coachToggle.addEventListener('change', () => {
+  settings.coach = coachToggle.checked;
+  save();
+  showCoach();
+  if (settings.coach && !$('log').children.length && eq) say(greeting(eq), `New problem: ${eq.text}`, 'happy');
 });
 
 // ---- Beta, who does the writing when her switch is on ----
@@ -172,6 +183,104 @@ function moveBeta(now) {
   placeBeta(pos.x, pos.y, writing);
 }
 
+// ---- Delta, the coach ----
+// Stands in the lower left corner of the board with a speech bubble. Gives a hint for the next
+// step when asked (a question first, then the move and why), greets each new problem and cheers
+// the answer. Everything Delta says goes in the notes beside the board, with what prompted it.
+const boardcol = $('boardcol');
+const transcript = $('transcript');
+const log = $('log');
+const deltaEl = document.createElement('div');
+deltaEl.className = 'es-delta';
+deltaEl.innerHTML = `<div class="es-delta-fig" aria-hidden="true">${characterSvg(findCharacter('delta'))}</div>`
+  + '<p class="es-bubble" role="status" aria-live="polite"></p>';
+boardcol.append(deltaEl);
+const bubble = deltaEl.querySelector('.es-bubble');
+const deltaFig = deltaEl.querySelector('.es-delta-fig');
+// The bubble can be tapped away, so it doesn't sit over the work.
+bubble.addEventListener('click', () => { bubble.hidden = true; });
+let hint = { step: -1, level: 0 }; // how many hints Delta has given for the step to come
+const hinted = new Set(); // steps a hint was given for
+let talkTimer = 0;
+
+function showCoach() {
+  deltaEl.hidden = transcript.hidden = hintBtn.hidden = !settings.coach;
+  wrap.classList.toggle('es-with-delta', settings.coach);
+  boardcol.parentElement.classList.toggle('es-coached', settings.coach);
+  boardcol.closest('.es-panel').classList.toggle('es-coached-panel', settings.coach);
+  if (!settings.coach) stopTalking();
+}
+function face(expr) {
+  for (const g of deltaFig.querySelectorAll('[data-expr]')) g.style.display = g.dataset.expr === expr ? '' : 'none';
+}
+function stopTalking() {
+  clearInterval(talkTimer);
+  talkTimer = 0;
+  const talk = deltaFig.querySelector('[data-part="mouth-talk"]');
+  if (talk) talk.style.display = 'none';
+  for (const m of deltaFig.querySelectorAll('[data-role="mouth"]')) m.style.display = '';
+  deltaEl.classList.remove('talking');
+}
+// Delta's mouth opens and shuts for a moment, longer for more to say.
+function talk(text) {
+  stopTalking();
+  const talkMouth = deltaFig.querySelector('[data-part="mouth-talk"]');
+  const mouths = deltaFig.querySelectorAll('[data-role="mouth"]');
+  let open = false;
+  let left = Math.min(14, 4 + Math.round(text.length / 18));
+  deltaEl.classList.add('talking');
+  talkTimer = setInterval(() => {
+    open = !open && left > 1;
+    if (talkMouth) talkMouth.style.display = open ? '' : 'none';
+    for (const m of mouths) m.style.display = open ? 'none' : '';
+    if (--left <= 0) stopTalking();
+  }, 140);
+}
+const when = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+/** Delta says something: in the bubble, and in the notes with what prompted it. */
+function say(text, why, expr = 'happy') {
+  if (!settings.coach || !text) return;
+  bubble.textContent = text;
+  bubble.hidden = false;
+  bubble.classList.remove('es-pop');
+  void bubble.offsetWidth;
+  bubble.classList.add('es-pop');
+  face(expr);
+  talk(text);
+  const li = document.createElement('li');
+  li.className = `es-entry es-entry-${expr}`;
+  const head = document.createElement('span');
+  head.className = 'es-why';
+  head.textContent = `${why} · ${when()}`;
+  const body = document.createElement('p');
+  body.textContent = text;
+  li.append(head, body);
+  log.append(li);
+  while (log.children.length > 200) log.firstElementChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+const stepName = (i) => `step ${i} of ${eq.steps.length - 1}`;
+function giveHint() {
+  const next = shown + 1;
+  if (next >= eq.steps.length) { say(ALL_DONE, 'You asked for a hint', 'happy'); return; }
+  if (hint.step !== next) hint = { step: next, level: 0 };
+  const hints = hintsFor(eq, next);
+  const why = `You asked for ${hint.level === 0 ? 'a hint' : 'another hint'} on ${stepName(next)}`;
+  if (hint.level < hints.length) {
+    // The first hint is a question to think about; the next one gives the move and why.
+    say(hints[hint.level], why, hint.level === 0 ? 'think' : 'happy');
+    hinted.add(next);
+    hint.level++;
+  } else {
+    say(OUT_OF_HINTS, why, 'think');
+  }
+}
+// After the Next step button: cheer the answer, the check, or a step a hint was asked for.
+function afterStep(i) {
+  const text = cheer(eq, i, hinted.has(i));
+  if (text) say(text, `You pressed Next step (${stepName(i)})`, 'happy');
+}
+
 let eq = null;
 let shown = 0; // the last step on the board
 
@@ -189,6 +298,8 @@ const expr = (w) => `<span class="es-expr">${w.html.replace(/′/g, '<span class
 
 function draw() {
   board.innerHTML = '';
+  // What the problem asks for, at the top of the board.
+  cell('es-task', taskFor(eq).replace(/\bx\b/, '<i class="es-var">x</i>'), 0);
   let checkStarted = false;
   eq.steps.forEach((s, i) => {
     if (s.kind === 'op') {
@@ -386,18 +497,21 @@ function newEquation() {
     ? makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '')
     : makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
   board.classList.toggle('es-deriv', derivative);
-  $('prompt').innerHTML = derivative ? 'Find the derivative.' : 'Solve for <i class="es-var">x</i>.';
   draw();
   chalkFreeAt = 0;
   route = [];
+  hint = { step: -1, level: 0 };
+  hinted.clear();
   show(0, 'write');
+  say(greeting(eq), `New problem: ${eq.text}`, 'happy');
 }
 
-nextBtn.addEventListener('click', () => show(shown + 1));
+nextBtn.addEventListener('click', () => { show(shown + 1); afterStep(shown); });
 // Show all writes the rest a little faster, so a whole solution doesn't take too long.
-allBtn.addEventListener('click', () => show(eq.steps.length - 1, 'write', 0.55));
-hideBtn.addEventListener('click', () => { finishWriting(); show(0, false); });
+allBtn.addEventListener('click', () => { show(eq.steps.length - 1, 'write', 0.55); say(SHOW_ALL, 'You pressed Show all', 'happy'); });
+hideBtn.addEventListener('click', () => { finishWriting(); show(0, false); hint = { step: -1, level: 0 }; say(START_OVER, 'You pressed Start over', 'happy'); });
 newBtn.addEventListener('click', newEquation);
+hintBtn.addEventListener('click', giveHint);
 window.addEventListener('resize', () => placeOps());
 // The board changes size when the handwriting font arrives: put the operations and the answer
 // box in place again.
@@ -406,4 +520,5 @@ document.fonts?.addEventListener?.('loadingdone', () => placeOps()); // e.g. the
 document.fonts?.ready.then(() => placeOps());
 
 showBeta();
+showCoach();
 newEquation();
