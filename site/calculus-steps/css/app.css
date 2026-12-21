@@ -155,6 +155,26 @@
 .es-fn-note { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.85rem; }
 .es-board sub { font-size: 0.6em; vertical-align: -0.35em; line-height: 0; }
 
+/* Integrals: the ∫ sign with its limits, brackets with limits, and the graph of a definite one. */
+.es-int { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 1.45em; font-weight: 400; vertical-align: -0.12em; margin-right: 0.05em; }
+.es-lims { display: inline-flex; flex-direction: column; justify-content: space-between; vertical-align: middle; font-size: 0.55em; line-height: 1.05; margin: 0 0.2em 0 -0.05em; height: 2.6em; }
+.es-lims-r { margin-left: 0.05em; }
+.es-brk { font-size: 1.35em; font-weight: 400; vertical-align: -0.08em; }
+.es-graph { grid-column: 1 / -1; contain: inline-size; padding: 0.2rem 0.35rem 0.6rem; }
+.es-graph-svg { display: block; width: 100%; max-width: 28rem; height: auto; overflow: visible; }
+.es-g-axis { stroke: rgba(243, 241, 231, 0.55); stroke-width: 2; }
+.es-g-limit { stroke: rgba(246, 228, 154, 0.7); stroke-width: 1.6; stroke-dasharray: 5 5; }
+.es-g-curve { fill: none; stroke: var(--es-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.es-g-above { fill: rgba(169, 232, 160, 0.4); }
+.es-g-below { fill: rgba(255, 163, 163, 0.4); }
+.es-g-label, .es-g-name { fill: var(--es-note); font-family: 'EsChalk', 'Segoe Print', cursive; font-size: 17px; }
+
+/* Long problems: smaller writing (the page measures with every line showing). */
+.es-board.es-measure > [hidden] { display: block; visibility: hidden; }
+.es-board.es-small { font-size: 1.4rem; }
+.es-board.es-smaller { font-size: 1.15rem; }
+.es-board.es-small .es-note, .es-board.es-smaller .es-note { font-size: 0.95rem; }
+
 /* What the problem asks for, written at the top of the board. */
 .es-task { grid-column: 1 / -1; font-size: 1.25rem; color: var(--es-note); margin-bottom: 0.5rem; padding: 0 0.35rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(246, 228, 154, 0.5);
   contain: inline-size; /* so a long task doesn't widen the columns of the work under it */ }
