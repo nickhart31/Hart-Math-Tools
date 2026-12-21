@@ -29,7 +29,6 @@
 .es-panel {
   --es-ink: #f3f1e7; --es-op: #ffa3a3; --es-note: #f6e49a; --es-box: #a9e8a0; --es-board: #2c463a; --es-frame: #8a5a33;
 }
-.es-prompt { margin: 0 0 0.6rem; font-weight: 600; color: var(--muted); }
 .es-var { font-family: "Cambria Math", "STIX Two Text", "Times New Roman", Georgia, serif; font-style: italic; font-size: 1.12em; padding: 0 0.04em; }
 .es-board .es-var { font-family: inherit; font-style: normal; font-size: 1.08em; padding: 0 0.02em; }
 
@@ -151,12 +150,69 @@
 .es-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
 .es-actions button { font-size: 1.05rem; padding: 0.6rem 1.15rem; }
 
+/* What the problem asks for, written at the top of the board. */
+.es-task { grid-column: 1 / -1; font-size: 1.25rem; color: var(--es-note); margin-bottom: 0.5rem; padding: 0 0.35rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(246, 228, 154, 0.5);
+  contain: inline-size; /* so a long task doesn't widen the columns of the work under it */ }
+
+/* Delta, the coach, in the lower left corner of the board, and the notes beside the board. */
+.es-stage { display: block; }
+.es-stage.es-coached { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem; align-items: start; }
+/* The notes are as tall as the board, and scroll. */
+.es-stage.es-coached .es-transcript { align-self: stretch; contain: size; min-height: 12rem; }
+/* With the notes beside it, the board gets more room than the rest of the page on a wide screen. */
+@media (min-width: 901px) {
+  .es-panel.es-coached-panel { --w: min(1240px, calc(100vw - 2.5rem)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); }
+}
+.es-boardcol { position: relative; min-width: 0; }
+.es-board-wrap.es-with-delta { padding-bottom: 8.5rem; } /* room for Delta under the last line */
+.es-delta { position: absolute; left: 20px; bottom: 30px; right: 20px; display: flex; align-items: flex-end; gap: 0.6rem; pointer-events: none; z-index: 3; }
+.es-delta[hidden] { display: none; }
+.es-delta-fig { width: 84px; flex: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-delta-fig svg { display: block; width: 100%; height: auto; }
+.es-delta.talking .es-delta-fig svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
+.es-bubble {
+  position: relative; margin: 0 0 3.2rem; max-width: 30rem; padding: 0.6rem 0.85rem; pointer-events: auto; cursor: pointer;
+  background: #fffdf5; color: #1d2b25; border: 2px solid #2a9d8f; border-radius: 14px; font-size: 0.98rem; line-height: 1.4;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+.es-bubble:empty, .es-bubble[hidden] { display: none; }
+.es-bubble::before { /* the tail, pointing at Delta */
+  content: ''; position: absolute; left: -10px; bottom: 14px; width: 16px; height: 16px; background: #fffdf5;
+  border-left: 2px solid #2a9d8f; border-bottom: 2px solid #2a9d8f; transform: rotate(45deg);
+}
+.es-bubble.es-pop { animation: es-pop 0.25s ease-out; }
+@keyframes es-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.es-transcript {
+  display: flex; flex-direction: column; min-height: 0; border: 2px solid var(--border); border-radius: 10px;
+  background: var(--bg); overflow: hidden;
+}
+.es-transcript[hidden] { display: none; }
+.es-transcript-head { font-size: 1rem; margin: 0; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); color: #fff; background: #2a9d8f; }
+.es-log { list-style: none; margin: 0; padding: 0.6rem 0.7rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 0.6rem; }
+.es-entry { border-left: 3px solid #2a9d8f; padding-left: 0.55rem; }
+.es-entry-think { border-left-color: #e9a23b; }
+.es-why { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.es-entry p { margin: 0.1rem 0 0; font-size: 0.92rem; line-height: 1.4; }
+.es-hintbtn::before { content: 'Δ '; font-weight: 700; }
+@media (max-width: 900px) {
+  .es-stage.es-coached { grid-template-columns: minmax(0, 1fr); }
+  .es-stage.es-coached .es-transcript { contain: none; height: 16rem; }
+}
+@media (prefers-reduced-motion: reduce) { .es-bubble.es-pop, .es-delta.talking .es-delta-fig svg { animation: none; } }
+
 /* Phones: the notes go under each line. */
 @media (max-width: 640px) {
   .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 8px; }
   .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
-  .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; }
+  /* contain: a long note wraps instead of widening the columns of the work above it. */
+  .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; contain: inline-size; }
   .es-note:empty { display: none; }
   .es-board.es-deriv { font-size: 1.1rem; } /* the quotient rule's long fractions */
+  .es-task { font-size: 1.05rem; text-align: center; }
+  .es-board-wrap.es-with-delta { padding-bottom: 9rem; }
+  .es-delta { left: 12px; bottom: 24px; right: 12px; }
+  .es-delta-fig { width: 64px; }
+  .es-bubble { font-size: 0.88rem; margin-bottom: 1.4rem; max-height: 7.2rem; overflow-y: auto; }
 }
 
