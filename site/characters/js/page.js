@@ -274,7 +274,7 @@ class Actor {
 
   // One frame of a bite. The arm bends at the elbow and the forearm swings the carrot up to the
   // mouth, which opens as it comes; after the chomp there is a little tug, then the arm goes back
-  // down while Epsilon chews with a pleased squint.
+  // down while Epsilon chews.
   biteStep(a, pose) {
     const c = this.carrot, t = a.t;
     if (!a.from) {
@@ -320,7 +320,6 @@ class Actor {
       pose.bob += t > BITE.lift ? -1.5 : 0;
     } else if (t < BITE.chew) {
       pose.mouth = Math.floor((t - BITE.chomp) / 0.13) % 2 ? 'chew' : 'shut';
-      pose.squint = t < BITE.lower;
       pose.squash = calmOr(1, 1 - 0.012 * Math.sin((t - BITE.chomp) * 24));
     }
     if (t >= BITE.end) {
@@ -378,7 +377,6 @@ class Actor {
     }
     if (this.carrot) this.renderCarrot(pose);
     this.pupils.forEach((g) => g.setAttribute('transform', `translate(${pose.lookX ?? this.dir * 1.6} ${pose.look})`));
-    if (pose.squint) eyeScale = Math.min(eyeScale, 0.45);
     this.eyes.setAttribute('transform', `translate(0 ${this.eyePivot}) scale(1 ${eyeScale}) translate(0 -${this.eyePivot})`);
     // While eating, the mouth opens for the carrot, then chews: closed, half open, closed.
     const open = pose.mouth ? pose.mouth !== 'shut' : talking;
