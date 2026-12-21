@@ -18,13 +18,15 @@
   position: relative; display: inline-block; max-width: 100%;
   padding: calc(var(--cell) * 0.95) calc(var(--cell) * 0.5) calc(var(--cell) * 1.1);
   border-radius: 20px;
+  /* Two layers of ripples drift downstream at different speeds, so the water never stops. */
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Cpath d='M10 30 q15 -8 30 0 t30 0 M100 70 q15 -8 30 0 t30 0' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 180px 90px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Cpath d='M10 30 q15 -8 30 0 t30 0 M100 70 q15 -8 30 0 t30 0' fill='none' stroke='%23ffffff' stroke-opacity='0.4' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 180px 90px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='70'%3E%3Cpath d='M20 50 q10 -5 20 0 t20 0 M80 18 q10 -5 20 0 t20 0' fill='none' stroke='%23ffffff' stroke-opacity='0.22' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 40px 20px / 130px 70px,
     linear-gradient(#5fb4e8, #2f7fc4);
-  animation: nm-flow 9s linear infinite;
+  animation: nm-flow 4s linear infinite;
   box-shadow: inset 0 0 0 3px #2a6fae;
 }
-@keyframes nm-flow { to { background-position: 180px 0, 0 0; } }
+@keyframes nm-flow { to { background-position: 180px 0, 170px 20px, 0 0; } }
 
 .nm-grid {
   position: relative; z-index: 1;
@@ -104,6 +106,7 @@
 }
 .nm-problem-label { color: var(--muted); font-weight: 600; }
 .nm-problem-eq { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nm-problem-done { flex-basis: 100%; color: var(--nm-right); font-weight: 700; font-size: 1.05rem; }
 .nm-problem-note { flex-basis: 100%; color: var(--muted); font-size: 0.95rem; }
 
 .nm-feedback { min-height: 1.6rem; font-size: 1.15rem; font-weight: 600; margin: 1.25rem 0 0.75rem; }

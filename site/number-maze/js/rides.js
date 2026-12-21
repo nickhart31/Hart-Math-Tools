@@ -5,8 +5,8 @@
 
 export const MODES = ['boat', 'fishing', 'jetski', 'raft', 'swim'];
 
-// How fast each ride moves, in grid cells per second (fishing stays put).
-export const SPEED = { boat: 0.7, fishing: 0, jetski: 1.8, raft: 0.45, swim: 0.5 };
+// How fast each ride moves, in grid cells per second. Nobody ever stops: fishing drifts slowly.
+export const SPEED = { boat: 0.7, fishing: 0.22, jetski: 1.8, raft: 0.45, swim: 0.5 };
 
 export const WATERLINE = 215;
 export const BOX = { w: 300, h: 260 };

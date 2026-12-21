@@ -34,6 +34,7 @@ const settings = { ...DEFAULT_SETTINGS, ...load(SETTINGS_KEY, {}) };
 let maze = null;
 let inputs = [];
 let current = 0; // the box whose problem shows at the top
+let solved = false; // once solved, the last step stays at the top
 
 for (const [value, { label }] of Object.entries(LENGTHS)) lengthSelect.add(new Option(label, value));
 for (const n of LARGEST) largestSelect.add(new Option(String(n), String(n)));
@@ -49,6 +50,7 @@ function newMaze() {
 }
 
 function draw() {
+  solved = false;
   grid.replaceChildren();
   $('river').style.setProperty('--rows', maze.rows);
   $('river').style.setProperty('--cols', maze.cols);
@@ -110,7 +112,7 @@ const SYMBOLS = { '*': '×', '/': '÷', '+': '+', '-': MINUS };
 // box before it: the start number, or what the student typed there.
 function showProblem(index) {
   const input = inputs[index];
-  if (!input) return;
+  if (!input || solved) return;
   current = index;
   const cellIndex = Array.prototype.indexOf.call(grid.children, input.parentElement);
   const before = maze.cells[cellIndex - 2];
@@ -135,6 +137,29 @@ function showProblem(index) {
   grid.children[cellIndex - 1].classList.add('nm-current');
 }
 
+// The maze is solved: the last step lands on the END number, Epsilon hops there, and the boxes
+// lock until Clear or New puzzle.
+function finish() {
+  solved = true;
+  const cells = maze.cells;
+  const op = cells[cells.length - 2];
+  const before = cells[cells.length - 3];
+  const end = cells[cells.length - 1];
+  problem.replaceChildren();
+  const eq = document.createElement('span');
+  eq.className = 'nm-problem-eq';
+  eq.textContent = `${before.answer} ${SYMBOLS[op.op.op]} ${op.op.n} = ${end.value}`;
+  const note = document.createElement('span');
+  note.className = 'nm-problem-done';
+  note.textContent = 'You reached the end!';
+  problem.append(eq, note);
+  grid.querySelectorAll('.nm-current').forEach((el) => el.classList.remove('nm-current'));
+  grid.querySelector('.nm-cell.end')?.classList.add('right');
+  inputs.forEach((input) => { input.readOnly = true; });
+  river.finish();
+  $('new-maze').focus();
+}
+
 // The hidden solution is only used here, to mark each box right or wrong.
 function check() {
   let right = 0;
@@ -156,6 +181,7 @@ function check() {
   if (right === total) {
     feedback.textContent = `You solved the maze! All ${total} boxes are right.`;
     feedback.className = 'nm-feedback correct';
+    finish();
     return;
   }
   const wrong = total - right - empty;

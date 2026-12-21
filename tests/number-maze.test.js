@@ -129,5 +129,5 @@ test('every ride draws the character, and the next ride is always a different on
   }
   const rand = seeded(6);
   for (const mode of MODES) for (let i = 0; i < 20; i++) assert.notEqual(nextMode(mode, rand), mode);
-  assert.equal(SPEED.fishing, 0);
+  for (const mode of MODES) assert.ok(SPEED[mode] > 0, `${mode} keeps moving`);
 });
