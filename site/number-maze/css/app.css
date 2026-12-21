@@ -11,42 +11,91 @@
   background: var(--bg); color: var(--text);
 }
 
-/* The boxes sit on a grid; the empty spaces between them are the gaps in the maze. */
+/* The river: the maze's stones and planks sit on a grid over moving water. The empty grid
+   cells are open water, where Beta and Delta float around. */
+.nm-river {
+  --cell: min(3.8rem, calc((100vw - 5rem) / (var(--cols) + 1)));
+  position: relative; display: inline-block; max-width: 100%;
+  padding: calc(var(--cell) * 0.95) calc(var(--cell) * 0.5) calc(var(--cell) * 1.1);
+  border-radius: 20px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Cpath d='M10 30 q15 -8 30 0 t30 0 M100 70 q15 -8 30 0 t30 0' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 180px 90px,
+    linear-gradient(#5fb4e8, #2f7fc4);
+  animation: nm-flow 9s linear infinite;
+  box-shadow: inset 0 0 0 3px #2a6fae;
+}
+@keyframes nm-flow { to { background-position: 180px 0, 0 0; } }
+
 .nm-grid {
-  --cell: min(3.6rem, calc((100vw - 4.5rem) / var(--cols)));
+  position: relative; z-index: 1;
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--cell));
   grid-template-rows: repeat(var(--rows), var(--cell));
   justify-content: center;
-  margin: 0 auto;
 }
 
+/* Stones: the numbers. */
 .nm-cell {
   display: flex; align-items: center; justify-content: center; position: relative;
-  border: 1px solid var(--text); margin: -0.5px; background: var(--surface);
-  font-size: calc(var(--cell) * 0.36); font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: calc(var(--cell) * 0.36); font-weight: 800; font-variant-numeric: tabular-nums; color: #1d1d1f;
 }
-.nm-cell.op { background: var(--nm-op); font-weight: 600; }
-.nm-cell.start, .nm-cell.end { font-weight: 800; z-index: 1; }
-.nm-cell.start { outline: 3px solid var(--nm-start); outline-offset: -3px; }
-.nm-cell.end { outline: 3px solid var(--nm-end); outline-offset: -3px; }
+.nm-cell.blank, .nm-cell.start, .nm-cell.end {
+  margin: 3%; border-radius: 50% / 46%;
+  background: radial-gradient(circle at 40% 32%, #e2ddd0, #a39c8b 70%, #8f8876);
+  border: 2px solid #7d7766;
+  box-shadow: 2px calc(var(--cell) * 0.08) 0 rgba(0, 0, 0, 0.28);
+}
+.nm-cell.start { border: 4px solid #2e9d4f; z-index: 2; }
+.nm-cell.end { border: 4px solid #2f5bea; z-index: 2; }
+.nm-cell.right { background: radial-gradient(circle at 40% 32%, #c8f0c0, #6fbf65 75%); border-color: #3c8a33; }
+.nm-cell.wrong { background: radial-gradient(circle at 40% 32%, #ffd2cc, #e07a6e 75%); border-color: #a83226; }
+.nm-cell:focus-within { outline: 4px solid #ffd93b; outline-offset: 1px; }
 .nm-tag {
-  position: absolute; top: 4px; left: 0; right: 0; font-size: max(0.55rem, calc(var(--cell) * 0.17));
-  font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1;
+  position: absolute; z-index: 3; bottom: calc(var(--cell) * -0.2); left: -20%; right: -20%; line-height: 1;
+  font-size: max(0.55rem, calc(var(--cell) * 0.17)); font-weight: 800; letter-spacing: 0.04em;
+  text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-.nm-cell.start .nm-tag { color: var(--nm-start); }
-.nm-cell.end .nm-tag { color: var(--nm-end); }
 
 .nm-cell input {
-  width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 0;
-  background: transparent; color: var(--text); text-align: center;
-  font: inherit; font-size: calc(var(--cell) * 0.36); font-weight: 700;
+  width: 66%; height: 52%; min-width: 0; padding: 0;
+  border: 1.5px solid #8a8472; border-radius: 8px; background: rgba(255, 255, 255, 0.88);
+  color: #1d1d1f; text-align: center;
+  font: inherit; font-size: calc(var(--cell) * 0.3); font-weight: 800;
 }
-.nm-cell input:focus { outline: 3px solid var(--accent); outline-offset: -3px; background: var(--accent-soft); }
-.nm-cell.right { background: color-mix(in srgb, var(--nm-right) 18%, var(--surface)); }
-.nm-cell.right input { color: var(--nm-right); }
-.nm-cell.wrong { background: color-mix(in srgb, var(--error) 15%, var(--surface)); }
-.nm-cell.wrong input { color: var(--error); text-decoration: line-through; }
+.nm-cell input:focus { outline: none; border: 2px solid #2f5bea; background: #fff; }
+.nm-cell.right input { color: #1f6b2d; }
+.nm-cell.wrong input { color: #a83226; text-decoration: line-through; }
+
+/* Planks: the operations, across the water between two stones. */
+.nm-cell.op {
+  z-index: 1; color: #fff8e8; font-size: calc(var(--cell) * 0.3); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  border: 2px solid #7a4f22; border-radius: 6px;
+  background: repeating-linear-gradient(90deg, #c58b4e 0 9px, #a8713a 9px 11px);
+  box-shadow: 2px 4px 0 rgba(0, 0, 0, 0.25);
+}
+.nm-cell.op.across { margin: 26% -6%; }
+.nm-cell.op.down { margin: -6% 22%; background: repeating-linear-gradient(0deg, #c58b4e 0 9px, #a8713a 9px 11px); }
+.nm-cell.op.nm-current { outline: 3px solid #ffd93b; outline-offset: 1px; }
+
+/* The characters. Floaters go under the stones and planks; Epsilon stands on top. */
+.nm-cast { position: absolute; inset: 0; pointer-events: none; }
+.nm-epsilon, .nm-floater { position: absolute; left: 0; top: 0; will-change: transform; }
+.nm-epsilon { z-index: 2; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
+.nm-epsilon svg { display: block; width: 100%; height: auto; transform-origin: 50% 96%; }
+.nm-floater { z-index: 0; }
+.nm-ride { animation: nm-bob 2.4s ease-in-out infinite; }
+.nm-ride svg { display: block; width: 100%; height: auto; overflow: visible; }
+.nm-floater[data-mode="jetski"] .nm-ride { animation-duration: 0.7s; }
+.nm-floater[data-mode="swim"] .nm-ride { animation-duration: 1.4s; }
+.nm-spray { animation: nm-spray 0.35s ease-in-out infinite alternate; }
+.nm-bobber { animation: nm-bobber 1.6s ease-in-out infinite; }
+.nm-splash { animation: nm-spray 0.7s ease-in-out infinite alternate; }
+@keyframes nm-bob { 50% { translate: 0 3px; rotate: 1.5deg; } }
+@keyframes nm-spray { from { opacity: 0.3; translate: 4px 2px; } to { opacity: 1; translate: -3px -3px; } }
+@keyframes nm-bobber { 0%, 70%, 100% { translate: 0 0; } 80% { translate: 0 7px; } 90% { translate: 0 -1px; } }
+@media (prefers-reduced-motion: reduce) {
+  .nm-river, .nm-ride, .nm-spray, .nm-bobber, .nm-splash { animation: none; }
+}
 
 /* The problem for the selected box, above the maze. */
 .nm-problem {
@@ -56,7 +105,6 @@
 .nm-problem-label { color: var(--muted); font-weight: 600; }
 .nm-problem-eq { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .nm-problem-note { flex-basis: 100%; color: var(--muted); font-size: 0.95rem; }
-.nm-cell.op.nm-current { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 
 .nm-feedback { min-height: 1.6rem; font-size: 1.15rem; font-weight: 600; margin: 1.25rem 0 0.75rem; }
 .nm-feedback.correct { color: var(--nm-right); }
@@ -67,4 +115,6 @@
 @media print {
   .site-header, .site-footer, .nm-settings, .nm-actions, .lede { display: none; }
   .nm-panel { border: 0; }
+  .nm-cast { display: none; }
+  .nm-river { animation: none; }
 }
