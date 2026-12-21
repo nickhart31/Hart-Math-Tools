@@ -1,7 +1,8 @@
 // Meet the Helpers: a stage where one character (or all three) walks, jumps, waves, thinks and
 // talks in comic bubbles, so the look can be judged before the characters go into the other apps.
 import {
-  CHARACTERS, EXPRESSIONS, EPSILON_HAIR, DEFAULT_HAIR, characterSvg, findCharacter, setHair,
+  CHARACTERS, EXPRESSIONS, EPSILON_HAIR, DEFAULT_HAIR, CARROT, bitePose, carrotArm,
+  characterSvg, findCharacter, setHair,
 } from './characters.js';
 import {
   PHRASES, JUMP_TIME, jumpPose, walkPose, idleBounce, phraseMood,
@@ -15,11 +16,14 @@ const TYPE_RATE = 0.035;   // seconds per letter as a bubble's text appears
 const STORE = 'hart-helpers';
 const SIZES = { small: 0.72, medium: 1, large: 1.22 };
 const THINK_TIME = 2.6, OOPS_TIME = 1.5, WAVE_TIME = 1.8;
+// A bite, in seconds: lift the carrot, bring it in, chomp, a little tug, lower it, chew.
+const BITE = { lift: 0.6, reach: 0.78, chomp: 0.8, tug: 0.98, lower: 1.65, chew: 2.05, end: 2.4 };
 
 const stage = document.getElementById('stage');
 const caption = document.getElementById('caption');
 const said = document.getElementById('said');
 const roamButton = document.getElementById('roam');
+const biteButton = document.querySelector('[data-move="bite"]');
 
 const prefersCalm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
@@ -35,6 +39,7 @@ let actors = [];
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const calmOr = (calm, lively) => (settings.calm ? calm : lively);
 const stageW = () => stage.clientWidth;
 const stageH = () => stage.clientHeight;
 const actorWidth = () => (stageW() < 520 ? 118 : 170) * (SIZES[settings.size] || 1);
@@ -86,6 +91,11 @@ class Actor {
       this.limbs[name] = { g, px, py, up: px < SVG_W / 2 ? 1 : -1 };
     }
     this.eyePivot = pivot(this.eyes)[1];
+    // Epsilon's carrot: how many bites are gone, the arm that brings it up and the crumbs.
+    if (ch.carrot) {
+      this.carrot = { bites: 0, drawn: 0, arm: part('arm-bite'), crumbs: part('crumbs'), bits: [] };
+      this.nextSnack = clock + rand(3, 6);
+    }
     this.nameTag = this.el.querySelector('.cs-name');
 
     this.el.addEventListener('click', (e) => { e.stopPropagation(); this.tapped(); });
@@ -162,6 +172,13 @@ class Actor {
       if (this.action.kind === 'jump') sounds.jump(this.ch.voice / 330);
       if (this.action.kind === 'think') sounds.think(this.ch.voice);
       if (this.action.kind === 'oops') sounds.oops(this.ch.voice);
+      if (this.action.kind === 'bite' && !this.carrot) this.action = null;
+      if (this.action?.kind === 'bite' && this.carrot.bites >= CARROT.bites) this.carrot.bites = 0;
+    }
+    // Standing around, Epsilon has a bite of carrot now and then.
+    if (this.carrot && !this.action && !this.queue.length && clock > this.nextSnack && clock > this.talkUntil) {
+      this.queue.push({ kind: 'bite' });
+      this.nextSnack = clock + rand(5, 10);
     }
     if (!this.action && settings.roam && clock > this.nextRoam) this.roam();
 
@@ -231,9 +248,12 @@ class Actor {
           pose[name] = this.limbs[name].up * ((name === this.ch.waveArm ? 70 : 30) + shake);
         }
         if (a.t >= OOPS_TIME) this.action = null;
+      } else if (a.kind === 'bite') {
+        this.biteStep(a, pose);
       }
     }
     this.pose = pose;
+    this.updateCrumbs(dt);
 
     // Blink every few seconds.
     let eyeScale = 1;
@@ -250,6 +270,79 @@ class Actor {
 
     this.render(pose, eyeScale, talking);
     if (this.bubble) this.bubble.update(dt);
+  }
+
+  // One frame of a bite. The arm bends at the elbow and the forearm swings the carrot up to the
+  // mouth, which opens as it comes; after the chomp there is a little tug, then the arm goes back
+  // down while Epsilon chews.
+  biteStep(a, pose) {
+    const c = this.carrot, t = a.t;
+    if (!a.from) {
+      a.bites = c.bites;
+      a.from = CARROT.rest;
+      a.to = bitePose(c.bites);
+      // Just short of the mouth, so the last bit of the reach is slower, like taking aim.
+      a.near = { ...a.to, fore: a.to.fore + 14 };
+      a.tug = { ...a.to, fore: a.to.fore + 9, elbow: [a.to.elbow[0] + 2, a.to.elbow[1] + 2] };
+    }
+    const ease = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+    const mix = (p, q, k) => ({
+      elbow: [p.elbow[0] + (q.elbow[0] - p.elbow[0]) * k, p.elbow[1] + (q.elbow[1] - p.elbow[1]) * k],
+      fore: p.fore + (q.fore - p.fore) * k,
+      tilt: p.tilt + (q.tilt - p.tilt) * k,
+    });
+    let arm;
+    if (t < BITE.lift) {
+      const k = ease(t / BITE.lift);
+      // The elbow lifts a little on the way, as an arm does when it raises food.
+      arm = mix(a.from, a.near, k);
+      arm.elbow[1] -= Math.sin(k * Math.PI) * 6;
+    } else if (t < BITE.reach) arm = mix(a.near, a.to, ease((t - BITE.lift) / (BITE.reach - BITE.lift)));
+    else if (t < BITE.chomp) arm = a.to;
+    else if (t < BITE.tug) arm = mix(a.to, a.tug, ease((t - BITE.chomp) / (BITE.tug - BITE.chomp)));
+    else arm = mix(a.tug, a.from, ease((t - BITE.tug) / (BITE.lower - BITE.tug)));
+    pose.carrot = arm;
+
+    if (!a.chomped && t >= BITE.chomp) {
+      a.chomped = true;
+      c.bites = a.bites + 1;
+      sounds.crunch();
+      const [mx, my] = CARROT.mouth;
+      for (let i = 0; i < 5; i++) {
+        c.bits.push({ x: mx + rand(-4, 6), y: my + rand(0, 4), vx: rand(-25, 35), vy: rand(-40, -5), spin: rand(-300, 300), t: 0 });
+      }
+    }
+    // Eyes on the carrot as it comes up; the mouth opens just before it arrives.
+    if (t < BITE.chomp) {
+      pose.look = 1.5;
+      pose.lookX = 2.5;
+      pose.mouth = t > BITE.lift - 0.15 ? 'open' : null;
+      pose.bob += t > BITE.lift ? -1.5 : 0;
+    } else if (t < BITE.chew) {
+      pose.mouth = Math.floor((t - BITE.chomp) / 0.13) % 2 ? 'chew' : 'shut';
+      pose.squash = calmOr(1, 1 - 0.012 * Math.sin((t - BITE.chomp) * 24));
+    }
+    if (t >= BITE.end) {
+      this.action = null;
+      if (c.bites >= CARROT.bites) {
+        c.bites = 0;
+        sounds.pop();
+        this.say('Yum! Fresh carrot!', 0, { act: false });
+      }
+    }
+  }
+
+  // Bits of carrot that fall from the mouth after a bite.
+  updateCrumbs(dt) {
+    const c = this.carrot;
+    if (!c || (!c.bits.length && !c.crumbsShown)) return;
+    for (const b of c.bits) {
+      b.t += dt; b.vy += 260 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    }
+    c.bits = c.bits.filter((b) => b.t < 0.8);
+    c.crumbsShown = c.bits.length > 0;
+    c.crumbs.innerHTML = c.bits.map((b) => `<path d="M-2.6,-2 L3,-1.4 L1.6,2.6 L-2.2,1.8 Z" fill="#ff7a00" stroke="#5e2200" stroke-width="1"
+      opacity="${(1 - b.t / 0.8).toFixed(2)}" transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.spin * b.t).toFixed(0)})"/>`).join('');
   }
 
   render(pose, eyeScale, talking) {
@@ -282,13 +375,34 @@ class Actor {
       const [px, py] = this.pencilTap.dataset.pivot.split(',');
       this.pencilTap.setAttribute('transform', `rotate(${(pose.tap || 0).toFixed(2)} ${px} ${py})`);
     }
-    this.pupils.forEach((g) => g.setAttribute('transform', `translate(${this.dir * 1.6} ${pose.look})`));
+    if (this.carrot) this.renderCarrot(pose);
+    this.pupils.forEach((g) => g.setAttribute('transform', `translate(${pose.lookX ?? this.dir * 1.6} ${pose.look})`));
     this.eyes.setAttribute('transform', `translate(0 ${this.eyePivot}) scale(1 ${eyeScale}) translate(0 -${this.eyePivot})`);
+    // While eating, the mouth opens for the carrot, then chews: closed, half open, closed.
+    const open = pose.mouth ? pose.mouth !== 'shut' : talking;
     for (const [expr, f] of Object.entries(this.faces)) {
       f.g.style.display = expr === pose.expr ? '' : 'none';
-      f.mouth.style.display = talking ? 'none' : '';
+      f.mouth.style.display = open ? 'none' : '';
     }
-    this.mouthTalk.style.display = talking ? '' : 'none';
+    this.mouthTalk.style.display = open ? '' : 'none';
+    if (pose.mouth === 'chew' || this.chewing) {
+      this.chewing = pose.mouth === 'chew';
+      const box = this.mouthBox || (this.mouthBox = this.mouthTalk.getBBox());
+      this.mouthTalk.setAttribute('transform', this.chewing
+        ? `translate(0 ${box.y}) scale(1 0.45) translate(0 ${-box.y})` : '');
+    }
+  }
+
+  // The carrot arm: the resting arm (which also waves and walks) or, during a bite, the bending one.
+  renderCarrot(pose) {
+    const c = this.carrot, back = this.limbs['arm-back'].g;
+    if (c.drawn !== c.bites) {
+      back.innerHTML = carrotArm(CARROT.rest, c.bites, this.ch.carrot);
+      c.drawn = c.bites;
+    }
+    back.style.display = pose.carrot ? 'none' : '';
+    c.arm.style.display = pose.carrot ? '' : 'none';
+    if (pose.carrot) c.arm.innerHTML = carrotArm(pose.carrot, c.bites, this.ch.carrot);
   }
 
   // Where the top of the head is, in stage pixels.
@@ -407,6 +521,7 @@ function cast(greet) {
   actors.forEach((a, i) => { a.dir = i > (actors.length - 1) / 2 ? -1 : 1; });
   caption.textContent = chars.length === 1 ? `${chars[0].symbol} ${chars[0].name}: ${chars[0].blurb}` : 'Δ ε β · The whole crew';
   setHair(document.body, settings.hair);
+  biteButton.hidden = !actors.some((a) => a.carrot);
   actors.forEach((a) => a.update(0));
   if (greet) actors.forEach((a, i) => a.say(`Hi, I'm ${a.ch.name}!`, i * 1.1));
 }
@@ -425,6 +540,7 @@ document.querySelectorAll('[data-move]').forEach((button) => {
       if (move === 'jump') a.play([{ kind: 'jump' }], delay);
       if (move === 'wave') a.play([{ kind: 'wave' }], delay);
       if (move === 'think') { a.play([{ kind: 'think' }], delay); a.say("Hmm… let's think.", delay * 4, { act: false }); }
+      if (move === 'bite' && a.carrot) a.play([{ kind: 'bite' }], delay);
       if (move === 'oops') { a.play([{ kind: 'oops' }], delay); a.say('Oops!', delay * 4, { act: false }); }
       if (move === 'catchphrase') { a.play([{ kind: 'wave' }], delay * 6); a.say(a.ch.catchphrase, delay * 6); }
       if (move === 'cheer') {

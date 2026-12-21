@@ -319,19 +319,108 @@ export function setHair(root, id) {
   root.querySelectorAll('[data-hair]').forEach((g) => { g.style.display = g.dataset.hair === id ? '' : 'none'; });
 }
 
+// ---- Epsilon's carrot ----
+// The carrot is drawn with its middle in the fist at (0, 0), its tip at (0, -CARROT.length) and
+// its leaves below the hand. Each bite takes CARROT.piece off the tip; after the last bite a
+// fresh carrot comes out. The arm that holds it has two parts, upper arm and forearm, so the
+// page can bend it at the elbow and bring the carrot up to the mouth like a person would.
+
+export const CARROT = {
+  length: 46, piece: 10, bites: 3,
+  shoulder: [126, 130], fore: 30, fist: 16,
+  // The arm is posed by where its elbow is, which way the forearm points (degrees, 0 = up,
+  // clockwise) and how far the wrist tips the carrot away from the forearm's line.
+  rest: { elbow: [148, 174], fore: 62, tilt: -56 },
+  bite: { elbow: [160, 182], tilt: -62 },
+  mouth: [104, 121],          // where the tip goes for a bite
+};
+
+const CARROT_FILL = '#ff7a00', CARROT_LINE = '#5e2200';
+
+function carrotSvg(bites) {
+  const L = CARROT.length;
+  const half = (y) => 1.2 + (10 * (L + y)) / (L + 4);
+  const top = -(L - bites * CARROT.piece);
+  const ht = half(top);
+  const body = `M${-ht.toFixed(2)},${top} L-11,4 Q0,12 11,4 L${ht.toFixed(2)},${top} Z`;
+  const leaves = [-32, 0, 30].map((a) => `<path d="M0,5 C-6,12 -5,22 0,28 C5,22 6,12 0,5 Z" transform="rotate(${a} 0 5)"/>`).join('');
+  const ridges = [-36, -27, -18, -9, 0].filter((y) => y > top + 4)
+    .map((y, i) => {
+      const side = i % 2 ? 1 : -1, x = side * half(y);
+      return `M${x.toFixed(1)},${y} l${(-side * 3.5).toFixed(1)},1.6`;
+    }).join(' ');
+  const cut = bites
+    ? `<ellipse cx="0" cy="${top}" rx="${ht.toFixed(2)}" ry="${(ht * 0.4).toFixed(2)}" fill="#ffd39a" stroke="${CARROT_LINE}" stroke-width="1.6"/>
+       <ellipse cx="0" cy="${top}" rx="${(ht * 0.45).toFixed(2)}" ry="${(ht * 0.18).toFixed(2)}" fill="#ffb25e"/>`
+    : '';
+  return `<g fill="#4cb84f" stroke="#1f6b2a" stroke-width="2" stroke-linejoin="round">${leaves}</g>
+    <path d="${body}" fill="${CARROT_FILL}" stroke="${CARROT_LINE}" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M${(-ht * 0.45).toFixed(1)},${top + 5} L-3.5,0" stroke="#ffc786" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+    <path d="${ridges}" fill="none" stroke="#c4560c" stroke-width="1.6" stroke-linecap="round"/>
+    ${cut}`;
+}
+
+const rad = (deg) => (deg * Math.PI) / 180;
+const toward = ([x, y], deg, len) => [x + len * Math.sin(rad(deg)), y - len * Math.cos(rad(deg))];
+
+// Where the wrist, the fist and the carrot's tip are for an arm pose.
+export function carrotHold({ elbow, fore, tilt }, bites = 0) {
+  const wrist = toward(elbow, fore, CARROT.fore);
+  const fist = toward(wrist, fore, CARROT.fist);
+  const tip = toward(fist, fore + tilt, CARROT.length - bites * CARROT.piece);
+  return { wrist, fist, tip };
+}
+
+// The arm pose that puts the carrot's tip in the mouth for a bite. With each bite the carrot is
+// shorter, so the elbow comes up just high enough to bring it close.
+export function bitePose(bites = 0) {
+  const { elbow, tilt } = CARROT.bite;
+  const [mx, my] = CARROT.mouth;
+  const len = Math.hypot(mx - elbow[0], my - elbow[1]) || 1;
+  const ux = (mx - elbow[0]) / len, uy = (my - elbow[1]) / len;
+  let pose;
+  for (let rise = 0; rise <= 40; rise += 0.5) {
+    const e = [elbow[0] + ux * rise, elbow[1] + uy * rise];
+    // Turn the forearm until the tip comes closest to the mouth.
+    let best = 0, bestD = Infinity;
+    for (let f = -90; f <= 60; f += 0.25) {
+      const { tip } = carrotHold({ elbow: e, fore: f, tilt }, bites);
+      const d = Math.hypot(tip[0] - mx, tip[1] - my);
+      if (d < bestD) { bestD = d; best = f; }
+    }
+    pose = { elbow: e, fore: best, tilt };
+    if (bestD < 1) break;
+  }
+  return pose;
+}
+
+// The inside of the carrot arm: upper arm, forearm, the carrot and the fist around it.
+export function carrotArm(pose, bites, { color, line }) {
+  const [sx, sy] = CARROT.shoulder;
+  const { wrist, fist } = carrotHold(pose, bites);
+  const [ex, ey] = pose.elbow;
+  const f = (n) => n.toFixed(1);
+  const bend = `M${sx},${sy} Q${f(ex + 3)},${f(ey - 4)} ${f(ex)},${f(ey)} L${f(wrist[0])},${f(wrist[1])}`;
+  return `<path d="${bend}" fill="none" stroke="${line}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${bend}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(${f(fist[0])} ${f(fist[1])}) rotate(${f(pose.fore + pose.tilt)})">${carrotSvg(bites)}</g>
+    ${glove('grip', +f(wrist[0]), +f(wrist[1]), +f(pose.fore), { line })}`;
+}
+
 // ---- Epsilon: the energetic one ----
 
 const epsilon = {
   id: 'epsilon',
   name: 'Epsilon',
   symbol: 'ε',
-  blurb: 'Full of energy, with a tablet always in hand.',
+  blurb: 'Full of energy: a tablet in one hand, a carrot in the other.',
   catchphrase: "Let's go, let's go!",
   color: '#f07f2a',
   voice: 520,
   bounce: 1.55,
   waveArm: 'arm-back',
-  waveLift: 105,
+  waveLift: 80,
+  carrot: { color: '#f07f2a', line: '#7a3510' },
   build() {
     const c = { color: '#f07f2a', line: '#7a3510', shoe: '#f07f2a' };
     const L = c.line;
@@ -356,7 +445,7 @@ const epsilon = {
           mouthY: 116, mouthW: 30, line: L, cheeks: [[72, 120], [121, 118]], drop: [128, 80],
         })}
       </g>
-      ${arm('arm-back', 126, 130, 176, 166, c, glove('open', 178, 169, 145, { line: L }), { elbow: [156, 134] })}
+      <g data-part="arm-back" data-pivot="${CARROT.shoulder}">${carrotArm(CARROT.rest, 0, c)}</g>
       ${arm('arm-front', 48, 134, 26, 150, c, `
         <g transform="rotate(-12 20 150)">
           <rect x="4" y="124" width="30" height="40" rx="5" fill="#4b535d" stroke="#2c3239" stroke-width="2.5"/>
@@ -365,7 +454,9 @@ const epsilon = {
           <circle cx="19" cy="161" r="1.6" fill="#9aa3ad"/>
         </g>
         ${glove('grip', 27, 154, -150, { line: L })}`)}
-      ${arm('arm-think', 124, 132, 112, 146, c, glove('grip', 110, 148, -30, { line: L }), { elbow: [168, 168], hidden: true })}`;
+      ${arm('arm-think', 124, 132, 112, 146, c, glove('grip', 110, 148, -30, { line: L }), { elbow: [168, 168], hidden: true })}
+      <g data-part="arm-bite" style="display:none"></g>
+      <g data-part="crumbs"></g>`;
   },
 };
 
