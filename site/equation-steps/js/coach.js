@@ -141,7 +141,7 @@ export function cheer(eq, i, hinted, rng = Math.random) {
     const next = eq.steps[i + 1];
     return `There's the answer, boxed!${next ? ' Now check it: put it back in and see if both sides match.' : ''}`;
   }
-  if (hinted) return pick(rng, ['You got it, that\'s the move.', 'Yes! That\'s the step we talked about.', 'Nice, just like the hint said.']);
+  if (hinted) return pick(rng, ['You got it!', 'That\'s the move!', 'Nice, just like the hint!', 'Yes! Well done.']);
   if (i % 3 === 0) return pick(rng, ['Keep going, you\'re doing great.', 'One step at a time. Nice and neat.', 'Good. Can you say the next step before you press the button?']);
   return '';
 }

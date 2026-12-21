@@ -75,7 +75,7 @@ coachToggle.addEventListener('change', () => {
   settings.coach = coachToggle.checked;
   save();
   showCoach();
-  if (settings.coach && !$('log').children.length && eq) say(greeting(eq), `New problem: ${eq.text}`, 'happy');
+  if (settings.coach && eq && !notes.at(-1)?.entries.length) say(greeting(eq), 'New problem', 'happy');
 });
 
 // ---- Beta, who does the writing when her switch is on ----
@@ -90,7 +90,6 @@ wrap.append(betaEl);
 const BETA_W = 92; // px; her drawing is 200 x 260
 const BETA_SCALE = BETA_W / 200;
 const TIP = { x: 171.5, y: 224 }; // the pencil tip, in her drawing's units
-const REST_STEP = 96; // px to the right of the last piece, so her body clears it
 let betaAt = null; // { x, y } where the pencil tip is resting
 let route = []; // pieces she is writing: { start, end, x0, x1, y } in performance.now() time
 let betaFrame = 0;
@@ -110,14 +109,12 @@ function placeBeta(x, y, writing) {
   betaEl.style.transform = `translate(${cx - TIP.x * BETA_SCALE}px, ${y - TIP.y * BETA_SCALE}px)`;
   betaEl.classList.toggle('writing', writing);
 }
-// Where she waits: at the end of the last line on the board.
-function restBeta() {
-  const shownCells = [...board.children].filter((c) => !c.hidden && c.classList.contains('es-r'));
-  const last = shownCells.at(-1);
-  if (!last) { betaAt = { x: 40, y: 60 }; return; }
-  const r = contentRect(last);
-  betaAt = { x: r.right + REST_STEP, y: r.bottom - 6 };
+// Where she waits: in the top right corner, above the work and away from Delta's bubble. She
+// walks down only to write, then comes back up here.
+function homeSpot() {
+  return { x: wrap.scrollLeft + wrap.clientWidth - BETA_W + TIP.x * BETA_SCALE - 10, y: TIP.y * BETA_SCALE + 4 };
 }
+function restBeta() { betaAt = homeSpot(); }
 // A piece's ink, relative to the board's frame (so it scrolls with the board).
 function contentRect(el) {
   const range = document.createRange();
@@ -157,9 +154,8 @@ function moveBeta(now) {
     }
     betaFrame = requestAnimationFrame(moveBeta);
   } else if (route.length) {
-    // Done: step to the right, so she doesn't stand in front of what she just wrote.
-    const line = inkLine(route.at(-1));
-    restAt = { x: line.x1 + REST_STEP, y: line.y };
+    // Done: go back up to her corner, so she doesn't stand over the work or Delta's bubble.
+    restAt = homeSpot();
     route = [];
   }
   if (!route.length && restAt) {
@@ -187,6 +183,7 @@ const bubble = deltaEl.querySelector('.es-bubble');
 const deltaFig = deltaEl.querySelector('.es-delta-fig');
 // The bubble can be tapped away, so it doesn't sit over the work.
 bubble.addEventListener('click', () => { bubble.hidden = true; });
+let bubbleTimer = 0;
 let hint = { step: -1, level: 0 }; // how many hints Delta has given for the step to come
 const hinted = new Set(); // steps a hint was given for
 let talkTimer = 0;
@@ -225,9 +222,44 @@ function talk(text) {
   }, 140);
 }
 const when = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-/** Delta says something: in the bubble, and in the notes with what prompted it. */
-function say(text, why, expr = 'happy') {
+
+// Delta's notes, one list per problem (the last 30). The arrows above the notes go back to an
+// earlier problem's notes; anything new Delta says brings the notes back to this problem.
+const notes = []; // { no, title, entries: [<li>] }
+let problemNo = 0;
+let viewing = -1;
+function startNotes(title) {
+  notes.push({ no: ++problemNo, title, entries: [] });
+  while (notes.length > 30) notes.shift();
+  viewing = notes.length - 1;
+  renderNotes();
+}
+function renderNotes() {
+  const p = notes[viewing];
+  log.replaceChildren(...(p ? p.entries : []));
+  $('notes-title').textContent = p ? (viewing === notes.length - 1 ? `Problem ${p.no} (this one)` : `Problem ${p.no}`) : '';
+  $('notes-problem').textContent = p ? p.title : '';
+  $('notes-prev').disabled = viewing <= 0;
+  $('notes-next').disabled = viewing >= notes.length - 1;
+  $('notes-now').hidden = viewing >= notes.length - 1;
+  log.scrollTop = log.scrollHeight;
+}
+$('notes-prev').addEventListener('click', () => { if (viewing > 0) { viewing--; renderNotes(); } });
+$('notes-next').addEventListener('click', () => { if (viewing < notes.length - 1) { viewing++; renderNotes(); } });
+$('notes-now').addEventListener('click', () => { viewing = notes.length - 1; renderNotes(); });
+function hideBubble() {
+  clearTimeout(bubbleTimer);
+  bubble.hidden = true;
+}
+
+/**
+ * Delta says something: in the bubble, and in the notes with what prompted it. With fade, the
+ * bubble goes away again after that many milliseconds (a short cheer).
+ */
+function say(text, why, expr = 'happy', { fade = 0 } = {}) {
   if (!settings.coach || !text) return;
+  clearTimeout(bubbleTimer);
+  if (fade) bubbleTimer = setTimeout(hideBubble, fade);
   bubble.textContent = text;
   bubble.hidden = false;
   bubble.classList.remove('es-pop');
@@ -243,8 +275,10 @@ function say(text, why, expr = 'happy') {
   const body = document.createElement('p');
   body.textContent = text;
   li.append(head, body);
+  if (!notes.length) startNotes('');
+  notes.at(-1).entries.push(li);
+  if (viewing !== notes.length - 1) { viewing = notes.length - 1; renderNotes(); return; }
   log.append(li);
-  while (log.children.length > 200) log.firstElementChild.remove();
   log.scrollTop = log.scrollHeight;
 }
 const stepName = (i) => `step ${i} of ${eq.steps.length - 1}`;
@@ -263,10 +297,12 @@ function giveHint() {
     say(OUT_OF_HINTS, why, 'think');
   }
 }
-// After the Next step button: cheer the answer, the check, or a step a hint was asked for.
+// After the Next step button: a short cheer for the answer, the check, or a step a hint was
+// asked for, which then goes away. Otherwise the bubble goes, so an old hint doesn't stay up.
 function afterStep(i) {
   const text = cheer(eq, i, hinted.has(i));
-  if (text) say(text, `You pressed Next step (${stepName(i)})`, 'happy');
+  if (text) say(text, `You pressed Next step (${stepName(i)})`, 'happy', { fade: 4000 });
+  else hideBubble();
 }
 
 let eq = null;
@@ -487,7 +523,8 @@ function newEquation() {
   hint = { step: -1, level: 0 };
   hinted.clear();
   show(0, 'write');
-  say(greeting(eq), `New problem: ${eq.text}`, 'happy');
+  startNotes(eq.text);
+  say(greeting(eq), 'New problem', 'happy');
 }
 
 nextBtn.addEventListener('click', () => { show(shown + 1); afterStep(shown); });
@@ -496,7 +533,10 @@ allBtn.addEventListener('click', () => { show(eq.steps.length - 1, 'write', 0.55
 hideBtn.addEventListener('click', () => { finishWriting(); show(0, false); hint = { step: -1, level: 0 }; say(START_OVER, 'You pressed Start over', 'happy'); });
 newBtn.addEventListener('click', newEquation);
 hintBtn.addEventListener('click', giveHint);
-window.addEventListener('resize', () => placeOps());
+window.addEventListener('resize', () => {
+  placeOps();
+  if (betaOn() && !route.length && !restAt) { restBeta(); placeBeta(betaAt.x, betaAt.y, false); }
+});
 // The board changes size when the handwriting font arrives: put the operations and the answer
 // box in place again.
 if (window.ResizeObserver) new ResizeObserver(() => placeOps()).observe(board);

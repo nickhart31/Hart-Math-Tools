@@ -136,7 +136,7 @@
 /* Beta, holding the chalk (well, her pencil). The page moves her. */
 .es-beta { position: absolute; left: 0; top: 0; width: 92px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 .es-beta[hidden] { display: none; }
-.es-board-wrap.es-with-beta { padding-top: 6rem; } /* room for Beta above the first line */
+.es-board-wrap.es-with-beta { padding-top: 8rem; } /* Beta's corner, above the first line */
 .es-beta svg { display: block; width: 100%; height: auto; }
 .es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 85% 86%; }
 @keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
@@ -214,7 +214,15 @@
 }
 .es-transcript[hidden] { display: none; }
 .es-transcript-head { font-size: 1rem; margin: 0; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); color: #fff; background: #2a9d8f; }
-.es-log { list-style: none; margin: 0; padding: 0.6rem 0.7rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 0.6rem; }
+.es-log { min-height: 0; list-style: none; margin: 0; padding: 0.6rem 0.7rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 0.6rem; }
+.es-notes-nav { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); }
+.es-notes-btn { flex: none; min-width: 0; width: 2rem; height: 2rem; padding: 0; font-size: 1.3rem; line-height: 1; border-radius: 8px; }
+.es-notes-btn:disabled { opacity: 0.35; cursor: default; }
+.es-notes-where { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; }
+#notes-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.es-notes-problem { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.es-notes-now { flex: none; margin: 0.4rem 0.6rem 0; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.es-notes-now[hidden] { display: none; }
 .es-entry { border-left: 3px solid #2a9d8f; padding-left: 0.55rem; }
 .es-entry-think { border-left-color: #e9a23b; }
 .es-why { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
