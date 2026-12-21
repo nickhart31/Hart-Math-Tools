@@ -215,7 +215,7 @@ export function cheer(eq, i, hinted, rng = Math.random) {
   if (!step) return '';
   if (step.answer && eq.kind === 'integral') return eq.limits ? 'There\'s the area, boxed. Nice work!' : 'There\'s the integral, boxed, + C and all. Nice work!';
   if (step.answer) return pick(rng, ['There\'s the derivative, boxed. Nice work!', 'Done! That\'s the derivative.']);
-  if (hinted) return pick(rng, ['You got it, that\'s the move.', 'Yes! That\'s the step we talked about.', 'Nice, just like the hint said.']);
+  if (hinted) return pick(rng, ['You got it!', 'That\'s the move!', 'Nice, just like the hint!', 'Yes! Well done.']);
   if (i % 3 === 0) return pick(rng, ['Keep going, you\'re doing great.', 'One step at a time. Nice and neat.', 'Good. Can you say the next step before you press the button?']);
   return '';
 }

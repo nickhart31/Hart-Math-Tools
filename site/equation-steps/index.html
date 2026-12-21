@@ -64,6 +64,13 @@
         <!-- Delta's notes: everything the coach says, and what it was answering. -->
         <aside class="es-transcript" id="transcript" aria-label="Delta's notes" hidden>
           <h2 class="es-transcript-head"><span aria-hidden="true">Δ</span> Delta's notes</h2>
+          <!-- One problem's notes at a time; the arrows go back to earlier problems. -->
+          <div class="es-notes-nav">
+            <button type="button" class="es-notes-btn" id="notes-prev" aria-label="Earlier problem">‹</button>
+            <div class="es-notes-where"><span id="notes-title"></span><span class="es-notes-problem" id="notes-problem"></span></div>
+            <button type="button" class="es-notes-btn" id="notes-next" aria-label="Later problem">›</button>
+          </div>
+          <button type="button" class="es-notes-now" id="notes-now" hidden>Back to this problem</button>
           <ol class="es-log" id="log"></ol>
         </aside>
       </div>
