@@ -6,7 +6,6 @@ import { rideSvg, nextMode, SPEED, WATERLINE, BOX } from './rides.js';
 import { waterCells } from './maze.js';
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 // Ride box: 320 x 260 units (x from -20), the character's middle at x = 150.
@@ -36,7 +35,7 @@ export function createRiver({ river, grid }) {
     el.append(ride);
     cast.append(el);
     const inner = characterSvg(findCharacter(id)).replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
-    return { id, el, ride, inner, mode: null, x: 0, y: 0, tx: 0, ty: 0, wait: 0, face: 1 };
+    return { id, el, ride, inner, mode: null, x: 0, y: 0, tx: 0, ty: 0, face: 1 };
   });
 
   let maze = null;
@@ -44,6 +43,7 @@ export function createRiver({ river, grid }) {
   let stone = { x: 0.5, y: 0.5 }; // where Epsilon stands, in grid cells
   let face = 1;
   let jump = null;
+  let cheers = 0; // little hops of joy still to do on the END stone
   let last = 0;
 
   const cellPx = () => (maze ? grid.offsetWidth / maze.cols : 40);
@@ -54,8 +54,10 @@ export function createRiver({ river, grid }) {
     f.el.dataset.mode = mode;
   }
 
-  function spotAwayFrom(other) {
-    const far = water.filter(([r, c]) => !other || Math.hypot(c + 0.5 - other.tx, r + 0.5 - other.ty) > 1.6);
+  // A spot of open water away from the other floater's goal (and not where `self` already is).
+  function spotAwayFrom(other, self) {
+    const far = water.filter(([r, c]) => (!other || Math.hypot(c + 0.5 - other.tx, r + 0.5 - other.ty) > 1.6)
+      && (!self || Math.hypot(c + 0.5 - self.x, r + 0.5 - self.y) > 0.5));
     const [r, c] = pick(far.length ? far : water);
     return { x: c + 0.5, y: r + 0.5 };
   }
@@ -68,9 +70,10 @@ export function createRiver({ river, grid }) {
     stone = standSpot(maze.cells[0]);
     face = 1;
     jump = null;
+    cheers = 0;
     floaters.forEach((f, i) => {
       const spot = water.length ? spotAwayFrom(floaters[i - 1]) : { x: maze.cols / 2, y: maze.rows / 2 };
-      Object.assign(f, { x: spot.x, y: spot.y, tx: spot.x, ty: spot.y, wait: rand(0.5, 2.5) });
+      Object.assign(f, { x: spot.x, y: spot.y, tx: spot.x, ty: spot.y });
       setMode(f, i === 0 ? 'boat' : 'fishing');
     });
     render();
@@ -111,30 +114,20 @@ export function createRiver({ river, grid }) {
     return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, h: pose.y, squash: pose.squash };
   }
 
+  // Beta and Delta never stop: on reaching a spot they head straight for the next one, and now
+  // and then switch rides.
   function stepFloater(f, dt, other) {
-    if (f.wait > 0) {
-      f.wait -= dt;
-      if (f.wait <= 0) {
-        // Pick the next place to go, and now and then switch rides (or stop to fish).
-        if (f.mode === 'fishing' || Math.random() < 0.35) setMode(f, nextMode(f.mode));
-        if (f.mode === 'fishing') {
-          f.wait = rand(6, 10);
-        } else {
-          const spot = spotAwayFrom(other);
-          f.tx = spot.x;
-          f.ty = spot.y;
-        }
-      }
-      return;
-    }
     const dx = f.tx - f.x;
     const dy = f.ty - f.y;
     const dist = Math.hypot(dx, dy);
     const step = SPEED[f.mode] * dt;
-    if (dist <= step || !SPEED[f.mode]) {
+    if (dist <= step) {
       f.x = f.tx;
       f.y = f.ty;
-      f.wait = rand(1, 3.5);
+      if (Math.random() < 0.35) setMode(f, nextMode(f.mode));
+      const spot = spotAwayFrom(other, f);
+      f.tx = spot.x;
+      f.ty = spot.y;
       return;
     }
     f.x += (dx / dist) * step;
@@ -175,6 +168,10 @@ export function createRiver({ river, grid }) {
         if (jump.t >= JUMP_TIME) {
           stone = jump.to;
           jump = null;
+          if (cheers > 0) {
+            cheers--;
+            jump = { from: { ...stone }, to: { ...stone }, t: 0, peak: 0.45 };
+          }
         }
       }
       floaters.forEach((f, i) => stepFloater(f, dt, floaters[1 - i]));
@@ -185,5 +182,16 @@ export function createRiver({ river, grid }) {
   requestAnimationFrame(frame);
   window.addEventListener('resize', render);
 
-  return { reset, hopTo };
+  /** The maze is solved: Epsilon hops onto the END stone and jumps for joy. */
+  function finish() {
+    if (!maze) return;
+    hopTo(maze.cells.length - 1);
+    cheers = calm() ? 0 : 3;
+    if (!jump && cheers) {
+      cheers--;
+      jump = { from: { ...stone }, to: { ...stone }, t: 0, peak: 0.45 };
+    }
+  }
+
+  return { reset, hopTo, finish };
 }

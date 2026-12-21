@@ -88,7 +88,9 @@ again and again, along a winding path that ends on a final number. It is drawn a
 (the numbers) joined by wooden planks (the operations) over a river. The student types each step's
 answer; the problem for the selected box (such as `36 ÷ 6 = ?`, using what they typed in the box
 before) shows above the maze. Tab (or Enter) moves to the next box along the path, and Check marks
-every box right or wrong. With reduced motion on, the river, Beta and Delta stay still and Epsilon
+every box right or wrong. When all are right, the last step shows at the top, Epsilon hops onto the
+END stone and jumps for joy, and the boxes lock until Clear or New puzzle. Beta and Delta never stop
+moving, and the water keeps flowing. With reduced motion on, the river, Beta and Delta stay still and Epsilon
 moves without the jump.
 
 ```
