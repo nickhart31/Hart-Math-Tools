@@ -2,6 +2,8 @@
 // line at a time. It started as a copy of the Equation Steps page; the two can change on their own.
 import { DERIVATIVE_TYPES, LEVELS, makeDerivative } from './derivatives.js';
 import { FUNCTION_TYPES } from './functions.js';
+import { INTEGRAL_TYPES, INTEGRAL_FORMS, makeIntegral } from './integrals.js';
+import { graphSvg } from './graph.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 import { hintsFor, taskFor, greeting, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER } from './coach.js';
 
@@ -16,7 +18,7 @@ const hintBtn = $('hint');
 
 const KEY = 'cs-settings';
 // The kinds of problem, in groups (integrals can be a second group).
-const GROUPS = [['Derivatives', DERIVATIVE_TYPES]];
+const GROUPS = [['Derivatives', DERIVATIVE_TYPES], ['Integrals', INTEGRAL_TYPES]];
 const ALL_TYPES = GROUPS.flatMap(([, list]) => list);
 // Writing each line out in chalk starts on, unless the device asks for less motion.
 const WRITE_DEFAULT = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -29,11 +31,12 @@ function loadSettings() {
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
       coach: s.coach !== false,
+      form: INTEGRAL_FORMS.some((f) => f.id === s.form) ? s.form : 'indefinite',
       functions: Array.isArray(s.functions) && s.functions.some((f) => FUNCTION_TYPES.some((t) => t.id === f))
         ? s.functions.filter((f) => FUNCTION_TYPES.some((t) => t.id === f)) : ['x'],
     };
   } catch {
-    return { type: 'power', level: 'easy', write: WRITE_DEFAULT, beta: false, coach: true, functions: ['x'] };
+    return { type: 'power', level: 'easy', write: WRITE_DEFAULT, beta: false, coach: true, functions: ['x'], form: 'indefinite' };
   }
 }
 const settings = loadSettings();
@@ -69,7 +72,7 @@ for (const [title, list] of GROUPS) {
   row.className = 'es-chips';
   group.append(head, row);
   $('type-options').append(group);
-  chips(row, 'type', list, settings.type, (id) => { settings.type = id; save(); newEquation(); });
+  chips(row, 'type', list, settings.type, (id) => { settings.type = id; save(); syncForm(); newEquation(); });
 }
 // The functions to use: any of them, at least one.
 const FN_HTML = { log: 'log<sub><i>b</i></sub> <i>x</i>', exp: '<i>b</i><sup><i>x</i></sup>', e: 'e<sup><i>x</i></sup>', x: '<i>x</i><sup><i>n</i></sup>' };
@@ -93,6 +96,11 @@ for (const fn of FUNCTION_TYPES) {
   label.append(input, text);
   $('function-options').append(label);
 }
+// Definite or indefinite: only for integrals.
+chips('form-options', 'form', INTEGRAL_FORMS, settings.form, (id) => { settings.form = id; save(); newEquation(); });
+const isIntegral = () => INTEGRAL_TYPES.some((t) => t.id === settings.type);
+function syncForm() { $('form-fieldset').hidden = !isIntegral(); }
+syncForm();
 chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
 
 const writeToggle = $('write-toggle');
@@ -332,6 +340,11 @@ function draw() {
   board.innerHTML = '';
   // What the problem asks for, at the top of the board.
   cell('es-task', taskFor(eq).replace(/\bx\b/, '<i class="es-var">x</i>'), 0);
+  // A definite integral: a sketch of the graph with the area shaded, before the work.
+  if (eq.kind === 'integral' && eq.limits) {
+    const [a, b] = eq.limits;
+    cell('es-graph', graphSvg(eq.f, a.v, b.v, a.text, b.text), 0);
+  }
   let checkStarted = false;
   eq.steps.forEach((s, i) => {
     if (s.kind === 'op') {
@@ -370,6 +383,18 @@ function draw() {
     const noteCls = s.done ? ' es-done-note' : s.answer ? ' es-answer-note' : '';
     cell(`es-note${noteCls}`, s.answer && !note ? 'The answer' : note, i);
   });
+}
+
+// A long problem is written smaller, so the whole solution (notes too) fits on the board.
+// Measured with every line showing, so the size doesn't change as the lines are written.
+function fitBoard() {
+  board.classList.remove('es-small', 'es-smaller');
+  board.classList.add('es-measure');
+  for (const cls of ['es-small', 'es-smaller']) {
+    if (wrap.scrollWidth <= wrap.clientWidth + 2) break;
+    board.classList.add(cls);
+  }
+  board.classList.remove('es-measure');
 }
 
 // Writes each operation right under the term it works on, with a line under the side.
@@ -524,9 +549,12 @@ function show(n, mode = 'write', speed = 1) {
 }
 
 function newEquation() {
-  eq = makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '', settings.functions);
+  eq = isIntegral()
+    ? makeIntegral(settings.level, Math.random, eq ? eq.text : '', settings.functions, settings.form)
+    : makeDerivative(settings.type, settings.level, Math.random, eq ? eq.text : '', settings.functions);
   board.classList.add('es-deriv');
   draw();
+  fitBoard();
   chalkFreeAt = 0;
   route = [];
   hint = { step: -1, level: 0 };
@@ -541,12 +569,12 @@ allBtn.addEventListener('click', () => { show(eq.steps.length - 1, 'write', 0.55
 hideBtn.addEventListener('click', () => { finishWriting(); show(0, false); hint = { step: -1, level: 0 }; say(START_OVER, 'You pressed Start over', 'happy'); });
 newBtn.addEventListener('click', newEquation);
 hintBtn.addEventListener('click', giveHint);
-window.addEventListener('resize', () => placeOps());
+window.addEventListener('resize', () => { fitBoard(); placeOps(); });
 // The board changes size when the handwriting font arrives: put the operations and the answer
 // box in place again.
 if (window.ResizeObserver) new ResizeObserver(() => placeOps()).observe(board);
-document.fonts?.addEventListener?.('loadingdone', () => placeOps()); // e.g. the bold answer font
-document.fonts?.ready.then(() => placeOps());
+document.fonts?.addEventListener?.('loadingdone', () => { fitBoard(); placeOps(); }); // e.g. the bold answer font
+document.fonts?.ready.then(() => { fitBoard(); placeOps(); });
 
 showBeta();
 showCoach();

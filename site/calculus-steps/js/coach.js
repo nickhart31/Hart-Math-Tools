@@ -129,12 +129,64 @@ function derivativeHints(move, step) {
   }
 }
 
+// What each integral rule undoes, for the hints.
+const UNDO = {
+  x: 'The derivative of xⁿ⁺¹ is (n + 1)xⁿ, so dividing by n + 1 undoes it.',
+  inv: 'The derivative of ln|x| is 1/x.',
+  ln: 'The derivative of x ln x − x is ln x + 1 − 1, which is ln x.',
+  log: 'log_b x is ln x / ln b, and ln b is just a number.',
+  e: 'eˣ is its own derivative, so it is its own integral too.',
+  exp: 'The derivative of bˣ is bˣ ln b, so the integral divides by ln b.',
+  sin: 'The derivative of −cos x is sin x.',
+  cos: 'The derivative of sin x is cos x.',
+  tan: 'tan x is sin x / cos x: the top is minus the derivative of the bottom, which gives a log.',
+  cot: 'cot x is cos x / sin x: the top is the derivative of the bottom, which gives ln|sin x|.',
+  sec: 'This one is a rule to remember; you can check it by taking the derivative of the answer.',
+  csc: 'Like the sec x rule, with a minus because csc is a "co" function.',
+};
+const INT_NAME = { x: 'xⁿ', inv: '1/x', ln: 'ln x', log: 'log_b x', e: 'eˣ', exp: 'bˣ', sin: 'sin x', cos: 'cos x', tan: 'tan x', cot: 'cot x', sec: 'sec x', csc: 'csc x' };
+
+function integralHints(move) {
+  switch (move.id) {
+    case 'int-rule':
+      return [
+        `What function has ${INT_NAME[move.fn]} as its derivative? That's its integral.`,
+        `Write the rule for ∫${INT_NAME[move.fn]} dx. ${UNDO[move.fn]}`,
+      ];
+    case 'int-each':
+      return [
+        `Start with ${move.first}. Which rule does it use, and what happens to the number in front?`,
+        'Integrate each term by its own rule; the number in front stays and multiplies.'
+          + (move.definite ? ' Between limits, write it in brackets with the limits. No + C: it would cancel when you subtract.'
+            : ' Add + C at the end: a constant has derivative 0, so any constant could be there.'),
+      ];
+    case 'int-tidy':
+      return [
+        'Can the numbers in front be simplified?',
+        'Multiply each number in front by its part, and cancel what divides out (like 12 · x⁴/4 = 3x⁴).',
+      ];
+    case 'int-plug':
+      return [
+        'You have the antiderivative. What do you do with the two limits?',
+        `Put in the top limit, ${move.b}, then the bottom limit, ${move.a}, and take the second away from the first: F(${move.b}) − F(${move.a}).`,
+      ];
+    case 'int-evaluate':
+      return [
+        'What do the two parts come to when you subtract?',
+        'Subtract and simplify. That number is the shaded area on the graph'
+          + (move.negative ? ', with area under the x-axis counted as negative, so this one is negative.' : '.'),
+      ];
+    default:
+      return ['What would you do next?', ''];
+  }
+}
+
 /** Delta's two hints for step i of a problem: a question, then the move and why. */
 export function hintsFor(eq, i) {
   const step = eq.steps[i];
   if (!step) return [];
   const move = step.move || { id: '' };
-  return derivativeHints(move, step);
+  return eq.kind === 'integral' ? integralHints(move, step) : derivativeHints(move, step);
 }
 
 /** What Delta says when the hints for a step run out. */
@@ -143,12 +195,17 @@ export const ALL_DONE = 'This one\'s finished, every step! Press New problem for
 
 /** What the problem asks for, written at the top of the board. */
 export function taskFor(eq) {
+  if (eq.kind === 'integral') {
+    return eq.limits ? `Find the integral of f(x) from ${eq.limits[0].text} to ${eq.limits[1].text}.` : 'Find the integral of f(x).';
+  }
   return `Find the derivative of ${eq.type === 'power' || eq.type === 'basic' ? 'f' : 'h'}(x).`;
 }
 
 /** Delta's hello for a new problem. */
 export function greeting(eq, rng = Math.random) {
-  const look = 'Look at how the function is built. Is it a sum of terms, two pieces multiplied, or one piece divided by another? That tells you which rule to use.';
+  const look = eq.kind === 'integral'
+    ? `Look at each term and ask: what function has this as its derivative?${eq.limits ? ' The graph shows the area this integral finds.' : ''}`
+    : 'Look at how the function is built. Is it a sum of terms, two pieces multiplied, or one piece divided by another? That tells you which rule to use.';
   return `${pick(rng, ['New problem!', 'Here\'s a fresh one.', 'Let\'s try this one.'])} ${look} Press Hint any time you want help with the next step.`;
 }
 
@@ -156,6 +213,7 @@ export function greeting(eq, rng = Math.random) {
 export function cheer(eq, i, hinted, rng = Math.random) {
   const step = eq.steps[i];
   if (!step) return '';
+  if (step.answer && eq.kind === 'integral') return eq.limits ? 'There\'s the area, boxed. Nice work!' : 'There\'s the integral, boxed, + C and all. Nice work!';
   if (step.answer) return pick(rng, ['There\'s the derivative, boxed. Nice work!', 'Done! That\'s the derivative.']);
   if (hinted) return pick(rng, ['You got it, that\'s the move.', 'Yes! That\'s the step we talked about.', 'Nice, just like the hint said.']);
   if (i % 3 === 0) return pick(rng, ['Keep going, you\'re doing great.', 'One step at a time. Nice and neat.', 'Good. Can you say the next step before you press the button?']);

@@ -21,7 +21,7 @@ site/                 everything that gets published
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
-  calculus-steps/     Calculus Steps, derivatives written out on the board (see below)
+  calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
@@ -242,6 +242,9 @@ calculus-steps/
   js/functions.js     no DOM, unit tested: the kinds of function (xⁿ, ln, log_b, eˣ, bˣ and the six
                       trig functions), their rules, and the algebra to multiply, combine and write them
   js/derivatives.js   no DOM, unit tested: power, term-by-term, product and quotient rule problems
+  js/integrals.js     no DOM, unit tested: integrals (indefinite or definite), their rules, and
+                      exact answers (fractions and multiples of π, e², √2, ln 2, 1/ln 3 …)
+  js/graph.js         no DOM, unit tested: the chalk sketch of y = f(x) with the area shaded
   js/coach.js         no DOM, unit tested: what Delta says about each derivative step
   js/page.js          writes the steps on the board
   fonts/              Kalam (SIL Open Font License, OFL.txt)
@@ -259,7 +262,19 @@ calculus-steps/
   product and quotient rules make the same polynomial problems as before. The list is kept in
   `functions.js` so integrals can use the same kinds of function.
 - The tests check every answer, for every set of functions, against a numeric derivative.
-- The board starts with "Find the derivative of f(x)." (or h(x)).
+- **Integrals** (a second group of problems, using the same checked functions): the rule for each
+  kind of function (∫xⁿ, ∫1/x, ∫ln x, ∫log_b x, ∫eˣ, ∫bˣ and the six trig functions), each
+  term's integral with its number in front, then tidied. The **Integral** setting picks
+  **Indefinite** (ends with + C) or **Definite**: the board first draws a sketch of y = f(x) with
+  the area between the limits shaded (green above the x-axis, red below), then writes the
+  antiderivative in brackets with the limits, puts in the top and bottom limits, and boxes the
+  exact answer with a decimal. Definite problems go between whole numbers, or between angles
+  (0, π/6, π/4, π/3, π/2, π) when they have trig, so the answer is exact; the numbers in front
+  are picked so the power rule's division comes out whole. The tests check every indefinite
+  answer by differentiating it, and every definite one against F(b) − F(a) and Simpson's rule.
+- A long problem is written smaller so the whole solution, notes and all, fits on the board.
+- The board starts with what is asked: "Find the derivative of f(x)." (or h(x)), "Find the
+  integral of f(x)." or "Find the integral of f(x) from 2 to 4."
 - Settings are saved in localStorage (`cs-settings`), apart from Equation Steps'.
 
 ## Prime factorization game
