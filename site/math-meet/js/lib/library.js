@@ -4,16 +4,12 @@ import october2021 from '../meets/2021-10-meet-2.js';
 
 export const PAPERS = [october2021];
 
-/** The five categories of each meet, in the order of the paper. */
+/** The categories of each meet that have questions, in the order of the paper. */
 export const MEETS = [
   {
     number: 2,
     categories: [
       { id: 'star-operations', name: 'Star Operations', about: 'Arithmetic with made-up operations like x * y' },
-      { id: 'inequalities', name: 'Inequalities and Absolute Value', about: 'Solve them, graph them, count solutions' },
-      { id: 'matrices', name: 'Matrices, Determinants and Systems', about: 'Determinants, inverses, systems of equations' },
-      { id: 'number-theory', name: 'Number Theory', about: 'Factors, multiples and remainders' },
-      { id: 'similarity', name: 'Geometric Similarities', about: 'Similar shapes, scale and parallel lines' },
     ],
   },
 ];
@@ -22,13 +18,11 @@ export const POINTS = [3, 4, 5];
 
 export const meetByNumber = (number) => MEETS.find((m) => m.number === number);
 
-/** A question with its place filled in: id, meet, category (or 'team'), date and calculator rule. */
+/** A question with its place filled in: id, meet, category, date and calculator rule. */
 function question(paper, category, round, problem) {
-  const key = category === 'team' ? problem.number : problem.points;
   return {
     ...problem,
-    id: `${paper.id}/${category}/${key}`,
-    paper: paper.id,
+    id: `${paper.id}/${category}/${problem.points}`,
     date: paper.date,
     meet: paper.meet,
     category,
@@ -44,22 +38,10 @@ export function questionsFor(meet, category, points, papers = PAPERS) {
   });
 }
 
-/** The team rounds of a meet: [{ paper, date, questions }]. */
-export function teamRounds(meet, papers = PAPERS) {
-  return papers.filter((p) => p.meet === meet && p.team).map((p) => ({
-    paper: p.id,
-    date: p.date,
-    calculators: p.team.calculators,
-    questions: p.team.problems.map((q, i) => question(p, 'team', p.team, { ...q, number: i + 1 })),
-  }));
-}
+export const categoryQuestions = (meet, category) => POINTS.flatMap((p) => questionsFor(meet, category, p));
 
-export function allQuestions(papers = PAPERS) {
-  return MEETS.flatMap(({ number, categories }) => [
-    ...categories.flatMap((c) => POINTS.flatMap((pts) => questionsFor(number, c.id, pts, papers))),
-    ...teamRounds(number, papers).flatMap((r) => r.questions),
-  ]);
-}
+export const meetQuestions = (meet) =>
+  meet.categories.flatMap((c) => categoryQuestions(meet.number, c.id));
 
 /** The first question not solved yet, or the first one. */
 export const pickQuestion = (questions, progress) => questions.find((q) => !progress[q.id]) || questions[0];

@@ -1,0 +1,48 @@
+/* Math Meet Practice (on top of ../css/style.css). */
+:root { --mm-right: #237a3d; }
+@media (prefers-color-scheme: dark) { :root { --mm-right: #4cc073; } }
+
+[hidden] { display: none !important; }
+h1:focus, .mm-steps li:focus { outline: none; }
+
+.mm-crumbs { display: flex; flex-wrap: wrap; font-size: 0.95rem; color: var(--muted); }
+.mm-crumbs > * + *::before { content: "›"; display: inline-block; margin: 0 0.5rem; color: var(--muted); }
+
+.mm-grid .tool-card h2 { font-size: 1.2rem; margin: 0 0 0.3rem; }
+.tool-card .mm-mark { margin-top: 0.6rem; font-size: 0.88rem; font-weight: 600; }
+.tool-card .mm-mark.done { color: var(--mm-right); }
+
+.mm-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+.mm-tags span {
+  padding: 0.15rem 0.7rem; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--muted); font-size: 0.88rem;
+}
+
+.mm-question { font-size: 1.2rem; line-height: 1.7; }
+.mm-inline { white-space: nowrap; }
+.mm-display { display: block; overflow-x: auto; overflow-y: hidden; }
+.mm-display .katex-display { margin: 0.6rem 0; }
+
+.mm-answer { margin-top: 1.5rem; }
+.mm-answer label { font-weight: 600; color: var(--text); margin-bottom: 0.35rem; }
+.mm-answer-row { display: flex; gap: 0.6rem; }
+.mm-answer-row input { flex: 0 1 16rem; min-width: 0; font-size: 1.15rem; }
+.mm-help { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.88rem; }
+.mm-feedback { min-height: 1.6rem; margin: 0.8rem 0; font-weight: 600; }
+.mm-feedback.right { color: var(--mm-right); }
+.mm-feedback.wrong { color: var(--error); }
+
+.mm-solution { border-top: 1px solid var(--border); padding-top: 1.1rem; }
+.mm-steps { margin: 0; padding-left: 1.5rem; }
+.mm-steps:empty { display: none; }
+.mm-steps li { margin-bottom: 1.2rem; }
+.mm-steps li::marker { font-weight: 700; color: var(--accent); }
+.mm-steps h3 { font-size: 1.02rem; margin: 0 0 0.25rem; }
+
+.mm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.mm-next { justify-content: flex-end; }
+
+@media (max-width: 480px) {
+  .mm-steps { padding-left: 1.2rem; }
+  .mm-steps .mm-display { font-size: 0.86rem; margin-left: -1.2rem; }
+}
