@@ -1,102 +1,73 @@
 // Math Meet Practice. The address picks the screen, so the browser's Back button works:
 //   #/                            pick by meet or by topic
-//   #/meet/2021-10                a paper's rounds, then /matrices or /team, then a question: /matrices/4, /team/7
+//   #/meet/2021-10                a paper's rounds, then /matrices for a whole round, or /team and /team/7
 //   #/topic/matrices              a topic from every paper, then /4 for its 4 point questions
 import { checkAnswer } from './lib/answers.js';
 import {
   PAPERS, TOPICS, POINTS, paperById, paperName, topicById, roundsOf, roundQuestions, paperQuestions, topicQuestions,
-  pickQuestion,
+  individualRounds, pickQuestion,
 } from './lib/library.js';
-import { FIGURES } from './figures.js';
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
+import { cleanRounds, roundKey, roundState, meetScore } from './lib/rounds.js';
+import { roundScreen } from './round.js';
+import {
+  el, mathText, fitMath, figure, heading, lede, tagList, solution, answerInput, HELP,
+} from './view.js';
 
-const KEY = 'mm-progress';
 const screen = document.getElementById('screen');
 const crumbs = document.getElementById('crumbs');
 
-function load() {
+function load(key) {
   try {
-    return cleanProgress(JSON.parse(localStorage.getItem(KEY)));
+    return JSON.parse(localStorage.getItem(key));
   } catch {
-    return {};
+    return null;
   }
 }
 
-let progress = load();
-
-function save() {
+function save(key, value) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(progress));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Private browsing: nothing is kept between visits.
   }
 }
 
-/** el('p', { class: 'x', onclick: fn }, 'text', child) */
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(props)) {
-    if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
-    else if (typeof value === 'boolean') node.toggleAttribute(name, value);
-    else node.setAttribute(name, value);
-  }
-  node.append(...children);
-  return node;
+let progress = cleanProgress(load('mm-progress'));
+let rounds = cleanRounds(load('mm-rounds'));
+
+function solved(question, helped) {
+  progress = markSolved(progress, question.id, helped);
+  save('mm-progress', progress);
 }
 
-/** Text with $inline$ math, $$display$$ math and **bold**. */
-function mathText(text, props) {
-  const box = el('div', props);
-  text.split(/(\$\$[^$]+\$\$|\$[^$]+\$|\*\*[^*$]+\*\*)/).forEach((part) => {
-    if (part.startsWith('**')) {
-      box.append(el('strong', {}, part.slice(2, -2)));
-      return;
-    }
-    if (!part.startsWith('$')) {
-      box.append(part);
-      return;
-    }
-    const display = part.startsWith('$$');
-    const source = part.replace(/^\$+|\$+$/g, '');
-    const span = el('span', { class: display ? 'mm-display' : 'mm-inline' });
-    if (window.katex) window.katex.render(source, span, { displayMode: display, throwOnError: false });
-    else span.textContent = source;
-    box.append(span);
-  });
-  return box;
-}
-
-/** Shrinks math lines that are wider than the screen, a little; past that they scroll. */
-function fitMath(root) {
-  root.querySelectorAll('.mm-display').forEach((line) => {
-    if (line.scrollWidth <= line.clientWidth) return;
-    const size = parseFloat(getComputedStyle(line).fontSize);
-    line.style.fontSize = `${size * Math.max(0.65, (line.clientWidth / line.scrollWidth) * 0.98)}px`;
-  });
-}
-
-/** A diagram from figures.js, as a list to spread (empty when there is none). */
-function figure(name) {
-  if (!name) return [];
-  const box = el('div', { class: 'mm-figure' });
-  box.innerHTML = FIGURES[name]();
-  return [box];
-}
+/** What a round's screen may read and change; setting `rounds` saves them. */
+const store = {
+  get rounds() { return rounds; },
+  set rounds(value) {
+    rounds = value;
+    save('mm-rounds', rounds);
+  },
+  solved,
+};
 
 const solvedMark = (done, total) => (total === 1
   ? (done ? '✓ Solved' : 'Not solved yet')
   : `${done} of ${total} solved`);
 
-function card(href, title, about, questions) {
-  const done = countSolved(progress, questions);
+function card(href, title, about, mark, done) {
   return el('li', {}, el('a', { class: 'tool-card', href },
     el('h3', {}, title),
     el('p', {}, about),
-    el('p', { class: done === questions.length ? 'mm-mark done' : 'mm-mark' }, solvedMark(done, questions.length))));
+    el('p', { class: done ? 'mm-mark done' : 'mm-mark' }, mark)));
 }
 
-const heading = (text) => el('h1', { tabindex: '-1' }, text);
-const lede = (text) => el('p', { class: 'lede' }, text);
+/** A card that counts how many of its questions are solved. */
+function solvedCard(href, title, about, questions) {
+  const done = countSolved(progress, questions);
+  return card(href, title, about, solvedMark(done, questions.length), done === questions.length);
+}
+
 const grid = (...cards) => el('ul', { class: 'tool-grid mm-grid' }, ...cards);
 
 const section = (title, about, ...cards) => el('section', { class: 'mm-section' },
@@ -107,19 +78,42 @@ function homeScreen() {
     heading('Math Meet Practice'),
     lede('Try questions from real math meets. Pick a meet, or pick a topic.'),
     section('By meet', 'Work through one meet, round by round.', ...PAPERS.map((p) => {
-      const questions = paperQuestions(p);
-      return card(`#/meet/${p.id}`, paperName(p), `${roundsOf(p).length} rounds, ${questions.length} questions`, questions);
+      const meet = meetScore(p, rounds);
+      const mark = meet.complete ? `✓ Score: ${meet.score} of ${meet.outOf}`
+        : `${meet.submitted} of ${meet.rounds.length} rounds submitted`;
+      return card(`#/meet/${p.id}`, paperName(p),
+        `${roundsOf(p).length} rounds, ${paperQuestions(p).length} questions`, mark, meet.complete);
     })),
     section('By topic', 'Work on one topic, with questions from every meet.', ...TOPICS.map((t) =>
-      card(`#/topic/${t.id}`, t.name, t.about, topicQuestions(t.id)))),
+      solvedCard(`#/topic/${t.id}`, t.name, t.about, topicQuestions(t.id)))),
   ];
 }
 
+/** A round's card on its meet's screen: its score, or how far along it is. */
+function roundCard(paper, round) {
+  const { draft, again } = roundState(rounds, roundKey(paper, round.id));
+  const started = Object.keys(draft).length;
+  const total = roundQuestions(paper, round.id).length;
+  let mark = started ? `${started} of ${total} answers submitted` : 'Not started yet';
+  if (round.score !== null) mark = `✓ ${round.score} of ${round.outOf} points${again ? ', trying again' : ''}`;
+  return card(`#/meet/${paper.id}/${round.id}`, round.name, round.about, mark, round.score !== null);
+}
+
 function paperScreen(paper) {
+  const meet = meetScore(paper, rounds);
+  const all = meet.rounds.length;
+  const team = roundsOf(paper).filter((r) => !meet.rounds.some((one) => one.id === r.id));
   return [
     heading(paperName(paper)),
     lede('Pick a round.'),
-    grid(...roundsOf(paper).map((r) => card(`#/meet/${paper.id}/${r.id}`, r.name, r.about, roundQuestions(paper, r.id)))),
+    el('section', { class: 'panel mm-score', 'aria-label': 'Meet score' },
+      el('p', { class: 'mm-score-label' }, 'Meet score'),
+      el('p', { class: 'mm-score-number' }, meet.complete ? `${meet.score} of ${meet.outOf}` : 'Not finished yet'),
+      el('p', {}, meet.complete ? `From all ${all} individual rounds.`
+        : `${meet.submitted} of ${all} individual rounds submitted${meet.submitted ? `, with ${meet.score} of ${meet.soFar} points so far` : ''}.`
+          + ` Submit all ${all} to get your meet score.`)),
+    grid(...meet.rounds.map((r) => roundCard(paper, r)),
+      ...team.map((r) => solvedCard(`#/meet/${paper.id}/${r.id}`, r.name, `${r.about}. Not part of the meet score.`, roundQuestions(paper, r.id)))),
   ];
 }
 
@@ -131,7 +125,7 @@ function pointsScreen(name, base, questions) {
     lede('How many points do you want to go for?'),
     grid(...POINTS.map((p) => [p, questions.filter((q) => q.points === p)])
       .filter(([, some]) => some.length)
-      .map(([p, some]) => card(`${base}/${p}`, `${p} points`, LEVEL[p], some))),
+      .map(([p, some]) => solvedCard(`${base}/${p}`, `${p} points`, LEVEL[p], some))),
   ];
 }
 
@@ -139,17 +133,9 @@ function teamScreen(base, questions) {
   return [
     heading('Team Round'),
     lede('Pick a question.'),
-    grid(...questions.map((q) => card(`${base}/${q.key}`, `Question ${q.key}`, `${q.points} points`, [q]))),
+    grid(...questions.map((q) => solvedCard(`${base}/${q.key}`, `Question ${q.key}`, `${q.points} points`, [q]))),
   ];
 }
-
-const HELP = {
-  number: 'You can type a whole number, a decimal like 3.5, or a fraction like 7/2 or 3 1/2.',
-  letter: 'Type one letter.',
-  pair: 'Type an ordered pair like (3, 5).',
-  values: 'If there is more than one value, type them all, like 3 or 7/2.',
-  interval: 'Type it like 3 < x < 5. For ≤, type <=.',
-};
 
 const MESSAGE = {
   empty: 'Type an answer first.',
@@ -158,30 +144,6 @@ const MESSAGE = {
   wrong: 'Not quite. Check your work and try again, or open the solution.',
 };
 
-function solution(question, onOpen) {
-  const { steps } = question;
-  let shown = 0;
-  const list = el('ol', { class: 'mm-steps' });
-  const next = el('button', { type: 'button', class: 'secondary', onclick: () => reveal(1) }, 'Show solution');
-  const all = el('button', { type: 'button', class: 'secondary', hidden: true, onclick: () => reveal(steps.length) }, 'Show all steps');
-
-  function reveal(count) {
-    if (!shown) onOpen();
-    const first = shown;
-    shown = Math.min(steps.length, shown + count);
-    steps.slice(first, shown).forEach((step) => {
-      list.append(el('li', { tabindex: '-1' }, el('h3', {}, step.title), mathText(step.body), ...figure(step.figure)));
-    });
-    fitMath(list);
-    next.textContent = `Next step (${shown} of ${steps.length} shown)`;
-    next.hidden = shown === steps.length;
-    all.hidden = next.hidden;
-    list.children[first].focus({ preventScroll: true });
-    list.children[first].scrollIntoView({ block: 'nearest' });
-  }
-  return el('section', { class: 'mm-solution', 'aria-label': 'Solution' }, list, el('div', { class: 'mm-actions' }, next, all));
-}
-
 /**
  * One question. `others` are the questions New question moves between, `name` its topic or round, and
  * `next` the link at the bottom: { href, text }.
@@ -189,9 +151,7 @@ function solution(question, onOpen) {
 function questionScreen({ question, others, name, next }) {
   let helped = false;
 
-  const input = el('input', {
-    id: 'answer', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'answer-help',
-  });
+  const input = answerInput('answer');
   const feedback = el('p', { class: 'mm-feedback', role: 'status' });
   const help = HELP[question.answer.type];
 
@@ -202,8 +162,7 @@ function questionScreen({ question, others, name, next }) {
       const result = checkAnswer(question.answer, input.value);
       feedback.className = `mm-feedback ${result}`;
       if (result === 'right') {
-        progress = markSolved(progress, question.id, helped);
-        save();
+        solved(question, helped);
         feedback.textContent = `✓ Correct! That's worth ${question.points} points.`;
       } else {
         feedback.textContent = result === 'unreadable' ? `I can't read that. ${help}` : MESSAGE[result];
@@ -229,7 +188,7 @@ function questionScreen({ question, others, name, next }) {
   if (question.team) tags.splice(1, 0, `${question.points} points`);
   return [
     heading(question.team ? `Question ${question.key}` : `${question.points} point question`),
-    el('p', { class: 'mm-tags' }, ...tags.map((tag) => el('span', {}, tag))),
+    tagList(...tags),
     el('div', { class: 'panel' }, mathText(question.text, { class: 'mm-question' }), ...figure(question.figure), form, feedback,
       solution(question, () => { helped = true; })),
     links,
@@ -270,6 +229,15 @@ function screenFor([kind, id, ...rest]) {
     base += `/${roundId}`;
   }
   trail.push([base, place.name]);
+  if (paper && individualRounds(paper).includes(place)) {
+    const redraw = () => route(true);
+    return {
+      trail,
+      nodes: roundScreen({
+        paper, paperTitle: paperName(paper), round: place, questions: roundQuestions(paper, place.id), store, redraw,
+      }),
+    };
+  }
 
   const questions = paper ? roundQuestions(paper, place.id) : topicQuestions(place.id);
   const { team } = questions[0];

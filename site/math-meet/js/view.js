@@ -1,0 +1,95 @@
+// The pieces every Math Meet screen is drawn with.
+import { FIGURES } from './figures.js';
+
+/** el('p', { class: 'x', onclick: fn }, 'text', child) */
+export function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
+    else if (typeof value === 'boolean') node.toggleAttribute(name, value);
+    else node.setAttribute(name, value);
+  }
+  node.append(...children);
+  return node;
+}
+
+/** Text with $inline$ math, $$display$$ math and **bold**. */
+export function mathText(text, props) {
+  const box = el('div', props);
+  text.split(/(\$\$[^$]+\$\$|\$[^$]+\$|\*\*[^*$]+\*\*)/).forEach((part) => {
+    if (part.startsWith('**')) {
+      box.append(el('strong', {}, part.slice(2, -2)));
+      return;
+    }
+    if (!part.startsWith('$')) {
+      box.append(part);
+      return;
+    }
+    const display = part.startsWith('$$');
+    const source = part.replace(/^\$+|\$+$/g, '');
+    const span = el('span', { class: display ? 'mm-display' : 'mm-inline' });
+    if (window.katex) window.katex.render(source, span, { displayMode: display, throwOnError: false });
+    else span.textContent = source;
+    box.append(span);
+  });
+  return box;
+}
+
+/** Shrinks math lines that are wider than the screen, a little; past that they scroll. */
+export function fitMath(root) {
+  root.querySelectorAll('.mm-display').forEach((line) => {
+    if (line.scrollWidth <= line.clientWidth) return;
+    const size = parseFloat(getComputedStyle(line).fontSize);
+    line.style.fontSize = `${size * Math.max(0.65, (line.clientWidth / line.scrollWidth) * 0.98)}px`;
+  });
+}
+
+/** A diagram from figures.js, as a list to spread (empty when there is none). */
+export function figure(name) {
+  if (!name) return [];
+  const box = el('div', { class: 'mm-figure' });
+  box.innerHTML = FIGURES[name]();
+  return [box];
+}
+
+export const heading = (text) => el('h1', { tabindex: '-1' }, text);
+export const lede = (text) => el('p', { class: 'lede' }, text);
+export const tagList = (...tags) => el('p', { class: 'mm-tags' }, ...tags.map((tag) => el('span', {}, tag)));
+
+/** The box for an answer; its help line has the id `${id}-help`. */
+export const answerInput = (id) => el('input', {
+  id, type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': `${id}-help`,
+});
+
+export const HELP = {
+  number: 'You can type a whole number, a decimal like 3.5, or a fraction like 7/2 or 3 1/2.',
+  letter: 'Type one letter.',
+  pair: 'Type an ordered pair like (3, 5).',
+  values: 'If there is more than one value, type them all, like 3 or 7/2.',
+  interval: 'Type it like 3 < x < 5. For ≤, type <=.',
+};
+
+/** The solution, opened one step at a time. `onOpen` runs when the first step shows. */
+export function solution(question, onOpen) {
+  const { steps } = question;
+  let shown = 0;
+  const list = el('ol', { class: 'mm-steps' });
+  const next = el('button', { type: 'button', class: 'secondary', onclick: () => reveal(1) }, 'Show solution');
+  const all = el('button', { type: 'button', class: 'secondary', hidden: true, onclick: () => reveal(steps.length) }, 'Show all steps');
+
+  function reveal(count) {
+    if (!shown) onOpen();
+    const first = shown;
+    shown = Math.min(steps.length, shown + count);
+    steps.slice(first, shown).forEach((step) => {
+      list.append(el('li', { tabindex: '-1' }, el('h3', {}, step.title), mathText(step.body), ...figure(step.figure)));
+    });
+    fitMath(list);
+    next.textContent = `Next step (${shown} of ${steps.length} shown)`;
+    next.hidden = shown === steps.length;
+    all.hidden = next.hidden;
+    list.children[first].focus({ preventScroll: true });
+    list.children[first].scrollIntoView({ block: 'nearest' });
+  }
+  return el('section', { class: 'mm-solution', 'aria-label': 'Solution' }, list, el('div', { class: 'mm-actions' }, next, all));
+}

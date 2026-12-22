@@ -397,10 +397,16 @@ word-flash-cards/
 
 ## Math Meet Practice
 
-`site/math-meet/` gives students questions from past math meets. They start by meet (a paper, then one
-of its rounds, the Team Round included) or by topic (one kind of question from every paper), then pick
-a question, type an answer, and can open the solution one step at a time. So far it has Meet 1 from
-October 2021 and October 2022.
+`site/math-meet/` gives students questions from past math meets. They start by
+meet (a paper, then one of its rounds) or by topic (one kind of question from every paper, picked by
+points). So far it has Meet 1 from October 2021 and October 2022.
+
+- **By meet**, an individual round is one screen with its three questions. The student submits each
+  answer, and can change it until they press Submit round. Then the round is scored (out of 12) and
+  shows the right answers and solutions. Once all five are submitted, the meet is scored out of 60.
+  Try this round again keeps the old score until the round is submitted again. The Team Round is
+  one question at a time and is not part of the meet score.
+- **By topic**, each answer is checked right away, and the solution can be opened at any time.
 
 ```
 math-meet/
@@ -412,7 +418,10 @@ math-meet/
                       names one with `figure`)
   js/lib/answers.js   no DOM, unit tested: reads and checks answers as exact fractions
   js/lib/progress.js  no DOM, unit tested: which questions are solved (`mm-progress`)
-  js/page.js          the screens
+  js/lib/rounds.js    no DOM, unit tested: submitted answers, round and meet scores (`mm-rounds`)
+  js/page.js          the screens, and the round screen's saved data
+  js/round.js         the round screen: open, and marked
+  js/view.js          the pieces every screen is drawn with: math, diagrams, solutions
 ```
 
 - Equal forms all count: −11/5, −2 1/5 and −2.2. A decimal that never ends can be rounded, to at
