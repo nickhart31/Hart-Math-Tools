@@ -20,29 +20,6 @@
     <p class="lede">See how to solve a linear equation and how to write out the work, one line at a time,
       the way it goes on the board.</p>
 
-    <section class="panel es-settings" aria-label="Settings">
-      <fieldset class="es-options">
-        <legend>Kind of equation</legend>
-        <div class="es-chips" id="type-options"></div>
-      </fieldset>
-      <fieldset class="es-options">
-        <legend>Level</legend>
-        <div class="es-chips" id="level-options"></div>
-      </fieldset>
-      <label class="es-switch">
-        <input type="checkbox" role="switch" id="write-toggle">
-        <span>Write each line in chalk<small>On: each line is written out, one after another. Off: lines appear at once.</small></span>
-      </label>
-      <label class="es-switch es-sub">
-        <input type="checkbox" role="switch" id="beta-toggle">
-        <span>Beta does the writing<small>Beta from Meet the Helpers writes each line, pencil in hand. Needs the switch above on.</small></span>
-      </label>
-      <label class="es-switch">
-        <input type="checkbox" role="switch" id="coach-toggle">
-        <span>Delta coaches<small>Delta stands in the corner of the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes beside the board.</small></span>
-      </label>
-    </section>
-
     <section class="panel es-panel">
       <!-- Grainy chalk: a little wobble on the edges, and a few specks where the chalk skipped. -->
       <svg class="es-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -82,6 +59,22 @@
         <button type="button" class="secondary" id="hide">Start over</button>
         <button type="button" class="secondary" id="new">New problem</button>
       </div>
+    </section>
+
+    <section class="panel es-settings" aria-label="Settings">
+      <div class="es-form" id="equation-options"></div>
+      <label class="es-switch">
+        <input type="checkbox" role="switch" id="write-toggle">
+        <span>Write each line in chalk<small>On: each line is written out, one after another. Off: lines appear at once.</small></span>
+      </label>
+      <label class="es-switch es-sub">
+        <input type="checkbox" role="switch" id="beta-toggle">
+        <span>Beta does the writing<small>Beta from Meet the Helpers writes each line, pencil in hand. Needs the switch above on.</small></span>
+      </label>
+      <label class="es-switch">
+        <input type="checkbox" role="switch" id="coach-toggle">
+        <span>Delta coaches<small>Delta stands in the corner of the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes beside the board.</small></span>
+      </label>
     </section>
   </main>
 

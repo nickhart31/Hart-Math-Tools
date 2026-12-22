@@ -33,12 +33,13 @@
         </filter>
       </svg>
       <div class="wb-frame">
-        <p class="wb-task">Solve for x.</p>
+        <p class="wb-task">Solve for <span id="solve-for">x</span>.</p>
         <div id="board"></div>
       </div>
       <div class="sw-controls" id="controls">
         <p class="sw-msg" id="msg" role="status"></p>
         <div class="sw-actions" id="moves" role="group" aria-label="Moves"></div>
+        <div class="sw-actions" id="verdicts" role="group" aria-label="Number of solutions"></div>
         <div class="sw-actions">
           <button type="button" id="submit">Next</button>
           <button type="button" id="review">Check my work</button>
@@ -51,14 +52,7 @@
     </section>
 
     <section class="panel sw-settings" aria-label="Settings">
-      <fieldset class="sw-options">
-        <legend>Kind of equation</legend>
-        <div class="sw-chips" id="type-options"></div>
-      </fieldset>
-      <fieldset class="sw-options">
-        <legend>Level</legend>
-        <div class="sw-chips" id="level-options"></div>
-      </fieldset>
+      <div class="sw-form" id="equation-options"></div>
       <fieldset class="sw-options">
         <legend>Check my work</legend>
         <div class="sw-chips" id="mode-options"></div>

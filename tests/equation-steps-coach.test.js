@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TYPES, LEVELS, makeEquation } from '../site/equation-steps/js/equations.js';
+import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps/js/make.js';
 import { hintsFor, taskFor, greeting, cheer } from '../site/equation-steps/js/coach.js';
 
 function seeded(seed) {
@@ -15,7 +15,13 @@ function seeded(seed) {
 const problems = [];
 const rng = seeded(7);
 for (const level of LEVELS.map((l) => l.id)) {
-  for (const { id } of TYPES) for (let i = 0; i < 40; i++) problems.push(makeEquation(id, level, rng));
+  for (const kinds of [...KINDS.map((k) => [k.id]), KINDS.slice(1).map((k) => k.id)]) {
+    for (const { id: number } of NUMBERS) {
+      for (const variables of ['one', 'literal']) {
+        for (let i = 0; i < 6; i++) problems.push(makeEquation({ kinds, level, numbers: [number], variables, solutions: ['one', 'none', 'all'] }, rng));
+      }
+    }
+  }
 }
 
 test('every step after the first says which move it is', () => {
@@ -40,15 +46,16 @@ test('Delta has a question, then the move, for every step', () => {
 });
 
 test('hints name the actual numbers', () => {
-  const eq = makeEquation('two-step', 'easy', seeded(3));
+  const eq = makeEquation({}, seeded(3));
   const add = eq.steps.findIndex((s) => s.move?.id === 'add');
-  const n = Math.abs(eq.steps[add].move.n);
+  const n = eq.steps[add].move.amount;
   assert.match(hintsFor(eq, add)[1], new RegExp(`(Subtract|Add) ${n}`));
 });
 
 test('the task, greeting and cheers', () => {
-  const eq = makeEquation('mixed', 'easy', seeded(5));
+  const eq = makeEquation({}, seeded(5));
   assert.equal(taskFor(eq), 'Solve for x.');
+  assert.equal(taskFor({ solveFor: 'W' }), 'Solve for W.');
   assert.match(greeting(eq, seeded(2)), /Hint/);
   const answer = eq.steps.findIndex((s) => s.answer);
   assert.match(cheer(eq, answer, false, seeded(1)), /answer/);

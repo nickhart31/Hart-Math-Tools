@@ -21,7 +21,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 function slotHtml(s) {
   return `<span class="wb-slot">${s.prefix ? `<span>${esc(s.prefix)}</span>` : ''}`
     + `<input type="text" id="wb-${esc(s.id)}" data-slot="${esc(s.id)}" value="${esc(s.value)}" aria-label="${esc(s.label)}"`
-    + `${s.required ? ' data-required' : ''}${s.bad ? ' aria-invalid="true"' : ''} maxlength="9" autocomplete="off" autocapitalize="off" spellcheck="false">`
+    + `${s.required ? ' data-required' : ''}${s.bad ? ' aria-invalid="true"' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`
     + `${s.suffix ? `<span>${esc(s.suffix)}</span>` : ''}</span>`;
 }
 const partHtml = (p) => (p.slot ? slotHtml(p.slot) : p.html);

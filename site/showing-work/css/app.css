@@ -28,3 +28,11 @@
 .sw-actions button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .sw-move { background: var(--accent-soft); color: var(--text); border: 2px solid var(--accent); font-weight: 600; padding: 0.4rem 0.8rem; }
 @media (max-width: 720px) { .sw-actions button { padding: 0.35rem 0.65rem; font-size: 0.92rem; } }
+
+/* The equation settings, two to a row where there is room. */
+.sw-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+.sw-form .sw-wide { grid-column: 1 / -1; }
+.sw-hint { display: block; margin-top: 0.4rem; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
+.sw-chip:has(input:disabled) { opacity: 0.5; cursor: default; }
+@media (max-width: 720px) { .sw-form { grid-template-columns: minmax(0, 1fr); } }
+.sw-verdict { border-style: dashed; }

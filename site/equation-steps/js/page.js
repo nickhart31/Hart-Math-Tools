@@ -1,6 +1,7 @@
 // The Equation Steps page: makes an equation and writes its solution on the board, one line at a time.
 // (Calculus Steps started as a copy of this page; the two can change on their own.)
-import { TYPES, LEVELS, makeEquation } from './equations.js';
+import { makeEquation, readChoices } from './make.js';
+import { equationForm } from './form.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 import { hintsFor, taskFor, greeting, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER } from './coach.js';
 
@@ -20,36 +21,19 @@ function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
     return {
-      type: TYPES.some((t) => t.id === s.type) ? s.type : 'mixed',
-      level: LEVELS.some((l) => l.id === s.level) ? s.level : 'easy',
+      ...readChoices(s),
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
       coach: s.coach !== false,
     };
   } catch {
-    return { type: 'mixed', level: 'easy', write: WRITE_DEFAULT, beta: false, coach: true };
+    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true };
   }
 }
 const settings = loadSettings();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 
-function chips(box, name, list, current, onPick) {
-  if (typeof box === 'string') box = $(box);
-  for (const item of list) {
-    const label = document.createElement('label');
-    label.className = 'es-chip';
-    const input = document.createElement('input');
-    input.type = 'radio';
-    input.name = name;
-    input.value = item.id;
-    input.checked = item.id === current;
-    input.addEventListener('change', () => onPick(item.id));
-    label.append(input, item.label);
-    box.append(label);
-  }
-}
-chips('type-options', 'type', TYPES, settings.type, (id) => { settings.type = id; save(); newEquation(); });
-chips('level-options', 'level', LEVELS, settings.level, (id) => { settings.level = id; save(); newEquation(); });
+equationForm($('equation-options'), settings, 'es', () => { save(); newEquation(); });
 
 const writeToggle = $('write-toggle');
 const betaToggle = $('beta-toggle');
@@ -323,7 +307,7 @@ const expr = (w) => `<span class="es-expr">${w.html.replace(/′/g, '<span class
 function draw() {
   board.innerHTML = '';
   // What the problem asks for, at the top of the board.
-  cell('es-task', taskFor(eq).replace(/\bx\b/, '<i class="es-var">x</i>'), 0);
+  cell('es-task', taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.'), 0);
   let checkStarted = false;
   eq.steps.forEach((s, i) => {
     if (s.kind === 'op') {
@@ -353,6 +337,11 @@ function draw() {
       checkStarted = true;
       cell('es-checkhead', 'Check', i);
     }
+    if (s.verdict) {
+      cell('es-verdict', `<span>${s.verdict}</span>`, i);
+      cell('es-verdict-note', s.note, i);
+      return;
+    }
     const extra = s.kind === 'check' ? ' es-checkline' : s.rule ? ' es-ruleline' : '';
     const box = s.answer ? ' es-box' : '';
     cell(`es-l${extra}${box}`, expr(s.left), i);
@@ -361,6 +350,7 @@ function draw() {
     const note = s.kind === 'op' ? '' : s.note;
     const noteCls = s.done ? ' es-done-note' : s.answer ? ' es-answer-note' : '';
     cell(`es-note${noteCls}`, s.answer && !note ? 'The answer' : note, i);
+    if (s.also) cell('es-also', `You can also write it over one denominator: ${s.also}`, i);
   });
 }
 
@@ -392,10 +382,11 @@ function placeOps(animate = false) {
     op.style.marginLeft = '0px';
     const terms = [...above.querySelectorAll(':scope > .es-t')].filter((t) => t.dataset.k === c.dataset.under);
     const w = op.getBoundingClientRect().width;
+    const unlike = c.dataset.under !== 'all' && !terms.length;
     let left;
     if (c.dataset.under === 'all') left = e.left + e.width / 2 - w / 2;
     else if (terms.length) left = terms.at(-1).getBoundingClientRect().right - w;
-    else left = c.classList.contains('es-l') ? e.right - w : e.right + 8;
+    else left = unlike && c.classList.contains('es-l') ? e.left - w - 12 : e.right + 8; // beside, not under
     left = Math.max(left - base, 0);
     op.style.marginLeft = `${left}px`;
     const start = Math.min(e.left - base, left);
@@ -509,14 +500,14 @@ function show(n, mode = 'write', speed = 1) {
   if (betaOn() && route.length && !betaFrame) betaFrame = requestAnimationFrame(moveBeta);
   const last = eq.steps.length - 1;
   count.textContent = shown === 0
-    ? `${last} steps to go, counting the check.`
-    : shown === last ? 'Solved and checked.' : `Step ${shown} of ${last}`;
+    ? `${last} steps to go${eq.solution === 'one' ? ', counting the check' : ''}.`
+    : shown === last ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${shown} of ${last}`;
   nextBtn.disabled = allBtn.disabled = shown === last;
   hideBtn.disabled = shown === 0;
 }
 
 function newEquation() {
-  eq = makeEquation(settings.type, settings.level, Math.random, eq ? eq.text : '');
+  eq = makeEquation(settings, Math.random, eq ? eq.text : '');
   draw();
   chalkFreeAt = 0;
   route = [];

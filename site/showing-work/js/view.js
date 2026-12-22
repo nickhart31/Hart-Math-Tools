@@ -1,19 +1,16 @@
 // Turns the student's work (work.js) into lines for the board (../../js/lib/work-board.js).
 // No DOM, unit tested.
-import { SIDES, columns, resultCells, termBody, termText, sideText, opNote } from './work.js';
+import { MINUS, htmlStyle, termText, sideText } from '../../js/lib/terms.js';
+import { VERDICTS } from '../../equation-steps/js/equations.js';
+import { SIDES, columns, resultCells, opNote } from './work.js';
 
-const MINUS = '\u2212';
 const SIGN = { '+': '+', '-': MINUS, '*': '\u00d7', '/': '' };
 const sideName = (s) => (s === 'L' ? 'left' : 'right');
 const isSum = (m) => m === '+' || m === '-';
 
-/** A term as HTML, with a stacked fraction where it has one. Only numbers, x and signs go in. */
-export function termHtml(t, first = true) {
-  const { top, den } = termBody(t);
-  const body = den === 1 ? top : `<span class="wb-frac"><span>${top}</span><span>${den}</span></span>`;
-  if (first) return (t.v.p < 0 ? MINUS : '') + body;
-  return (t.v.p < 0 ? `${MINUS} ` : '+ ') + body;
-}
+const HTML = htmlStyle((l) => l, (top, den) => `<span class="wb-frac"><span>${top}</span><span>${den}</span></span>`);
+/** A term as HTML, with a stacked fraction where it has one. Only numbers, letters and signs go in. */
+export const termHtml = (t, first = true) => termText(t, first, HTML);
 
 function sideView(w, line, s, active) {
   const placing = active && w.phase === 'place';
@@ -23,7 +20,7 @@ function sideView(w, line, s, active) {
 
   const wide = placing || (op?.cells && isSum(op.move) && op.cells[s].some((c) => c.i >= terms.length));
   const view = {
-    cols: (wide && isSum(placing ? w.move : op.move) ? columns(terms) : terms).map((t, i) => t && {
+    cols: (wide && isSum(placing ? w.move : op.move) ? columns(terms, line.literal) : terms).map((t, i) => t && {
       html: termHtml(t, i === 0),
       dim: t.v.p === 0 && terms.length > 1,
       pick: active && w.phase === 'combine' && t.k !== 'g' && t.v.p !== 0
@@ -62,7 +59,7 @@ function sideView(w, line, s, active) {
 
 /** The whole board, one entry for each line of work. */
 export function boardLines(w) {
-  return w.lines.map((line, n) => {
+  const lines = w.lines.map((line, n) => {
     const active = n === w.lines.length - 1 && ['combine', 'place', 'result'].includes(w.phase);
     const issue = n === w.marked ? line.issue : null;
     return {
@@ -75,4 +72,10 @@ export function boardLines(w) {
       bad: Boolean(issue) || (w.marked >= 0 && n === w.marked + 1 && w.lines[w.marked].issue.stage === 'result'),
     };
   });
+  const { verdict } = w.lines.at(-1);
+  if (verdict) {
+    const col = { html: VERDICTS[verdict], dim: false, pick: null };
+    lines.push({ sides: [{ cols: [col], under: [], result: [] }], note: '', underNote: '', active: false, answer: true, bad: false });
+  }
+  return lines;
 }

@@ -223,3 +223,18 @@
   .es-bubble { font-size: 0.88rem; margin-bottom: 1.4rem; max-height: 7.2rem; overflow-y: auto; }
 }
 
+
+/* The equation settings, two to a row where there is room. */
+.es-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+.es-form .es-wide { grid-column: 1 / -1; }
+.es-hint { display: block; margin-top: 0.4rem; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
+.es-chip:has(input:disabled) { opacity: 0.5; cursor: default; }
+@media (max-width: 720px) { .es-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* "No solution" or "Infinitely many solutions", boxed like an answer. */
+.es-verdict { grid-column: 1 / 4; text-align: center; padding: 0.9rem 0.35rem 0.4rem; font-weight: 700; white-space: nowrap; }
+.es-verdict span { display: inline-block; padding: 0.1rem 0.7rem; border: 3px solid var(--es-box); border-radius: 14px 6px 16px 5px / 6px 14px 5px 12px; transform: rotate(-0.6deg); }
+.es-verdict-note { font-size: 1.05rem; color: var(--es-box); font-weight: 700; padding: 0.5rem 0 0 1.4rem; line-height: 1.3; }
+/* The answer written another way. */
+.es-also { grid-column: 1 / -1; margin-top: 0.7rem; font-size: 1.05rem; color: var(--es-note); contain: inline-size; }
+@media (max-width: 640px) { .es-verdict { font-size: 0.85em; } .es-verdict-note { grid-column: 1 / -1; padding: 0; text-align: center; font-size: 0.88rem; contain: inline-size; } .es-also { text-align: center; font-size: 0.88rem; } }
