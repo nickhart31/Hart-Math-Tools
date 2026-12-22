@@ -401,11 +401,11 @@ word-flash-cards/
 meet (a paper, then one of its rounds) or by topic (one kind of question from every paper, picked by
 points). So far it has Meet 1 from October 2021 and October 2022.
 
-- **By meet**, an individual round is one screen with its three questions. The student submits each
-  answer, and can change it until they press Submit round. Then the round is scored (out of 12) and
-  shows the right answers and solutions. Once all five are submitted, the meet is scored out of 60.
-  Try this round again keeps the old score until the round is submitted again. The Team Round is
-  one question at a time and is not part of the meet score.
+- **By meet**, a round is one screen with all its questions: three, or nine in the Team Round. The
+  student submits each answer, and can change it until they press Submit round. Then the round is
+  scored and shows the right answers and solutions. A meet has two scores, never added together:
+  individual, out of 60, once all five individual rounds are submitted, and team, out of 36. Try this
+  round again keeps the old score until the round is submitted again.
 - **By topic**, each answer is checked right away, and the solution can be opened at any time.
 
 ```
@@ -429,7 +429,7 @@ math-meet/
 - An answer can also be a letter, an ordered pair, several values or an interval; the types are listed at
   `checkAnswer` in `answers.js`.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
-  in `library.js`. A paper's Team Round is its `team` round, and is only listed under its meet. In a
+  in `library.js`. A paper's Team Round is its `team` round, which is also a topic. In a
   topic with several questions for the same points, New question moves between them.
 - Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`.
 - KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).
