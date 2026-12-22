@@ -6,17 +6,15 @@ import october2022 from '../meets/2022-10-meet-1.js';
 /** One paper for each PDF, oldest first. */
 export const PAPERS = [october2021, october2022];
 
-/** The topics of the individual rounds. A paper's round uses its topic's id. */
+/** The topics, in the order of a paper's rounds. A round uses its topic's id; the Team Round mixes them. */
 export const TOPICS = [
   { id: 'star-operations', name: 'Star Operations', about: 'Arithmetic with made-up operations like x * y' },
   { id: 'inequalities', name: 'Inequalities and Absolute Value', about: 'Solve them, graph them, count solutions' },
   { id: 'matrices', name: 'Matrices, Determinants and Systems', about: 'Determinants, inverses, systems of equations' },
   { id: 'number-theory', name: 'Number Theory', about: 'Factors, multiples and remainders' },
   { id: 'similarity', name: 'Geometric Similarities', about: 'Similar shapes, scale and parallel lines' },
+  { id: 'team', name: 'Team Round', about: 'Mixed questions for a team to solve together' },
 ];
-
-/** The Team Round mixes topics, so it is only found through its paper. */
-const TEAM = { id: 'team', name: 'Team Round', about: 'Mixed questions for a team to solve together' };
 
 export const POINTS = [3, 4, 5];
 
@@ -24,11 +22,11 @@ export const paperById = (id) => PAPERS.find((p) => p.id === id);
 export const paperName = (paper) => `Meet ${paper.meet}, ${paper.date}`;
 export const topicById = (id) => TOPICS.find((t) => t.id === id);
 
-/** A paper's rounds, in topic order and then the Team Round. */
-export const roundsOf = (paper) => [...TOPICS, TEAM].filter((r) => paper.rounds[r.id]);
+/** A paper's rounds; the Team Round is last. */
+export const roundsOf = (paper) => TOPICS.filter((r) => paper.rounds[r.id]);
 
 /** The rounds that make the meet score: all but the Team Round. */
-export const individualRounds = (paper) => roundsOf(paper).filter((r) => r !== TEAM);
+export const individualRounds = (paper) => roundsOf(paper).filter((r) => r.id !== 'team');
 
 /**
  * The questions of one round, with their place filled in. `key` names a question in its round: its
@@ -37,12 +35,12 @@ export const individualRounds = (paper) => roundsOf(paper).filter((r) => r !== T
 export function roundQuestions(paper, roundId) {
   const round = paper.rounds[roundId];
   return round.problems.map((problem, i) => {
-    const key = roundId === TEAM.id ? i + 1 : problem.points;
+    const key = roundId === 'team' ? i + 1 : problem.points;
     return {
       ...problem,
       key,
       id: `${paper.id}/${roundId}/${key}`,
-      team: roundId === TEAM.id,
+      team: roundId === 'team',
       paper,
       calculators: round.calculators,
     };
