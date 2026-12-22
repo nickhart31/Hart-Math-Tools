@@ -27,6 +27,9 @@ export const topicById = (id) => TOPICS.find((t) => t.id === id);
 /** A paper's rounds, in topic order and then the Team Round. */
 export const roundsOf = (paper) => [...TOPICS, TEAM].filter((r) => paper.rounds[r.id]);
 
+/** The rounds that make the meet score: all but the Team Round. */
+export const individualRounds = (paper) => roundsOf(paper).filter((r) => r !== TEAM);
+
 /**
  * The questions of one round, with their place filled in. `key` names a question in its round: its
  * points (3, 4, 5), or its number (1 to 9) in the Team Round. The id is saved with students' progress.

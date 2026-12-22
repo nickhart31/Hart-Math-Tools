@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkAnswer } from '../site/math-meet/js/lib/answers.js';
+import { checkAnswer, answerText } from '../site/math-meet/js/lib/answers.js';
 import {
   PAPERS, TOPICS, POINTS, paperById, roundsOf, roundQuestions, paperQuestions, topicQuestions, pickQuestion,
 } from '../site/math-meet/js/lib/library.js';
 import { FIGURES } from '../site/math-meet/js/figures.js';
 import { cleanProgress, markSolved } from '../site/math-meet/js/lib/progress.js';
+import {
+  cleanRounds, roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, meetScore,
+} from '../site/math-meet/js/lib/rounds.js';
 
 const module = { exports: {} };
 new Function('module', 'exports', readFileSync(
@@ -237,11 +240,7 @@ test('papers and topics hold the same individual questions, and every question w
   for (const t of TOPICS) for (const p of POINTS) assert.ok(topicQuestions(t.id, p).length, `${t.id} ${p}`);
   for (const paper of PAPERS) assert.equal(roundsOf(paper).length, Object.keys(paper.rounds).length);
   for (const q of all) {
-    const { type, value, values, low, high } = q.answer;
-    const typed = {
-      pair: () => `(${value.join(', ')})`, values: () => values.join(' or '), interval: () => `${low} < x < ${high}`,
-    }[type]?.() ?? value;
-    assert.equal(checkAnswer(q.answer, typed), 'right', q.id);
+    assert.equal(checkAnswer(q.answer, answerText(q.answer)), 'right', q.id);
     for (const name of [q.figure, ...q.steps.map((s) => s.figure)]) if (name) assert.match(FIGURES[name](), /^<svg .*aria-label=/);
     for (const text of [q.text, ...q.steps.map((s) => s.body)]) {
       assert.equal((text.match(/\$/g) || []).length % 2, 0, text);
@@ -256,4 +255,50 @@ test('progress keeps a question solved without help, and unsolved questions come
   assert.deepEqual(markSolved({ a: 'solved' }, 'a', true), { a: 'solved' });
   assert.deepEqual(markSolved({ a: 'helped' }, 'a', false), { a: 'solved' });
   assert.equal(pickQuestion([{ id: 'a' }, { id: 'b' }], { a: 'helped' }).id, 'b');
+});
+
+test('a round is scored from its submitted answers, and can be tried again', () => {
+  const paper = paperById('2021-10');
+  const questions = roundQuestions(paper, 'matrices');
+  const key = roundKey(paper, 'matrices');
+  let rounds = setAnswer({}, key, 3, '-2.2');
+  rounds = setAnswer(rounds, key, 4, '5');
+  rounds = setAnswer(rounds, key, 4, null);
+  rounds = setAnswer(rounds, key, 4, '39');
+  assert.deepEqual(roundState(rounds, key).draft, { 3: '-2.2', 4: '39' });
+  assert.equal(meetScore(paper, rounds).submitted, 0);
+
+  rounds = submitRound(rounds, key, '2026-12-22');
+  const { score, outOf, marks } = gradeRound(questions, roundState(rounds, key).done.answers);
+  assert.deepEqual([score, outOf], [3, 12]);
+  assert.deepEqual([3, 4, 5].map((k) => marks[k].result), ['right', 'wrong', 'empty']);
+
+  rounds = setAnswer(startAgain(rounds, key), key, 3, '1');
+  assert.equal(meetScore(paper, rounds).score, 3); // the old score stands until the round is submitted again
+  assert.equal(meetScore(paper, keepScore(rounds, key)).score, 3);
+  assert.equal(meetScore(paper, submitRound(rounds, key, '')).score, 0);
+  assert.deepEqual(cleanRounds(JSON.parse(JSON.stringify(rounds))), rounds);
+});
+
+test('a meet is scored out of 60 once its five individual rounds are in', () => {
+  for (const paper of PAPERS) {
+    let rounds = {};
+    meetScore(paper, rounds).rounds.forEach((round, i) => {
+      assert.equal(meetScore(paper, rounds).complete, false);
+      const key = roundKey(paper, round.id);
+      for (const q of roundQuestions(paper, round.id)) {
+        if (i || q.points !== 5) rounds = setAnswer(rounds, key, q.key, answerText(q.answer));
+      }
+      rounds = submitRound(rounds, key, '');
+    });
+    const { complete, score, outOf, submitted } = meetScore(paper, rounds);
+    assert.deepEqual([complete, score, outOf, submitted], [true, 55, 60, 5]);
+  }
+});
+
+test('broken saved rounds are dropped', () => {
+  assert.deepEqual(cleanRounds(null), {});
+  assert.deepEqual(cleanRounds({ a: 1, b: { draft: { 3: 5, 4: 'x' }, done: 'no', again: true } }), {
+    b: { draft: { 4: 'x' }, done: null, again: false },
+  });
 });

@@ -182,3 +182,13 @@ export function checkAnswer(answer, text) {
   if (mayRound && enough && (rounded || typed.open)) return 'right';
   return mayRound ? 'close' : 'wrong';
 }
+
+/** The right answer, written out for a student. */
+export function answerText({ type, value, values, low, high }) {
+  const text = {
+    pair: () => `(${value.join(', ')})`,
+    values: () => values.join(' or '),
+    interval: () => `${low} < x < ${high}`,
+  }[type]?.() ?? value;
+  return text.replace(/-/g, '−');
+}

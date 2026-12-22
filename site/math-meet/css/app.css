@@ -58,6 +58,21 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .mm-next { justify-content: flex-end; }
 
+/* A whole round on one screen, and scores */
+.mm-round-question h2 { font-size: 1.1rem; margin: 0 0 0.6rem; }
+.mm-round-question .mm-feedback:empty { min-height: 0; margin: 0; }
+.mm-submitted { margin: 0 0 0.6rem; font-size: 1.1rem; }
+.mm-submitted strong, .mm-answers strong { overflow-wrap: anywhere; }
+.mm-round-end { text-align: center; }
+.mm-round-end .mm-actions, .mm-score .mm-actions { justify-content: center; }
+.mm-count { margin: 0 0 0.8rem; font-weight: 600; }
+.mm-answers { margin: 0 0 1.1rem; }
+.mm-score { text-align: center; }
+.mm-score p { margin: 0; }
+.mm-score .mm-score-label { color: var(--muted); font-weight: 600; }
+.mm-score .mm-score-number { font-size: 2rem; font-weight: 800; line-height: 1.3; }
+.mm-score .mm-actions { margin-top: 1rem; }
+
 @media (max-width: 480px) {
   .mm-svg text { font-size: 22px; } /* the diagrams shrink to fit, so their labels start bigger */
   .mm-steps { padding-left: 1.2rem; }
