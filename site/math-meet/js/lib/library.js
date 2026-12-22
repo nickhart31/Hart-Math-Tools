@@ -55,5 +55,10 @@ export const topicQuestions = (topicId, points) =>
     .flatMap((p) => roundQuestions(p, topicId))
     .filter((q) => !points || q.points === points);
 
+/** The Team questions of every paper by category: [{ topic, questions }], in topic order. */
+export const teamCategories = () => TOPICS
+  .map((topic) => ({ topic, questions: topicQuestions('team').filter((q) => q.category === topic.id) }))
+  .filter(({ questions }) => questions.length);
+
 /** The first question not solved yet, or the first one. */
 export const pickQuestion = (questions, progress) => questions.find((q) => !progress[q.id]) || questions[0];
