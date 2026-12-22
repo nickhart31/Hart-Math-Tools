@@ -201,9 +201,11 @@ problem makes another.
 
 ```
 equation-steps/
-  index.html          the settings (kind of equation, level) and the board
+  index.html          the board, and the settings under it
   css/app.css         styles for this page only (on top of ../css/style.css)
-  js/equations.js     no DOM, unit tested: the equation makers, the solver and the check
+  js/equations.js     no DOM, unit tested: the solver and the check
+  js/make.js          no DOM, unit tested: the settings' choices, and the equation makers
+  js/form.js          the settings themselves, the same in Showing Work
   js/coach.js         no DOM, unit tested: what Delta says (hints for each move, greetings, cheers)
   js/page.js          writes the steps on the board and places each operation under its term
   fonts/              Kalam (SIL Open Font License, OFL.txt), the handwriting font for the chalk
@@ -227,15 +229,28 @@ press says that's all the hints for that step. Delta also greets each new proble
 to look for, cheers the answer and the check, and says when a hinted step was the one shown.
 Tapping the bubble hides it.
 
-- Kinds: two-step, distributing, combine like terms, variables on both sides, or mixed.
-- Levels: Easy (positive numbers), Medium (negatives in the numbers and answers), Hard (negative
-  coefficients, x/3 style terms, a negative in front of parentheses, parentheses on both sides).
-- Every answer is a whole number. Each new equation is solved before it is shown, and it is only
+- Kinds (pick any): one-step, two-step, distributing, combine like terms, variables on both sides.
+  Every equation has all the picked kinds. One-step and two-step can't both be true, so with both
+  picked each equation is one or the other.
+- Number types (pick any): integers, fractions, decimals. Each equation uses one of the picked types.
+- Negatives on or off. Off still allows subtraction, but no line of the work has a negative number.
+- One variable, or literal equations: several letters, solved for the one the board names. Some are
+  known formulas (`FORMULAS` in `make.js`). The variable's terms always share the same letters, so
+  none of them need factoring.
+- Answers are always integers, or can be fractions or decimals.
+- Number of solutions (pick any): one, none or infinitely many. The last two need variables on both
+  sides and one variable.
+- Level A: small numbers, positive coefficients, the variable first. Level B: bigger numbers,
+  negative coefficients, terms in any order, the variable on either side. Level C: the biggest
+  numbers, coefficients inside parentheses, more terms to combine, parentheses on both sides.
+- Numbers are exact fractions all the way through (`js/lib/terms.js`, shared with Showing Work), and
+  are written as decimals in decimal problems. Each new equation is solved before it is shown, and it is only
   used if the solver gets back the answer it was built from and the numbers stay small.
 - The order of steps: distribute, combine like terms, move x to the side with the bigger x
   coefficient, move the number, then divide (or multiply for x/3). If x ends up on the right,
   a last line writes it with x first.
-- The chosen kind and level are saved in localStorage (`es-settings`).
+- The settings are saved in localStorage (`es-settings`). Easy, Medium and Hard from before are read
+  as Levels A, B and C.
 
 ## Showing Work
 
@@ -256,7 +271,11 @@ js/lib/work-board.js  the board itself: lines of math with typing boxes under th
 css/work-board.css    its styles
 ```
 
-- The equations, kinds and levels come from `equation-steps/js/equations.js`.
+- The equations and their settings come from `equation-steps/js/make.js` and `form.js`.
+- When variables are on both sides, **No solution** and **Infinitely many solutions** buttons are
+  there too. They are checked like a step, once the variable has canceled out.
+- In a literal equation the student types terms such as `-3b`, `c/a` or `5/(3a)`. Unlike terms go in
+  the empty column.
 - **Check my work** is after each step (a wrong step gets a hint and stays open) or only at the end
   (the student writes all of it, then Check my work marks the first wrong step, and Fix this step
   goes back to it with what they typed still there).

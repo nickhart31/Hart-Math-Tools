@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TYPES, LEVELS, X, N, G, makeEquation } from '../site/equation-steps/js/equations.js';
+import { X, N, G } from '../site/equation-steps/js/equations.js';
+import { KINDS, NUMBERS, LEVELS, makeEquation } from '../site/equation-steps/js/make.js';
+import { term, parseTerm, sameTerm, termText } from '../site/js/lib/terms.js';
 import {
-  newWork, chooseMove, togglePick, setValue, submit, review, fix, undo, setMode, current, lineText, parseTerm, termText,
-  resultCells, columns, SIDES, fromItems, isolated,
+  newWork, chooseMove, togglePick, setValue, submit, review, fix, undo, setMode, current, lineText,
+  resultCells, columns, SIDES, isolated, conclude,
 } from '../site/showing-work/js/work.js';
 import { boardLines } from '../site/showing-work/js/view.js';
 import { lineHtml } from '../site/js/lib/work-board.js';
@@ -67,7 +69,7 @@ test('a sign typed again after the one shown is not a second sign', () => {
 
 test('a side with no like term gets an empty column', () => {
   const w = newWork({ left: [X(5)], right: [X(2), N(9)] });
-  assert.equal(columns(fromItems([X(5)])).length, 2);
+  assert.equal(columns([X(5)]).length, 2);
   step(w, '-', { L1: '9', R1: '9' }, { L1: '-9', R1: '0' });
   assert.equal(lineText(current(w)), '5x − 9 = 2x + 0');
 });
@@ -168,7 +170,7 @@ function autosolve(w) {
   const place = (move, k, amount) => {
     const vals = {};
     for (const s of SIDES) {
-      const cols = columns(current(w)[s]);
+      const cols = columns(current(w)[s], w.literal);
       let i = cols.findIndex((t) => t && t.k === k && t.v.p !== 0);
       if (i < 0) i = cols.findIndex((t) => !t || t.v.p === 0);
       vals[s + i] = amount;
@@ -177,36 +179,110 @@ function autosolve(w) {
     fill(w, vals);
     fill(w, answers());
   };
-  for (let n = 0; n < 12 && !isolated(current(w)); n++) {
+  for (let n = 0; n < 16 && !isolated(current(w), w.v); n++) {
     const line = current(w);
     const live = (s, k) => line[s].filter((t) => t.k === k && t.v.p !== 0);
     if (SIDES.some((s) => live(s, 'g').length)) { chooseMove(w, 'distribute'); fill(w, answers()); continue; }
-    const ids = SIDES.flatMap((s) => ['x', 'n'].flatMap((k) => (live(s, k).length > 1 ? line[s].flatMap((t, i) => (t.k === k && t.v.p ? [s + i] : [])) : [])));
+    const ids = SIDES.flatMap((s) => [...new Set(line[s].map((t) => t.k))].filter((k) => k !== 'g').flatMap((k) => (live(s, k).length > 1 ? line[s].flatMap((t, i) => (t.k === k && t.v.p ? [s + i] : [])) : [])));
     if (ids.length) { chooseMove(w, 'combine'); ids.forEach((i) => togglePick(w, i)); submit(w); fill(w, answers()); continue; }
-    const opposite = (t) => [t.v.p > 0 ? '-' : '+', t.k, termText({ ...t, v: { p: Math.abs(t.v.p), q: t.v.q } })];
-    if (live('L', 'x').length && live('R', 'x').length) { place(...opposite(live('R', 'x')[0])); continue; }
-    const s = live('L', 'x').length ? 'L' : 'R';
-    if (live(s, 'n').length) { place(...opposite(live(s, 'n')[0])); continue; }
-    const { p, q } = live(s, 'x')[0].v;
-    chooseMove(w, q !== 1 ? '*' : '/');
-    fill(w, { L0: String(q !== 1 ? q : p), R0: String(q !== 1 ? q : p) });
+    const opposite = (t) => [t.v.p > 0 ? '-' : '+', t.k, termText({ ...t, v: { ...t.v, p: Math.abs(t.v.p) } })];
+    const own = (s) => line[s].find((t) => t.k.includes(w.v) && t.v.p !== 0);
+    if (own('L') && own('R')) { place(...opposite(own('R'))); continue; }
+    if (!own('L') && !own('R')) return; // it canceled out
+    const s = own('L') ? 'L' : 'R';
+    const extra = line[s].find((t) => t !== own(s) && t.v.p !== 0);
+    if (extra) { place(...opposite(extra)); continue; }
+    // Divide by everything in front of the variable at once, fractions too.
+    const t = own(s);
+    const k = t.k.replace(w.v, '') || 'n';
+    const by = termText({ k, v: t.v });
+    chooseMove(w, '/');
+    fill(w, { L0: by, R0: by });
     fill(w, answers());
   }
 }
 
-test('every kind and level can be solved, checked either way', () => {
-  for (const { id: type } of TYPES) {
-    for (const { id: level } of LEVELS) {
-      for (let i = 0; i < 150; i++) {
-        const eq = makeEquation(type, level);
-        const w = newWork(eq, i % 2 ? 'end' : 'step');
-        assert.equal(lineText(w.lines[0]), eq.text);
-        for (const line of boardLines(w)) lineHtml(line);
-        autosolve(w);
-        review(w);
-        assert.equal(w.phase, 'solved', `${eq.text}: ${w.msg}`);
-        assert.equal(lineText(current(w)), `x = ${String(eq.answer).replace('-', '−')}`);
+test('every kind, number type and level can be solved, checked either way', () => {
+  const sets = [...KINDS.map((k) => [k.id]), KINDS.slice(1).map((k) => k.id)];
+  for (const kinds of sets) {
+    for (const { id: number } of NUMBERS) {
+      for (const { id: level } of LEVELS) {
+        for (let i = 0; i < 16; i++) {
+          const eq = makeEquation({
+            kinds, numbers: [number], level, variables: i % 4 === 3 ? 'literal' : 'one', answers: i % 3 ? 'integers' : 'any', solutions: ['one', 'none', 'all'],
+          });
+          const w = newWork(eq, i % 2 ? 'end' : 'step');
+          assert.equal(lineText(w.lines[0]), eq.text);
+          for (const line of boardLines(w)) lineHtml(line);
+          autosolve(w);
+          if (eq.solution !== 'one') conclude(w, eq.solution);
+          review(w);
+          assert.equal(w.phase, 'solved', `${eq.text}: ${w.msg} ${lines(w)}`);
+          if (eq.solution === 'one') {
+            const { L, R } = current(w);
+            assert.equal(termText(L[0]), eq.solveFor);
+            // The same terms, in any order.
+            assert.equal(R.length, eq.answerTerms.length, eq.text);
+            for (const t of R) assert.ok(eq.answerTerms.some((a) => sameTerm(a, t)), `${eq.text}: ${lineText(current(w))}`);
+          }
+        }
       }
     }
   }
+});
+
+test('a literal equation: unlike terms go in their own column', () => {
+  const w = newWork({ left: [term('ax', 1), term('b', 1)], right: [term('c', 1)], solveFor: 'x' });
+  chooseMove(w, '-');
+  fill(w, { L1: 'b', R0: 'b' });
+  assert.match(w.msg, /b and c are not like terms/);
+  fill(w, { R0: '', R1: 'b' });
+  fill(w, { L1: '0', R1: '-b' });
+  assert.equal(lineText(current(w)), 'ax + 0 = c − b');
+  chooseMove(w, '/');
+  fill(w, { L0: 'x', R0: 'x' });
+  assert.match(w.msg, /something without x/);
+  fill(w, { L0: 'a', R0: 'a' });
+  fill(w, { L0: 'x', R0: 'c/a', R1: '-b/a' });
+  assert.equal(w.phase, 'solved');
+  assert.match(w.msg, /x = \(c − b\)\/a/);
+});
+
+test('a group with letters in front, and 5/3a read as 5/(3a)', () => {
+  const w = newWork({ left: [G(term('a', 3), [X(1), term('b', 1)])], right: [N(5)], solveFor: 'x' });
+  step(w, '/', { L0: '3a', R0: '3a' }, { L0: '1', R0: '5/3a' });
+  assert.equal(lineText(current(w)), 'x + b = 5/(3a)');
+});
+
+test('no solution and infinitely many solutions', () => {
+  const eq = { left: [X(3), N(5)], right: [X(3), N(9)] };
+  const w = newWork(eq);
+  conclude(w, 'none');
+  assert.match(w.msg, /still x/);
+  step(w, '-', { L0: '3x', R0: '3x' }, { L0: '0', R0: '0' });
+  assert.match(w.msg, /Is 5 = 9 true/);
+  conclude(w, 'all');
+  assert.equal(w.phase, 'pick');
+  assert.match(w.msg, /Could any value/);
+  conclude(w, 'none');
+  assert.equal(w.phase, 'solved');
+  assert.ok(boardLines(w).map((l) => lineHtml(l)).join('').includes('No solution'));
+  undo(w);
+  assert.equal(w.phase, 'pick');
+  assert.equal(w.lines.length, 2);
+
+  const end = newWork(eq, 'end');
+  step(end, '-', { L0: '3x', R0: '3x' }, { L0: '0', R0: '0' });
+  conclude(end, 'all');
+  assert.equal(end.phase, 'pick');
+  review(end);
+  assert.equal(end.phase, 'review');
+  fix(end);
+  conclude(end, 'none');
+  review(end);
+  assert.equal(end.phase, 'solved');
+  // The same thing on both sides is always true, with no steps needed.
+  const all = newWork({ left: [X(2), N(1)], right: [X(2), N(1)] });
+  conclude(all, 'all');
+  assert.equal(all.phase, 'solved');
 });
