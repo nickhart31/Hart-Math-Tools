@@ -1,11 +1,12 @@
 // A student's rounds: the answers they submitted, and the scores of rounds and meets. No DOM.
 // Saved as { "2021-10/matrices": { draft, done, again } }:
 //   draft  answers submitted one by one, before the round is: { 3: '-11/5', 5: '-14/3' } by question key
+//          (its points, or its number in the Team Round)
 //   done   the submitted round: { answers, at }, with `at` the day (2026-12-22), or null
 //   again  true while they redo a submitted round; `done` keeps its score until they submit again
 // Scores are worked out from the answers each time, never saved.
 import { checkAnswer } from './answers.js';
-import { individualRounds, roundQuestions } from './library.js';
+import { individualRounds, roundsOf, roundQuestions } from './library.js';
 
 const EMPTY = { draft: {}, done: null, again: false };
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -53,22 +54,26 @@ export function gradeRound(questions, answers) {
   return { score, outOf, marks };
 }
 
+/** A round with its score (null until it is submitted) and the points it is out of. */
+export function scoredRound(paper, round, saved) {
+  const { done } = roundState(saved, roundKey(paper, round.id));
+  const { score, outOf } = gradeRound(roundQuestions(paper, round.id), done?.answers ?? {});
+  return { ...round, score: done ? score : null, outOf };
+}
+
 /**
- * A meet's score from its individual rounds; the Team Round is not counted. `rounds` lists each round
- * with its score (null until it is submitted). `outOf` is for the whole meet, `soFar` for the
- * submitted rounds, and `complete` is true once all of them are submitted.
+ * A meet's two scores. The individual score is from the individual rounds: `rounds` lists each one with
+ * its score, `outOf` is for all of them, `soFar` for the submitted ones, and `complete` is true once
+ * all are submitted. `team` is the scored Team Round, never added in (undefined if the paper has none).
  */
 export function meetScore(paper, saved) {
-  const rounds = individualRounds(paper).map((round) => {
-    const questions = roundQuestions(paper, round.id);
-    const { done } = roundState(saved, roundKey(paper, round.id));
-    const { score, outOf } = gradeRound(questions, done?.answers ?? {});
-    return { ...round, score: done ? score : null, outOf };
-  });
+  const rounds = individualRounds(paper).map((round) => scoredRound(paper, round, saved));
+  const team = roundsOf(paper).find((r) => r.id === 'team');
   const submitted = rounds.filter((r) => r.score !== null);
   const sum = (list, field) => list.reduce((total, r) => total + r[field], 0);
   return {
     rounds,
+    team: team && scoredRound(paper, team, saved),
     submitted: submitted.length,
     complete: submitted.length === rounds.length,
     score: sum(submitted, 'score'),

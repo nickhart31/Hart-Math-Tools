@@ -72,6 +72,7 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-score .mm-score-label { color: var(--muted); font-weight: 600; }
 .mm-score .mm-score-number { font-size: 2rem; font-weight: 800; line-height: 1.3; }
 .mm-score .mm-actions { margin-top: 1rem; }
+.mm-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.25rem; }
 
 @media (max-width: 480px) {
   .mm-svg text { font-size: 22px; } /* the diagrams shrink to fit, so their labels start bigger */

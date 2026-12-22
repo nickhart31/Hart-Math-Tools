@@ -1,4 +1,4 @@
-// A meet's individual round: its three questions on one screen. Each answer is submitted on its own,
+// A meet's round: all its questions on one screen, three of them, or nine in the Team Round. Each answer is submitted on its own,
 // then the round is submitted, and only then does it show the score, the right answers and the solutions.
 import { checkAnswer, answerText } from './lib/answers.js';
 import {
@@ -18,8 +18,10 @@ const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -
 const button = (text, onclick, secondary = true) =>
   el('button', { type: 'button', class: secondary ? 'secondary' : '', onclick }, text);
 
+const title = (q) => (q.team ? `Question ${q.key}, ${q.points} points` : `${q.points} points`);
+
 const questionPanel = (q, ...rest) => el('section', { class: 'panel mm-round-question', 'aria-labelledby': `q-${q.key}` },
-  el('h2', { id: `q-${q.key}` }, `${q.points} points`),
+  el('h2', { id: `q-${q.key}` }, title(q)),
   mathText(q.text, { class: 'mm-question' }), ...figure(q.figure), ...rest);
 
 /** One question while the round is open: a box and Submit, or the submitted answer and Change. */
@@ -88,9 +90,10 @@ function openRound({ paper, round, questions, store, redraw }) {
         finish();
         return;
       }
-      const names = list(missing.map((q) => `${q.points} point`));
-      const [question, have, it] = missing.length === 1 ? ['question', 'has', 'It'] : ['questions', 'have', 'They'];
-      count.textContent = `The ${names} ${question} ${have} no submitted answer. ${it} will score 0.`;
+      const one = missing.length === 1;
+      const names = list(missing.map((q) => (q.team ? q.key : `${q.points} point`)));
+      const which = missing[0].team ? `Question${one ? '' : 's'} ${names}` : `The ${names} question${one ? '' : 's'}`;
+      count.textContent = `${which} ${one ? 'has' : 'have'} no submitted answer. ${one ? 'It' : 'They'} will score 0.`;
       const back = button('Keep working', () => { drawActions(); actions.firstChild.focus(); });
       actions.replaceChildren(back, button('Submit round anyway', finish, false));
       back.focus();
@@ -133,17 +136,18 @@ function markedRound({ paper, paperTitle, round, questions, store, redraw }) {
   const meet = meetScore(paper, store.rounds);
   const next = meet.rounds.find((r) => r.score === null);
   const meetLink = `#/meet/${paper.id}`;
+  let about = `${meet.submitted} of ${meet.rounds.length} individual rounds submitted. Submit them all to get your individual score.`;
+  if (questions[0].team) about = `This is your team score for ${paperTitle}. It is separate from your individual score.`;
+  else if (meet.complete) about = `All ${meet.rounds.length} individual rounds are in. Your individual score for ${paperTitle} is ${meet.score} of ${meet.outOf}.`;
 
   return [
     heading(round.name),
     el('section', { class: 'panel mm-score', 'aria-label': 'Your score' },
-      el('p', { class: 'mm-score-label' }, 'Round score'),
+      el('p', { class: 'mm-score-label' }, questions[0].team ? 'Team score' : 'Round score'),
       el('p', { class: 'mm-score-number' }, `${score} of ${outOf}`),
-      el('p', {}, meet.complete
-        ? `All ${meet.rounds.length} rounds are in. Your score for ${paperTitle} is ${meet.score} of ${meet.outOf}.`
-        : `${meet.submitted} of ${meet.rounds.length} rounds submitted. Submit them all to get your meet score.`),
+      el('p', {}, about),
       el('div', { class: 'mm-actions' },
-        next ? el('a', { href: `${meetLink}/${next.id}` }, `Next round: ${next.name} →`) : el('a', { href: meetLink }, 'See your meet score →'),
+        next ? el('a', { href: `${meetLink}/${next.id}` }, `Next round: ${next.name} →`) : el('a', { href: meetLink }, 'See your meet scores →'),
         button('Try this round again', () => { store.rounds = startAgain(store.rounds, key); redraw(); }))),
     ...questions.map((q) => markedQuestion(q, marks[q.key])),
   ];

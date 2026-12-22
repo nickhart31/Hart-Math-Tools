@@ -8,7 +8,7 @@ import {
 import { FIGURES } from '../site/math-meet/js/figures.js';
 import { cleanProgress, markSolved } from '../site/math-meet/js/lib/progress.js';
 import {
-  cleanRounds, roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, meetScore,
+  cleanRounds, roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, scoredRound, meetScore,
 } from '../site/math-meet/js/lib/rounds.js';
 
 const module = { exports: {} };
@@ -230,12 +230,12 @@ test('an answer with several values needs all of them', () => {
   assert.equal(checkAnswer(answer, '2 or'), 'unreadable');
 });
 
-test('papers and topics hold the same individual questions, and every question works', () => {
+test('papers and topics hold the same questions, and every question works', () => {
   const all = PAPERS.flatMap(paperQuestions);
   assert.equal(new Set(all.map((q) => q.id)).size, all.length);
   assert.deepEqual(
     TOPICS.flatMap((t) => topicQuestions(t.id)).map((q) => q.id).sort(),
-    all.filter((q) => !q.team).map((q) => q.id).sort(),
+    all.map((q) => q.id).sort(),
   );
   for (const t of TOPICS) for (const p of POINTS) assert.ok(topicQuestions(t.id, p).length, `${t.id} ${p}`);
   for (const paper of PAPERS) assert.equal(roundsOf(paper).length, Object.keys(paper.rounds).length);
@@ -294,6 +294,24 @@ test('a meet is scored out of 60 once its five individual rounds are in', () => 
     const { complete, score, outOf, submitted } = meetScore(paper, rounds);
     assert.deepEqual([complete, score, outOf, submitted], [true, 55, 60, 5]);
   }
+});
+
+test('the Team Round is scored out of 36, apart from the meet', () => {
+  for (const paper of PAPERS) {
+    const round = roundsOf(paper).at(-1);
+    const key = roundKey(paper, round.id);
+    const questions = roundQuestions(paper, round.id);
+    assert.deepEqual(questions.map((q) => q.key), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    let rounds = {};
+    for (const q of questions.slice(1)) rounds = setAnswer(rounds, key, q.key, answerText(q.answer));
+    assert.equal(scoredRound(paper, round, rounds).score, null);
+    rounds = submitRound(rounds, key, '');
+    const { score, outOf } = scoredRound(paper, round, rounds);
+    assert.deepEqual([score, outOf], [33, 36]);
+    const meet = meetScore(paper, rounds);
+    assert.deepEqual([meet.submitted, meet.score, meet.outOf, meet.team.score, meet.team.outOf], [0, 0, 60, 33, 36]);
+  }
+  for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 6);
 });
 
 test('broken saved rounds are dropped', () => {
