@@ -191,6 +191,7 @@ export default {
       problems: [
         {
           points: 3,
+          category: 'number-theory',
           text: raw`Find the sum of the digits of the expanded form of the integer represented by $192^3 \cdot 5^{19}$.`,
           answer: number('9'),
           steps: [
@@ -201,6 +202,7 @@ export default {
         },
         {
           points: 3,
+          category: 'number-theory',
           text: raw`How many positive integer values of $N$, where $1 \le N < 80$, is $\dfrac{N}{80}$ reducible?`,
           answer: number('47'),
           steps: [
@@ -212,6 +214,7 @@ export default {
         },
         {
           points: 3,
+          category: 'star-operations',
           text: raw`Let the operation $*$ be defined as $a * b =$ the sum of all twin primes between $a$ and $b$. Find $25 * 75$.`,
           answer: number('408'),
           steps: [
@@ -222,6 +225,7 @@ export default {
         },
         {
           points: 4,
+          category: 'similarity',
           text: raw`In a 15 by 20 rectangle, a segment is drawn from the corner, perpendicular to the diagonal. If the segment is $x$ units long, find $x$.`,
           answer: number('12'),
           steps: [
@@ -232,6 +236,7 @@ export default {
         },
         {
           points: 4,
+          category: 'matrices',
           text: raw`Find the value(s) of $a$, if $$\begin{vmatrix} 3 & a & 1 \\ -5 & 4 & -3 \\ 8 & 7 & a \end{vmatrix} = -8$$`,
           answer: { type: 'values', values: ['2', '2/5'] },
           steps: [
@@ -242,6 +247,7 @@ export default {
         },
         {
           points: 4,
+          category: 'inequalities',
           text: raw`Find the value of $b$ such that the pair of graphs $y = |x|$ and $y = -|x| + b$ enclose an area of 32 square units.`,
           answer: number('8'),
           steps: [
@@ -252,6 +258,7 @@ export default {
         },
         {
           points: 5,
+          category: 'number-theory',
           text: raw`Find the number of positive factors of $3!\,5!\,7!$ that are perfect cubes.`,
           answer: number('6'),
           steps: [
@@ -262,6 +269,7 @@ export default {
         },
         {
           points: 5,
+          category: 'matrices',
           text: raw`If $y$ is the positive difference between the highest and the lowest values of $x$ which satisfy $$\begin{vmatrix} x-1 & x-5 & x \\ 2 & x+1 & 6 \\ 1 & x & x-2 \end{vmatrix} = -32,$$ find the value of $$\begin{vmatrix} y+2 & y & -2 \\ y+1 & 6 & y-1 \\ 3 & 2y+2 & 1 \end{vmatrix}$$`,
           answer: number('-72'),
           steps: [
@@ -273,6 +281,7 @@ export default {
         },
         {
           points: 5,
+          category: 'similarity',
           text: raw`Many 30°-60°-90° triangles are attached to an original 30°-60°-90° triangle whose hypotenuse is 10 units long. The sides, where attached, will coincide. The first triangle has its short leg attached to the long leg of the original. The second triangle has its long leg attached to the hypotenuse of the first. The third triangle has its hypotenuse attached to the short leg of the second. The fourth triangle has its short leg attached to the long leg of the third. The fifth triangle has its long leg attached to the hypotenuse of the fourth. The pattern continues until 22 triangles have been attached. How long is the long leg of this triangle?`,
           answer: number('15'),
           steps: [

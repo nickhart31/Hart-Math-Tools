@@ -2,10 +2,11 @@
 //   #/                            pick by meet or by topic
 //   #/meet/2021-10                a paper's rounds, then /matrices or /team for a whole round
 //   #/topic/matrices              a topic from every paper, then /4 for its 4 point questions
+//   #/topic/team                  every Team Round by category, then /matrices/4
 import { checkAnswer } from './lib/answers.js';
 import {
   PAPERS, TOPICS, POINTS, paperById, paperName, topicById, roundsOf, roundQuestions, paperQuestions, topicQuestions,
-  pickQuestion,
+  teamCategories, pickQuestion,
 } from './lib/library.js';
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
 import { cleanRounds, roundKey, roundState, scoredRound, meetScore } from './lib/rounds.js';
@@ -71,7 +72,7 @@ function solvedCard(href, title, about, questions) {
 const grid = (...cards) => el('ul', { class: 'tool-grid mm-grid' }, ...cards);
 
 const section = (title, about, ...cards) => el('section', { class: 'mm-section' },
-  el('h2', {}, title), el('p', { class: 'mm-section-about' }, about), grid(...cards));
+  el('h2', {}, title), ...(about ? [el('p', { class: 'mm-section-about' }, about)] : []), grid(...cards));
 
 function homeScreen() {
   return [
@@ -122,13 +123,24 @@ function paperScreen(paper) {
 
 const LEVEL = { 3: 'A warm-up', 4: 'A step harder', 5: 'The toughest' };
 
+/** A card for each point value that has questions. */
+const pointCards = (base, questions) => POINTS.map((p) => [p, questions.filter((q) => q.points === p)])
+  .filter(([, some]) => some.length)
+  .map(([p, some]) => solvedCard(`${base}/${p}`, `${p} points`, LEVEL[p], some));
+
 function pointsScreen(name, base, questions) {
   return [
     heading(name),
     lede('How many points do you want to go for?'),
-    grid(...POINTS.map((p) => [p, questions.filter((q) => q.points === p)])
-      .filter(([, some]) => some.length)
-      .map(([p, some]) => solvedCard(`${base}/${p}`, `${p} points`, LEVEL[p], some))),
+    grid(...pointCards(base, questions)),
+  ];
+}
+
+function teamTopicScreen(name, base) {
+  return [
+    heading(name),
+    lede('Questions from every Team Round. Pick a category and how many points to go for.'),
+    ...teamCategories().map(({ topic, questions }) => section(topic.name, '', ...pointCards(`${base}/${topic.id}`, questions))),
   ];
 }
 
@@ -179,7 +191,7 @@ function questionScreen({ question, others, name, next }) {
   }
   links.append(el('a', { href: next.href }, next.text));
 
-  const from = question.team ? `${question.paper.date}, question ${question.key}` : question.paper.date;
+  const from = question.team ? `Team Round, ${question.paper.date}, question ${question.key}` : question.paper.date;
   return [
     heading(`${question.points} point question`),
     tagList(name, from, question.calculators ? 'Calculator allowed' : 'No calculator'),
@@ -200,9 +212,9 @@ function focusTop() {
 }
 
 /** The link after a question: more points, or back to the topic. */
-function nextLink(base, name, points, questions) {
+function nextLink(base, name, points, questions, back = base) {
   const next = POINTS.find((p) => p > points && questions.some((q) => q.points === p));
-  return next ? { href: `${base}/${next}`, text: `Go to the ${next} point question →` } : { href: base, text: `Back to ${name}` };
+  return next ? { href: `${base}/${next}`, text: `Go to the ${next} point question →` } : { href: back, text: `Back to ${name}` };
 }
 
 /** The screen for an address, as { trail, nodes }; trail is the [address, name] links above it. */
@@ -224,6 +236,15 @@ function screenFor([kind, id, ...rest]) {
   }
 
   trail.push([base, topic.name]);
+  if (id === 'team') {
+    const group = teamCategories().find((g) => g.topic.id === rest[0]);
+    const worth = Number(rest[1]);
+    const some = group?.questions.filter((q) => q.points === worth) ?? [];
+    if (!some.length) return { trail, nodes: teamTopicScreen(topic.name, base) };
+    trail.push(['', `${group.topic.name}, ${worth} points`]);
+    const after = nextLink(`${base}/${group.topic.id}`, topic.name, worth, group.questions, base);
+    return { trail, nodes: questionScreen({ question: pickQuestion(some, progress), others: some, name: group.topic.name, next: after }) };
+  }
   const questions = topicQuestions(id);
   const points = Number(rest[0]);
   const others = questions.filter((q) => q.points === points);

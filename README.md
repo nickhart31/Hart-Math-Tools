@@ -429,7 +429,8 @@ math-meet/
 - An answer can also be a letter, an ordered pair, several values or an interval; the types are listed at
   `checkAnswer` in `answers.js`.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
-  in `library.js`. A paper's Team Round is its `team` round, which is also a topic. In a
+  in `library.js`. A paper's Team Round is its `team` round, which is also a topic;
+  each Team question's `category` is the topic it is grouped under there. In a
   topic with several questions for the same points, New question moves between them.
 - Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`.
 - KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).

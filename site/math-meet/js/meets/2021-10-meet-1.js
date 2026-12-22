@@ -190,6 +190,7 @@ export default {
       problems: [
         {
           points: 3,
+          category: 'star-operations',
           text: raw`A machine called STAR OPERATIONS has 3 input chutes, A, B, and C, and one output chute. The machine doubles the number put into chute A, then subtracts the number put into chute B and then adds 5 times the number put into chute C, and outputs the result. If you put 26 into A and 7 into B, what must you put into C to get an output of 100?`,
           answer: number('11'),
           steps: [
@@ -200,6 +201,7 @@ export default {
         },
         {
           points: 3,
+          category: 'inequalities',
           text: raw`The product of two numbers is 378 and their sum is 39. What is the absolute value of the difference between these two numbers?`,
           answer: number('3'),
           steps: [
@@ -210,6 +212,7 @@ export default {
         },
         {
           points: 3,
+          category: 'number-theory',
           text: raw`The number $x$ is a 2-digit prime number. When the digits of $x$ are reversed, another 2-digit prime number $y$ is formed where $x \ne y$. When $x$ is added to the next highest prime, the sum forms a perfect square. When $x$ is added to the 2nd prime number after it, the sum is evenly divisible by 4. Find the THIRD prime number after $x$.`,
           answer: number('29'),
           steps: [
@@ -221,6 +224,7 @@ export default {
         },
         {
           points: 4,
+          category: 'inequalities',
           text: raw`How many integral values of $x$, in the interval $|x| \le 10$, will satisfy $$\frac{1}{x+3} \le \frac{2}{x-2}\,?$$`,
           answer: number('13'),
           steps: [
@@ -231,6 +235,7 @@ export default {
         },
         {
           points: 4,
+          category: 'matrices',
           text: raw`Let the operation @ be defined $A @ B = {}$ $AB + (AA)B + A(BB)$. Determine the sum of the entries of the result of $$\begin{bmatrix} 7 & 3 \\ 2 & 0 \end{bmatrix} @ \begin{bmatrix} 1 & 4 \\ -3 & 1 \end{bmatrix}$$`,
           answer: number('252'),
           steps: [
@@ -243,6 +248,7 @@ export default {
         },
         {
           points: 4,
+          category: 'similarity',
           text: raw`Quadrilaterals $ABCD$, $AEGB$, $DEHF$, and $PHGQ$ are all similar. $BC = 100$, $AB = 80$. Find $CQ$.`,
           figure: 'nested-rectangles',
           answer: number('8'),
@@ -256,6 +262,7 @@ export default {
         },
         {
           points: 5,
+          category: 'similarity',
           text: raw`In the figure $\overline{AB} \perp \overline{BC}$, $\overline{EF} \parallel \overline{AC}$, $\overline{DC} \parallel \overline{AB}$, $\angle PFC \cong \angle BFE$, $AB = 5$, $BC = 12$, $DC = 3$. Find $AP$.`,
           figure: 'crossing-segments',
           answer: number('91/10'),
@@ -269,6 +276,7 @@ export default {
         },
         {
           points: 5,
+          category: 'number-theory',
           text: raw`$N$ is a positive integer with exactly 10 positive integer factors. If $N + 1$ has exactly 6 positive integer factors, find the least possible value for $N$.`,
           answer: number('368'),
           steps: [
@@ -279,6 +287,7 @@ export default {
         },
         {
           points: 5,
+          category: 'matrices',
           text: raw`Find the value of $\frac{a}{d}$ for the following system: $$\begin{aligned} a &= \tfrac23 b + \tfrac13 e & b &= \tfrac23 c + \tfrac13 e \\ c &= \tfrac23 d + \tfrac13 e & d &= \tfrac23 + \tfrac13 e \\ e &= \tfrac23 a + \tfrac13 f & f &= \tfrac23 a \end{aligned}$$`,
           answer: number('72/91'),
           steps: [

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkAnswer, answerText } from '../site/math-meet/js/lib/answers.js';
 import {
-  PAPERS, TOPICS, POINTS, paperById, roundsOf, roundQuestions, paperQuestions, topicQuestions, pickQuestion,
+  PAPERS, TOPICS, POINTS, paperById, roundsOf, roundQuestions, paperQuestions, topicQuestions, teamCategories,
+  pickQuestion,
 } from '../site/math-meet/js/lib/library.js';
 import { FIGURES } from '../site/math-meet/js/figures.js';
 import { cleanProgress, markSolved } from '../site/math-meet/js/lib/progress.js';
@@ -312,6 +313,15 @@ test('the Team Round is scored out of 36, apart from the meet', () => {
     assert.deepEqual([meet.submitted, meet.score, meet.outOf, meet.team.score, meet.team.outOf], [0, 0, 60, 33, 36]);
   }
   for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 6);
+});
+
+test('every Team question is in one of the five categories', () => {
+  const groups = teamCategories();
+  assert.ok(groups.every(({ topic }) => topic.id !== 'team'));
+  assert.deepEqual(groups.map(({ topic, questions }) => [topic.id, questions.length]), [
+    ['star-operations', 2], ['inequalities', 3], ['matrices', 4], ['number-theory', 5], ['similarity', 4],
+  ]);
+  assert.deepEqual(groups.flatMap((g) => g.questions).map((q) => q.id).sort(), topicQuestions('team').map((q) => q.id).sort());
 });
 
 test('broken saved rounds are dropped', () => {
