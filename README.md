@@ -380,14 +380,16 @@ word-flash-cards/
 
 `site/math-meet/` gives students questions from past math meets. They pick a meet, a category and a
 3, 4 or 5 point question, type an answer, and can open the solution one step at a time. So far it has
-Meet 2's Star Operations round from October 2021.
+the five individual rounds of Meet 1 from October 2021 and October 2022 (not the Team Rounds).
 
 ```
 math-meet/
-  index.html          one page; page.js draws each screen from the address (#/2/star-operations/4)
+  index.html          one page; page.js draws each screen from the address (#/1/star-operations/4)
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/meets/           one file per PDF: the questions, answers and solution steps
   js/lib/library.js   no DOM, unit tested: the meets, their categories and the questions in each
+  js/figures.js       no DOM, unit tested: the diagrams, drawn to scale as SVG (a question or a step
+                      names one with `figure`)
   js/lib/answers.js   no DOM, unit tested: reads and checks answers as exact fractions
   js/lib/progress.js  no DOM, unit tested: which questions are solved (`mm-progress`)
   js/page.js          the screens
@@ -395,6 +397,8 @@ math-meet/
 
 - Equal forms all count: −11/5, −2 1/5 and −2.2. A decimal that never ends can be rounded, to at
   least 2 places and 3 digits.
+- An answer can also be a letter, an ordered pair or an interval; the types are listed at
+  `checkAnswer` in `answers.js`.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new categories to
   `MEETS` in `library.js`. When a point value has several questions, New question moves between them.
 - Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`.

@@ -1,9 +1,10 @@
-// Math Meet Practice. The address picks the screen: #/2 is Meet 2, #/2/star-operations a category,
-// #/2/star-operations/4 its 4 point question, so the browser's Back button works.
+// Math Meet Practice. The address picks the screen: #/1 is Meet 1, #/1/star-operations a category,
+// #/1/star-operations/4 its 4 point question, so the browser's Back button works.
 import { checkAnswer } from './lib/answers.js';
 import {
   MEETS, POINTS, meetByNumber, questionsFor, categoryQuestions, meetQuestions, pickQuestion,
 } from './lib/library.js';
+import { FIGURES } from './figures.js';
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
 
 const KEY = 'mm-progress';
@@ -40,10 +41,14 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** Text with $inline$ and $$display$$ math. */
+/** Text with $inline$ math, $$display$$ math and **bold**. */
 function mathText(text, props) {
   const box = el('div', props);
-  text.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).forEach((part) => {
+  text.split(/(\$\$[^$]+\$\$|\$[^$]+\$|\*\*[^*$]+\*\*)/).forEach((part) => {
+    if (part.startsWith('**')) {
+      box.append(el('strong', {}, part.slice(2, -2)));
+      return;
+    }
     if (!part.startsWith('$')) {
       box.append(part);
       return;
@@ -56,6 +61,23 @@ function mathText(text, props) {
     box.append(span);
   });
   return box;
+}
+
+/** Shrinks math lines that are wider than the screen, a little; past that they scroll. */
+function fitMath(root) {
+  root.querySelectorAll('.mm-display').forEach((line) => {
+    if (line.scrollWidth <= line.clientWidth) return;
+    const size = parseFloat(getComputedStyle(line).fontSize);
+    line.style.fontSize = `${size * Math.max(0.65, (line.clientWidth / line.scrollWidth) * 0.98)}px`;
+  });
+}
+
+/** A diagram from figures.js, as a list to spread (empty when there is none). */
+function figure(name) {
+  if (!name) return [];
+  const box = el('div', { class: 'mm-figure' });
+  box.innerHTML = FIGURES[name]();
+  return [box];
 }
 
 const solvedMark = (done, total) => (total === 1
@@ -104,6 +126,13 @@ function categoryScreen(meet, category) {
   ];
 }
 
+const HELP = {
+  number: 'You can type a whole number, a decimal like 3.5, or a fraction like 7/2 or 3 1/2.',
+  letter: 'Type one letter.',
+  pair: 'Type an ordered pair like (3, 5).',
+  interval: 'Type it like 3 < x < 5. For ≤, type <=.',
+};
+
 const MESSAGE = {
   empty: 'Type an answer first.',
   close: 'Very close. Type the exact fraction, or round to more decimal places.',
@@ -122,8 +151,9 @@ function solution(question, onOpen) {
     const first = shown;
     shown = Math.min(steps.length, shown + count);
     steps.slice(first, shown).forEach((step) => {
-      list.append(el('li', { tabindex: '-1' }, el('h3', {}, step.title), mathText(step.body)));
+      list.append(el('li', { tabindex: '-1' }, el('h3', {}, step.title), mathText(step.body), ...figure(step.figure)));
     });
+    fitMath(list);
     next.textContent = `Next step (${shown} of ${steps.length} shown)`;
     next.hidden = shown === steps.length;
     all.hidden = next.hidden;
@@ -142,9 +172,7 @@ function questionScreen(meet, category, points, picked) {
     id: 'answer', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'answer-help',
   });
   const feedback = el('p', { class: 'mm-feedback', role: 'status' });
-  const help = question.answer.type === 'letter'
-    ? 'Type one letter.'
-    : 'You can type a whole number, a decimal like 3.5, or a fraction like 7/2 or 3 1/2.';
+  const help = HELP[question.answer.type];
 
   const form = el('form', {
     class: 'mm-answer',
@@ -171,7 +199,10 @@ function questionScreen(meet, category, points, picked) {
   const links = el('div', { class: 'mm-actions mm-next' });
   if (questions.length > 1) {
     const other = questions[(questions.indexOf(questions.find((q) => q.id === question.id)) + 1) % questions.length];
-    links.append(el('button', { type: 'button', class: 'secondary', onclick: () => show(questionScreen(meet, category, points, other)) }, 'New question'));
+    links.append(el('button', { type: 'button', class: 'secondary', onclick: () => {
+      show(questionScreen(meet, category, points, other));
+      focusTop();
+    } }, 'New question'));
   }
   links.append(nextPoints
     ? el('a', { href: `${base}/${nextPoints}` }, `Go to the ${nextPoints} point question →`)
@@ -182,7 +213,7 @@ function questionScreen(meet, category, points, picked) {
     el('p', { class: 'mm-tags' },
       el('span', {}, category.name), el('span', {}, question.date),
       el('span', {}, question.calculators ? 'Calculator allowed' : 'No calculator')),
-    el('div', { class: 'panel' }, mathText(question.text, { class: 'mm-question' }), form, feedback,
+    el('div', { class: 'panel' }, mathText(question.text, { class: 'mm-question' }), ...figure(question.figure), form, feedback,
       solution(question, () => { helped = true; })),
     links,
   ];
@@ -190,6 +221,12 @@ function questionScreen(meet, category, points, picked) {
 
 function show(nodes) {
   screen.replaceChildren(...nodes);
+  fitMath(screen);
+}
+
+function focusTop() {
+  window.scrollTo(0, 0);
+  screen.querySelector('h1').focus({ preventScroll: true });
 }
 
 function route(moveFocus) {
@@ -217,10 +254,7 @@ function route(moveFocus) {
   crumbs.replaceChildren(...trail.map(([href, text], i) => (i === trail.length - 1
     ? el('span', { 'aria-current': 'page' }, text)
     : el('a', { href }, text))));
-  if (moveFocus) {
-    window.scrollTo(0, 0);
-    screen.querySelector('h1').focus({ preventScroll: true });
-  }
+  if (moveFocus) focusTop();
 }
 
 window.addEventListener('hashchange', () => route(true));
