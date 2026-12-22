@@ -24,6 +24,7 @@ site/                 everything that gets published
   showing-work/       Showing Work, equations the student solves by typing each step (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
+  math-meet/          Math Meet Practice, questions from past meets (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
 tests/                Node unit tests for js/lib
@@ -374,6 +375,30 @@ word-flash-cards/
   see only their cards), plus a word search.
 - Cards are kept in localStorage (`wf-cards`): the cards and each category's color. Save cards to a
   file / Load cards from a file move them to another browser (a word already there is skipped).
+
+## Math Meet Practice
+
+`site/math-meet/` gives students questions from past math meets. They pick a meet, a category and a
+3, 4 or 5 point question, type an answer, and can open the solution one step at a time. So far it has
+Meet 2's Star Operations round from October 2021.
+
+```
+math-meet/
+  index.html          one page; page.js draws each screen from the address (#/2/star-operations/4)
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/meets/           one file per PDF: the questions, answers and solution steps
+  js/lib/library.js   no DOM, unit tested: the meets, their categories and the questions in each
+  js/lib/answers.js   no DOM, unit tested: reads and checks answers as exact fractions
+  js/lib/progress.js  no DOM, unit tested: which questions are solved (`mm-progress`)
+  js/page.js          the screens
+```
+
+- Equal forms all count: −11/5, −2 1/5 and −2.2. A decimal that never ends can be rounded, to at
+  least 2 places and 3 digits.
+- To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new categories to
+  `MEETS` in `library.js`. When a point value has several questions, New question moves between them.
+- Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`.
+- KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).
 
 ## Run it locally
 
