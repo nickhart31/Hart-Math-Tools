@@ -23,6 +23,16 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-display { display: block; overflow-x: auto; overflow-y: hidden; }
 .mm-display .katex-display { margin: 0.6rem 0; }
 
+.mm-figure { margin: 1rem 0; }
+.mm-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+.mm-line, .mm-shape { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
+.mm-shape { fill: var(--accent-soft); }
+.mm-thin { stroke: var(--muted); stroke-width: 1.5; }
+.mm-graph { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
+.mm-dot { fill: var(--text); }
+.mm-svg text { fill: var(--text); font-size: 17px; font-weight: 600; text-anchor: middle; }
+.mm-svg .mm-measure { fill: var(--accent); }
+
 .mm-answer { margin-top: 1.5rem; }
 .mm-answer label { font-weight: 600; color: var(--text); margin-bottom: 0.35rem; }
 .mm-answer-row { display: flex; gap: 0.6rem; }
@@ -43,6 +53,7 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-next { justify-content: flex-end; }
 
 @media (max-width: 480px) {
+  .mm-svg text { font-size: 22px; } /* the diagrams shrink to fit, so their labels start bigger */
   .mm-steps { padding-left: 1.2rem; }
   .mm-steps .mm-display { font-size: 0.86rem; margin-left: -1.2rem; }
 }

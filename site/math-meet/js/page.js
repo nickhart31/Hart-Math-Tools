@@ -4,6 +4,7 @@ import { checkAnswer } from './lib/answers.js';
 import {
   MEETS, POINTS, meetByNumber, questionsFor, categoryQuestions, meetQuestions, pickQuestion,
 } from './lib/library.js';
+import { FIGURES } from './figures.js';
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
 
 const KEY = 'mm-progress';
@@ -40,10 +41,14 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** Text with $inline$ and $$display$$ math. */
+/** Text with $inline$ math, $$display$$ math and **bold**. */
 function mathText(text, props) {
   const box = el('div', props);
-  text.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).forEach((part) => {
+  text.split(/(\$\$[^$]+\$\$|\$[^$]+\$|\*\*[^*$]+\*\*)/).forEach((part) => {
+    if (part.startsWith('**')) {
+      box.append(el('strong', {}, part.slice(2, -2)));
+      return;
+    }
     if (!part.startsWith('$')) {
       box.append(part);
       return;
@@ -56,6 +61,14 @@ function mathText(text, props) {
     box.append(span);
   });
   return box;
+}
+
+/** A diagram from figures.js, as a list to spread (empty when there is none). */
+function figure(name) {
+  if (!name) return [];
+  const box = el('div', { class: 'mm-figure' });
+  box.innerHTML = FIGURES[name]();
+  return [box];
 }
 
 const solvedMark = (done, total) => (total === 1
@@ -122,7 +135,7 @@ function solution(question, onOpen) {
     const first = shown;
     shown = Math.min(steps.length, shown + count);
     steps.slice(first, shown).forEach((step) => {
-      list.append(el('li', { tabindex: '-1' }, el('h3', {}, step.title), mathText(step.body)));
+      list.append(el('li', { tabindex: '-1' }, el('h3', {}, step.title), mathText(step.body), ...figure(step.figure)));
     });
     next.textContent = `Next step (${shown} of ${steps.length} shown)`;
     next.hidden = shown === steps.length;
@@ -182,7 +195,7 @@ function questionScreen(meet, category, points, picked) {
     el('p', { class: 'mm-tags' },
       el('span', {}, category.name), el('span', {}, question.date),
       el('span', {}, question.calculators ? 'Calculator allowed' : 'No calculator')),
-    el('div', { class: 'panel' }, mathText(question.text, { class: 'mm-question' }), form, feedback,
+    el('div', { class: 'panel' }, mathText(question.text, { class: 'mm-question' }), ...figure(question.figure), form, feedback,
       solution(question, () => { helped = true; })),
     links,
   ];

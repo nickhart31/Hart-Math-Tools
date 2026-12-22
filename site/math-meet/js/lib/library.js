@@ -10,6 +10,10 @@ export const MEETS = [
     number: 2,
     categories: [
       { id: 'star-operations', name: 'Star Operations', about: 'Arithmetic with made-up operations like x * y' },
+      { id: 'inequalities', name: 'Inequalities and Absolute Value', about: 'Solve them, graph them, count solutions' },
+      { id: 'matrices', name: 'Matrices, Determinants and Systems', about: 'Determinants, inverses, systems of equations' },
+      { id: 'number-theory', name: 'Number Theory', about: 'Factors, multiples and remainders' },
+      { id: 'similarity', name: 'Geometric Similarities', about: 'Similar shapes, scale and parallel lines' },
     ],
   },
 ];
