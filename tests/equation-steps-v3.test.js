@@ -1,0 +1,157 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { solveSteps, choices, makeStep, fractionProblem, branchAfter, solvedState } from '../site/equation-steps-v3/js/steps.js';
+import { X, N, G } from '../site/equation-steps-v3/js/equations.js';
+import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v3/js/make.js';
+import { hintsFor, greeting, answerPick, plain } from '../site/equation-steps-v3/js/coach.js';
+import { sideText, term } from '../site/js/lib/terms.js';
+
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The value of a side when x is a number (one-variable equations only).
+const val = (t, x) => (t.k === 'g'
+  ? (t.v.p / t.v.q) * t.items.reduce((s, i) => s + val(i, x), 0)
+  : (t.v.p / t.v.q) * (t.k === 'n' ? 1 : x));
+const side = (s, x) => s.reduce((a, t) => a + val(t, x), 0);
+const answerOf = (steps) => {
+  const st = steps.filter((s) => s.after).at(-1).after;
+  return `${sideText(st.L)} = ${sideText(st.R)}`;
+};
+
+// Hart's two worked examples.
+const example1 = { left: [X(3), G(4, [N(2), X(-3)])], right: [X(12), G(-3, [X(1), N(1)])], solveFor: 'x' };
+const example2 = { left: [G(term('n', 2, 3), [X(1), N(-3)]), N(1, 2)], right: [X(1, 4), N(1)], solveFor: 'x' };
+
+test('the first worked example: 3x + 4(2 − 3x) = 12x − 3(x + 1)', () => {
+  const steps = solveSteps(example1);
+  assert.deepEqual(steps.map((s) => s.id), ['distribute', 'combine', 'add-x', 'add', 'div', 'flip', 'check']);
+  assert.equal(answerOf(steps), 'x = 11/18');
+  const html = steps[0].lines.map((l) => l.l + l.r).join(' ');
+  assert.match(html, /data-ring="m"/, 'the multiplier is circled');
+  assert.match(html, /data-arrows=/, 'with arrows to the terms inside');
+  assert.match(html, /v3-neg/, 'a negative product is coloured');
+  // Adding 9x to both sides: the −9x and the +9x under it are slashed, and the 0 is shown, then dropped.
+  const add = steps[2];
+  assert.equal(add.title, 'Add 9<i class="es-var">x</i> to both sides');
+  assert.match(add.lines[0].l, /v3-slash/);
+  assert.match(add.lines[1].l, /v3-slash/);
+  assert.equal(sideText(add.lines.at(-2).terms.L), '0 + 8');
+  assert.equal(sideText(add.lines.at(-1).terms.L), '8');
+  assert.ok(steps.at(-1).lines.at(-1).done, 'the check ends with a tick');
+});
+
+test('the fractions example, cleared and kept, gives x = 6', () => {
+  const cleared = solveSteps(example2, 'clear');
+  assert.deepEqual(cleared.map((s) => s.id), ['distribute', 'clear', 'combine', 'add-x', 'add', 'div', 'check']);
+  assert.equal(sideText(cleared[1].after.L), '8x − 24 + 6');
+  assert.equal(cleared[1].lcd, 12);
+  // Clearing: first 12 in front of every term, then a line with what divides out crossed out.
+  const [, first, second] = cleared[1].lines;
+  assert.doesNotMatch(first.l, /v3-cancel/);
+  assert.match(second.l, /v3-cancel/);
+  assert.equal(answerOf(cleared), 'x = 6');
+  const kept = solveSteps(example2, 'keep');
+  assert.deepEqual(kept.map((s) => s.id), ['distribute', 'combine', 'add-x', 'add', 'recip', 'check']);
+  assert.equal(sideText(kept[3].after.L), '5x/12');
+  assert.equal(answerOf(kept), 'x = 6');
+  assert.ok(fractionProblem(example2));
+  assert.ok(!fractionProblem(example1), 'an answer of 11/18 is not a fractions problem');
+});
+
+test('switching from keeping the fractions to clearing them works after any step', () => {
+  for (let at = 0; at <= 5; at++) {
+    const steps = solveSteps(example2, 'keep', at);
+    assert.equal(answerOf(steps), 'x = 6', `switching after step ${at}`);
+  }
+  const kept = solveSteps(example2, 'keep');
+  assert.equal(branchAfter(kept[1]).lcd, 12);
+  assert.equal(branchAfter(kept.at(-2)), null, 'no branch once x is alone');
+});
+
+const problems = [];
+const rng = seeded(11);
+for (const level of LEVELS.map((l) => l.id)) {
+  for (const kinds of [...KINDS.map((k) => [k.id]), KINDS.slice(1).map((k) => k.id)]) {
+    for (const { id: number } of NUMBERS) {
+      for (const variables of ['one', 'literal']) {
+        for (let i = 0; i < 4; i++) {
+          problems.push(makeEquation({ kinds, level, numbers: [number], variables, solutions: ['one', 'none', 'all'], answers: 'any' }, rng));
+        }
+      }
+    }
+  }
+}
+
+test('every problem comes out the same as the first Equation Steps, on both paths', () => {
+  for (const eq of problems) {
+    for (const path of ['clear', 'keep']) {
+      const steps = solveSteps(eq, path);
+      if (eq.solution === 'one') assert.equal(answerOf(steps), `${eq.solveFor} = ${eq.answerText}`, `${eq.text} (${path})`);
+      else assert.equal(steps.at(-1).solution, eq.solution, `${eq.text} (${path})`);
+    }
+  }
+});
+
+test('every line of the work is still true at the answer', () => {
+  for (const eq of problems.filter((p) => !p.literal && p.solution === 'one')) {
+    const x = eq.answer;
+    for (const path of ['clear', 'keep']) {
+      for (const s of solveSteps(eq, path)) {
+        for (const ln of s.lines.filter((l) => l.terms)) {
+          const l = side(ln.terms.L, x);
+          const r = side(ln.terms.R, x);
+          assert.ok(Math.abs(l - r) < 1e-6 * (1 + Math.abs(l)), `${eq.text}, ${s.id}: ${sideText(ln.terms.L)} = ${sideText(ln.terms.R)}`);
+        }
+      }
+    }
+  }
+});
+
+test('each step has a title, a short summary, details, and two hints', () => {
+  for (const eq of problems.slice(0, 80)) {
+    for (const s of solveSteps(eq, 'keep')) {
+      assert.ok(s.title && s.summary && s.label, `${eq.text}, ${s.id}`);
+      assert.ok(plain(s.summary).length < 200, `${eq.text}, ${s.id}: a summary is short`);
+      assert.ok(Array.isArray(s.details));
+      assert.equal(hintsFor(s).length, 2, `${eq.text}, ${s.id}`);
+    }
+  }
+});
+
+test('pick each step: three or four moves, at least one good one and one mistake', () => {
+  const r = seeded(5);
+  for (const eq of problems) {
+    let st = { L: eq.left, R: eq.right };
+    const v = eq.solveFor;
+    for (let n = 0; n < 12 && !solvedState(st, v); n++) {
+      const opts = choices(eq, st, r);
+      assert.ok(opts.length >= 3 && opts.length <= 4, `${eq.text}: ${opts.length} moves`);
+      assert.deepEqual(opts.map((o) => o.key), ['A', 'B', 'C', 'D'].slice(0, opts.length));
+      assert.ok(opts.some((o) => o.kind === 'good'), eq.text);
+      assert.ok(opts.some((o) => o.kind === 'wrong' && o.why), eq.text);
+      assert.equal(new Set(opts.map((o) => o.label)).size, opts.length, `${eq.text}: no move twice`);
+      // Take a good move other than the first one now and then, so other paths get tested too.
+      const good = opts.filter((o) => o.kind === 'good');
+      const pick = good[Math.floor(r() * good.length)];
+      assert.ok(makeStep(st, v, pick.move), `${eq.text}: ${pick.label}`);
+      st = pick.step.after;
+    }
+    assert.ok(solvedState(st, v), `${eq.text}: good moves get to the answer`);
+  }
+});
+
+test('Delta: hello, answers to picks, and fractions as a/b', () => {
+  const first = solveSteps(example2)[0];
+  assert.match(greeting(example2, first, 'pick', true, () => 0), /Pick a move/);
+  assert.match(greeting(example2, first, 'read', true, () => 0), /keep them, or clear them/);
+  assert.match(answerPick({ kind: 'wrong', why: 'Both sides.' }, []), /Pick again/);
+  assert.match(answerPick({ kind: 'meh', why: 'Allowed.' }, []), /Undo/);
+  assert.equal(plain('Add <span class="es-frac"><span>3</span><span>2</span></span> to both sides'), 'Add 3/2 to both sides');
+});

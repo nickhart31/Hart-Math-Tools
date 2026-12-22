@@ -36,10 +36,10 @@ jobs:
       # makes every deploy fetch fresh copies.
       - name: Add a version tag to CSS and script links
         run: |
-          sed -i -E "s/(\.css|\.js)\"/\1?v=${GITHUB_SHA::7}\"/g" site/*.html site/tools/*.html site/integer-subtraction/*.html site/number-maze/*.html site/calculus-flash-cards/*.html site/sieve/*.html site/math-crossword/*.html site/equation-steps/*.html site/calculus-steps/*.html site/characters/*.html site/word-flash-cards/*.html site/showing-work/*.html site/math-meet/*.html
+          sed -i -E "s/(\.css|\.js)\"/\1?v=${GITHUB_SHA::7}\"/g" site/*.html site/tools/*.html site/integer-subtraction/*.html site/number-maze/*.html site/calculus-flash-cards/*.html site/sieve/*.html site/math-crossword/*.html site/equation-steps/*.html site/equation-steps-v3/*.html site/calculus-steps/*.html site/characters/*.html site/word-flash-cards/*.html site/showing-work/*.html site/math-meet/*.html
           # The Integer Subtraction app is split into many small modules that import each other:
           # tag those imports too, so one deploy's files are never mixed with another's.
-          sed -i -E "s/(\.js)'/\1?v=${GITHUB_SHA::7}'/g" site/integer-subtraction/js/*/*.js site/number-maze/js/*.js site/calculus-flash-cards/js/*.js site/calculus-flash-cards/js/lib/*.js site/sieve/js/*.js site/math-crossword/js/*.js site/equation-steps/js/*.js site/calculus-steps/js/*.js site/characters/js/*.js site/word-flash-cards/js/*.js site/word-flash-cards/js/lib/*.js site/showing-work/js/*.js site/math-meet/js/*.js site/math-meet/js/*/*.js
+          sed -i -E "s/(\.js)'/\1?v=${GITHUB_SHA::7}'/g" site/integer-subtraction/js/*/*.js site/number-maze/js/*.js site/calculus-flash-cards/js/*.js site/calculus-flash-cards/js/lib/*.js site/sieve/js/*.js site/math-crossword/js/*.js site/equation-steps/js/*.js site/equation-steps-v3/js/*.js site/calculus-steps/js/*.js site/characters/js/*.js site/word-flash-cards/js/*.js site/word-flash-cards/js/lib/*.js site/showing-work/js/*.js site/math-meet/js/*.js site/math-meet/js/*/*.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

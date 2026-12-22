@@ -1,0 +1,385 @@
+/* Equation Steps (on top of ../css/style.css). */
+.es-settings { padding-bottom: 0.4rem; }
+.es-options { border: none; margin: 0 0 0.9rem; padding: 0; }
+.es-options legend { font-weight: 700; padding: 0; margin-bottom: 0.45rem; }
+.es-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.es-chip {
+  flex-direction: row; align-items: center; gap: 0.45rem; cursor: pointer;
+  padding: 0.45rem 0.85rem; border: 2px solid var(--border); border-radius: 999px;
+  color: var(--text); font-size: 0.98rem; background: var(--bg); user-select: none;
+}
+.es-chip input { min-width: 0; margin: 0; padding: 0; width: 1rem; height: 1rem; accent-color: var(--accent); }
+.es-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.es-chip:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* The "write each line in chalk" switch. */
+.es-switch { flex-direction: row; align-items: center; gap: 0.7rem; cursor: pointer; color: var(--text); font-size: 1rem; margin: 0.2rem 0 0.9rem; width: fit-content; user-select: none; }
+.es-switch input { appearance: none; -webkit-appearance: none; min-width: 0; margin: 0; padding: 0; flex: none;
+  width: 2.6rem; height: 1.5rem; border-radius: 999px; border: none; background: var(--border); position: relative; cursor: pointer; transition: background 0.15s; }
+.es-switch input::after { content: ''; position: absolute; top: 0.17rem; left: 0.17rem; width: 1.16rem; height: 1.16rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform 0.15s; }
+.es-switch input:checked { background: var(--accent); }
+.es-switch input:checked::after { transform: translateX(1.1rem); }
+.es-switch input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.es-switch small { display: block; color: var(--muted); font-size: 0.85rem; }
+
+/* The board: a chalkboard in a wooden frame, written on in chalk (the same in light and dark mode).
+   Kalam is a handwriting font (SIL Open Font License, fonts/OFL.txt), kept here so the page needs no CDN. */
+@font-face { font-family: 'EsChalk'; font-weight: 400; font-display: swap; src: url(../fonts/kalam-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'EsChalk'; font-weight: 700; font-display: swap; src: url(../fonts/kalam-latin-700-normal.woff2) format('woff2'); }
+.es-panel {
+  --es-ink: #f3f1e7; --es-op: #ffa3a3; --es-note: #f6e49a; --es-box: #a9e8a0; --es-board: #2c463a; --es-frame: #8a5a33;
+}
+.es-var { font-family: "Cambria Math", "STIX Two Text", "Times New Roman", Georgia, serif; font-style: italic; font-size: 1.12em; padding: 0 0.04em; }
+.es-board .es-var { font-family: inherit; font-style: normal; font-size: 1.08em; padding: 0 0.02em; }
+
+.es-board-wrap {
+  position: relative; overflow-x: auto; padding: 1.4rem 1.3rem 1.8rem;
+  border: 12px solid var(--es-frame); border-radius: 6px;
+  border-image: linear-gradient(135deg, #a8743f, #7a4b26 30%, #9b6634 55%, #6e4220 80%, #8d5a2e) 1;
+  background-color: var(--es-board);
+  /* Old chalk smudges, and a fine grain. */
+  background-image:
+    radial-gradient(ellipse 40% 25% at 22% 30%, rgba(255, 255, 255, 0.06), transparent 70%),
+    radial-gradient(ellipse 35% 30% at 75% 65%, rgba(255, 255, 255, 0.05), transparent 70%),
+    radial-gradient(ellipse 50% 20% at 55% 12%, rgba(255, 255, 255, 0.035), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+.es-defs { position: absolute; width: 0; height: 0; }
+/* The chalk tray under the board. */
+.es-tray {
+  position: relative; height: 14px; margin: 0 -4px; border-radius: 0 0 5px 5px;
+  background: linear-gradient(#7a4b26, #5e3819); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25);
+}
+.es-stick { position: absolute; top: -5px; left: 18%; width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
+.es-stick-short { left: calc(18% + 54px); width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
+.es-eraser {
+  position: absolute; top: -11px; right: 16%; width: 64px; height: 14px; border-radius: 3px;
+  background: linear-gradient(#c49a6c 0 55%, #4a4a4a 55%);
+}
+.es-board {
+  display: grid; grid-template-columns: max-content max-content max-content minmax(10rem, 1fr);
+  column-gap: 0.55rem; align-items: center;
+  font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: 1.75rem; line-height: 1.25;
+  color: var(--es-ink); text-shadow: 0 0 1px rgba(255, 255, 255, 0.35), 0 0 6px rgba(255, 255, 255, 0.12);
+  filter: url(#es-chalk); /* grainy chalk edges; see the SVG filter in index.html */
+}
+.es-board > [hidden] { display: none; }
+.es-l { text-align: right; padding: 0.3rem 0.35rem; white-space: nowrap; }
+.es-eq { text-align: center; padding: 0.3rem 0.1rem; }
+.es-r { text-align: left; padding: 0.3rem 0.35rem; white-space: nowrap; }
+.es-note {
+  font-size: 1.05rem; color: var(--es-note); padding-left: 1.4rem; line-height: 1.3;
+}
+.es-expr { display: inline-block; }
+
+/* An operation, written under both sides in red, with a line under it. */
+.es-oprow { position: relative; color: var(--es-op); font-weight: 700; padding-top: 0; padding-bottom: 0.4rem; text-align: left; }
+.es-oprow.es-l { text-align: right; }
+.es-oprow.measured { text-align: left; }
+.es-op { position: relative; display: inline-block; }
+.es-rule { position: absolute; bottom: 0.15rem; height: 0; border-top: 3px dotted var(--es-ink); display: none; }
+/* A division: a solid fraction bar under the line above, and the number under it. */
+.es-denrow { padding-top: 0.45rem; padding-bottom: 0.3rem; }
+.es-denrow .es-rule { top: 0; bottom: auto; border-top: 3px solid var(--es-ink); }
+.es-denrow { padding-bottom: 0.75rem; }
+.es-denrow .es-rule.es-rule-under { top: auto; bottom: 0.15rem; border-top-style: dotted; }
+/* A dotted line on its own, before the same line tidied up. */
+.es-seprow { padding: 0; height: 0.7rem; position: relative; }
+.es-seprow .es-rule { bottom: auto; top: 0.25rem; }
+.es-oprow.measured .es-rule { display: block; }
+.es-opnote { color: var(--es-op); }
+.es-times { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400; font-size: 0.8em; padding-right: 0.08em; }
+
+/* Fractions such as x/3. */
+.es-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 0.85em; line-height: 1.1; margin: 0 0.08em; }
+.es-frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 0.15em; }
+/* A whole side that is a fraction (the quotient rule): full size, with room between the lines. */
+.es-frac.es-bigfrac { font-size: 1em; line-height: 1.25; margin: 0.15em 0.08em; }
+.es-frac.es-bigfrac > span { padding: 0.05em 0.25em; }
+.es-board sup { font-size: 0.6em; vertical-align: 0.75em; line-height: 0; margin-left: 0.03em; }
+.es-board .es-ruleline { color: var(--es-note); }
+.es-group { margin-bottom: 0.6rem; }
+.es-group-name { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
+.es-prime { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 400; margin: 0 0.03em; }
+
+/* The answer, boxed (the page draws the box around "x = 6"). */
+.es-board { position: relative; }
+.es-box { font-weight: 700; }
+.es-boxdraw {
+  position: absolute; border: 3px solid var(--es-box); pointer-events: none;
+  border-radius: 14px 6px 16px 5px / 6px 14px 5px 12px; /* a hand-drawn box */
+  transform: rotate(-0.6deg);
+}
+.es-answer-note { color: var(--es-box); font-weight: 700; }
+
+/* The check, below a dashed line. */
+.es-checkhead {
+  grid-column: 1 / -1; margin-top: 0.8rem; padding-top: 0.5rem; border-top: 2px dashed rgba(243, 241, 231, 0.45);
+  font-size: 1.1rem; font-weight: 700; color: var(--es-note); text-decoration: underline; text-underline-offset: 4px;
+}
+.es-checkline { font-size: 0.9em; }
+.es-tick { color: var(--es-box); font-weight: 800; margin-left: 0.4rem; }
+.es-done-note { color: var(--es-box); font-weight: 700; }
+
+/* Writing: each new piece is wiped in from left to right, one after another, like chalk on the
+   board. The page sets --dur and --delay on each piece. */
+.es-new { animation: es-fade 0.3s ease-out both; }
+.es-write { animation: es-write var(--dur, 0.5s) linear var(--delay, 0s) both; }
+@keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes es-write {
+  from { clip-path: inset(-20% calc(100% - var(--from, 0%)) -20% 0); opacity: 0; }
+  3% { opacity: 1; }
+  to { clip-path: inset(-20% 0 -20% 0); opacity: 1; }
+}
+
+/* Beta, holding the chalk (well, her pencil). The page moves her. */
+.es-beta { position: absolute; left: 0; top: 0; width: 92px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-beta[hidden] { display: none; }
+.es-board-wrap.es-with-beta { padding-top: 8rem; } /* Beta's corner, above the first line */
+.es-beta svg { display: block; width: 100%; height: auto; }
+.es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 85% 86%; }
+@keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.es-switch.es-sub { margin-left: 1.6rem; margin-top: -0.4rem; }
+.es-switch:has(input:disabled) { opacity: 0.5; cursor: default; }
+/* The write toggle is the person's own choice, so it decides about .es-write; it starts off
+   when the device asks for less motion. */
+@media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
+
+.es-count { text-align: center; color: var(--muted); margin: 0.8rem 0 0; min-height: 1.5em; }
+.es-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
+.es-actions button { font-size: 1.05rem; padding: 0.6rem 1.15rem; }
+
+/* What the problem asks for, written at the top of the board. */
+.es-task { grid-column: 1 / -1; font-size: 1.25rem; color: var(--es-note); margin-bottom: 0.5rem; padding: 0 0.35rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(246, 228, 154, 0.5);
+  contain: inline-size; /* so a long task doesn't widen the columns of the work under it */ }
+
+/* Delta, the coach, in the lower left corner of the board, and the notes beside the board. */
+.es-stage { display: block; }
+.es-stage.es-coached { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem; align-items: start; }
+/* The notes are as tall as the board, and scroll. */
+.es-stage.es-coached .es-transcript { align-self: stretch; contain: size; min-height: 12rem; }
+/* With the notes beside it, the board gets more room than the rest of the page on a wide screen. */
+@media (min-width: 901px) {
+  .es-panel.es-coached-panel { --w: min(1240px, calc(100vw - 2.5rem)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); }
+}
+.es-boardcol { position: relative; min-width: 0; }
+.es-board-wrap.es-with-delta { padding-bottom: 8.5rem; } /* room for Delta under the last line */
+.es-delta { position: absolute; left: 20px; bottom: 30px; right: 20px; display: flex; align-items: flex-end; gap: 0.6rem; pointer-events: none; z-index: 3; }
+.es-delta[hidden] { display: none; }
+.es-delta-fig { width: 84px; flex: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-delta-fig svg { display: block; width: 100%; height: auto; }
+.es-delta.talking .es-delta-fig svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
+.es-bubble {
+  position: relative; margin: 0 0 3.2rem; max-width: 30rem; padding: 0.6rem 0.85rem; pointer-events: auto; cursor: pointer;
+  background: #fffdf5; color: #1d2b25; border: 2px solid #2a9d8f; border-radius: 14px; font-size: 0.98rem; line-height: 1.4;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+.es-bubble:empty, .es-bubble[hidden] { display: none; }
+.es-bubble::before { /* the tail, pointing at Delta */
+  content: ''; position: absolute; left: -10px; bottom: 14px; width: 16px; height: 16px; background: #fffdf5;
+  border-left: 2px solid #2a9d8f; border-bottom: 2px solid #2a9d8f; transform: rotate(45deg);
+}
+.es-bubble.es-pop { animation: es-pop 0.25s ease-out; }
+@keyframes es-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.es-transcript {
+  display: flex; flex-direction: column; min-height: 0; border: 2px solid var(--border); border-radius: 10px;
+  background: var(--bg); overflow: hidden;
+}
+.es-transcript[hidden] { display: none; }
+.es-transcript-head { font-size: 1rem; margin: 0; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); color: #fff; background: #2a9d8f; }
+.es-log { min-height: 0; list-style: none; margin: 0; padding: 0.6rem 0.7rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 0.6rem; }
+.es-notes-nav { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); }
+.es-notes-btn { flex: none; min-width: 0; width: 2rem; height: 2rem; padding: 0; font-size: 1.3rem; line-height: 1; border-radius: 8px; }
+.es-notes-btn:disabled { opacity: 0.35; cursor: default; }
+.es-notes-where { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; }
+#notes-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.es-notes-problem { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.es-notes-now { flex: none; margin: 0.4rem 0.6rem 0; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.es-notes-now[hidden] { display: none; }
+.es-entry { border-left: 3px solid #2a9d8f; padding-left: 0.55rem; }
+.es-entry-think { border-left-color: #e9a23b; }
+.es-why { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.es-entry p { margin: 0.1rem 0 0; font-size: 0.92rem; line-height: 1.4; }
+.es-hintbtn::before { content: 'Δ '; font-weight: 700; }
+@media (max-width: 900px) {
+  .es-stage.es-coached { grid-template-columns: minmax(0, 1fr); }
+  .es-stage.es-coached .es-transcript { contain: none; height: 16rem; }
+}
+@media (prefers-reduced-motion: reduce) { .es-bubble.es-pop, .es-delta.talking .es-delta-fig svg { animation: none; } }
+
+/* Phones: the notes go under each line. */
+@media (max-width: 640px) {
+  .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 8px; }
+  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
+  /* contain: a long note wraps instead of widening the columns of the work above it. */
+  .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; contain: inline-size; }
+  .es-note:empty { display: none; }
+  .es-task { font-size: 1.05rem; text-align: center; }
+  .es-board-wrap.es-with-delta { padding-bottom: 9rem; }
+  .es-delta { left: 12px; bottom: 24px; right: 12px; }
+  .es-delta-fig { width: 64px; }
+  .es-bubble { font-size: 0.88rem; margin-bottom: 1.4rem; max-height: 7.2rem; overflow-y: auto; }
+}
+
+
+/* The equation settings, two to a row where there is room. */
+.es-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+.es-form .es-wide { grid-column: 1 / -1; }
+.es-hint { display: block; margin-top: 0.4rem; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
+.es-chip:has(input:disabled) { opacity: 0.5; cursor: default; }
+@media (max-width: 720px) { .es-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* "No solution" or "Infinitely many solutions", boxed like an answer. */
+.es-verdict { grid-column: 1 / 4; text-align: center; padding: 0.9rem 0.35rem 0.4rem; font-weight: 700; white-space: nowrap; }
+.es-verdict span { display: inline-block; padding: 0.1rem 0.7rem; border: 3px solid var(--es-box); border-radius: 14px 6px 16px 5px / 6px 14px 5px 12px; transform: rotate(-0.6deg); }
+.es-verdict-note { font-size: 1.05rem; color: var(--es-box); font-weight: 700; padding: 0.5rem 0 0 1.4rem; line-height: 1.3; }
+/* The answer written another way. */
+.es-also { grid-column: 1 / -1; margin-top: 0.7rem; font-size: 1.05rem; color: var(--es-note); contain: inline-size; }
+@media (max-width: 640px) { .es-verdict { font-size: 0.85em; } .es-verdict-note { grid-column: 1 / -1; padding: 0; text-align: center; font-size: 0.88rem; contain: inline-size; } .es-also { text-align: center; font-size: 0.88rem; } }
+
+/* ---- v3: named steps, written the way the work goes on paper ---- */
+.es-panel { --v3-m: #ffa3a3; --v3-x: #a8d8ff; --v3-n: #ffc98a; --v3-pos: #b9f0b0; --v3-neg: #ffa3a3; --v3-branch: #d7b8ff; }
+.v3-modes { display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; margin-bottom: 0.6rem; }
+.v3-modes .es-options { margin-bottom: 0.4rem; }
+.v3-modes [hidden] { display: none; }
+
+/* The problem number, circled, before the task. */
+.v3-task { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+.v3-no {
+  display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; font-weight: 700;
+  border: 2px solid var(--es-note); border-radius: 52% 48% 50% 46% / 47% 53% 46% 54%;
+}
+
+/* A step's heading, with a chalk line across above it. */
+.v3-head {
+  grid-column: 1 / 4; margin-top: 0.9rem; padding: 0.5rem 0.35rem 0.1rem; border-top: 2px solid rgba(243, 241, 231, 0.35);
+  font-size: 1.12rem; font-weight: 700; color: var(--es-note); line-height: 1.3; white-space: normal; contain: inline-size;
+}
+.v3-head.es-checkhead { text-decoration: none; border-top-style: dashed; }
+.v3-stepno { text-decoration: underline; text-underline-offset: 4px; margin-right: 0.2rem; }
+.v3-path, .v3-picked {
+  display: inline-block; margin-left: 0.4rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; vertical-align: 0.12em;
+  border: 1.5px solid var(--v3-branch); color: var(--v3-branch);
+}
+.v3-picked { border-color: var(--es-box); color: var(--es-box); }
+.v3-picked.v3-meh { border-color: var(--v3-n); color: var(--v3-n); }
+
+/* The summary beside a step, with the details behind More. */
+.v3-sum { align-self: start; margin-top: 0.9rem; padding-top: 0.55rem; contain: inline-size; }
+.v3-sum p { margin: 0; }
+.v3-more {
+  margin-top: 0.35rem; min-width: 0; padding: 0.1rem 0.7rem; font-size: 0.85rem; border-radius: 999px;
+  background: transparent; color: var(--es-note); border: 1.5px solid rgba(246, 228, 154, 0.6); font-family: system-ui, sans-serif;
+}
+.v3-details { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.95rem; color: var(--es-ink); }
+.v3-details li { margin-bottom: 0.25rem; }
+.v3-details[hidden] { display: none; }
+
+/* Products, each with its answer under it and the sign rule under that. */
+.v3-prodrow { font-size: 0.82em; padding-top: 0.1rem; padding-bottom: 0.3rem; }
+.v3-prod { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; margin: 0 0.12em; line-height: 1.15; }
+.v3-res { font-weight: 700; }
+.v3-arrowline { padding-top: 1.5rem; }
+.v3-why { display: block; font-size: 0.68em; letter-spacing: 0.03em; margin-top: 0.1em; color: var(--es-note); font-family: system-ui, sans-serif; white-space: nowrap; opacity: 0.9; }
+.v3-side .v3-why { display: inline-block; margin-left: 0.4em; }
+.v3-pos { color: var(--v3-pos); }
+.v3-neg { color: var(--v3-neg); }
+.v3-mult { color: var(--v3-m); font-weight: 700; }
+
+/* Side work: smaller, in a light box, so it reads as working out, not a line of the solution. */
+.v3-side { font-size: 0.7em; color: var(--es-ink); opacity: 0.92; padding-top: 0.05rem; padding-bottom: 0.25rem; white-space: normal; }
+.v3-side .es-expr { max-width: 15rem; }
+.v3-side .es-expr { padding: 0.1rem 0.45rem; border-left: 2px solid rgba(243, 241, 231, 0.3); line-height: 1.5; }
+.v3-side.es-l .es-expr { border-left: none; border-right: 2px solid rgba(243, 241, 231, 0.3); }
+.v3-side .es-expr:empty { display: none; }
+.v3-wide { grid-column: 1 / 4; text-align: center; }
+
+/* An amount written under both sides, with a dotted line under it. */
+.v3-oprow { color: var(--es-op); font-weight: 700; padding-top: 0; padding-bottom: 0.2rem; }
+.v3-oprow .es-expr { border-bottom: 3px dotted var(--es-ink); padding-bottom: 0.1rem; }
+.v3-ghost { visibility: hidden; }
+
+/* The pair that cancels, slashed; a number crossed out, with what it comes to written small. */
+.v3-slash { position: relative; display: inline-block; }
+.v3-slash::after {
+  content: ''; position: absolute; left: -6%; right: -6%; top: 50%; border-top: 2.5px solid var(--v3-m); transform: rotate(-24deg);
+}
+.v3-cancel { position: relative; display: inline-block; margin-right: 0.45em; }
+.v3-cancel::before { content: ''; position: absolute; left: -10%; right: -10%; top: 50%; border-top: 2px solid var(--v3-m); transform: rotate(-38deg); }
+.v3-cancel::after { content: attr(data-one); position: absolute; right: -0.65em; top: -0.55em; font-size: 0.62em; color: var(--v3-m); font-weight: 700; }
+.v3-cancel.v3-down::after { top: auto; bottom: -0.65em; }
+.v3-denline { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+
+/* The "or clear the fractions here" box on the keep-the-fractions path. */
+.v3-branch {
+  grid-column: 1 / 4; justify-self: center; margin: 0.35rem 0 0.2rem; padding: 0.3rem 0.8rem; font-size: 0.72em;
+  border: 2px dashed var(--v3-branch); border-radius: 10px; color: var(--v3-branch); contain: inline-size; width: 100%; box-sizing: border-box; text-align: center;
+}
+.v3-branch-head { font-weight: 700; }
+.v3-switch {
+  margin-left: 0.5rem; min-width: 0; padding: 0.15rem 0.7rem; font-size: 0.85rem; border-radius: 999px; font-family: system-ui, sans-serif;
+  background: var(--v3-branch); color: #261a3a; border: none; font-weight: 700; cursor: pointer;
+}
+
+/* Rings, boxes and arrows, drawn over the board. */
+.v3-marks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.v3-marks path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.v3-marks .v3-ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: v3-draw 0.45s ease-out both; }
+@keyframes v3-draw { to { stroke-dashoffset: 0; } }
+.v3-c { display: inline-block; }
+
+/* Pick each step: the moves to choose from, under the board. */
+.v3-pick { margin-top: 0.9rem; padding: 0.8rem 1rem; border: 2px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.v3-pick[hidden] { display: none; }
+.v3-ask { margin: 0 0 0.6rem; font-weight: 700; font-size: 1.05rem; }
+.v3-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.v3-opt {
+  display: flex; align-items: center; gap: 0.6rem; text-align: left; min-width: 0; padding: 0.55rem 0.8rem; font-size: 1rem;
+  background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 10px; font-weight: 500; line-height: 1.35;
+}
+.v3-opt:hover { border-color: var(--accent); }
+.v3-key { flex: none; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+.v3-opt .es-frac > span:first-child { border-bottom-width: 1.5px; }
+.v3-fb { margin: 0.7rem 0 0; padding: 0.5rem 0.7rem; border-radius: 8px; font-size: 0.95rem; line-height: 1.4; background: var(--bg); border-left: 4px solid #2a9d8f; }
+.v3-fb-wrong { border-left-color: #d1495b; }
+.v3-fb-meh { border-left-color: #e9a23b; }
+@media (max-width: 640px) { .v3-opts { grid-template-columns: minmax(0, 1fr); } }
+
+/* The sign rules and the colour key, under the board. */
+.v3-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.v3-card { border: 2px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; background: var(--bg); }
+.v3-card h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+.v3-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; line-height: 1.45; }
+.v3-key-list { list-style: none; padding-left: 0 !important; }
+.v3-key-list li { margin-bottom: 0.2rem; }
+.v3-sw { display: inline-block; width: 1.6rem; height: 0.9rem; border-radius: 50%; border: 2.5px solid; vertical-align: middle; margin-right: 0.3rem; }
+.v3-sw-m { border-color: #d1495b; }
+.v3-sw-x { border-color: #3b8fd6; }
+.v3-sw-n { border-color: #e08a1e; border-radius: 3px; }
+.v3-card .v3-pos { color: #2e8b3e; font-weight: 700; }
+.v3-card .v3-neg { color: #d1495b; font-weight: 700; }
+.v3-card .v3-slash::after { border-top-color: #d1495b; }
+@media (max-width: 720px) { .v3-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phones: the summary goes under the step's heading. */
+@media (max-width: 640px) {
+  .v3-head { grid-column: 1 / -1; font-size: 1rem; }
+  .v3-sum { grid-row: auto !important; margin-top: 0; padding-top: 0.1rem; text-align: left; }
+  .v3-wide, .v3-branch { grid-column: 1 / -1; }
+  .v3-side { font-size: 0.66em; }
+  /* Products and side work: each side on a line of its own, so the board fits the phone. */
+  .v3-prodrow.es-l, .v3-prodrow.es-r, .v3-side.es-l, .v3-side.es-r { grid-column: 1 / -1; text-align: center; }
+  .v3-prodrow.es-eq, .v3-side.es-eq { display: none; }
+  .v3-side .es-expr { border: none !important; }
+  .v3-side .es-expr:empty, .v3-prodrow .es-expr:empty { display: none; }
+  .es-board { font-size: 1.3rem; }
+  /* A long line can make the board scroll sideways: the headings and notes stay in view. */
+  .v3-head, .es-board > .es-note, .v3-task, .v3-wide, .v3-branch { position: sticky; left: 0; width: min(100%, calc(100vw - 3.6rem)); box-sizing: border-box; justify-self: start; }
+}
+.v3-sum.es-new { animation-delay: var(--delay, 0s); }
+/* v3 writes out more work on each line, so the board gets the wide panel with or without Delta. */
+@media (min-width: 901px) {
+  .es-panel { --w: min(1240px, calc(100vw - 2.5rem)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); box-sizing: border-box; }
+}
