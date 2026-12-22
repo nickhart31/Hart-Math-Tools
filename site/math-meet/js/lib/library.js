@@ -1,13 +1,13 @@
 // The question library: which meets, categories and questions there are. No DOM.
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
-import october2021 from '../meets/2021-10-meet-2.js';
+import october2021 from '../meets/2021-10-meet-1.js';
 
 export const PAPERS = [october2021];
 
 /** The categories of each meet that have questions, in the order of the paper. */
 export const MEETS = [
   {
-    number: 2,
+    number: 1,
     categories: [
       { id: 'star-operations', name: 'Star Operations', about: 'Arithmetic with made-up operations like x * y' },
       { id: 'inequalities', name: 'Inequalities and Absolute Value', about: 'Solve them, graph them, count solutions' },

@@ -1,5 +1,5 @@
-// Math Meet Practice. The address picks the screen: #/2 is Meet 2, #/2/star-operations a category,
-// #/2/star-operations/4 its 4 point question, so the browser's Back button works.
+// Math Meet Practice. The address picks the screen: #/1 is Meet 1, #/1/star-operations a category,
+// #/1/star-operations/4 its 4 point question, so the browser's Back button works.
 import { checkAnswer } from './lib/answers.js';
 import {
   MEETS, POINTS, meetByNumber, questionsFor, categoryQuestions, meetQuestions, pickQuestion,

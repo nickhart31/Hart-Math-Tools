@@ -1,4 +1,4 @@
-// October 2021, Meet 2. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
+// October 2021, Meet 1. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
 // The Team Round is not here yet. Its questions, solutions and diagrams were drafted in commit ec6bfc9.
 const raw = String.raw;
@@ -6,7 +6,7 @@ const number = (value, extra) => ({ type: 'number', value, ...extra });
 
 export default {
   id: '2021-10',
-  meet: 2,
+  meet: 1,
   date: 'October 2021',
   rounds: {
     'star-operations': {

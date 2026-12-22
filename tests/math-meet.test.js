@@ -40,7 +40,7 @@ test('empty and unreadable answers are not called wrong', () => {
 });
 
 test('the answers match the problems, worked out again here', () => {
-  const answer = (points) => Number(questionsFor(2, 'star-operations', points)[0].answer.value);
+  const answer = (points) => Number(questionsFor(1, 'star-operations', points)[0].answer.value);
   const first = (x, y) => 4 * x ** 4 + 3 * x ** 3 - (2 * y ** 3 + y ** 4);
   assert.equal(answer(3), first(2, 3));
 
@@ -55,7 +55,7 @@ test('the answers match the problems, worked out again here', () => {
 });
 
 test('the other four rounds match the problems too', () => {
-  const answer = (category, points) => questionsFor(2, category, points)[0].answer;
+  const answer = (category, points) => questionsFor(1, category, points)[0].answer;
   const is = (category, points, value) => {
     const [n, d = 1] = answer(category, points).value.split('/').map(Number);
     assert.ok(Math.abs(n / d - value) < 1e-9, `${category} ${points}: ${n / d} should be ${value}`);

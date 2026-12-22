@@ -380,11 +380,11 @@ word-flash-cards/
 
 `site/math-meet/` gives students questions from past math meets. They pick a meet, a category and a
 3, 4 or 5 point question, type an answer, and can open the solution one step at a time. So far it has
-the five individual rounds of Meet 2 from October 2021 (not the Team Round).
+the five individual rounds of Meet 1 from October 2021 (not the Team Round).
 
 ```
 math-meet/
-  index.html          one page; page.js draws each screen from the address (#/2/star-operations/4)
+  index.html          one page; page.js draws each screen from the address (#/1/star-operations/4)
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/meets/           one file per PDF: the questions, answers and solution steps
   js/lib/library.js   no DOM, unit tested: the meets, their categories and the questions in each
