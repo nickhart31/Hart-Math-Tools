@@ -1,8 +1,11 @@
-// Math Meet Practice. The address picks the screen: #/1 is Meet 1, #/1/star-operations a category,
-// #/1/star-operations/4 its 4 point question, so the browser's Back button works.
+// Math Meet Practice. The address picks the screen, so the browser's Back button works:
+//   #/                            pick by meet or by topic
+//   #/meet/2021-10                a paper's rounds, then /matrices or /team, then a question: /matrices/4, /team/7
+//   #/topic/matrices              a topic from every paper, then /4 for its 4 point questions
 import { checkAnswer } from './lib/answers.js';
 import {
-  MEETS, POINTS, meetByNumber, questionsFor, categoryQuestions, meetQuestions, pickQuestion,
+  PAPERS, TOPICS, POINTS, paperById, paperName, topicById, roundsOf, roundQuestions, paperQuestions, topicQuestions,
+  pickQuestion,
 } from './lib/library.js';
 import { FIGURES } from './figures.js';
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
@@ -87,7 +90,7 @@ const solvedMark = (done, total) => (total === 1
 function card(href, title, about, questions) {
   const done = countSolved(progress, questions);
   return el('li', {}, el('a', { class: 'tool-card', href },
-    el('h2', {}, title),
+    el('h3', {}, title),
     el('p', {}, about),
     el('p', { class: done === questions.length ? 'mm-mark done' : 'mm-mark' }, solvedMark(done, questions.length))));
 }
@@ -96,33 +99,47 @@ const heading = (text) => el('h1', { tabindex: '-1' }, text);
 const lede = (text) => el('p', { class: 'lede' }, text);
 const grid = (...cards) => el('ul', { class: 'tool-grid mm-grid' }, ...cards);
 
-function meetsScreen() {
+const section = (title, about, ...cards) => el('section', { class: 'mm-section' },
+  el('h2', {}, title), el('p', { class: 'mm-section-about' }, about), grid(...cards));
+
+function homeScreen() {
   return [
     heading('Math Meet Practice'),
-    lede('Try questions from real math meets. Pick a meet to start.'),
-    grid(...MEETS.map((m) => card(`#/${m.number}`, `Meet ${m.number}`,
-      m.categories.map((c) => c.name).join(', '), meetQuestions(m)))),
+    lede('Try questions from real math meets. Pick a meet, or pick a topic.'),
+    section('By meet', 'Work through one meet, round by round.', ...PAPERS.map((p) => {
+      const questions = paperQuestions(p);
+      return card(`#/meet/${p.id}`, paperName(p), `${roundsOf(p).length} rounds, ${questions.length} questions`, questions);
+    })),
+    section('By topic', 'Work on one topic, with questions from every meet.', ...TOPICS.map((t) =>
+      card(`#/topic/${t.id}`, t.name, t.about, topicQuestions(t.id)))),
   ];
 }
 
-function meetScreen(meet) {
+function paperScreen(paper) {
   return [
-    heading(`Meet ${meet.number}`),
-    lede('Pick a category.'),
-    grid(...meet.categories.map((c) =>
-      card(`#/${meet.number}/${c.id}`, c.name, c.about, categoryQuestions(meet.number, c.id)))),
+    heading(paperName(paper)),
+    lede('Pick a round.'),
+    grid(...roundsOf(paper).map((r) => card(`#/meet/${paper.id}/${r.id}`, r.name, r.about, roundQuestions(paper, r.id)))),
   ];
 }
 
 const LEVEL = { 3: 'A warm-up', 4: 'A step harder', 5: 'The toughest' };
 
-function categoryScreen(meet, category) {
+function pointsScreen(name, base, questions) {
   return [
-    heading(category.name),
+    heading(name),
     lede('How many points do you want to go for?'),
-    grid(...POINTS.map((p) => [p, questionsFor(meet.number, category.id, p)])
-      .filter(([, questions]) => questions.length)
-      .map(([p, questions]) => card(`#/${meet.number}/${category.id}/${p}`, `${p} points`, LEVEL[p], questions))),
+    grid(...POINTS.map((p) => [p, questions.filter((q) => q.points === p)])
+      .filter(([, some]) => some.length)
+      .map(([p, some]) => card(`${base}/${p}`, `${p} points`, LEVEL[p], some))),
+  ];
+}
+
+function teamScreen(base, questions) {
+  return [
+    heading('Team Round'),
+    lede('Pick a question.'),
+    grid(...questions.map((q) => card(`${base}/${q.key}`, `Question ${q.key}`, `${q.points} points`, [q]))),
   ];
 }
 
@@ -130,11 +147,13 @@ const HELP = {
   number: 'You can type a whole number, a decimal like 3.5, or a fraction like 7/2 or 3 1/2.',
   letter: 'Type one letter.',
   pair: 'Type an ordered pair like (3, 5).',
+  values: 'If there is more than one value, type them all, like 3 or 7/2.',
   interval: 'Type it like 3 < x < 5. For ≤, type <=.',
 };
 
 const MESSAGE = {
   empty: 'Type an answer first.',
+  partial: 'That is part of the answer. Find the other value too, and type both.',
   close: 'Very close. Type the exact fraction, or round to more decimal places.',
   wrong: 'Not quite. Check your work and try again, or open the solution.',
 };
@@ -163,9 +182,11 @@ function solution(question, onOpen) {
   return el('section', { class: 'mm-solution', 'aria-label': 'Solution' }, list, el('div', { class: 'mm-actions' }, next, all));
 }
 
-function questionScreen(meet, category, points, picked) {
-  const questions = questionsFor(meet.number, category.id, points);
-  const question = picked || pickQuestion(questions, progress);
+/**
+ * One question. `others` are the questions New question moves between, `name` its topic or round, and
+ * `next` the link at the bottom: { href, text }.
+ */
+function questionScreen({ question, others, name, next }) {
   let helped = false;
 
   const input = el('input', {
@@ -183,7 +204,7 @@ function questionScreen(meet, category, points, picked) {
       if (result === 'right') {
         progress = markSolved(progress, question.id, helped);
         save();
-        feedback.textContent = `✓ Correct! That's worth ${points} points.`;
+        feedback.textContent = `✓ Correct! That's worth ${question.points} points.`;
       } else {
         feedback.textContent = result === 'unreadable' ? `I can't read that. ${help}` : MESSAGE[result];
         input.focus();
@@ -194,25 +215,21 @@ function questionScreen(meet, category, points, picked) {
   el('div', { class: 'mm-answer-row' }, input, el('button', { type: 'submit' }, 'Check')),
   el('p', { id: 'answer-help', class: 'mm-help' }, help));
 
-  const nextPoints = POINTS.find((p) => p > points && questionsFor(meet.number, category.id, p).length);
-  const base = `#/${meet.number}/${category.id}`;
   const links = el('div', { class: 'mm-actions mm-next' });
-  if (questions.length > 1) {
-    const other = questions[(questions.indexOf(questions.find((q) => q.id === question.id)) + 1) % questions.length];
+  if (others.length > 1) {
+    const other = others[(others.findIndex((q) => q.id === question.id) + 1) % others.length];
     links.append(el('button', { type: 'button', class: 'secondary', onclick: () => {
-      show(questionScreen(meet, category, points, other));
+      show(questionScreen({ question: other, others, name, next }));
       focusTop();
     } }, 'New question'));
   }
-  links.append(nextPoints
-    ? el('a', { href: `${base}/${nextPoints}` }, `Go to the ${nextPoints} point question →`)
-    : el('a', { href: base }, `Back to ${category.name}`));
+  links.append(el('a', { href: next.href }, next.text));
 
+  const tags = [name, question.paper.date, question.calculators ? 'Calculator allowed' : 'No calculator'];
+  if (question.team) tags.splice(1, 0, `${question.points} points`);
   return [
-    heading(`${points} point question`),
-    el('p', { class: 'mm-tags' },
-      el('span', {}, category.name), el('span', {}, question.date),
-      el('span', {}, question.calculators ? 'Calculator allowed' : 'No calculator')),
+    heading(question.team ? `Question ${question.key}` : `${question.points} point question`),
+    el('p', { class: 'mm-tags' }, ...tags.map((tag) => el('span', {}, tag))),
     el('div', { class: 'panel' }, mathText(question.text, { class: 'mm-question' }), ...figure(question.figure), form, feedback,
       solution(question, () => { helped = true; })),
     links,
@@ -229,26 +246,45 @@ function focusTop() {
   screen.querySelector('h1').focus({ preventScroll: true });
 }
 
-function route(moveFocus) {
-  const [, number, categoryId, points] = window.location.hash.split('/');
-  const meet = meetByNumber(Number(number));
-  const category = meet?.categories.find((c) => c.id === categoryId);
-  const worth = POINTS.find((p) => p === Number(points));
-  const trail = [['#/', 'Meets']];
-  let nodes;
-  if (!meet) nodes = meetsScreen();
-  else {
-    trail.push([`#/${meet.number}`, `Meet ${meet.number}`]);
-    if (!category) nodes = meetScreen(meet);
-    else {
-      trail.push([`#/${meet.number}/${category.id}`, category.name]);
-      if (!worth || !questionsFor(meet.number, category.id, worth).length) nodes = categoryScreen(meet, category);
-      else {
-        trail.push(['', `${worth} points`]);
-        nodes = questionScreen(meet, category, worth);
-      }
-    }
+/** The link after a question: the next one in the round or topic, or back to the list. */
+function nextLink(base, name, key, keys, team) {
+  const next = keys.find((k) => k > key);
+  if (!next) return { href: base, text: `Back to ${name}` };
+  return { href: `${base}/${next}`, text: team ? `Go to question ${next} →` : `Go to the ${next} point question →` };
+}
+
+/** The screen for an address, as { trail, nodes }; trail is the [address, name] links above it. */
+function screenFor([kind, id, ...rest]) {
+  const trail = [['#/', 'All meets and topics']];
+  const paper = kind === 'meet' && paperById(id);
+  const topic = kind === 'topic' && topicById(id);
+  if (!paper && !topic) return { trail, nodes: homeScreen() };
+
+  let base = `#/${kind}/${id}`;
+  let place = topic;
+  if (paper) {
+    trail.push([base, paperName(paper)]);
+    const roundId = rest.shift();
+    place = roundsOf(paper).find((r) => r.id === roundId);
+    if (!place) return { trail, nodes: paperScreen(paper) };
+    base += `/${roundId}`;
   }
+  trail.push([base, place.name]);
+
+  const questions = paper ? roundQuestions(paper, place.id) : topicQuestions(place.id);
+  const { team } = questions[0];
+  const key = Number(rest[0]);
+  const others = questions.filter((q) => q.key === key);
+  if (!others.length) {
+    return { trail, nodes: team ? teamScreen(base, questions) : pointsScreen(place.name, base, questions) };
+  }
+  trail.push(['', team ? `Question ${key}` : `${key} points`]);
+  const next = nextLink(base, place.name, key, questions.map((q) => q.key).sort((a, b) => a - b), team);
+  return { trail, nodes: questionScreen({ question: pickQuestion(others, progress), others, name: place.name, next }) };
+}
+
+function route(moveFocus) {
+  const { trail, nodes } = screenFor(window.location.hash.split('/').slice(1));
   show(nodes);
   crumbs.hidden = trail.length === 1;
   crumbs.replaceChildren(...trail.map(([href, text], i) => (i === trail.length - 1

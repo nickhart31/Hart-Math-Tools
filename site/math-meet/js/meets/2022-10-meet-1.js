@@ -1,6 +1,5 @@
 // October 2022, Meet 1. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
-// The paper's Team Round is not here yet.
 const raw = String.raw;
 const number = (value, extra) => ({ type: 'number', value, ...extra });
 
@@ -183,6 +182,103 @@ export default {
             { title: 'Factor', body: raw`$$(5x + 8)(x - 6) = 0$$ $x = -\frac85$ would make $TR$ negative, so $x = 6$.` },
             { title: 'Find the scale', body: raw`$TR = 6(6) = 36$ and $DF = 3(6) + 12 = 30$, so triangle $RST$ is $\frac{36}{30} = \frac65$ the size of triangle $DEF$.` },
             { title: 'Find TS', body: raw`$TS$ matches $EF$: $$TS = \tfrac65 \cdot 20 = 24$$` },
+          ],
+        },
+      ],
+    },
+    team: {
+      calculators: true,
+      problems: [
+        {
+          points: 3,
+          text: raw`Find the sum of the digits of the expanded form of the integer represented by $192^3 \cdot 5^{19}$.`,
+          answer: number('9'),
+          steps: [
+            { title: 'Factor 192', body: raw`$192 = 3 \cdot 64 = 3 \cdot 2^6$, so $$192^3 = 3^3 \cdot 2^{18}$$` },
+            { title: 'Pair the 2s with 5s to make 10s', body: raw`$$3^3 \cdot 2^{18} \cdot 5^{19} = 27 \cdot 5 \cdot 10^{18}$$ $$= 135 \cdot 10^{18}$$` },
+            { title: 'Add the digits', body: raw`The number is 135 followed by 18 zeros. $$1 + 3 + 5 = 9$$` },
+          ],
+        },
+        {
+          points: 3,
+          text: raw`How many positive integer values of $N$, where $1 \le N < 80$, is $\dfrac{N}{80}$ reducible?`,
+          answer: number('47'),
+          steps: [
+            { title: 'Find what makes it reducible', body: raw`$80 = 2^4 \cdot 5$, so the fraction reduces when $N$ is a multiple of 2 or of 5.` },
+            { title: 'Count the multiples of 2', body: raw`$2, 4, 6, \ldots, 78$ is **39** numbers.` },
+            { title: 'Count the odd multiples of 5', body: raw`The even ones are already counted. That leaves 5, 15, 25, 35, 45, 55, 65 and 75, which is **8** numbers.` },
+            { title: 'Add', body: raw`$$39 + 8 = 47$$` },
+          ],
+        },
+        {
+          points: 3,
+          text: raw`Let the operation $*$ be defined as $a * b =$ the sum of all twin primes between $a$ and $b$. Find $25 * 75$.`,
+          answer: number('408'),
+          steps: [
+            { title: 'List the primes between 25 and 75', body: raw`29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71 and 73.` },
+            { title: 'Pick out the twins', body: raw`Twin primes are two primes that differ by 2: $$29, 31 \quad 41, 43 \quad 59, 61 \quad 71, 73$$` },
+            { title: 'Add', body: raw`$$60 + 84 + 120 + 144 = 408$$` },
+          ],
+        },
+        {
+          points: 4,
+          text: raw`In a 15 by 20 rectangle, a segment is drawn from the corner, perpendicular to the diagonal. If the segment is $x$ units long, find $x$.`,
+          answer: number('12'),
+          steps: [
+            { title: 'Draw it and find the diagonal', body: raw`$$\sqrt{15^2 + 20^2} = 25$$`, figure: 'rectangle-diagonal' },
+            { title: 'Write the triangle’s area two ways', body: raw`Half the rectangle is a right triangle. Its base and height can be 20 and 15, or 25 and $x$: $$\tfrac12 \cdot 20 \cdot 15 = \tfrac12 \cdot 25 \cdot x$$` },
+            { title: 'Solve', body: raw`$$300 = 25x$$ $$x = 12$$` },
+          ],
+        },
+        {
+          points: 4,
+          text: raw`Find the value(s) of $a$, if $$\begin{vmatrix} 3 & a & 1 \\ -5 & 4 & -3 \\ 8 & 7 & a \end{vmatrix} = -8$$`,
+          answer: { type: 'values', values: ['2', '2/5'] },
+          steps: [
+            { title: 'Expand along the top row', body: raw`$$3(4a + 21) - a(-5a + 24) + 1(-35 - 32)$$ $$12a + 63 + 5a^2 - 24a - 67$$ $$5a^2 - 12a - 4$$` },
+            { title: 'Set it equal to −8', body: raw`$$5a^2 - 12a - 4 = -8$$ $$5a^2 - 12a + 4 = 0$$` },
+            { title: 'Factor', body: raw`$$(5a - 2)(a - 2) = 0$$ $$a = \tfrac25 \quad\text{or}\quad a = 2$$` },
+          ],
+        },
+        {
+          points: 4,
+          text: raw`Find the value of $b$ such that the pair of graphs $y = |x|$ and $y = -|x| + b$ enclose an area of 32 square units.`,
+          answer: number('8'),
+          steps: [
+            { title: 'Sketch the graphs', body: raw`$y = |x|$ is a V with its point at $(0, 0)$. $y = -|x| + b$ is an upside-down V with its point at $(0, b)$. The slopes are all 1 or $-1$, so they enclose a square standing on its corner.`, figure: 'two-vs' },
+            { title: 'Find the diagonals', body: raw`The up-and-down diagonal goes from $(0, 0)$ to $(0, b)$, so it is $b$ long. A square's diagonals are equal, so the other one is $b$ too.` },
+            { title: 'Use the area', body: raw`The area is half the product of the diagonals: $$\tfrac12 b^2 = 32$$ $$b^2 = 64$$ The point $(0, b)$ is above $(0, 0)$, so $b = 8$.` },
+          ],
+        },
+        {
+          points: 5,
+          text: raw`Find the number of positive factors of $3!\,5!\,7!$ that are perfect cubes.`,
+          answer: number('6'),
+          steps: [
+            { title: 'Find the prime factorization', body: raw`$$\begin{aligned} 3! &= 2 \cdot 3 \\ 5! &= 2^3 \cdot 3 \cdot 5 \\ 7! &= 2^4 \cdot 3^2 \cdot 5 \cdot 7 \end{aligned}$$ $$3!\,5!\,7! = 2^8 \cdot 3^4 \cdot 5^2 \cdot 7$$` },
+            { title: 'Choose exponents that are multiples of 3', body: raw`A perfect cube has only multiples of 3 as exponents. The exponent of 2 can be 0, 3 or 6. The exponent of 3 can be 0 or 3. 5 and 7 can't be used, because there are fewer than three of each.` },
+            { title: 'Multiply the choices', body: raw`$$3 \cdot 2 = 6$$ They are 1, 8, 27, 64, 216 and 1728.` },
+          ],
+        },
+        {
+          points: 5,
+          text: raw`If $y$ is the positive difference between the highest and the lowest values of $x$ which satisfy $$\begin{vmatrix} x-1 & x-5 & x \\ 2 & x+1 & 6 \\ 1 & x & x-2 \end{vmatrix} = -32,$$ find the value of $$\begin{vmatrix} y+2 & y & -2 \\ y+1 & 6 & y-1 \\ 3 & 2y+2 & 1 \end{vmatrix}$$`,
+          answer: number('-72'),
+          steps: [
+            { title: 'Expand the first determinant along the top row', body: raw`$$\begin{aligned} &(x-1)\big[(x+1)(x-2) - 6x\big] \\ &- (x-5)\big[2(x-2) - 6\big] \\ &+ x\big[2x - (x+1)\big] \end{aligned}$$` },
+            { title: 'Multiply out each line', body: raw`$$\begin{aligned} &x^3 - 8x^2 + 5x + 2 \\ &- (2x^2 - 20x + 50) \\ &+ x^2 - x \end{aligned}$$ They add up to $$x^3 - 9x^2 + 24x - 48$$` },
+            { title: 'Set it equal to −32 and solve', body: raw`$$x^3 - 9x^2 + 24x - 16 = 0$$ $$(x - 1)(x - 4)^2 = 0$$ $x$ is 1 or 4, so $y = 4 - 1 = 3$.` },
+            { title: 'Put y = 3 in the second determinant', body: raw`$$\begin{vmatrix} 5 & 3 & -2 \\ 4 & 6 & 2 \\ 3 & 8 & 1 \end{vmatrix}$$ $$5(6 - 16) - 3(4 - 6) - 2(32 - 18)$$ $$-50 + 6 - 28 = -72$$` },
+          ],
+        },
+        {
+          points: 5,
+          text: raw`Many 30°-60°-90° triangles are attached to an original 30°-60°-90° triangle whose hypotenuse is 10 units long. The sides, where attached, will coincide. The first triangle has its short leg attached to the long leg of the original. The second triangle has its long leg attached to the hypotenuse of the first. The third triangle has its hypotenuse attached to the short leg of the second. The fourth triangle has its short leg attached to the long leg of the third. The fifth triangle has its long leg attached to the hypotenuse of the fourth. The pattern continues until 22 triangles have been attached. How long is the long leg of this triangle?`,
+          answer: number('15'),
+          steps: [
+            { title: 'Find the original triangle’s sides', body: raw`In a 30°-60°-90° triangle the long leg is $\sqrt3$ times the short leg, and the hypotenuse is twice the short leg. With hypotenuse 10, the legs are $5$ and $5\sqrt3$.` },
+            { title: 'Work out the first three triangles', body: raw`$$\begin{array}{c|ccc} & \text{short} & \text{long} & \text{hypotenuse} \\ \hline \text{original} & 5 & 5\sqrt3 & 10 \\ \text{first} & 5\sqrt3 & 15 & 10\sqrt3 \\ \text{second} & 10 & 10\sqrt3 & 20 \\ \text{third} & 5 & 5\sqrt3 & 10 \end{array}$$ The third triangle is the same size as the original.`, figure: 'triangle-chain' },
+            { title: 'Use the pattern', body: raw`The sizes repeat every 3 triangles. $22 = 7 \cdot 3 + 1$, so the 22nd triangle is the same size as the first one. Its long leg is **15**.` },
           ],
         },
       ],
