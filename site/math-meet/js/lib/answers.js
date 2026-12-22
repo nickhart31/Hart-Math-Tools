@@ -15,7 +15,9 @@ function fraction(n, d) {
 const same = (a, b) => a.n === b.n && a.d === b.d;
 
 function tidy(text) {
-  return String(text).normalize('NFKC')
+  return String(text)
+    .replace(/([\u2080-\u2089]+)/g, '_$1') // 1015₆ is 1015_6, not 10156
+    .normalize('NFKC')
     .replace(/[\u2212\u2012-\u2015]/g, '-') // minus signs and dashes
     .replace(/\u2044/g, '/') // the slash in ½
     .replace(/\s+/g, ' ')
@@ -78,9 +80,56 @@ const terminates = ({ d }) => {
   return d === 1n;
 };
 
+/** Two numbers: (2, -1), "2, -1" or "x = 2, y = -1" in either order. Null when it isn't that. */
+function parsePair(text) {
+  let s = tidy(text).toLowerCase().replace(/^\((.*)\)$/, '$1');
+  const named = /^([xy]) ?= ?([^,;=]+?) ?(?:,|;| and | (?=[xy])) ?([xy]) ?= ?([^,;=]+)$/.exec(s);
+  if (named) {
+    if (named[1] === named[3]) return null;
+    s = named[1] === 'x' ? `${named[2]},${named[4]}` : `${named[4]},${named[2]}`;
+  }
+  const parts = s.split(',');
+  const values = parts.map((part) => parseNumber(part));
+  return parts.length === 2 && values.every(Boolean) ? values.map((v) => v.value) : null;
+}
+
+/**
+ * A stretch of the number line: 0 < x < 10, 10 > x > 0, "x > 0 and x < 10" or (0, 10).
+ * Returns { low, high, open } (open: neither end is included), or null.
+ */
+function parseInterval(text) {
+  const s = tidy(text).toLowerCase().replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥').replace(/ /g, '');
+  const ends = (low, high, open) => {
+    const [a, b] = [parseNumber(low), parseNumber(high)];
+    return a && b ? { low: a.value, high: b.value, open } : null;
+  };
+  let m = /^([([])([^,]+),([^,]+)([)\]])$/.exec(s);
+  if (m) return ends(m[2], m[3], m[1] === '(' && m[4] === ')');
+
+  m = /^([^<>≤≥x]+)([<>≤≥])x([<>≤≥])([^<>≤≥x]+)$/.exec(s);
+  const flip = { '<': '>', '>': '<', '≤': '≥', '≥': '≤' };
+  let bounds; // each is [sign, number], read as "x sign number"
+  if (m) bounds = [[flip[m[2]], m[1]], [m[3], m[4]]];
+  else {
+    bounds = s.split(/and|,|&/).map((part) => {
+      const right = /^x([<>≤≥])([^<>≤≥x]+)$/.exec(part);
+      if (right) return [right[1], right[2]];
+      const left = /^([^<>≤≥x]+)([<>≤≥])x$/.exec(part);
+      return left && [flip[left[2]], left[1]];
+    });
+    if (bounds.length !== 2 || !bounds.every(Boolean)) return null;
+  }
+  const above = bounds.find(([sign]) => '>≥'.includes(sign));
+  const below = bounds.find(([sign]) => '<≤'.includes(sign));
+  if (!above || !below) return null;
+  return ends(above[1], below[1], above[0] === '>' && below[0] === '<');
+}
+
 /**
  * Checks a typed answer against a problem's `answer`:
- *   { type: 'number', value: '-11/5', units: ['grams'] } or { type: 'letter', value: 'W' }.
+ *   { type: 'number', value: '-11/5', units: ['grams'] }, { type: 'letter', value: 'W' },
+ *   { type: 'pair', value: ['2', '-1'] } for (2, -1), or
+ *   { type: 'interval', low: '0', high: '10' } for 0 < x < 10.
  * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much) or 'wrong'.
  *
  * A decimal that can't be exact may be rounded, to at least 2 places and 3 significant digits.
@@ -91,6 +140,18 @@ export function checkAnswer(answer, text) {
     const typed = tidy(text).toUpperCase().replace(/^(THE )?(LETTER )?/, '').replace(/[."']/g, '');
     if (!/^[A-Z]$/.test(typed)) return 'unreadable';
     return typed === answer.value ? 'right' : 'wrong';
+  }
+  if (answer.type === 'pair') {
+    const pair = parsePair(text);
+    if (!pair) return 'unreadable';
+    return pair.every((v, i) => same(v, parseNumber(answer.value[i]).value)) ? 'right' : 'wrong';
+  }
+  if (answer.type === 'interval') {
+    const typed = parseInterval(text);
+    if (!typed) return 'unreadable';
+    const right = typed.open && same(typed.low, parseNumber(answer.low).value)
+      && same(typed.high, parseNumber(answer.high).value);
+    return right ? 'right' : 'wrong';
   }
   const typed = parseNumber(text, answer.units);
   if (!typed) return 'unreadable';

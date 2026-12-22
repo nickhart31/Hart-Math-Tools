@@ -27,7 +27,8 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
 .mm-line, .mm-shape { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
 .mm-shape { fill: var(--accent-soft); }
-.mm-thin { stroke: var(--muted); stroke-width: 1.5; }
+.mm-dashed { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+.mm-thin { fill: none; stroke: var(--muted); stroke-width: 1.5; }
 .mm-graph { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
 .mm-dot { fill: var(--text); }
 .mm-svg text { fill: var(--text); font-size: 17px; font-weight: 600; text-anchor: middle; }

@@ -1,8 +1,9 @@
 // The question library: which meets, categories and questions there are. No DOM.
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
 import october2021 from '../meets/2021-10-meet-1.js';
+import october2022 from '../meets/2022-10-meet-1.js';
 
-export const PAPERS = [october2021];
+export const PAPERS = [october2021, october2022];
 
 /** The categories of each meet that have questions, in the order of the paper. */
 export const MEETS = [

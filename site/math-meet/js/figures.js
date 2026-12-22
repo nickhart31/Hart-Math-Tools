@@ -69,7 +69,26 @@ function letterW() {
   return svg(380, 210, 'The graph goes from (−8, 8) down to (−4, 0), up to (0, 8), down to (4, 0) and up to (8, 8): a W.', parts);
 }
 
+function altitude() {
+  const s = 27;
+  const [left, base] = [35, 160];
+  const at = (x, y) => [left + x * s, base - y * s];
+  const [M, T, H, A] = [at(0, 0), at(13, 0), at(25 / 13, 0), at(25 / 13, 60 / 13)];
+  // The square corner at A, along the directions of AM and AT.
+  const [toM, toT] = [M, T].map((p) => between(A, p, 13 / Math.hypot(p[0] - A[0], p[1] - A[1])));
+  const corner = [toM[0] + toT[0] - A[0], toM[1] + toT[1] - A[1]];
+  const path = (...points) => `<path class="mm-thin" d="M${points.map((p) => p.map(f).join(' ')).join('L')}"/>`;
+  return svg(420, 195, 'Triangle MAT with the right angle at A, MA 5 and AT 12. AH drops from A straight down to side MT.', [
+    line(M, T), line(M, A), line(A, T), line(A, H, 'mm-dashed'),
+    path(toM, corner, toT), path([H[0] + 11, H[1]], [H[0] + 11, H[1] - 11], [H[0], H[1] - 11]),
+    ...[M, A, T, H].map(dot),
+    label('M', M, -6, 25), label('H', H, 0, 25), label('T', T, 6, 25), label('A', A, 0, -11),
+    label('5', between(M, A, 0.5), -14, -2, 'mm-measure'), label('12', between(A, T, 0.5), 8, -10, 'mm-measure'),
+  ]);
+}
+
 export const FIGURES = {
+  altitude: () => altitude(),
   'parallel-segments': () => parallelSegments(),
   'five-squares': () => fiveSquares(),
   'five-squares-solved': () => fiveSquares(true),

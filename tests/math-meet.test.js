@@ -39,6 +39,26 @@ test('empty and unreadable answers are not called wrong', () => {
   assert.equal(checkAnswer({ type: 'letter', value: 'W' }, 'the letter w'), 'right');
 });
 
+test('ordered pairs, intervals and base 6 answers', () => {
+  const pair = { type: 'pair', value: ['2', '-1'] };
+  for (const typed of ['(2, -1)', '2,-1', '( 2 , −1 )', 'x = 2, y = -1', 'y=-1 and x=2', 'x=2 y=-1', '(2.0, -2/2)']) {
+    assert.equal(checkAnswer(pair, typed), 'right', typed);
+  }
+  for (const typed of ['(-1, 2)', '(2, 1)', 'x = -1, y = 2']) assert.equal(checkAnswer(pair, typed), 'wrong', typed);
+  for (const typed of ['2', '(2, -1, 3)', 'x = 2, x = -1', '(2, )']) assert.equal(checkAnswer(pair, typed), 'unreadable', typed);
+
+  const interval = { type: 'interval', low: '0', high: '10' };
+  for (const typed of ['0 < x < 10', '0<X<10', '10 > x > 0', '(0, 10)', 'x > 0 and x < 10', 'x<10, x>0', '0 < x and x < 10']) {
+    assert.equal(checkAnswer(interval, typed), 'right', typed);
+  }
+  for (const typed of ['0 <= x <= 10', '0 ≤ x < 10', '[0, 10]', '-2 < x < 10', '(0, 9)']) assert.equal(checkAnswer(interval, typed), 'wrong', typed);
+  for (const typed of ['x < 10', '5', '0 < x > 10', 'x', '<']) assert.equal(checkAnswer(interval, typed), 'unreadable', typed);
+
+  for (const typed of ['1015', '1015_6', '1015₆', '1015 base 6', '1015 (base 6)']) {
+    assert.equal(check('1015', typed, { units: ['(base 6)', 'base 6', '_6'] }), 'right', typed);
+  }
+});
+
 test('the answers match the problems, worked out again here', () => {
   const answer = (points) => Number(questionsFor(1, 'star-operations', points)[0].answer.value);
   const first = (x, y) => 4 * x ** 4 + 3 * x ** 3 - (2 * y ** 3 + y ** 4);
@@ -97,13 +117,58 @@ test('the other four rounds match the problems too', () => {
   is('similarity', 5, side);
 });
 
+test('the October 2022 answers match the problems', () => {
+  const find = (category, points) => questionsFor(1, category, points).find((q) => q.id.startsWith('2022-10/')).answer;
+  const is = (category, points, value) => {
+    const [n, d = 1] = find(category, points).value.split('/').map(Number);
+    assert.ok(Math.abs(n / d - value) < 1e-9, `${category} ${points}: ${n / d} should be ${value}`);
+  };
+  const ints = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+  is('star-operations', 3, 3 * 2020 - 4 * 2022 + 5);
+  const squares = new Set();
+  for (const a of ints(1, 17)) for (const b of ints(a + 1, 17)) {
+    const c = 17 - a - b;
+    if (c > b && a * b * c === 144) squares.add(a * a + b * b + c * c);
+  }
+  assert.equal(squares.size, 1);
+  is('star-operations', 4, [...squares][0]);
+  const star = (x, y) => Math.abs(x - y) / (x + y);
+  is('star-operations', 5, star(2, star(5, star(3, 1))));
+
+  is('inequalities', 3, Math.max(...[27, -27].flatMap((a) => [42, -42].map((b) => a - b))));
+  is('inequalities', 4, Math.max(...ints(-99, 99).filter((x) => -3 * (x - 2) - x * (x - 3) < -x * x - 2 * x - 8)));
+  const { low, high } = find('inequalities', 5);
+  for (const x of ints(-400, 400).map((k) => k / 16)) {
+    assert.equal(Math.abs(x * x - 3 * x - 10) - 5 * x < 10, x > Number(low) && x < Number(high), `x = ${x}`);
+  }
+
+  is('matrices', 3, (-162 - 30) / -12);
+  const [x, y] = find('matrices', 4).value.map(Number);
+  assert.ok(Math.abs(0.4 * x + 0.5 * y - 0.3) < 1e-9 && Math.abs(0.3 * x - 0.2 * y - 0.8) < 1e-9);
+  // X itself, from the inverse, where the solution shown skips it.
+  const X = [[-2 * 3 + 5, -2 * 6 + 12], [1.5 * 3 - 0.5 * 5, 1.5 * 6 - 0.5 * 12]];
+  is('matrices', 5, X[0][0] * X[1][1] - X[0][1] * X[1][0]);
+
+  is('number-theory', 3, ints(1, 999).find((n) => n % 13 === 0 && n % 7 === 1));
+  is('number-theory', 4, [3, 4, 5, 6, 8, 9, 10, 11, 12].filter((d) => 7021500420 % d === 0).reduce((a, b) => a + b));
+  is('number-theory', 5, Number(['1', '12', '123', '1234'].reduce((sum, n, i) => sum + parseInt(n, i + 2), 0).toString(6)));
+
+  is('similarity', 3, (300 / 2.5) * 5.75);
+  is('similarity', 4, (5 * 12) / Math.hypot(5, 12)); // twice the area over the hypotenuse
+  const [k] = ints(1, 99).filter((v) => 6 * v * (4 * v + 1) === (3 * v + 12) ** 2);
+  is('similarity', 5, (20 * 6 * k) / (3 * k + 12));
+});
+
 test('every category has a 3, 4 and 5 point question whose math renders', () => {
   for (const meet of MEETS) {
     for (const c of meet.categories) for (const p of POINTS) assert.ok(questionsFor(meet.number, c.id, p).length, `${c.id} ${p}`);
     const questions = meetQuestions(meet);
     assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
     for (const q of questions) {
-      assert.equal(checkAnswer(q.answer, q.answer.value), 'right');
+      const { type, value, low, high } = q.answer;
+      const typed = { pair: () => `(${value.join(', ')})`, interval: () => `${low} < x < ${high}` }[type]?.() ?? value;
+      assert.equal(checkAnswer(q.answer, typed), 'right');
       for (const name of [q.figure, ...q.steps.map((s) => s.figure)]) if (name) assert.match(FIGURES[name](), /^<svg .*aria-label=/);
       for (const text of [q.text, ...q.steps.map((s) => s.body)]) {
         assert.equal((text.match(/\$/g) || []).length % 2, 0, text);
