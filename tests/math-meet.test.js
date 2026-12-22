@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkAnswer } from '../site/math-meet/js/lib/answers.js';
 import {
-  MEETS, POINTS, questionsFor, meetQuestions, pickQuestion,
+  PAPERS, TOPICS, POINTS, paperById, roundsOf, roundQuestions, paperQuestions, topicQuestions, pickQuestion,
 } from '../site/math-meet/js/lib/library.js';
 import { FIGURES } from '../site/math-meet/js/figures.js';
 import { cleanProgress, markSolved } from '../site/math-meet/js/lib/progress.js';
@@ -60,7 +60,7 @@ test('ordered pairs, intervals and base 6 answers', () => {
 });
 
 test('the answers match the problems, worked out again here', () => {
-  const answer = (points) => Number(questionsFor(1, 'star-operations', points)[0].answer.value);
+  const answer = (points) => Number(topicQuestions('star-operations', points)[0].answer.value);
   const first = (x, y) => 4 * x ** 4 + 3 * x ** 3 - (2 * y ** 3 + y ** 4);
   assert.equal(answer(3), first(2, 3));
 
@@ -75,7 +75,7 @@ test('the answers match the problems, worked out again here', () => {
 });
 
 test('the other four rounds match the problems too', () => {
-  const answer = (category, points) => questionsFor(1, category, points)[0].answer;
+  const answer = (category, points) => topicQuestions(category, points)[0].answer;
   const is = (category, points, value) => {
     const [n, d = 1] = answer(category, points).value.split('/').map(Number);
     assert.ok(Math.abs(n / d - value) < 1e-9, `${category} ${points}: ${n / d} should be ${value}`);
@@ -118,7 +118,7 @@ test('the other four rounds match the problems too', () => {
 });
 
 test('the October 2022 answers match the problems', () => {
-  const find = (category, points) => questionsFor(1, category, points).find((q) => q.id.startsWith('2022-10/')).answer;
+  const find = (category, points) => topicQuestions(category, points).find((q) => q.id.startsWith('2022-10/')).answer;
   const is = (category, points, value) => {
     const [n, d = 1] = find(category, points).value.split('/').map(Number);
     assert.ok(Math.abs(n / d - value) < 1e-9, `${category} ${points}: ${n / d} should be ${value}`);
@@ -160,20 +160,92 @@ test('the October 2022 answers match the problems', () => {
   is('similarity', 5, (20 * 6 * k) / (3 * k + 12));
 });
 
-test('every category has a 3, 4 and 5 point question whose math renders', () => {
-  for (const meet of MEETS) {
-    for (const c of meet.categories) for (const p of POINTS) assert.ok(questionsFor(meet.number, c.id, p).length, `${c.id} ${p}`);
-    const questions = meetQuestions(meet);
-    assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
-    for (const q of questions) {
-      const { type, value, low, high } = q.answer;
-      const typed = { pair: () => `(${value.join(', ')})`, interval: () => `${low} < x < ${high}` }[type]?.() ?? value;
-      assert.equal(checkAnswer(q.answer, typed), 'right');
-      for (const name of [q.figure, ...q.steps.map((s) => s.figure)]) if (name) assert.match(FIGURES[name](), /^<svg .*aria-label=/);
-      for (const text of [q.text, ...q.steps.map((s) => s.body)]) {
-        assert.equal((text.match(/\$/g) || []).length % 2, 0, text);
-        for (const [, a, b] of text.matchAll(/\$\$([^$]+)\$\$|\$([^$]+)\$/g)) katex.renderToString(a || b, { throwOnError: true });
-      }
+test('the Team Round answers match the problems', () => {
+  const answers = (id) => roundQuestions(paperById(id), 'team').map((q) => q.answer);
+  const value = (text) => { const [n, d = 1] = text.split('/').map(Number); return n / d; };
+  const is = (answer, expected, name) => assert.ok(Math.abs(value(answer.value) - expected) < 1e-9, `${name}: ${expected}`);
+  const ints = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const factors = (n) => ints(1, n).filter((d) => n % d === 0).length;
+  const primes = ints(2, 200).filter((n) => factors(n) === 2);
+  const times = (A, B) => A.map((row) => [0, 1].map((j) => row[0] * B[0][j] + row[1] * B[1][j]));
+  const det3 = ([[a, b, c], [d, e, g], [h, i, j]]) => a * (e * j - g * i) - b * (d * j - g * h) + c * (d * i - e * h);
+
+  const first = answers('2021-10');
+  assert.equal(first.length, 9);
+  is(first[0], (100 - 2 * 26 + 7) / 5, '2021 1');
+  const small = ints(1, 19).find((n) => n * (39 - n) === 378);
+  is(first[1], 39 - 2 * small, '2021 2');
+  const x = primes.filter((p, i) => {
+    const reversed = Number([...String(p)].reverse().join(''));
+    return p > 9 && p < 100 && reversed !== p && reversed > 9 && primes.includes(reversed)
+      && Number.isInteger(Math.sqrt(p + primes[i + 1])) && (p + primes[i + 2]) % 4 === 0;
+  });
+  assert.equal(x.length, 1);
+  is(first[2], primes[primes.indexOf(x[0]) + 3], '2021 3');
+  is(first[3], ints(-10, 10).filter((n) => n !== -3 && n !== 2 && 1 / (n + 3) <= 2 / (n - 2)).length, '2021 4');
+  const [A, B] = [[[7, 3], [2, 0]], [[1, 4], [-3, 1]]];
+  is(first[4], [times(A, B), times(times(A, A), B), times(A, times(B, B))].flat(2).reduce((a, b) => a + b), '2021 5');
+  const DE = 100 - 0.8 * 80;
+  is(first[5], DE - 0.8 * (80 - DE / 0.8), '2021 6');
+  // Where line FD, with F at 12 - 7.2, meets line AC.
+  const px = (5 + (3 / 7.2) * 4.8) / (3 / 7.2 + 5 / 12);
+  is(first[6], Math.hypot(px, (5 / 12) * px), '2021 7');
+  is(first[7], ints(1, 600).find((n) => factors(n) === 10 && factors(n + 1) === 6), '2021 8');
+  const e = 1;
+  const a = e / (2 / 3 + 2 / 9);
+  const back = (v) => (v - e / 3) * 1.5;
+  is(first[8], a / back(back(back(a))), '2021 9');
+
+  const second = answers('2022-10');
+  assert.equal(second.length, 9);
+  is(second[0], [...String(192n ** 3n * 5n ** 19n)].reduce((sum, digit) => sum + Number(digit), 0), '2022 1');
+  is(second[1], ints(1, 79).filter((n) => gcd(n, 80) > 1).length, '2022 2');
+  is(second[2], primes.filter((p) => p > 25 && p < 75 && (primes.includes(p - 2) || primes.includes(p + 2)))
+    .reduce((sum, p) => sum + p, 0), '2022 3');
+  is(second[3], (15 * 20) / Math.hypot(15, 20), '2022 4');
+  for (const text of second[4].values) {
+    const v = value(text);
+    assert.ok(Math.abs(det3([[3, v, 1], [-5, 4, -3], [8, 7, v]]) + 8) < 1e-9, `a = ${text}`);
+  }
+  assert.equal(new Set(second[4].values).size, 2); // a quadratic has no more than two
+  is(second[5], Math.sqrt(2 * 32), '2022 6');
+  is(second[6], ints(1, 153).filter((n) => (6 * 120 * 5040) % n ** 3 === 0).length, '2022 7');
+  const roots = ints(-50, 50).filter((n) => det3([[n - 1, n - 5, n], [2, n + 1, 6], [1, n, n - 2]]) === -32);
+  const y = Math.max(...roots) - Math.min(...roots);
+  is(second[7], det3([[y + 2, y, -2], [y + 1, 6, y - 1], [3, 2 * y + 2, 1]]), '2022 8');
+  let short = 5;
+  for (let i = 1; i <= 22; i += 1) short *= [1 / 2, Math.sqrt(3), 2 / Math.sqrt(3)][i % 3];
+  is(second[8], short * Math.sqrt(3), '2022 9');
+});
+
+test('an answer with several values needs all of them', () => {
+  const answer = { type: 'values', values: ['2', '2/5'] };
+  for (const typed of ['2 or 2/5', '0.4, 2', 'a = 2 or a = 2/5', '2/5 and 2']) assert.equal(checkAnswer(answer, typed), 'right', typed);
+  for (const typed of ['2', 'a = .4', '2, 2']) assert.equal(checkAnswer(answer, typed), 'partial', typed);
+  for (const typed of ['3', '2 or 3', '2 2/5']) assert.equal(checkAnswer(answer, typed), 'wrong', typed);
+  assert.equal(checkAnswer(answer, '2 or'), 'unreadable');
+});
+
+test('papers and topics hold the same individual questions, and every question works', () => {
+  const all = PAPERS.flatMap(paperQuestions);
+  assert.equal(new Set(all.map((q) => q.id)).size, all.length);
+  assert.deepEqual(
+    TOPICS.flatMap((t) => topicQuestions(t.id)).map((q) => q.id).sort(),
+    all.filter((q) => !q.team).map((q) => q.id).sort(),
+  );
+  for (const t of TOPICS) for (const p of POINTS) assert.ok(topicQuestions(t.id, p).length, `${t.id} ${p}`);
+  for (const paper of PAPERS) assert.equal(roundsOf(paper).length, Object.keys(paper.rounds).length);
+  for (const q of all) {
+    const { type, value, values, low, high } = q.answer;
+    const typed = {
+      pair: () => `(${value.join(', ')})`, values: () => values.join(' or '), interval: () => `${low} < x < ${high}`,
+    }[type]?.() ?? value;
+    assert.equal(checkAnswer(q.answer, typed), 'right', q.id);
+    for (const name of [q.figure, ...q.steps.map((s) => s.figure)]) if (name) assert.match(FIGURES[name](), /^<svg .*aria-label=/);
+    for (const text of [q.text, ...q.steps.map((s) => s.body)]) {
+      assert.equal((text.match(/\$/g) || []).length % 2, 0, text);
+      for (const [, a, b] of text.matchAll(/\$\$([^$]+)\$\$|\$([^$]+)\$/g)) katex.renderToString(a || b, { throwOnError: true });
     }
   }
 });

@@ -8,7 +8,11 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-crumbs { display: flex; flex-wrap: wrap; font-size: 0.95rem; color: var(--muted); }
 .mm-crumbs > * + *::before { content: "›"; display: inline-block; margin: 0 0.5rem; color: var(--muted); }
 
-.mm-grid .tool-card h2 { font-size: 1.2rem; margin: 0 0 0.3rem; }
+.mm-section { margin-top: 2rem; }
+.mm-section h2 { font-size: 1.35rem; margin: 0; }
+.mm-section-about { margin: 0.1rem 0 0; color: var(--muted); }
+.mm-section .mm-grid { margin-top: 0.8rem; }
+.mm-grid .tool-card h3 { font-size: 1.2rem; margin: 0 0 0.3rem; }
 .tool-card .mm-mark { margin-top: 0.6rem; font-size: 0.88rem; font-weight: 600; }
 .tool-card .mm-mark.done { color: var(--mm-right); }
 
@@ -30,6 +34,7 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-dashed { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
 .mm-thin { fill: none; stroke: var(--muted); stroke-width: 1.5; }
 .mm-graph { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
+.mm-area { fill: var(--accent-soft); }
 .mm-dot { fill: var(--text); }
 .mm-svg text { fill: var(--text); font-size: 17px; font-weight: 600; text-anchor: middle; }
 .mm-svg .mm-measure { fill: var(--accent); }

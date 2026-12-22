@@ -125,12 +125,19 @@ function parseInterval(text) {
   return ends(above[1], below[1], above[0] === '>' && below[0] === '<');
 }
 
+/** A list of values: "2 or 2/5", "a = 2, a = 2/5", "2 and 2/5". Null when it isn't one. */
+function parseValues(text) {
+  const values = tidy(text).toLowerCase().split(/,| or | and |;/).map((part) => parseNumber(part.trim()));
+  return values.every(Boolean) ? values.map((v) => v.value) : null;
+}
+
 /**
  * Checks a typed answer against a problem's `answer`:
  *   { type: 'number', value: '-11/5', units: ['grams'] }, { type: 'letter', value: 'W' },
- *   { type: 'pair', value: ['2', '-1'] } for (2, -1), or
+ *   { type: 'pair', value: ['2', '-1'] } for (2, -1), { type: 'values', values: ['2', '2/5'] } for 2 or 2/5, or
  *   { type: 'interval', low: '0', high: '10' } for 0 < x < 10.
- * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much) or 'wrong'.
+ * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much),
+ * 'partial' (some of the values, nothing wrong) or 'wrong'.
  *
  * A decimal that can't be exact may be rounded, to at least 2 places and 3 significant digits.
  */
@@ -145,6 +152,13 @@ export function checkAnswer(answer, text) {
     const pair = parsePair(text);
     if (!pair) return 'unreadable';
     return pair.every((v, i) => same(v, parseNumber(answer.value[i]).value)) ? 'right' : 'wrong';
+  }
+  if (answer.type === 'values') {
+    const typed = parseValues(text);
+    if (!typed) return 'unreadable';
+    const exact = answer.values.map((v) => parseNumber(v).value);
+    if (!typed.every((t) => exact.some((e) => same(t, e)))) return 'wrong';
+    return exact.every((e) => typed.some((t) => same(t, e))) ? 'right' : 'partial';
   }
   if (answer.type === 'interval') {
     const typed = parseInterval(text);

@@ -1,52 +1,58 @@
-// The question library: which meets, categories and questions there are. No DOM.
+// The question library: the papers, their rounds and the topics. No DOM.
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
 import october2021 from '../meets/2021-10-meet-1.js';
 import october2022 from '../meets/2022-10-meet-1.js';
 
+/** One paper for each PDF, oldest first. */
 export const PAPERS = [october2021, october2022];
 
-/** The categories of each meet that have questions, in the order of the paper. */
-export const MEETS = [
-  {
-    number: 1,
-    categories: [
-      { id: 'star-operations', name: 'Star Operations', about: 'Arithmetic with made-up operations like x * y' },
-      { id: 'inequalities', name: 'Inequalities and Absolute Value', about: 'Solve them, graph them, count solutions' },
-      { id: 'matrices', name: 'Matrices, Determinants and Systems', about: 'Determinants, inverses, systems of equations' },
-      { id: 'number-theory', name: 'Number Theory', about: 'Factors, multiples and remainders' },
-      { id: 'similarity', name: 'Geometric Similarities', about: 'Similar shapes, scale and parallel lines' },
-    ],
-  },
+/** The topics of the individual rounds. A paper's round uses its topic's id. */
+export const TOPICS = [
+  { id: 'star-operations', name: 'Star Operations', about: 'Arithmetic with made-up operations like x * y' },
+  { id: 'inequalities', name: 'Inequalities and Absolute Value', about: 'Solve them, graph them, count solutions' },
+  { id: 'matrices', name: 'Matrices, Determinants and Systems', about: 'Determinants, inverses, systems of equations' },
+  { id: 'number-theory', name: 'Number Theory', about: 'Factors, multiples and remainders' },
+  { id: 'similarity', name: 'Geometric Similarities', about: 'Similar shapes, scale and parallel lines' },
 ];
+
+/** The Team Round mixes topics, so it is only found through its paper. */
+const TEAM = { id: 'team', name: 'Team Round', about: 'Mixed questions for a team to solve together' };
 
 export const POINTS = [3, 4, 5];
 
-export const meetByNumber = (number) => MEETS.find((m) => m.number === number);
+export const paperById = (id) => PAPERS.find((p) => p.id === id);
+export const paperName = (paper) => `Meet ${paper.meet}, ${paper.date}`;
+export const topicById = (id) => TOPICS.find((t) => t.id === id);
 
-/** A question with its place filled in: id, meet, category, date and calculator rule. */
-function question(paper, category, round, problem) {
-  return {
-    ...problem,
-    id: `${paper.id}/${category}/${problem.points}`,
-    date: paper.date,
-    meet: paper.meet,
-    category,
-    calculators: round.calculators,
-  };
-}
+/** A paper's rounds, in topic order and then the Team Round. */
+export const roundsOf = (paper) => [...TOPICS, TEAM].filter((r) => paper.rounds[r.id]);
 
-/** Every question for one category and point value, one from each paper. */
-export function questionsFor(meet, category, points, papers = PAPERS) {
-  return papers.filter((p) => p.meet === meet && p.rounds[category]).flatMap((p) => {
-    const round = p.rounds[category];
-    return round.problems.filter((q) => q.points === points).map((q) => question(p, category, round, q));
+/**
+ * The questions of one round, with their place filled in. `key` names a question in its round: its
+ * points (3, 4, 5), or its number (1 to 9) in the Team Round. The id is saved with students' progress.
+ */
+export function roundQuestions(paper, roundId) {
+  const round = paper.rounds[roundId];
+  return round.problems.map((problem, i) => {
+    const key = roundId === TEAM.id ? i + 1 : problem.points;
+    return {
+      ...problem,
+      key,
+      id: `${paper.id}/${roundId}/${key}`,
+      team: roundId === TEAM.id,
+      paper,
+      calculators: round.calculators,
+    };
   });
 }
 
-export const categoryQuestions = (meet, category) => POINTS.flatMap((p) => questionsFor(meet, category, p));
+export const paperQuestions = (paper) => roundsOf(paper).flatMap((r) => roundQuestions(paper, r.id));
 
-export const meetQuestions = (meet) =>
-  meet.categories.flatMap((c) => categoryQuestions(meet.number, c.id));
+/** A topic's questions from every paper; with `points`, only the ones worth that much. */
+export const topicQuestions = (topicId, points) =>
+  PAPERS.filter((p) => p.rounds[topicId])
+    .flatMap((p) => roundQuestions(p, topicId))
+    .filter((q) => !points || q.points === points);
 
 /** The first question not solved yet, or the first one. */
 export const pickQuestion = (questions, progress) => questions.find((q) => !progress[q.id]) || questions[0];
