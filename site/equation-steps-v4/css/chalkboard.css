@@ -168,7 +168,7 @@
 .es-beta { position: absolute; left: 0; top: 0; width: min(4.6vw, 66px); pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 .es-beta[hidden], .es-beta:not(.es-holding) .es-held { display: none; }
 @media (min-width: 901px) { .es-with-beta .es-scroll { padding-bottom: 6.2rem; } } /* she walks along the ledge under the newest line */
-.es-beta svg { display: block; width: 100%; height: auto; }
+.es-beta svg { display: block; width: 100%; height: auto; overflow: visible; } /* her hand and chalk reach past her drawing */
 .es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 0 51%; }
 @keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 .es-switch.es-sub { margin-left: 1.6rem; margin-top: -0.4rem; }
