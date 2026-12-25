@@ -5,15 +5,25 @@
 @font-face { font-family: 'EsChalk'; font-weight: 700; font-display: swap; src: url(../fonts/kalam-latin-700-normal.woff2) format('woff2'); }
 .es-panel {
   --es-ink: #f3f1e7; --es-op: #ffa3a3; --es-note: #f6e49a; --es-box: #a9e8a0; --es-board: #2c463a; --es-frame: #8a5a33;
+  --es-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .es-var { font-family: "Cambria Math", "STIX Two Text", "Times New Roman", Georgia, serif; font-style: italic; font-size: 1.12em; padding: 0 0.04em; }
 .es-board .es-var, .es-strip .es-var { font-family: inherit; font-style: normal; font-size: 1.08em; padding: 0 0.02em; }
 
 /* The solving screen: as tall as the window, with the board taking the room that is left. */
 .es-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 30rem; }
-.es-boardcol { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; margin: 0 22px; }
+/* The classroom: the wall around the board, and the ledge under it. The wall is a little off the
+   board's green, so it stays in the background. The margin is a strip of wall kept free for the helpers. */
+.es-boardcol {
+  --es-wall: #47655a; position: relative; flex: 1; min-height: 0; min-width: 0; padding: 10px 22px 0 0;
+  display: grid; grid-template: minmax(0, 1fr) auto / clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr);
+  background: var(--es-grain) var(--es-wall);
+}
+@media (prefers-color-scheme: dark) { .es-boardcol { --es-wall: #1f332a; } }
+.es-margin { grid-area: 1 / 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.es-margin .es-delta-fig { width: min(80%, 100px); }
 .es-board-wrap {
-  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  position: relative; grid-area: 1 / 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   border: 12px solid var(--es-frame); border-radius: 6px;
   border-image: linear-gradient(135deg, #a8743f, #7a4b26 30%, #9b6634 55%, #6e4220 80%, #8d5a2e) 1;
   background-color: var(--es-board);
@@ -22,7 +32,7 @@
     radial-gradient(ellipse 40% 25% at 22% 30%, rgba(255, 255, 255, 0.06), transparent 70%),
     radial-gradient(ellipse 35% 30% at 75% 65%, rgba(255, 255, 255, 0.05), transparent 70%),
     radial-gradient(ellipse 50% 20% at 55% 12%, rgba(255, 255, 255, 0.035), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    var(--es-grain);
   box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25);
 }
 .es-defs { position: absolute; width: 0; height: 0; }
@@ -58,13 +68,13 @@
 .es-back::after { content: ' ↓'; }
 .es-back[hidden] { display: none; }
 .es-back-new { background: #ffd58a; border-color: #ffb84d; }
-/* The chalk tray under the board. */
-.es-tray {
-  position: relative; flex: none; height: 14px; margin: 0 -4px; border-radius: 0 0 5px 5px;
-  background: linear-gradient(#7a4b26, #5e3819); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25);
+/* The ledge under the board, with the chalk and the eraser on it. */
+.es-ledge {
+  position: relative; z-index: 1; grid-area: 2 / 1 / 3 / -1; height: 14px; margin-right: -22px;
+  background: linear-gradient(#a8743f 0 3px, #7a4b26 3px, #5e3819); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25);
 }
-.es-stick { position: absolute; top: -5px; left: 18%; width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
-.es-stick-short { left: calc(18% + 54px); width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
+.es-stick { position: absolute; top: -6px; left: 24%; width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
+.es-stick-short { left: calc(24% + 54px); width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
 .es-eraser {
   position: absolute; top: -11px; right: 16%; width: 64px; height: 14px; border-radius: 3px;
   background: linear-gradient(#c49a6c 0 55%, #4a4a4a 55%);
@@ -173,13 +183,13 @@
 /* What the problem asks for, at the start of the strip. */
 .es-task { font-size: 1.2rem; font-weight: 400; color: var(--es-note); margin-right: 0.9rem; }
 
-/* Under the board: Delta, the coach, with a speech bubble, and the controls. */
+/* Under the board: what Delta, the coach, says, and the controls. */
 .es-dock { flex: none; display: flex; align-items: center; gap: 1rem; min-height: 7.6rem; padding: 0.4rem 22px 0.5rem; box-sizing: border-box; }
 .es-delta { flex: 0 1 25rem; min-width: 0; display: flex; align-items: center; gap: 0.8rem; }
-.es-delta[hidden] { display: none; }
+.es-delta[hidden], .es-delta-fig[hidden] { display: none; }
 .es-delta-fig { width: 74px; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3)); }
 .es-delta-fig svg { display: block; width: 100%; height: auto; }
-.es-delta.talking .es-delta-fig svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.es-delta-fig.talking svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
 .es-bubble {
   position: relative; margin: 0; padding: 0.5rem 2.1rem 0.5rem 0.8rem;
@@ -187,7 +197,7 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 }
 .es-bubble[hidden], .es-bubble-hint[hidden] { display: none; }
-.es-can-hint .es-delta-fig, .es-can-hint .es-bubble { cursor: pointer; }
+.es-can-hint { cursor: pointer; }
 .es-bubble-text { display: inline; margin: 0; }
 .es-bubble-hint { min-width: 0; margin-left: 0.3rem; padding: 0.05rem 0.6rem; font-size: 0.85rem; font-weight: 700; line-height: 1.4; color: #fff; background: #1f7a70; border: none; border-radius: 999px; }
 .es-bubble-close { position: absolute; top: 0; right: 0; min-width: 0; width: 2rem; height: 2rem; padding: 0; font-size: 1.2rem; line-height: 1; color: #44524c; background: none; border: none; }
@@ -200,7 +210,7 @@
 @keyframes es-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 /* Delta's notes: a tab on the right edge of the board opens a drawer at the side of the window. */
 .es-notes-tab {
-  position: absolute; right: -18px; top: 42%; z-index: 4; min-width: 0; width: 30px; padding: 0.75rem 0; writing-mode: vertical-rl;
+  position: absolute; right: 4px; top: 42%; z-index: 4; min-width: 0; width: 30px; padding: 0.75rem 0; writing-mode: vertical-rl;
   display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.9rem; font-weight: 700; line-height: 1;
   color: #fff; background: #1f7a70; border: none; border-radius: 0 10px 10px 0; box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
 }
@@ -236,7 +246,7 @@
 .es-why { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .es-entry p { margin: 0.1rem 0 0; font-size: 0.92rem; line-height: 1.4; }
 .es-hintbtn::before { content: 'Δ '; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .es-drawer[open], .es-bubble.es-pop, .es-delta.talking .es-delta-fig svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .es-drawer[open], .es-bubble.es-pop, .es-delta-fig.talking svg { animation: none; } }
 
 /* Zoom: a small button in each step's heading opens the step large, in a plain font. */
 .es-zoombtn { position: relative; min-width: 0; width: 1.9rem; height: 1.9rem; margin: -0.3rem 0 -0.3rem 0.4rem; padding: 0.3rem; vertical-align: middle; color: inherit; background: transparent; border: none; border-radius: 8px; }
@@ -259,16 +269,29 @@
 .es-board.es-zoom-board > .es-note { grid-column: 1 / -1; justify-self: stretch; padding: 0.7rem 0.35rem 0; margin: 0; font-size: 1.25rem; line-height: 1.45; text-align: left; }
 @media (prefers-reduced-motion: reduce) { .es-zoom[open] { animation: none; } }
 
+/* Delta stands on the ledge in the margin, and the bubble under it points up there. */
+@media (min-width: 901px) {
+  .es-bubble::before { left: 26px; top: -10px; bottom: auto; transform: rotate(135deg); }
+}
+
 /* Room for a step's heading on one line, and the notes nearer the middle of a wide board. */
 @media (min-width: 901px) {
   .es-board { grid-template-columns: minmax(max-content, 11rem) max-content minmax(max-content, 15rem) minmax(10rem, 1fr); }
 }
 
-/* Tablets held upright, and phones: Delta over the controls. */
+/* Tablets held upright: the margin is a band of wall under the board, with Delta and the bubble in it. */
 @media (max-width: 900px) {
+  .es-boardcol { padding: 10px 22px 0; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+  .es-board-wrap { grid-area: 1 / 1; }
+  .es-margin { grid-area: 2 / 1; padding-top: 6px; }
+  .es-margin:has(.es-delta[hidden]) { display: none; }
+  .es-margin .es-delta { flex: 1; align-items: flex-end; height: auto; }
+  .es-margin .es-delta-fig { width: 64px; }
+  .es-margin .es-bubble { margin-bottom: 14px; } /* clear of the chalk and the eraser */
+  .es-ledge { grid-area: 3 / 1; margin: 0 -22px; }
   .es-board { column-gap: 0.4rem; }
   .es-dock { flex-direction: column; align-items: stretch; gap: 0.4rem; min-height: 0; }
-  .es-delta { flex: none; height: 4.6rem; }
+  .es-dock .es-delta { flex: none; height: 4.6rem; }
   .es-delta-fig { width: 58px; }
   /* A long note scrolls inside the bubble, with the hint button always in view beside it. */
   .es-bubble { display: flex; flex: 1; max-height: 4.5rem; min-height: 3.6rem; padding-right: 4rem; box-sizing: border-box; }
@@ -280,9 +303,11 @@
 @media (max-width: 640px) {
   .es-drawer { inset: auto 0 0 0; width: 100%; height: min(70%, 32rem); border-radius: 14px 14px 0 0; }
   .es-drawer[open] { animation-name: es-slide-up; }
-  .es-notes-tab { right: -14px; width: 24px; font-size: 0.8rem; }
+  .es-notes-tab { right: 1px; width: 24px; font-size: 0.8rem; }
   .es-notes-dot { right: 0; }
-  .es-boardcol { margin: 0 15px 0 8px; }
+  /* No room for a wall: a thin ledge only, and Delta over the controls. */
+  .es-boardcol { padding: 0 15px 0 8px; background: none; }
+  .es-margin { display: none; }
   .es-board-wrap { border-width: 8px; }
   .es-strip { min-height: 3.2rem; padding: 0.2rem 0.5rem 0.2rem 3.3rem; font-size: calc(1.4rem * var(--es-fit)); }
   .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 8.2rem; }
@@ -296,13 +321,13 @@
   .es-beta { width: 52px; }
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
   .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
-  .es-tray { height: 10px; }
+  .es-ledge { height: 10px; margin: 0 -4px; border-radius: 0 0 5px 5px; }
   .es-board { grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); --es-size: 1.45rem; column-gap: 0.3rem; }
   /* contain: a long note wraps instead of widening the columns of the work above it. */
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; contain: inline-size; }
   .es-note:empty { display: none; }
   .es-dock { padding: 0.35rem 8px 0.45rem; gap: 0.3rem; }
-  .es-delta { height: 4.5rem; gap: 0.5rem; }
+  .es-dock .es-delta { height: 4.5rem; gap: 0.5rem; }
   .es-delta-fig { width: 48px; }
   .es-bubble { font-size: 0.85rem; padding: 0.35rem 3.8rem 0.35rem 0.6rem; }
   .es-zoom { width: calc(100vw - 24px); }

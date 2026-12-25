@@ -105,7 +105,7 @@ openWith($('settings-open'), $('settings'));
 openWith($('rules-open'), $('rules'));
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
 createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details' });
-const delta = createDelta({ dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
+const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
 const { say, hideBubble } = delta;
 function showCoach() {
   delta.sync();

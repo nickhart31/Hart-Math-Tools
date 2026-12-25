@@ -1,4 +1,4 @@
-// Delta, the coach. Stands under the board, beside the controls, with a speech bubble. Everything
+// Delta, the coach. Stands on the ledge by the board, with a speech bubble. Everything
 // Delta says also goes in the notes, with what prompted it. The notes are a drawer, opened from a tab
 // on the edge of the board. What to say is up to the page.
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
@@ -6,11 +6,12 @@ import { createNotes } from './notes.js';
 import { openWith } from './tray.js';
 
 /**
- * dock: the row under the board, where Delta stands. transcript: the notes, a <dialog> with a data-notes part for each
+ * margin: the strip of wall by the board, where Delta stands. dock: the row under the board, where
+ * Delta's bubble goes (and Delta, on phones, which have no wall). transcript: the notes, a <dialog> with a data-notes part for each
  * of title, problem, prev, next, now and log, and a data-close button. tab: the button that opens it. isOn() says
  * whether Delta is coaching. onHint() gives the next hint: tapping the bubble asks for one.
  */
-export function createDelta({ dock, transcript, tab, isOn, onHint }) {
+export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
   const part = Object.fromEntries([...transcript.querySelectorAll('[data-notes]')].map((el) => [el.dataset.notes, el]));
   const notes = createNotes();
   const deltaEl = document.createElement('div');
@@ -19,23 +20,32 @@ export function createDelta({ dock, transcript, tab, isOn, onHint }) {
     + `<div class="es-bubble" hidden><p class="es-bubble-text" role="status" aria-live="polite"></p>
       <button type="button" class="es-bubble-hint">Hint</button>
       <button type="button" class="es-bubble-close" aria-label="Close what Delta says">×</button></div>`;
-  dock.prepend(deltaEl);
   const bubble = deltaEl.querySelector('.es-bubble');
   const deltaFig = deltaEl.querySelector('.es-delta-fig');
+  // The same widths as in chalkboard.css.
+  const phone = window.matchMedia('(max-width: 640px)');
+  const upright = window.matchMedia('(max-width: 900px)');
+  function place() {
+    if (phone.matches || !upright.matches) dock.prepend(deltaEl); else margin.append(deltaEl);
+    if (upright.matches) deltaEl.prepend(deltaFig); else margin.append(deltaFig);
+  }
+  place();
+  for (const size of [phone, upright]) size.addEventListener('change', place);
   const bubbleText = bubble.querySelector('.es-bubble-text');
   const bubbleHint = bubble.querySelector('.es-bubble-hint');
   let canHint = false;
   // Tapping Delta or the bubble asks for the next hint, and the × closes the bubble. The hint
   // button inside is the same thing, for the keyboard and screen readers.
-  deltaEl.addEventListener('click', (e) => {
+  bubble.addEventListener('click', (e) => {
     if (e.target.closest('.es-bubble-close')) hideBubble();
     else if (canHint) onHint();
   });
+  deltaFig.addEventListener('click', () => { if (canHint) onHint(); });
   let bubbleTimer = 0;
   let talkTimer = 0;
 
   function showCoach() {
-    deltaEl.hidden = tab.hidden = !isOn();
+    deltaEl.hidden = deltaFig.hidden = tab.hidden = !isOn();
     if (!isOn()) { stopTalking(); transcript.close(); }
   }
   function face(expr) {
@@ -47,7 +57,7 @@ export function createDelta({ dock, transcript, tab, isOn, onHint }) {
     const talk = deltaFig.querySelector('[data-part="mouth-talk"]');
     if (talk) talk.style.display = 'none';
     for (const m of deltaFig.querySelectorAll('[data-role="mouth"]')) m.style.display = '';
-    deltaEl.classList.remove('talking');
+    deltaFig.classList.remove('talking');
   }
   // Delta's mouth opens and shuts for a moment, longer for more to say.
   function talk(text) {
@@ -56,7 +66,7 @@ export function createDelta({ dock, transcript, tab, isOn, onHint }) {
     const mouths = deltaFig.querySelectorAll('[data-role="mouth"]');
     let open = false;
     let left = Math.min(14, 4 + Math.round(text.length / 18));
-    deltaEl.classList.add('talking');
+    deltaFig.classList.add('talking');
     talkTimer = setInterval(() => {
       open = !open && left > 1;
       if (talkMouth) talkMouth.style.display = open ? '' : 'none';
@@ -118,7 +128,7 @@ export function createDelta({ dock, transcript, tab, isOn, onHint }) {
     offerHint(on) {
       canHint = on;
       bubbleHint.hidden = !on;
-      deltaEl.classList.toggle('es-can-hint', on);
+      for (const el of [deltaFig, bubble]) el.classList.toggle('es-can-hint', on);
     },
     /** Whether Delta has said nothing about this problem yet. */
     get quiet() { return !notes.newest?.entries.length; },
