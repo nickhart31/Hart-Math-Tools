@@ -161,6 +161,9 @@
   background: var(--surface); color: var(--text); border: 2px solid var(--accent); border-radius: 10px; font-weight: 500; line-height: 1.25;
 }
 .v4-opt:hover { background: var(--accent-soft); }
+.v4-look .v4-opt { animation: v4-look 0.7s ease-out; }
+@keyframes v4-look { 30% { box-shadow: 0 0 0 5px var(--accent-soft), 0 0 0 7px var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .v4-look .v4-opt { animation: none; } }
 .v4-key { flex: none; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
 .v4-opt .es-frac > span:first-child { border-bottom-width: 1.5px; }
 .v4-fb { margin: 0.4rem 0 0; padding: 0.35rem 0.7rem; border-radius: 8px; font-size: 0.92rem; line-height: 1.4; background: var(--bg); border-left: 4px solid #2a9d8f; }

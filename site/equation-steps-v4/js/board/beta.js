@@ -8,14 +8,29 @@ const TIP = { x: 171.5, y: 224 }; // the pencil tip, in her drawing's units
 
 /**
  * Puts Beta in wrap, the board's frame, over the work. She waits in the strip at the top. isOn()
- * says whether she is doing the writing.
+ * says whether she is doing the writing. onThought() runs when her thought bubble is tapped, which
+ * shows beside her while she waits.
  */
-export function createBeta({ wrap, strip, isOn }) {
+export function createBeta({ wrap, strip, isOn, onThought }) {
   const betaEl = document.createElement('div');
   betaEl.className = 'es-beta';
   betaEl.setAttribute('aria-hidden', 'true');
   betaEl.innerHTML = characterSvg(findCharacter('beta'));
   wrap.append(betaEl);
+  const thoughtEl = document.createElement('button');
+  thoughtEl.type = 'button';
+  thoughtEl.className = 'es-thought';
+  thoughtEl.hidden = true;
+  thoughtEl.addEventListener('click', () => onThought());
+  wrap.append(thoughtEl);
+  let thought = '';
+  // The bubble shows only while she waits in the strip.
+  function showThought() {
+    thoughtEl.hidden = !isOn() || !thought || route.length > 0 || restAt !== null;
+    if (thoughtEl.hidden) return;
+    thoughtEl.textContent = thought;
+    thoughtEl.style.top = `${strip.offsetTop + (strip.offsetHeight - thoughtEl.offsetHeight) / 2}px`;
+  }
   const scale = () => (betaEl.offsetWidth || 72) / DRAWN.w;
   let betaAt = null; // { x, y } where the pencil tip is resting
   let route = []; // pieces she is writing: { start, end, x0, x1, y } in performance.now() time
@@ -25,9 +40,10 @@ export function createBeta({ wrap, strip, isOn }) {
   function showBeta() {
     betaEl.hidden = !isOn();
     wrap.classList.toggle('es-with-beta', isOn());
-    if (betaEl.hidden) { route = []; return; }
+    if (betaEl.hidden) { route = []; showThought(); return; }
     if (!betaAt) restBeta();
     placeBeta(betaAt.x, betaAt.y, false);
+    showThought();
   }
   function placeBeta(x, y, writing) {
     const k = scale();
@@ -77,7 +93,7 @@ export function createBeta({ wrap, strip, isOn }) {
     }
     if (!route.length && restAt) {
       pos = { x: pos.x + (restAt.x - pos.x) * 0.15, y: pos.y + (restAt.y - pos.y) * 0.15 };
-      if (Math.abs(restAt.x - pos.x) + Math.abs(restAt.y - pos.y) < 0.5) { pos = restAt; restAt = null; }
+      if (Math.abs(restAt.x - pos.x) + Math.abs(restAt.y - pos.y) < 0.5) { pos = restAt; restAt = null; showThought(); }
       else betaFrame = requestAnimationFrame(moveBeta);
     }
     betaAt = pos;
@@ -91,13 +107,18 @@ export function createBeta({ wrap, strip, isOn }) {
     /** Pieces to write: [{ start, end, c }], in performance.now() time. */
     write(pieces) {
       route.push(...pieces);
+      showThought();
       if (isOn() && route.length && !betaFrame) betaFrame = requestAnimationFrame(moveBeta);
     },
     /** Forgets what is left to write. */
-    stop() { route = []; },
+    stop() {
+      if (route.length) { route = []; restAt = homeSpot(); betaFrame ||= requestAnimationFrame(moveBeta); }
+    },
     /** Goes straight back to her corner. */
-    goHome() { route = []; restBeta(); placeBeta(betaAt.x, betaAt.y, false); },
+    goHome() { route = []; restAt = null; restBeta(); placeBeta(betaAt.x, betaAt.y, false); showThought(); },
+    /** What her thought bubble says while she waits, or '' for no bubble. */
+    think(text) { thought = text; showThought(); },
     /** The board changed size: moves her corner, unless she is busy. */
-    resize() { if (isOn() && !route.length && !restAt) { restBeta(); placeBeta(betaAt.x, betaAt.y, false); } },
+    resize() { if (isOn() && !route.length && !restAt) { restBeta(); placeBeta(betaAt.x, betaAt.y, false); showThought(); } },
   };
 }

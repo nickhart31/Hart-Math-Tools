@@ -76,7 +76,7 @@ coachToggle.addEventListener('change', () => {
 });
 
 // ---- The board, and the helpers on it (board/) ----
-const beta = createBeta({ wrap: $('frame'), strip: $('strip'), isOn: () => settings.write && settings.beta });
+const beta = createBeta({ wrap: $('frame'), strip: $('strip'), isOn: () => settings.write && settings.beta, onThought: goOn });
 const chalk = createChalkboard({
   board,
   strip: $('strip'),
@@ -90,7 +90,7 @@ const chalk = createChalkboard({
   isDone: () => (settings.mode === 'read' ? units > 0 && chalk.shown === units : finished),
   onShow: updateControls,
 });
-const delta = createDelta({ dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach });
+const delta = createDelta({ dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
 const { say, hideBubble } = delta;
 function showCoach() {
   delta.sync();
@@ -226,7 +226,18 @@ function updateControls() {
     count.textContent = finished ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${picked.length + 1}: what would you do next?`;
     undoBtn.disabled = hideBtn.disabled = !picked.length;
   }
+  // The helpers' bubbles do the same as the buttons.
+  delta.offerHint(!done);
+  beta.think(done ? '' : read ? 'Next' : 'Pick a move');
   renderPick();
+}
+// Beta's bubble: the next line, or the way to the moves to pick from.
+function goOn() {
+  if (reading()) { nextBtn.click(); return; }
+  pickBox.classList.remove('v4-look');
+  void pickBox.offsetWidth;
+  pickBox.classList.add('v4-look');
+  pickBox.querySelector('.v4-opt')?.focus();
 }
 
 // ---- Pick each step ----

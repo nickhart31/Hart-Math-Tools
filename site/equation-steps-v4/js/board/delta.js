@@ -7,20 +7,29 @@ import { createNotes } from './notes.js';
 /**
  * dock: the row under the board, where Delta stands. transcript: the notes, a <dialog> with a data-notes part for each
  * of title, problem, prev, next, now, log and close. tab: the button that opens it. isOn() says
- * whether Delta is coaching.
+ * whether Delta is coaching. onHint() gives the next hint: tapping the bubble asks for one.
  */
-export function createDelta({ dock, transcript, tab, isOn }) {
+export function createDelta({ dock, transcript, tab, isOn, onHint }) {
   const part = Object.fromEntries([...transcript.querySelectorAll('[data-notes]')].map((el) => [el.dataset.notes, el]));
   const notes = createNotes();
   const deltaEl = document.createElement('div');
   deltaEl.className = 'es-delta';
   deltaEl.innerHTML = `<div class="es-delta-fig" aria-hidden="true">${characterSvg(findCharacter('delta'))}</div>`
-    + '<p class="es-bubble" role="status" aria-live="polite"></p>';
+    + `<div class="es-bubble" hidden><p class="es-bubble-text" role="status" aria-live="polite"></p>
+      <button type="button" class="es-bubble-hint">Hint</button>
+      <button type="button" class="es-bubble-close" aria-label="Close what Delta says">×</button></div>`;
   dock.prepend(deltaEl);
   const bubble = deltaEl.querySelector('.es-bubble');
   const deltaFig = deltaEl.querySelector('.es-delta-fig');
-  // The bubble can be tapped away, once it has been read.
-  bubble.addEventListener('click', () => { bubble.hidden = true; });
+  const bubbleText = bubble.querySelector('.es-bubble-text');
+  const bubbleHint = bubble.querySelector('.es-bubble-hint');
+  let canHint = false;
+  // Tapping Delta or the bubble asks for the next hint, and the × closes the bubble. The hint
+  // button inside is the same thing, for the keyboard and screen readers.
+  deltaEl.addEventListener('click', (e) => {
+    if (e.target.closest('.es-bubble-close')) hideBubble();
+    else if (canHint) onHint();
+  });
   let bubbleTimer = 0;
   let talkTimer = 0;
 
@@ -106,6 +115,12 @@ export function createDelta({ dock, transcript, tab, isOn }) {
     /** Shows or hides Delta and the notes, after the switch changes. */
     sync: showCoach,
     hideBubble,
+    /** Whether there is a next step to give a hint for. */
+    offerHint(on) {
+      canHint = on;
+      bubbleHint.hidden = !on;
+      deltaEl.classList.toggle('es-can-hint', on);
+    },
     /** Whether Delta has said nothing about this problem yet. */
     get quiet() { return !notes.newest?.entries.length; },
     /** Starts the notes for a new problem. Returns its number. */
@@ -122,7 +137,7 @@ export function createDelta({ dock, transcript, tab, isOn }) {
       if (!isOn() || !text) return;
       clearTimeout(bubbleTimer);
       if (fade) bubbleTimer = setTimeout(hideBubble, fade);
-      bubble.textContent = text;
+      bubbleText.textContent = text;
       bubble.hidden = false;
       bubble.classList.remove('es-pop');
       void bubble.offsetWidth;
