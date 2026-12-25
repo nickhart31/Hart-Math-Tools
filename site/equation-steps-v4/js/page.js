@@ -7,6 +7,7 @@ import { equationForm } from './form.js';
 import { createBeta } from './board/beta.js';
 import { createChalkboard } from './board/chalkboard.js';
 import { createDelta } from './board/delta.js';
+import { createZoom, zoomButton } from './board/zoom.js';
 import { drawMarks } from './marks.js';
 import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
 import {
@@ -90,6 +91,7 @@ const chalk = createChalkboard({
   isDone: () => (settings.mode === 'read' ? units > 0 && chalk.shown === units : finished),
   onShow: updateControls,
 });
+createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details' });
 const delta = createDelta({ dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
 const { say, hideBubble } = delta;
 function showCoach() {
@@ -173,7 +175,7 @@ function draw() {
     const tag = s.check || s.solution ? '' : pathTag(i);
     const mark = s.picked ? `<span class="v4-picked${s.meh ? ' v4-meh' : ''}">You picked ${s.picked}${s.meh ? ': allowed, but not a help' : ''}</span>` : '';
     chalk.cell(s.check ? 'es-checkhead v4-head' : 'v4-head',
-      `<span class="v4-stepno">${s.check ? '' : `Step ${i + 1}`}</span> ${s.title}${tag ? ` <span class="v4-path">${tag}</span>` : ''}${mark}`, first);
+      `<span class="v4-stepno">${s.check ? '' : `Step ${i + 1}`}</span> ${s.title}${tag ? ` <span class="v4-path">${tag}</span>` : ''}${mark}${zoomButton(s.check ? 'the check' : `step ${i + 1}`)}`, first);
     const sum = chalk.cell('es-note v4-sum', `<p>${s.summary}</p>${s.details?.length
       ? `<button type="button" class="v4-more" aria-expanded="false">More</button><ul class="v4-details" hidden>${s.details.map((d) => `<li>${d}</li>`).join('')}</ul>` : ''}`, first, rows);
     sum.dataset.fade = '';

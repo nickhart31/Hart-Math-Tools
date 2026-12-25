@@ -231,6 +231,27 @@
 .es-hintbtn::before { content: 'Δ '; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .es-drawer[open], .es-bubble.es-pop, .es-delta.talking .es-delta-fig svg { animation: none; } }
 
+/* Zoom: a small button in each step's heading opens the step large, in a plain font. */
+.es-zoombtn { position: relative; min-width: 0; width: 1.9rem; height: 1.9rem; margin: -0.3rem 0 -0.3rem 0.4rem; padding: 0.3rem; vertical-align: middle; color: inherit; background: transparent; border: none; border-radius: 8px; }
+.es-zoombtn::after { content: ''; position: absolute; inset: -0.4rem; } /* a finger's width to tap */
+.es-zoombtn:hover { background: rgba(246, 228, 154, 0.18); }
+.es-zoombtn:focus-visible { outline: 3px solid var(--es-note); outline-offset: 1px; }
+.es-zoombtn svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.es-zoom {
+  position: fixed; inset: 0 auto auto 0; margin: 0; padding: 0; width: max-content; min-width: min(34rem, 100vw - 24px); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: hidden;
+  color: var(--es-ink); background: var(--es-board); border: 3px solid #a8743f; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+}
+.es-zoom[open] { display: flex; animation: es-fade 0.15s ease-out; }
+.es-zoom::backdrop { background: rgba(0, 0, 0, 0.35); }
+.es-zoom-scroll { flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 1.1rem 1.6rem 1.3rem; box-sizing: border-box; }
+.es-zoom-close { position: absolute; top: 0.3rem; right: 0.3rem; z-index: 1; min-width: 0; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.7rem; line-height: 1; color: var(--es-ink); background: var(--es-board); border: none; border-radius: 50%; }
+.es-zoom-close:hover { background: #3b5a4b; }
+.es-zoom-close:focus-visible { outline: 3px solid var(--es-note); outline-offset: -3px; }
+.es-board.es-zoom-board { --es-size: 2.6rem; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); justify-content: normal; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-shadow: none; filter: none; }
+.es-zoom-board .es-var { font-family: "Cambria Math", "STIX Two Text", "Times New Roman", Georgia, serif; font-style: italic; font-size: 1.12em; }
+.es-board.es-zoom-board > .es-note { grid-column: 1 / -1; justify-self: stretch; padding: 0.7rem 0.35rem 0; margin: 0; font-size: 1.25rem; line-height: 1.45; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .es-zoom[open] { animation: none; } }
+
 /* Room for a step's heading on one line, and the notes nearer the middle of a wide board. */
 @media (min-width: 901px) {
   .es-board { grid-template-columns: minmax(max-content, 11rem) max-content minmax(max-content, 15rem) minmax(10rem, 1fr); }
@@ -273,4 +294,7 @@
   .es-delta { height: 4.5rem; gap: 0.5rem; }
   .es-delta-fig { width: 48px; }
   .es-bubble { font-size: 0.85rem; padding: 0.35rem 3.8rem 0.35rem 0.6rem; }
+  .es-zoom { width: calc(100vw - 24px); }
+  .es-zoom-scroll { padding: 0.8rem 0.7rem 1rem; }
+  .es-board.es-zoom-board > .es-note { font-size: 1.1rem; }
 }

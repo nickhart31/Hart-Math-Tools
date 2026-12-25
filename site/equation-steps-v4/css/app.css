@@ -220,3 +220,10 @@
   .v4-head, .es-board > .es-note, .v4-wide, .v4-branch { position: sticky; left: 0; width: min(100%, calc(100vw - 3.6rem)); box-sizing: border-box; justify-self: start; }
 }
 .v4-sum.es-new { animation-delay: var(--delay, 0s); }
+/* Zoomed in: the heading clears the close button, and the explanation is always open. */
+.es-zoom-board .v4-head { grid-column: 1 / -1; justify-self: stretch; position: static; width: auto; margin: 0; padding: 0 2.6rem 0.5rem 0.35rem; border-top: none; font-size: 1.45rem; }
+.es-zoom-board .v4-sum { position: static; width: auto; border-top: 2px solid rgba(243, 241, 231, 0.35); margin-top: 0.8rem; }
+.es-zoom-board .v4-branch { grid-column: 1 / -1; justify-self: stretch; position: static; width: auto; margin-top: 0.7rem; font-size: 1.25rem; }
+.es-zoom-board .v4-details { font-size: 1.1rem; }
+.es-zoom-board .v4-side .es-expr { max-width: 22rem; }
+@media (max-width: 640px) { .es-board.es-zoom-board { --es-size: 1.8rem; } .es-zoom-board .v4-head { font-size: 1.2rem; } }
