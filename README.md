@@ -301,6 +301,9 @@ to the moves to pick from). The eraser starts the problem over, like **Start ove
 board brings the work back until the student goes on.
 In the work, a number multiplied into parentheses is ringed with the one sign in front of it. The sign
 rules (+ × − = −) are hidden: a tap on a result with a dotted line shows the rule under it.
+Distributing and combining like terms are worked out inside the equation: a full line with its = sign, the
+answers under it, and always a + between the terms being combined, such as (−10x + (−12x)). What the step
+leaves alone stays under itself. Only adding fractions with different denominators gets side work as well.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the

@@ -58,7 +58,12 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       strip.classList.add('es-strip-tall');
       shrink(strip, strip);
     }
-    shrink(board, scroller);
+    // Work too wide even when small: the page's styles can put the two sides of a long line one above the other.
+    board.classList.remove('es-stack');
+    if (!shrink(board, scroller)) {
+      board.classList.add('es-stack');
+      shrink(board, scroller);
+    }
     drawMarks();
     if (keptTop !== null) { scroller.scrollTop = keptTop; keptTop = null; }
   }
@@ -150,8 +155,8 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
     showState();
   }
 
-  // Seconds of writing in a piece.
-  const pieceTime = (el) => writeTime([...el.querySelectorAll(ink)].reduce((s, e) => s + e.textContent.trim().length, 0)
+  // Seconds of writing in a piece: none if the page's styles leave it out at this size.
+  const pieceTime = (el) => (el.getClientRects().length === 0 ? 0 : 1) * writeTime([...el.querySelectorAll(ink)].reduce((s, e) => s + e.textContent.trim().length, 0)
     || el.textContent.trim().length);
 
   const api = {

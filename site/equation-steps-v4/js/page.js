@@ -165,12 +165,12 @@ function lineCells(ln, u, note) {
     case 'op': {
       const cls = { side: 'v4-side', prod: 'v4-prodrow', op: 'v4-oprow' }[ln.kind];
       chalk.cell(`es-l ${cls}`, wrapExpr(ln.l || ''), u);
-      chalk.cell(`es-eq ${cls}`, '', u);
+      chalk.cell(`es-eq ${cls}`, ln.kind === 'prod' ? '=' : '', u);
       chalk.cell(`es-r ${cls}`, wrapExpr(ln.r || ''), u);
       break;
     }
     default: {
-      const extra = ln.kind === 'check' ? ' es-checkline' : ln.kind === 'den' ? ' v4-denline' : ln.arrows ? ' v4-arrowline' : '';
+      const extra = ln.kind === 'check' ? ' es-checkline' : ln.kind === 'den' ? ' v4-denline' : ln.arrows ? ' v4-arrowline' : ln.cancel ? ' v4-cancelline' : '';
       const box = ln.answer ? ' es-box' : '';
       chalk.cell(`es-l${extra}${box}`, wrapExpr(ln.l), u);
       chalk.cell(`es-eq${extra}${box}`, '=', u);

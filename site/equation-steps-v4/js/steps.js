@@ -10,7 +10,7 @@
 //   lines: what the step writes on the board, in order. Each line is
 //     { kind, l, r, wide?, terms? } with kind one of
 //       'eq'     a line of the equation (terms: { L, R } for the tests)
-//       'prod'   the products of a distribution or of clearing fractions, each answer under it
+//       'prod'   the equation again, with each product or each sum of like terms worked out: its answer is under it
 //       'op'     an amount written under both sides, with a line under it
 //       'den'    both sides written over a divisor
 //       'side'   side work (l and r, or wide across the board)
@@ -64,7 +64,10 @@ const colour = (t, h) => (isNeg(t) ? negc(h) : pos(h));
 const cancel = (h, one, down = false) => `<span class="v4-cancel${down ? ' v4-down' : ''}" data-one="${one}">${h}</span>`;
 // A result that shows its sign rule under it when it is tapped.
 const reveal = (res, rule) => `<button type="button" class="v4-res v4-signs" aria-expanded="false">${res}</button><span class="v4-why" hidden>${rule}</span>`;
-const prod = (top, res, rule) => `<span class="v4-prod"><span>${top}</span>${reveal(res, rule)}</span>`;
+const under = (top, res) => `<span class="v4-prod"><span>${top}</span>${res}</span>`;
+const prod = (top, res, rule) => under(top, reveal(res, rule));
+// What a 'prod' line leaves alone: it keeps its size, so it stays under itself in the line above.
+const same = (h) => `<span class="v4-same">${h}</span>`;
 const ring = (h, kind, extra = '') => `<span class="v4-c" data-ring="${kind}"${extra}>${h}</span>`;
 const boxed = (h) => `<span class="v4-c" data-box="n">${h}</span>`;
 const S = (neg1) => (neg1 ? MINUS : '+');
@@ -110,7 +113,7 @@ function distribute(st, v) {
   const products = [];
   const sideWork = [[], []];
   const prodSide = (s, si) => s.map((t, i) => {
-    if (t.k !== 'g') return joined(t, i === 0);
+    if (t.k !== 'g') return same(joined(t, i === 0));
     const f = factorOf(t);
     return (i === 0 ? '' : ' + ') + expand([t]).map((r, j) => {
       const u = t.items[j];
@@ -217,8 +220,9 @@ function addUp(terms) {
   const res = makeTerm(total.k, total.v);
   let h = terms.map((t, i) => (i === 0 ? signedFirst(t) : ` + (${signed(t)})`)).join('');
   const qs = terms.map((t) => t.v.q);
-  const same = qs.every((q) => q === qs[0]);
-  if (!same && !terms.some((t) => t.v.d || t.k.includes('/'))) {
+  const alike = qs.every((q) => q === qs[0]);
+  const rewritten = !alike && !terms.some((t) => t.v.d || t.k.includes('/')); // over a common denominator
+  if (rewritten) {
     const d = qs.reduce(lcm, 1);
     const letters = terms[0].k === 'n' ? '' : sideHtml([makeTerm(terms[0].k, rat(1))]);
     h += ` = ${terms.map((t, i) => joined(t, i === 0, FR(`${Math.abs(t.v.p) * (d / t.v.q)}${letters}`, d))).join('')}`;
@@ -229,7 +233,8 @@ function addUp(terms) {
       ? `${signedFirst(terms[0])} and ${signed(terms[1])} have the same sign, so add and keep the sign: ${signed(res)}.`
       : `${signedFirst(terms[0])} and ${signed(terms[1])} have different signs, so subtract the sizes and keep the sign of the bigger one: ${signed(res)}.`
     : isZero(res) ? `${list(terms.map(signed))} add to 0.` : `${list(terms.map(signed))} add to ${signed(res)}.`;
-  return { html: `${h} = ${isZero(res) ? '0' : colour(res, signed(res))}${terms.length === 2 && signs.size === 2 && !isZero(res) ? tag('different signs') : ''}`, res, words };
+  const answer = isZero(res) ? '0' : colour(res, signed(res));
+  return { html: `${h} = ${answer}${terms.length === 2 && signs.size === 2 && !isZero(res) ? tag('different signs') : ''}`, answer, res, words, rewritten };
 }
 const signedFirst = (t) => (isNeg(t) ? MINUS : '') + body(abs(t));
 
@@ -246,13 +251,23 @@ function combine(st, v) {
       const like = s.filter((t) => t.k === k);
       if (like.length < 2) continue;
       const a = addUp(like);
-      work[si].push(a.html);
+      if (a.rewritten) work[si].push(a.html);
       words.push(a.words);
       combos.push({ side: si ? 'R' : 'L', terms: like });
     }
   });
   const L = collect(st.L, v);
   const R = collect(st.R, v);
+  // The like terms put together in parentheses, always with a + between them, in the order of the next line.
+  const together = (s, next) => {
+    const kinds = [...new Set([...next, ...s].map((t) => t.k))].filter((k) => s.some((t) => t.k === k));
+    return kinds.map((k, i) => {
+      const like = s.filter((t) => t.k === k);
+      if (like.length < 2) return same(joined(like[0], i === 0));
+      const sum = like.map((t, j) => (j === 0 ? signedFirst(t) : ` + ${isNeg(t) ? `(${signed(t)})` : body(t)}`)).join('');
+      return `${i === 0 ? '' : ' + '}${under(`(${sum})`, `<span class="v4-res">${addUp(like).answer}</span>`)}`;
+    }).join('');
+  };
   const first = combos[0];
   return {
     id: 'combine',
@@ -269,7 +284,8 @@ function combine(st, v) {
     label: `Combine ${list(first.terms.map((t, i) => (i === 0 ? signedFirst(t) : signed(t))))} on the ${sideName(first.side)}${combos.length > 1 ? ' (and the other like terms)' : ''}`,
     lines: [
       { kind: 'eq', l: markSigned(st.L), r: markSigned(st.R), terms: { L: st.L, R: st.R } },
-      { kind: 'side', l: work[0].join('<br>'), r: work[1].join('<br>') },
+      { kind: 'prod', l: together(st.L, L), r: together(st.R, R) },
+      ...(work.some((w) => w.length) ? [{ kind: 'side', l: work[0].join('<br>'), r: work[1].join('<br>') }] : []),
       eqLine(L, R),
     ],
     after: { L, R },
