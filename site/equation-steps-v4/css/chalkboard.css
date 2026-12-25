@@ -219,9 +219,9 @@
 }
 .es-bubble.es-pop { animation: es-pop 0.25s ease-out; }
 @keyframes es-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-/* Delta's notes: a tab on the bottom edge of the board, over the frame and the ledge, opens a drawer at the side of the window. */
+/* Delta's notes: a wide tab in the middle of the board's bottom edge, over the frame and the ledge, opens a drawer at the side of the window. */
 .es-notes-tab {
-  position: relative; grid-area: 1 / 2; place-self: end; margin: 0 1.2rem -14px 0; z-index: 4; min-width: 0; height: 28px; padding: 0 0.9rem;
+  position: relative; grid-area: 1 / 2; place-self: end center; margin: 0 0 -14px; z-index: 4; width: 218px; height: 28px; padding: 0;
   display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.9rem; font-weight: 700; line-height: 1;
   color: #fff; background: #1f7a70; border: none; border-radius: 10px 10px 0 0; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
@@ -324,7 +324,7 @@
 @media (max-width: 640px) {
   .es-drawer { inset: auto 0 0 0; width: 100%; height: min(70%, 32rem); border-radius: 14px 14px 0 0; }
   .es-drawer[open] { animation-name: es-slide-up; }
-  .es-notes-tab { margin: 0 6px -10px 0; height: 26px; padding: 0 0.7rem; font-size: 0.8rem; }
+  .es-notes-tab { margin-bottom: -10px; width: min(185px, 100% - 160px); height: 26px; font-size: 0.8rem; } /* the chalk and the eraser fit on either side */
   /* No room for a wall: a thin ledge only, and Delta over the controls. */
   .es-boardcol { padding: 0 8px; background: none; }
   .es-margin { display: none; }
@@ -339,8 +339,8 @@
   .es-strip-tall { padding-left: 0.5rem; }
   .es-strip-tall .es-task { padding-left: 2.9rem; min-height: 2.8rem; box-sizing: border-box; }
   .es-beta { width: 52px; }
-  .es-chalk { left: 18%; right: auto; }
-  .es-eraser { right: 32%; } /* clear of the notes tab */
+  .es-chalk { left: 10px; right: auto; gap: 6px; }
+  .es-eraser { right: 12px; }
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
   .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
   .es-ledge { height: 10px; margin: 0 -4px; border-radius: 0 0 5px 5px; }
