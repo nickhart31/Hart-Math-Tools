@@ -21,6 +21,7 @@ site/                 everything that gets published
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
+  equation-steps-v4/  v4 Equation Steps, where the new chalkboard is being built (see below)
   showing-work/       Showing Work, equations the student solves by typing each step (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
@@ -251,6 +252,27 @@ Tapping the bubble hides it.
   a last line writes it with x first.
 - The settings are saved in localStorage (`es-settings`). Easy, Medium and Hard from before are read
   as Levels A, B and C.
+
+## v4 Equation Steps
+
+`site/equation-steps-v4/` started as a copy of v3 Equation Steps and is where the new chalkboard is
+being built. v3 and the other applets don't change until the look here is final. Its settings are
+saved on their own (`es4-settings`).
+
+```
+equation-steps-v4/
+  css/chalkboard.css  the board: frame, chalk writing, Beta, Delta and the notes
+  css/app.css         styles for this page only
+  js/board/           the board itself. It knows nothing about equations, so other tools can use it
+    chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
+    beta.js           Beta, walking to each piece and writing it
+    delta.js          Delta, the speech bubble and the notes
+    notes.js          no DOM, unit tested: the notes for each problem, and going back to them
+    ink.js            unit tested: how long writing takes and when each piece starts
+  js/marks.js         the rings and arrows drawn over the work
+  js/page.js          the page: picking moves, reading the solution, hints and settings
+  js/steps.js, make.js, equations.js, coach.js, form.js   as in v3
+```
 
 ## Showing Work
 

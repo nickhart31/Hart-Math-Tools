@@ -1,0 +1,183 @@
+/* v4 Equation Steps (on top of ../css/style.css and chalkboard.css). */
+.es-settings { padding-bottom: 0.4rem; }
+.es-options { border: none; margin: 0 0 0.9rem; padding: 0; }
+.es-options legend { font-weight: 700; padding: 0; margin-bottom: 0.45rem; }
+.es-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.es-chip {
+  flex-direction: row; align-items: center; gap: 0.45rem; cursor: pointer;
+  padding: 0.45rem 0.85rem; border: 2px solid var(--border); border-radius: 999px;
+  color: var(--text); font-size: 0.98rem; background: var(--bg); user-select: none;
+}
+.es-chip input { min-width: 0; margin: 0; padding: 0; width: 1rem; height: 1rem; accent-color: var(--accent); }
+.es-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.es-chip:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* The "write each line in chalk" switch. */
+.es-switch { flex-direction: row; align-items: center; gap: 0.7rem; cursor: pointer; color: var(--text); font-size: 1rem; margin: 0.2rem 0 0.9rem; width: fit-content; user-select: none; }
+.es-switch input { appearance: none; -webkit-appearance: none; min-width: 0; margin: 0; padding: 0; flex: none;
+  width: 2.6rem; height: 1.5rem; border-radius: 999px; border: none; background: var(--border); position: relative; cursor: pointer; transition: background 0.15s; }
+.es-switch input::after { content: ''; position: absolute; top: 0.17rem; left: 0.17rem; width: 1.16rem; height: 1.16rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform 0.15s; }
+.es-switch input:checked { background: var(--accent); }
+.es-switch input:checked::after { transform: translateX(1.1rem); }
+.es-switch input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.es-switch small { display: block; color: var(--muted); font-size: 0.85rem; }
+
+/* The equation settings, two to a row where there is room. */
+.es-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+.es-form .es-wide { grid-column: 1 / -1; }
+.es-hint { display: block; margin-top: 0.4rem; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
+.es-chip:has(input:disabled) { opacity: 0.5; cursor: default; }
+@media (max-width: 720px) { .es-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* "No solution" or "Infinitely many solutions", boxed like an answer. */
+.es-verdict { grid-column: 1 / 4; text-align: center; padding: 0.9rem 0.35rem 0.4rem; font-weight: 700; white-space: nowrap; }
+.es-verdict span { display: inline-block; padding: 0.1rem 0.7rem; border: 3px solid var(--es-box); border-radius: 14px 6px 16px 5px / 6px 14px 5px 12px; transform: rotate(-0.6deg); }
+.es-verdict-note { font-size: 1.05rem; color: var(--es-box); font-weight: 700; padding: 0.5rem 0 0 1.4rem; line-height: 1.3; }
+/* The answer written another way. */
+.es-also { grid-column: 1 / -1; margin-top: 0.7rem; font-size: 1.05rem; color: var(--es-note); contain: inline-size; }
+@media (max-width: 640px) { .es-verdict { font-size: 0.85em; } .es-verdict-note { grid-column: 1 / -1; padding: 0; text-align: center; font-size: 0.88rem; contain: inline-size; } .es-also { text-align: center; font-size: 0.88rem; } }
+
+/* ---- Named steps, written the way the work goes on paper ---- */
+.es-panel { --v4-m: #ffa3a3; --v4-x: #a8d8ff; --v4-n: #ffc98a; --v4-pos: #b9f0b0; --v4-neg: #ffa3a3; --v4-branch: #d7b8ff; }
+.v4-modes { display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; margin-bottom: 0.6rem; }
+.v4-modes .es-options { margin-bottom: 0.4rem; }
+.v4-modes [hidden] { display: none; }
+
+/* The problem number, circled, before the task. */
+.v4-task { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+.v4-no {
+  display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; font-weight: 700;
+  border: 2px solid var(--es-note); border-radius: 52% 48% 50% 46% / 47% 53% 46% 54%;
+}
+
+/* A step's heading, with a chalk line across above it. */
+.v4-head {
+  grid-column: 1 / 4; margin-top: 0.9rem; padding: 0.5rem 0.35rem 0.1rem; border-top: 2px solid rgba(243, 241, 231, 0.35);
+  font-size: 1.12rem; font-weight: 700; color: var(--es-note); line-height: 1.3; white-space: normal; contain: inline-size;
+}
+.v4-head.es-checkhead { text-decoration: none; border-top-style: dashed; }
+.v4-stepno { text-decoration: underline; text-underline-offset: 4px; margin-right: 0.2rem; }
+.v4-path, .v4-picked {
+  display: inline-block; margin-left: 0.4rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; vertical-align: 0.12em;
+  border: 1.5px solid var(--v4-branch); color: var(--v4-branch);
+}
+.v4-picked { border-color: var(--es-box); color: var(--es-box); }
+.v4-picked.v4-meh { border-color: var(--v4-n); color: var(--v4-n); }
+
+/* The summary beside a step, with the details behind More. */
+.v4-sum { align-self: start; margin-top: 0.9rem; padding-top: 0.55rem; contain: inline-size; }
+.v4-sum p { margin: 0; }
+.v4-more {
+  margin-top: 0.35rem; min-width: 0; padding: 0.1rem 0.7rem; font-size: 0.85rem; border-radius: 999px;
+  background: transparent; color: var(--es-note); border: 1.5px solid rgba(246, 228, 154, 0.6); font-family: system-ui, sans-serif;
+}
+.v4-details { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.95rem; color: var(--es-ink); }
+.v4-details li { margin-bottom: 0.25rem; }
+.v4-details[hidden] { display: none; }
+
+/* Products, each with its answer under it and the sign rule under that. */
+.v4-prodrow { font-size: 0.82em; padding-top: 0.1rem; padding-bottom: 0.3rem; }
+.v4-prod { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; margin: 0 0.12em; line-height: 1.15; }
+.v4-res { font-weight: 700; }
+.v4-arrowline { padding-top: 1.5rem; }
+.v4-why { display: block; font-size: 0.68em; letter-spacing: 0.03em; margin-top: 0.1em; color: var(--es-note); font-family: system-ui, sans-serif; white-space: nowrap; opacity: 0.9; }
+.v4-side .v4-why { display: inline-block; margin-left: 0.4em; }
+.v4-pos { color: var(--v4-pos); }
+.v4-neg { color: var(--v4-neg); }
+.v4-mult { color: var(--v4-m); font-weight: 700; }
+
+/* Side work: smaller, in a light box, so it reads as working out, not a line of the solution. */
+.v4-side { font-size: 0.7em; color: var(--es-ink); opacity: 0.92; padding-top: 0.05rem; padding-bottom: 0.25rem; white-space: normal; }
+.v4-side .es-expr { max-width: 15rem; }
+.v4-side .es-expr { padding: 0.1rem 0.45rem; border-left: 2px solid rgba(243, 241, 231, 0.3); line-height: 1.5; }
+.v4-side.es-l .es-expr { border-left: none; border-right: 2px solid rgba(243, 241, 231, 0.3); }
+.v4-side .es-expr:empty { display: none; }
+.v4-wide { grid-column: 1 / 4; text-align: center; }
+
+/* An amount written under both sides, with a dotted line under it. */
+.v4-oprow { color: var(--es-op); font-weight: 700; padding-top: 0; padding-bottom: 0.2rem; }
+.v4-oprow .es-expr { border-bottom: 3px dotted var(--es-ink); padding-bottom: 0.1rem; }
+.v4-ghost { visibility: hidden; }
+
+/* The pair that cancels, slashed; a number crossed out, with what it comes to written small. */
+.v4-slash { position: relative; display: inline-block; }
+.v4-slash::after {
+  content: ''; position: absolute; left: -6%; right: -6%; top: 50%; border-top: 2.5px solid var(--v4-m); transform: rotate(-24deg);
+}
+.v4-cancel { position: relative; display: inline-block; margin-right: 0.45em; }
+.v4-cancel::before { content: ''; position: absolute; left: -10%; right: -10%; top: 50%; border-top: 2px solid var(--v4-m); transform: rotate(-38deg); }
+.v4-cancel::after { content: attr(data-one); position: absolute; right: -0.65em; top: -0.55em; font-size: 0.62em; color: var(--v4-m); font-weight: 700; }
+.v4-cancel.v4-down::after { top: auto; bottom: -0.65em; }
+.v4-denline { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+
+/* The "or clear the fractions here" box on the keep-the-fractions path. */
+.v4-branch {
+  grid-column: 1 / 4; justify-self: center; margin: 0.35rem 0 0.2rem; padding: 0.3rem 0.8rem; font-size: 0.72em;
+  border: 2px dashed var(--v4-branch); border-radius: 10px; color: var(--v4-branch); contain: inline-size; width: 100%; box-sizing: border-box; text-align: center;
+}
+.v4-branch-head { font-weight: 700; }
+.v4-switch {
+  margin-left: 0.5rem; min-width: 0; padding: 0.15rem 0.7rem; font-size: 0.85rem; border-radius: 999px; font-family: system-ui, sans-serif;
+  background: var(--v4-branch); color: #261a3a; border: none; font-weight: 700; cursor: pointer;
+}
+
+/* Rings, boxes and arrows, drawn over the board. */
+.v4-marks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.v4-marks path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.v4-marks .v4-ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: v4-draw 0.45s ease-out both; }
+@keyframes v4-draw { to { stroke-dashoffset: 0; } }
+.v4-c { display: inline-block; }
+
+/* Pick each step: the moves to choose from, under the board. */
+.v4-pick { margin-top: 0.9rem; padding: 0.8rem 1rem; border: 2px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.v4-pick[hidden] { display: none; }
+.v4-ask { margin: 0 0 0.6rem; font-weight: 700; font-size: 1.05rem; }
+.v4-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.v4-opt {
+  display: flex; align-items: center; gap: 0.6rem; text-align: left; min-width: 0; padding: 0.55rem 0.8rem; font-size: 1rem;
+  background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 10px; font-weight: 500; line-height: 1.35;
+}
+.v4-opt:hover { border-color: var(--accent); }
+.v4-key { flex: none; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+.v4-opt .es-frac > span:first-child { border-bottom-width: 1.5px; }
+.v4-fb { margin: 0.7rem 0 0; padding: 0.5rem 0.7rem; border-radius: 8px; font-size: 0.95rem; line-height: 1.4; background: var(--bg); border-left: 4px solid #2a9d8f; }
+.v4-fb-wrong { border-left-color: #d1495b; }
+.v4-fb-meh { border-left-color: #e9a23b; }
+@media (max-width: 640px) { .v4-opts { grid-template-columns: minmax(0, 1fr); } }
+
+/* The sign rules and the colour key, under the board. */
+.v4-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.v4-card { border: 2px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; background: var(--bg); }
+.v4-card h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+.v4-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; line-height: 1.45; }
+.v4-key-list { list-style: none; padding-left: 0 !important; }
+.v4-key-list li { margin-bottom: 0.2rem; }
+.v4-sw { display: inline-block; width: 1.6rem; height: 0.9rem; border-radius: 50%; border: 2.5px solid; vertical-align: middle; margin-right: 0.3rem; }
+.v4-sw-m { border-color: #d1495b; }
+.v4-sw-x { border-color: #3b8fd6; }
+.v4-sw-n { border-color: #e08a1e; border-radius: 3px; }
+.v4-card .v4-pos { color: #2e8b3e; font-weight: 700; }
+.v4-card .v4-neg { color: #d1495b; font-weight: 700; }
+.v4-card .v4-slash::after { border-top-color: #d1495b; }
+@media (max-width: 720px) { .v4-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phones: the summary goes under the step's heading. */
+@media (max-width: 640px) {
+  .v4-head { grid-column: 1 / -1; font-size: 1rem; }
+  .v4-sum { grid-row: auto !important; margin-top: 0; padding-top: 0.1rem; text-align: left; }
+  .v4-wide, .v4-branch { grid-column: 1 / -1; }
+  .v4-side { font-size: 0.66em; }
+  /* Products and side work: each side on a line of its own, so the board fits the phone. */
+  .v4-prodrow.es-l, .v4-prodrow.es-r, .v4-side.es-l, .v4-side.es-r { grid-column: 1 / -1; text-align: center; }
+  .v4-prodrow.es-eq, .v4-side.es-eq { display: none; }
+  .v4-side .es-expr { border: none !important; }
+  .v4-side .es-expr:empty, .v4-prodrow .es-expr:empty { display: none; }
+  .es-board { font-size: 1.3rem; }
+  /* A long line can make the board scroll sideways: the headings and notes stay in view. */
+  .v4-head, .es-board > .es-note, .v4-task, .v4-wide, .v4-branch { position: sticky; left: 0; width: min(100%, calc(100vw - 3.6rem)); box-sizing: border-box; justify-self: start; }
+}
+.v4-sum.es-new { animation-delay: var(--delay, 0s); }
+/* v4 writes out more work on each line, so the board gets the wide panel with or without Delta. */
+@media (min-width: 901px) {
+  .es-panel { --w: min(1240px, calc(100vw - 2.5rem)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); box-sizing: border-box; }
+}

@@ -1,0 +1,399 @@
+// v4 Equation Steps: makes an equation and writes its solution on the board in named steps, the
+// way it is written by hand. Pick each step from a few moves, or read the full solution.
+// (v4 started as a copy of v3 Equation Steps, which stays as it was. The board itself is in board/,
+// which knows nothing about equations, so other tools can use it too.)
+import { makeEquation, readChoices } from './make.js';
+import { equationForm } from './form.js';
+import { createBeta } from './board/beta.js';
+import { createChalkboard } from './board/chalkboard.js';
+import { createDelta } from './board/delta.js';
+import { drawMarks } from './marks.js';
+import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
+import {
+  hintsFor, taskFor, greeting, plain, answerPick, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER, UNDONE, SWITCHED,
+} from './coach.js';
+
+const $ = (id) => document.getElementById(id);
+const board = $('board');
+const count = $('count');
+const nextBtn = $('next');
+const allBtn = $('all');
+const hideBtn = $('hide');
+const newBtn = $('new');
+const hintBtn = $('hint');
+const undoBtn = $('undo');
+const pickBox = $('pick');
+
+const KEY = 'es4-settings';
+// Writing each line out in chalk starts on, unless the device asks for less motion.
+const WRITE_DEFAULT = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    return {
+      ...readChoices(s),
+      write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
+      beta: s.beta === true,
+      coach: s.coach !== false,
+      mode: s.mode === 'read' ? 'read' : 'pick',
+      path: s.path === 'keep' ? 'keep' : 'clear',
+    };
+  } catch {
+    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, mode: 'pick', path: 'clear' };
+  }
+}
+const settings = loadSettings();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
+
+equationForm($('equation-options'), settings, 'es', () => { save(); newEquation(); });
+
+
+const writeToggle = $('write-toggle');
+const betaToggle = $('beta-toggle');
+writeToggle.checked = settings.write;
+betaToggle.checked = settings.beta;
+const syncBetaToggle = () => { betaToggle.disabled = !settings.write; };
+syncBetaToggle();
+writeToggle.addEventListener('change', () => {
+  settings.write = writeToggle.checked;
+  save();
+  syncBetaToggle();
+  if (!settings.write) chalk.finishWriting();
+  beta.sync();
+});
+betaToggle.addEventListener('change', () => {
+  settings.beta = betaToggle.checked;
+  save();
+  beta.sync();
+});
+const coachToggle = $('coach-toggle');
+coachToggle.checked = settings.coach;
+coachToggle.addEventListener('change', () => {
+  settings.coach = coachToggle.checked;
+  save();
+  showCoach();
+  if (settings.coach && eq && delta.quiet) greet();
+});
+
+// ---- The board, and the helpers on it (board/) ----
+const beta = createBeta(board.parentElement, () => settings.write && settings.beta);
+const chalk = createChalkboard({
+  board,
+  wrap: board.parentElement,
+  beta,
+  isWriting: () => settings.write,
+  ink: '.es-expr, .v4-wide, .v4-branch-head',
+  marks: drawMarks,
+  onShow: updateControls,
+});
+const delta = createDelta({ boardcol: $('boardcol'), transcript: $('transcript'), isOn: () => settings.coach });
+const { say, hideBubble } = delta;
+function showCoach() {
+  delta.sync();
+  hintBtn.hidden = !settings.coach;
+}
+
+// ---- The problem, and what is on the board ----
+let eq = null;
+let v = 'x';
+let fractions = false; // whether the problem has fractions to keep or clear
+let steps = []; // the steps on the board: in read mode the whole solution, in pick mode the moves picked so far (and, once solved, the answer and check)
+let switchAt = null; // read mode, keeping the fractions: clear them after this many steps
+let picked = []; // pick mode: the steps picked so far (Undo takes the last one off)
+let options = []; // pick mode: the moves to choose from now
+let finished = false; // pick mode: solved, with the answer and check written
+let problemNo = 0;
+let units = 0; // the last line on the board (line 0 is the problem)
+let unitStep = []; // the step each line belongs to (-1 for the problem)
+let hint = { key: '', level: 0 }; // how many hints Delta has given for the step to come
+const hinted = new Set(); // steps a hint was given for
+
+const reading = () => settings.mode === 'read';
+const pickState = () => (picked.length ? picked.at(-1).after : { L: eq.left, R: eq.right });
+// What a step was done with: fractions kept, or cleared.
+function pathTag(i) {
+  if (!fractions) return '';
+  const cleared = steps.slice(0, i + 1).some((s) => s.id === 'clear');
+  if (cleared) return steps[i].id === 'clear' ? 'Clearing the fractions' : 'Fractions cleared';
+  if (reading() && settings.path === 'clear' && !switchAt) return '';
+  return 'Keeping the fractions';
+}
+
+const wrapExpr = (h) => `<span class="es-expr">${h}</span>`;
+
+function lineCells(ln, u, note) {
+  const n = note ? '' : null;
+  switch (ln.kind) {
+    case 'verdict':
+      chalk.cell('es-verdict', `<span>${ln.l}</span>`, u);
+      return;
+    case 'side':
+      if (ln.wide) { chalk.cell('v4-side v4-wide', ln.wide, u); return; }
+    // falls through
+    case 'prod':
+    case 'op': {
+      const cls = { side: 'v4-side', prod: 'v4-prodrow', op: 'v4-oprow' }[ln.kind];
+      chalk.cell(`es-l ${cls}`, wrapExpr(ln.l || ''), u);
+      chalk.cell(`es-eq ${cls}`, '', u);
+      chalk.cell(`es-r ${cls}`, wrapExpr(ln.r || ''), u);
+      break;
+    }
+    default: {
+      const extra = ln.kind === 'check' ? ' es-checkline' : ln.kind === 'den' ? ' v4-denline' : ln.arrows ? ' v4-arrowline' : '';
+      const box = ln.answer ? ' es-box' : '';
+      chalk.cell(`es-l${extra}${box}`, wrapExpr(ln.l), u);
+      chalk.cell(`es-eq${extra}${box}`, '=', u);
+      chalk.cell(`es-r${extra}${box}`, wrapExpr(ln.r) + (ln.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
+    }
+  }
+  if (n !== null) chalk.cell('es-note', n, u);
+}
+
+function draw() {
+  chalk.clear();
+  unitStep = [-1];
+  chalk.cell('es-task v4-task', `<span class="v4-no">${problemNo}</span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}`, 0);
+  const start = startLine(eq);
+  lineCells(start, 0, false);
+  chalk.cell('es-note', 'The problem, as it is written.', 0);
+  let u = 0;
+  steps.forEach((s, i) => {
+    const first = u + 1;
+    const branch = reading() && settings.path === 'keep' && s.after && !solvedState(s.after, v) && (switchAt === null || i < switchAt) && !steps.slice(0, i + 1).some((t) => t.id === 'clear')
+      ? branchAfter(s) : null;
+    const rows = 1 + s.lines.length + (branch ? 1 : 0);
+    // The heading, with the summary beside the step's lines and the details behind More.
+    const tag = s.check || s.solution ? '' : pathTag(i);
+    const mark = s.picked ? `<span class="v4-picked${s.meh ? ' v4-meh' : ''}">You picked ${s.picked}${s.meh ? ': allowed, but not a help' : ''}</span>` : '';
+    chalk.cell(s.check ? 'es-checkhead v4-head' : 'v4-head',
+      `<span class="v4-stepno">${s.check ? '' : `Step ${i + 1}`}</span> ${s.title}${tag ? ` <span class="v4-path">${tag}</span>` : ''}${mark}`, first);
+    const sum = chalk.cell('es-note v4-sum', `<p>${s.summary}</p>${s.details?.length
+      ? `<button type="button" class="v4-more" aria-expanded="false">More</button><ul class="v4-details" hidden>${s.details.map((d) => `<li>${d}</li>`).join('')}</ul>` : ''}`, first, rows);
+    sum.dataset.fade = '';
+    s.lines.forEach((ln, j) => {
+      u = first + j;
+      unitStep[u] = i;
+      lineCells(ln, u, false);
+    });
+    if (branch) {
+      chalk.cell('v4-branch', `<span class="v4-branch-head">Or clear the fractions here:</span> ${branch.html} `
+        + `<button type="button" class="v4-switch" data-after="${i + 1}">Clear the fractions from here</button>`, u);
+    }
+  });
+  units = u;
+  chalk.hideAfter(Math.min(chalk.shown, units));
+}
+
+board.addEventListener('click', (e) => {
+  const more = e.target.closest('.v4-more');
+  if (more) {
+    const list = more.nextElementSibling;
+    list.hidden = !list.hidden;
+    more.textContent = list.hidden ? 'More' : 'Less';
+    more.setAttribute('aria-expanded', String(!list.hidden));
+    chalk.drawMarks();
+    return;
+  }
+  const sw = e.target.closest('.v4-switch');
+  if (sw) switchToClear(Number(sw.dataset.after));
+});
+
+function updateControls() {
+  const read = reading();
+  nextBtn.hidden = !read;
+  undoBtn.hidden = read;
+  allBtn.textContent = read ? 'Show all' : 'Show the rest';
+  if (read) {
+    const total = steps.length;
+    const at = unitStep[chalk.shown] ?? -1;
+    count.textContent = chalk.shown === 0
+      ? `${total} steps to go${eq.solution === 'one' ? ', counting the check' : ''}.`
+      : chalk.shown === units ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${at + 1} of ${total}`;
+    nextBtn.disabled = allBtn.disabled = chalk.shown === units;
+    hideBtn.disabled = chalk.shown === 0;
+  } else {
+    count.textContent = finished ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${picked.length + 1}: pick a move.`;
+    allBtn.disabled = finished;
+    undoBtn.disabled = hideBtn.disabled = !picked.length;
+  }
+  renderPick();
+}
+
+// ---- Pick each step ----
+let feedback = { text: '', kind: '' };
+function renderPick() {
+  pickBox.hidden = reading() || finished;
+  if (pickBox.hidden) return;
+  const n = picked.length + 1;
+  pickBox.innerHTML = `<p class="v4-ask">Step ${n}: what would you do next?</p><div class="v4-opts">${options.map((o) => (
+    `<button type="button" class="v4-opt" data-key="${o.key}"><span class="v4-key">${o.key}</span><span>${o.label}</span></button>`)).join('')}</div>`
+    + (feedback.text ? `<p class="v4-fb v4-fb-${feedback.kind}" role="status">${feedback.text}</p>` : '');
+}
+pickBox.addEventListener('click', (e) => {
+  const b = e.target.closest('.v4-opt');
+  if (b) choose(options.find((o) => o.key === b.dataset.key));
+});
+
+function rebuild() {
+  const st = pickState();
+  finished = Boolean(solvedState(st, v));
+  steps = finished ? finishSteps(eq, picked) : picked;
+  options = finished ? [] : choices(eq, st);
+  draw();
+}
+
+const plainText = plain;
+function choose(c) {
+  if (!c) return;
+  const why = `You picked ${c.key}: ${plainText(c.label)}`;
+  if (c.kind === 'wrong') {
+    feedback = { text: `${plainText(c.label)}? Not quite. ${c.why} Pick again.`, kind: 'wrong' };
+    renderPick();
+    say(answerPick(c, []), why, 'think');
+    return;
+  }
+  const others = options.filter((o) => o.kind === 'good' && o !== c).map((o) => o.label);
+  picked.push({ ...c.step, picked: c.key, meh: c.kind === 'meh' });
+  const before = chalk.shown;
+  rebuild();
+  feedback = c.kind === 'meh'
+    ? { text: `${plainText(c.why)} Undo takes it back.`, kind: 'meh' }
+    : { text: `Good move.${others.length ? ` ${others.map(plainText).join(' or ')} would also work.` : ''}`, kind: 'good' };
+  chalk.hideAfter(before);
+  chalk.show(units);
+  const end = steps.at(-1);
+  if (finished) say(cheer(end, false, 0) || ALL_DONE, why, 'happy', { fade: 6000 });
+  else say(answerPick(c, others), why, c.kind === 'meh' ? 'think' : 'happy', { fade: c.kind === 'good' && !hinted.has(picked.length) ? 5000 : 0 });
+}
+
+undoBtn.addEventListener('click', () => {
+  if (!picked.length) return;
+  picked.pop();
+  feedback = { text: '', kind: '' };
+  chalk.finishWriting();
+  rebuild();
+  chalk.show(units, false);
+  say(UNDONE, 'You pressed Undo', 'happy', { fade: 3000 });
+});
+
+// The rest of the moves, as the board would do them.
+function finishForMe() {
+  let st = pickState();
+  for (let guard = 0; guard < 30 && !solvedState(st, v); guard++) {
+    const move = nextMove(st, v, settings.path);
+    const step = move && makeStep(st, v, move);
+    if (!step) break;
+    picked.push(step);
+    st = step.after;
+  }
+  feedback = { text: '', kind: '' };
+  rebuild();
+}
+
+// ---- Read the full solution ----
+function readSolution() {
+  steps = solveSteps(eq, settings.path === 'keep' ? 'keep' : 'clear', settings.path === 'keep' ? switchAt : null);
+  draw();
+}
+function switchToClear(after) {
+  switchAt = after;
+  const keep = chalk.shown;
+  readSolution();
+  chalk.hideAfter(keep);
+  chalk.show(keep + 1);
+  say(SWITCHED, 'You chose to clear the fractions', 'happy', { fade: 5000 });
+}
+
+// ---- Delta's hints, for the step to come ----
+function comingStep() {
+  if (reading()) {
+    const i = unitStep[chalk.shown + 1];
+    return i === undefined ? null : { key: `r${i}`, step: steps[i], no: i + 1 };
+  }
+  if (finished) return null;
+  const st = pickState();
+  const move = nextMove(st, v, settings.path);
+  const step = move && makeStep(st, v, move);
+  return step ? { key: `p${picked.length}`, step, no: picked.length + 1 } : null;
+}
+function giveHint() {
+  const next = comingStep();
+  if (!next) { say(ALL_DONE, 'You asked for a hint', 'happy'); return; }
+  if (hint.key !== next.key) hint = { key: next.key, level: 0 };
+  const hints = hintsFor(next.step);
+  const why = `You asked for ${hint.level === 0 ? 'a hint' : 'another hint'} on step ${next.no}`;
+  if (hint.level < hints.length) {
+    say(hints[hint.level], why, hint.level === 0 ? 'think' : 'happy');
+    hinted.add(next.no);
+    hint.level++;
+  } else say(OUT_OF_HINTS, why, 'think');
+}
+
+function greet() {
+  const first = solveSteps(eq, settings.path)[0];
+  say(greeting(eq, first, settings.mode, fractions), 'New problem', 'happy');
+}
+
+// ---- New problem, and starting over ----
+function startProblem() {
+  chalk.finishWriting();
+  chalk.hideAfter(0);
+  switchAt = null;
+  picked = [];
+  feedback = { text: '', kind: '' };
+  hint = { key: '', level: 0 };
+  hinted.clear();
+  pathBox.hidden = !fractions;
+  if (reading()) { finished = false; readSolution(); } else rebuild();
+  chalk.show(0, 'write');
+  if (!reading()) chalk.show(units, 'write');
+}
+function newEquation() {
+  eq = makeEquation(settings, Math.random, eq ? eq.text : '');
+  v = eq.solveFor ?? 'x';
+  fractions = fractionProblem(eq);
+  problemNo = delta.startNotes(eq.text);
+  startProblem();
+  greet();
+}
+
+nextBtn.addEventListener('click', () => {
+  chalk.show(chalk.shown + 1);
+  const i = unitStep[chalk.shown];
+  // A step just finished: a cheer for it, or the bubble goes so an old hint doesn't stay up.
+  if (i !== undefined && unitStep[chalk.shown + 1] !== i) {
+    const text = cheer(steps[i], hinted.has(i + 1), i + 1);
+    if (text) say(text, `You pressed Next step (step ${i + 1})`, 'happy', { fade: 4000 });
+    else hideBubble();
+  }
+});
+allBtn.addEventListener('click', () => {
+  if (!reading()) { const before = chalk.shown; finishForMe(); chalk.hideAfter(before); }
+  chalk.show(units, 'write', 0.55);
+  say(SHOW_ALL, `You pressed ${reading() ? 'Show all' : 'Show the rest'}`, 'happy');
+});
+hideBtn.addEventListener('click', () => {
+  startProblem();
+  say(START_OVER, 'You pressed Start over', 'happy');
+});
+newBtn.addEventListener('click', newEquation);
+hintBtn.addEventListener('click', giveHint);
+
+// The mode, and the fractions path, chosen above the board.
+const pathBox = $('path-choice');
+for (const input of document.querySelectorAll('input[name="v4-mode"]')) {
+  input.checked = input.value === settings.mode;
+  input.addEventListener('change', () => { settings.mode = input.value; save(); startProblem(); greet(); });
+}
+for (const input of document.querySelectorAll('input[name="v4-path"]')) {
+  input.checked = input.value === settings.path;
+  input.addEventListener('change', () => {
+    settings.path = input.value;
+    save();
+    if (reading()) { switchAt = null; readSolution(); chalk.show(chalk.shown, false); } else { draw(); chalk.show(units, false); }
+  });
+}
+
+beta.sync();
+showCoach();
+newEquation();

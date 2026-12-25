@@ -1,0 +1,123 @@
+// Delta, the coach. Stands in the lower left corner of the board with a speech bubble. Everything
+// Delta says also goes in the notes beside the board, with what prompted it. What to say is up to
+// the page.
+import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
+import { createNotes } from './notes.js';
+
+/**
+ * boardcol: the board and its tray. transcript: the notes, with a data-notes part for each of
+ * title, problem, prev, next, now and log. isOn() says whether Delta is coaching.
+ */
+export function createDelta({ boardcol, transcript, isOn }) {
+  const wrap = boardcol.querySelector('.es-board-wrap');
+  const part = Object.fromEntries([...transcript.querySelectorAll('[data-notes]')].map((el) => [el.dataset.notes, el]));
+  const notes = createNotes();
+  const deltaEl = document.createElement('div');
+  deltaEl.className = 'es-delta';
+  deltaEl.innerHTML = `<div class="es-delta-fig" aria-hidden="true">${characterSvg(findCharacter('delta'))}</div>`
+    + '<p class="es-bubble" role="status" aria-live="polite"></p>';
+  boardcol.append(deltaEl);
+  const bubble = deltaEl.querySelector('.es-bubble');
+  const deltaFig = deltaEl.querySelector('.es-delta-fig');
+  // The bubble can be tapped away, so it doesn't sit over the work.
+  bubble.addEventListener('click', () => { bubble.hidden = true; });
+  let bubbleTimer = 0;
+  let talkTimer = 0;
+
+  function showCoach() {
+    deltaEl.hidden = transcript.hidden = !isOn();
+    wrap.classList.toggle('es-with-delta', isOn());
+    boardcol.parentElement.classList.toggle('es-coached', isOn());
+    boardcol.closest('.es-panel').classList.toggle('es-coached-panel', isOn());
+    if (!isOn()) stopTalking();
+  }
+  function face(expr) {
+    for (const g of deltaFig.querySelectorAll('[data-expr]')) g.style.display = g.dataset.expr === expr ? '' : 'none';
+  }
+  function stopTalking() {
+    clearInterval(talkTimer);
+    talkTimer = 0;
+    const talk = deltaFig.querySelector('[data-part="mouth-talk"]');
+    if (talk) talk.style.display = 'none';
+    for (const m of deltaFig.querySelectorAll('[data-role="mouth"]')) m.style.display = '';
+    deltaEl.classList.remove('talking');
+  }
+  // Delta's mouth opens and shuts for a moment, longer for more to say.
+  function talk(text) {
+    stopTalking();
+    const talkMouth = deltaFig.querySelector('[data-part="mouth-talk"]');
+    const mouths = deltaFig.querySelectorAll('[data-role="mouth"]');
+    let open = false;
+    let left = Math.min(14, 4 + Math.round(text.length / 18));
+    deltaEl.classList.add('talking');
+    talkTimer = setInterval(() => {
+      open = !open && left > 1;
+      if (talkMouth) talkMouth.style.display = open ? '' : 'none';
+      for (const m of mouths) m.style.display = open ? 'none' : '';
+      if (--left <= 0) stopTalking();
+    }, 140);
+  }
+  const when = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  function entryEl({ text, why, expr }) {
+    const li = document.createElement('li');
+    li.className = `es-entry es-entry-${expr}`;
+    const head = document.createElement('span');
+    head.className = 'es-why';
+    head.textContent = why;
+    const body = document.createElement('p');
+    body.textContent = text;
+    li.append(head, body);
+    return li;
+  }
+  function renderNotes() {
+    const p = notes.current;
+    part.log.replaceChildren(...(p ? p.entries.map(entryEl) : []));
+    part.title.textContent = p ? `Problem ${p.no}${notes.atNewest ? ' (this one)' : ''}` : '';
+    part.problem.textContent = p ? p.title : '';
+    part.prev.disabled = notes.atOldest;
+    part.next.disabled = notes.atNewest;
+    part.now.hidden = notes.atNewest;
+    part.log.scrollTop = part.log.scrollHeight;
+  }
+  part.prev.addEventListener('click', () => { notes.back(); renderNotes(); });
+  part.next.addEventListener('click', () => { notes.forward(); renderNotes(); });
+  part.now.addEventListener('click', () => { notes.toNewest(); renderNotes(); });
+
+  function hideBubble() {
+    clearTimeout(bubbleTimer);
+    bubble.hidden = true;
+  }
+
+  return {
+    /** Shows or hides Delta and the notes, after the switch changes. */
+    sync: showCoach,
+    hideBubble,
+    /** Whether Delta has said nothing about this problem yet. */
+    get quiet() { return !notes.newest?.entries.length; },
+    /** Starts the notes for a new problem. Returns its number. */
+    startNotes(title) {
+      const no = notes.start(title);
+      renderNotes();
+      return no;
+    },
+    /**
+     * Delta says something: in the bubble, and in the notes with what prompted it. With fade, the
+     * bubble goes away again after that many milliseconds (a short cheer).
+     */
+    say(text, why, expr = 'happy', { fade = 0 } = {}) {
+      if (!isOn() || !text) return;
+      clearTimeout(bubbleTimer);
+      if (fade) bubbleTimer = setTimeout(hideBubble, fade);
+      bubble.textContent = text;
+      bubble.hidden = false;
+      bubble.classList.remove('es-pop');
+      void bubble.offsetWidth;
+      bubble.classList.add('es-pop');
+      face(expr);
+      talk(text);
+      notes.add({ text, why: `${why} · ${when()}`, expr });
+      renderNotes();
+    },
+  };
+}
