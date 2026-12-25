@@ -131,15 +131,7 @@
 .es-task { grid-column: 1 / -1; font-size: 1.25rem; color: var(--es-note); margin-bottom: 0.5rem; padding: 0 0.35rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(246, 228, 154, 0.5);
   contain: inline-size; /* so a long task doesn't widen the columns of the work under it */ }
 
-/* Delta, the coach, in the lower left corner of the board, and the notes beside the board. */
-.es-stage { display: block; }
-.es-stage.es-coached { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem; align-items: start; }
-/* The notes are as tall as the board, and scroll. */
-.es-stage.es-coached .es-transcript { align-self: stretch; contain: size; min-height: 12rem; }
-/* With the notes beside it, the board gets more room than the rest of the page on a wide screen. */
-@media (min-width: 901px) {
-  .es-panel.es-coached-panel { --w: min(1240px, calc(100vw - 2.5rem)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); }
-}
+/* Delta, the coach, in the lower left corner of the board. */
 .es-boardcol { position: relative; min-width: 0; }
 .es-board-wrap.es-with-delta { padding-bottom: 8.5rem; } /* room for Delta under the last line */
 .es-delta { position: absolute; left: 20px; bottom: 30px; right: 20px; display: flex; align-items: flex-end; gap: 0.6rem; pointer-events: none; z-index: 3; }
@@ -160,12 +152,30 @@
 }
 .es-bubble.es-pop { animation: es-pop 0.25s ease-out; }
 @keyframes es-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.es-transcript {
-  display: flex; flex-direction: column; min-height: 0; border: 2px solid var(--border); border-radius: 10px;
-  background: var(--bg); overflow: hidden;
+/* Delta's notes: a tab on the right edge of the board opens a drawer at the side of the window. */
+.es-notes-tab {
+  position: absolute; right: -18px; top: 42%; z-index: 4; min-width: 0; width: 30px; padding: 0.75rem 0; writing-mode: vertical-rl;
+  display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.9rem; font-weight: 700; line-height: 1;
+  color: #fff; background: #1f7a70; border: none; border-radius: 0 10px 10px 0; box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
 }
-.es-transcript[hidden] { display: none; }
-.es-transcript-head { font-size: 1rem; margin: 0; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); color: #fff; background: #2a9d8f; }
+.es-notes-tab[hidden] { display: none; }
+.es-notes-tab > span:first-child { writing-mode: horizontal-tb; }
+.es-notes-dot { position: absolute; top: -5px; right: -5px; width: 13px; height: 13px; border-radius: 50%; background: #ffb84d; border: 2px solid var(--surface); }
+.es-notes-dot[hidden] { display: none; }
+.es-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0; width: min(22rem, 88vw); height: 100%; max-width: none; max-height: none; padding: 0;
+  border: none; background: var(--bg); color: var(--text); box-shadow: -6px 0 20px rgba(0, 0, 0, 0.3);
+}
+.es-drawer[open] { animation: es-slide-in 0.2s ease-out; }
+.es-drawer::backdrop { background: rgba(0, 0, 0, 0.25); }
+@keyframes es-slide-in { from { transform: translateX(100%); } }
+@keyframes es-slide-up { from { transform: translateY(100%); } }
+.es-transcript { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.es-transcript-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.4rem 0.5rem 0.4rem 0.9rem; color: #fff; background: #1f7a70; }
+.es-transcript-head h2 { font-size: 1.05rem; margin: 0; }
+.es-drawer-close { min-width: 0; width: 2.6rem; height: 2.6rem; padding: 0; font-size: 1.6rem; line-height: 1; color: #fff; background: transparent; border: none; border-radius: 8px; }
+.es-drawer-close:hover { background: rgba(255, 255, 255, 0.18); }
+.es-drawer-close:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 .es-log { min-height: 0; list-style: none; margin: 0; padding: 0.6rem 0.7rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 0.6rem; }
 .es-notes-nav { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); }
 .es-notes-btn { flex: none; min-width: 0; width: 2rem; height: 2rem; padding: 0; font-size: 1.3rem; line-height: 1; border-radius: 8px; }
@@ -180,14 +190,13 @@
 .es-why { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .es-entry p { margin: 0.1rem 0 0; font-size: 0.92rem; line-height: 1.4; }
 .es-hintbtn::before { content: 'Δ '; font-weight: 700; }
-@media (max-width: 900px) {
-  .es-stage.es-coached { grid-template-columns: minmax(0, 1fr); }
-  .es-stage.es-coached .es-transcript { contain: none; height: 16rem; }
-}
-@media (prefers-reduced-motion: reduce) { .es-bubble.es-pop, .es-delta.talking .es-delta-fig svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .es-drawer[open], .es-bubble.es-pop, .es-delta.talking .es-delta-fig svg { animation: none; } }
 
-/* Phones: the notes go under each line. */
+/* Phones: the notes go under each line, and Delta's notes slide up from the bottom. */
 @media (max-width: 640px) {
+  .es-drawer { inset: auto 0 0 0; width: 100%; height: min(70%, 32rem); border-radius: 14px 14px 0 0; }
+  .es-drawer[open] { animation-name: es-slide-up; }
+  .es-notes-tab { right: -14px; width: 24px; font-size: 0.8rem; }
   .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 8px; }
   .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
   /* contain: a long note wraps instead of widening the columns of the work above it. */

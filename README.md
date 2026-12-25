@@ -266,7 +266,7 @@ equation-steps-v4/
   js/board/           the board itself. It knows nothing about equations, so other tools can use it
     chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
     beta.js           Beta, walking to each piece and writing it
-    delta.js          Delta, the speech bubble and the notes
+    delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board
     notes.js          no DOM, unit tested: the notes for each problem, and going back to them
     ink.js            unit tested: how long writing takes and when each piece starts
   js/marks.js         the rings and arrows drawn over the work

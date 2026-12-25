@@ -1,14 +1,15 @@
 // Delta, the coach. Stands in the lower left corner of the board with a speech bubble. Everything
-// Delta says also goes in the notes beside the board, with what prompted it. What to say is up to
-// the page.
+// Delta says also goes in the notes, with what prompted it. The notes are a drawer, opened from a tab
+// on the edge of the board. What to say is up to the page.
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { createNotes } from './notes.js';
 
 /**
- * boardcol: the board and its tray. transcript: the notes, with a data-notes part for each of
- * title, problem, prev, next, now and log. isOn() says whether Delta is coaching.
+ * boardcol: the board and its tray. transcript: the notes, a <dialog> with a data-notes part for each
+ * of title, problem, prev, next, now, log and close. tab: the button that opens it. isOn() says
+ * whether Delta is coaching.
  */
-export function createDelta({ boardcol, transcript, isOn }) {
+export function createDelta({ boardcol, transcript, tab, isOn }) {
   const wrap = boardcol.querySelector('.es-board-wrap');
   const part = Object.fromEntries([...transcript.querySelectorAll('[data-notes]')].map((el) => [el.dataset.notes, el]));
   const notes = createNotes();
@@ -25,11 +26,9 @@ export function createDelta({ boardcol, transcript, isOn }) {
   let talkTimer = 0;
 
   function showCoach() {
-    deltaEl.hidden = transcript.hidden = !isOn();
+    deltaEl.hidden = tab.hidden = !isOn();
     wrap.classList.toggle('es-with-delta', isOn());
-    boardcol.parentElement.classList.toggle('es-coached', isOn());
-    boardcol.closest('.es-panel').classList.toggle('es-coached-panel', isOn());
-    if (!isOn()) stopTalking();
+    if (!isOn()) { stopTalking(); transcript.close(); }
   }
   function face(expr) {
     for (const g of deltaFig.querySelectorAll('[data-expr]')) g.style.display = g.dataset.expr === expr ? '' : 'none';
@@ -84,6 +83,22 @@ export function createDelta({ boardcol, transcript, isOn }) {
   part.next.addEventListener('click', () => { notes.forward(); renderNotes(); });
   part.now.addEventListener('click', () => { notes.toNewest(); renderNotes(); });
 
+  // The drawer. As a modal dialog it closes with Escape and gives the focus back to the tab.
+  const dot = tab.querySelector('.es-notes-dot');
+  function markUnread(unread) {
+    dot.hidden = !unread;
+    tab.setAttribute('aria-label', unread ? 'Delta\'s notes, with a new note' : 'Delta\'s notes');
+  }
+  markUnread(false);
+  tab.addEventListener('click', () => {
+    transcript.showModal();
+    markUnread(false);
+    renderNotes(); // scrolls to the last note, which only works once it is showing
+  });
+  part.close.addEventListener('click', () => transcript.close());
+  // The notes fill the dialog, so a click on the dialog itself is a click outside them.
+  transcript.addEventListener('click', (e) => { if (e.target === transcript) transcript.close(); });
+
   function hideBubble() {
     clearTimeout(bubbleTimer);
     bubble.hidden = true;
@@ -118,6 +133,7 @@ export function createDelta({ boardcol, transcript, isOn }) {
       talk(text);
       notes.add({ text, why: `${why} · ${when()}`, expr });
       renderNotes();
+      if (!transcript.open) markUnread(true);
     },
   };
 }
