@@ -37,6 +37,7 @@ export function drawMarks(board, waitFor) {
     p.setAttribute('d', d);
     p.setAttribute('stroke', colour);
     p.setAttribute('pathLength', '1');
+    p.dataset.of = owner.dataset.part;
     if (arrow) p.classList.add('v4-arrow');
     const wait = waitFor(owner);
     if (wait > -50) { p.classList.add('v4-ink'); p.style.animationDelay = `${Math.max(0, wait) / 1000}s`; }

@@ -86,6 +86,8 @@ const chalk = createChalkboard({
   isWriting: () => settings.write,
   ink: '.es-expr, .v4-wide, .v4-branch-head',
   marks: drawMarks,
+  back: $('back'),
+  isDone: () => (settings.mode === 'read' ? units > 0 && chalk.shown === units : finished),
   onShow: updateControls,
 });
 const delta = createDelta({ dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach });
@@ -163,6 +165,7 @@ function draw() {
   let u = 0;
   steps.forEach((s, i) => {
     const first = u + 1;
+    chalk.startPart(i + 1);
     const branch = reading() && settings.path === 'keep' && s.after && !solvedState(s.after, v) && (switchAt === null || i < switchAt) && !steps.slice(0, i + 1).some((t) => t.id === 'clear')
       ? branchAfter(s) : null;
     const rows = 1 + s.lines.length + (branch ? 1 : 0);
@@ -342,8 +345,7 @@ function greet() {
 
 // ---- New problem, and starting over ----
 function startProblem() {
-  chalk.finishWriting();
-  chalk.hideAfter(0);
+  chalk.reset();
   switchAt = null;
   picked = [];
   feedback = { text: '', kind: '' };

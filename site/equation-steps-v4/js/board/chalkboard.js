@@ -1,26 +1,30 @@
 // The chalkboard: pieces of work in a grid, shown one line at a time and written in chalk. It knows
 // nothing about equations. A page adds pieces, says how far to show them, and draws anything of its
-// own (such as rings and arrows) from the marks hook. Beta (beta.js) can do the writing. Styles:
+// own (such as rings and arrows) from the marks hook; data-of on a mark says which step it belongs to. Beta (beta.js) can do the writing. Styles:
 // css/chalkboard.css.
 //
 // The problem is pinned in a strip at the top, and the work scrolls under it to follow the chalk.
 //
 // The pieces of a line share a number, data-step (line 0 is the problem). A piece with data-fade
 // fades in beside its line instead of being written.
-import { followTop } from './follow.js';
+import { atLine, followTop } from './follow.js';
 import { contentRect, schedule, writeTime } from './ink.js';
+import { createReading } from './reading.js';
 
 /**
  * board: the grid of work. strip: where the problem is pinned. scroller: what scrolls the board.
  * wrap: the frame around them all. beta: from createBeta. isWriting() says
  * whether lines are written in chalk or appear at once. ink: a selector for the parts of a piece
  * that count as writing. marks(board, waitFor) draws the page's own marks. onShow() runs after
- * the lines showing change.
+ * the lines showing change. back: the button that goes back to the current step after the student
+ * scrolls up. isDone() says whether the work is finished, so nothing is muted.
  */
-export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting, ink = '.es-expr', marks, onShow }) {
+export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting, ink = '.es-expr', marks, onShow, back, isDone = () => false }) {
   const inkAt = new WeakMap(); // when each piece finishes being written (performance.now() time)
   let chalkFreeAt = 0; // when the chalk finishes the last piece
   let shown = 0; // the last line showing
+  let part = 0; // the step that pieces are being added to
+  const reading = createReading();
   const pieces = () => [...strip.children, ...board.children].filter((c) => 'step' in c.dataset && !c.classList.contains('es-boxdraw'));
   const waitFor = (el) => (inkAt.get(el) ?? 0) - performance.now();
 
@@ -57,6 +61,7 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
   function drawMarks() {
     marks?.(board, waitFor);
     boxAnswer();
+    if (board.children.length) showState();
   }
 
   // A long line is written smaller, so the work fits across the board. Measured with every line
@@ -90,27 +95,70 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
   let trailEnd = 0;
   let followFrame = 0;
   // Where to scroll to for a line, from the pieces written on it (not the summary beside it).
-  function lineTop(line) {
+  function lineBox(line) {
     const on = [...board.children].filter((c) => c.dataset.step === String(line) && !c.hidden && !('fade' in c.dataset) && !c.classList.contains('es-boxdraw'));
-    if (!on.length) return 0;
     const b = board.offsetTop;
-    return followTop({
+    return {
       at: scroller.scrollTop,
       view: scroller.clientHeight,
-      top: b + Math.min(...on.map((c) => c.offsetTop)),
-      bottom: b + Math.max(...on.map((c) => c.offsetTop + c.offsetHeight)),
+      top: on.length ? b + Math.min(...on.map((c) => c.offsetTop)) : 0,
+      bottom: on.length ? b + Math.max(...on.map((c) => c.offsetTop + c.offsetHeight)) : 0,
       max: scroller.scrollHeight - scroller.clientHeight,
-    });
+    };
   }
+  const lineTop = (line) => followTop(lineBox(line));
+  const currentLine = () => trail[0]?.line ?? shown;
+
+  // ---- The reading states: finished steps are muted, unless the student has scrolled back ----
+  function showState() {
+    const on = [...board.children].filter((c) => 'part' in c.dataset);
+    const now = Math.max(0, ...on.filter((c) => Number(c.dataset.step) <= currentLine()).map((c) => Number(c.dataset.part)));
+    const muting = !reading.reviewing && !(isDone() && !trail.length);
+    for (const c of on) c.classList.toggle('es-muted', muting && Number(c.dataset.part) < now);
+    for (const m of board.querySelectorAll('[data-of]')) m.classList.toggle('es-muted-mark', muting && Number(m.dataset.of) < now);
+    const hadFocus = document.activeElement === back;
+    back.hidden = !reading.reviewing;
+    back.classList.toggle('es-back-new', reading.newLine);
+    back.textContent = reading.newLine ? 'New line: back to current' : 'Back to current';
+    if (hadFocus && back.hidden) scroller.focus({ preventScroll: true });
+  }
+  const touched = () => reading.touch(performance.now());
+  for (const type of ['wheel', 'touchmove']) scroller.addEventListener(type, touched, { passive: true });
+  scroller.addEventListener('pointerdown', (e) => { if (e.target === scroller && e.pointerType === 'mouse') dragging = true; }); // the scroll bar
+  window.addEventListener('pointerup', () => { dragging = false; });
+  scroller.addEventListener('keydown', (e) => {
+    if (e.target === scroller && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) touched();
+  });
+  let dragging = false;
+  scroller.addEventListener('scroll', () => {
+    if (dragging) touched();
+    const was = reading.reviewing;
+    reading.scrolled(performance.now(), atLine(lineBox(currentLine())));
+    if (reading.reviewing !== was) showState();
+  });
+  back.addEventListener('click', () => {
+    reading.back();
+    showState();
+    followLines([{ line: shown, start: 0 }], trailEnd);
+  });
+
   function follow(now) {
     followFrame = 0;
     if (!trail.length) return;
+    const was = trail[0].line;
     while (trail.length > 1 && trail[1].start <= now + 350) trail.shift();
+    if (trail[0].line !== was) { reading.wrote(); showState(); }
+    if (reading.reviewing || dragging || reading.busy(now)) {
+      // The student is scrolling, or reading further up: leave the view alone.
+      if (trail.length === 1 && now > trailEnd && !dragging && !reading.busy(now)) { trail = []; showState(); return; }
+      followFrame = requestAnimationFrame(follow);
+      return;
+    }
     const at = scroller.scrollTop;
     const gap = lineTop(trail[0].line) - at;
     const last = trail.length === 1 && now > trailEnd;
     if (Math.abs(gap) > 1) scroller.scrollTop = calm?.matches ? at + gap : at + (Math.abs(gap) < 7 ? Math.sign(gap) : gap * 0.16);
-    else if (last) { trail = []; return; }
+    else if (last) { trail = []; showState(); return; }
     followFrame = requestAnimationFrame(follow);
   }
   function followLines(lines, end) {
@@ -121,7 +169,8 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
   // Straight to the last line, without the scroll.
   function jump() {
     trail = [];
-    scroller.scrollTop = lineTop(shown);
+    if (!reading.reviewing) scroller.scrollTop = lineTop(shown);
+    showState();
   }
 
   // Seconds of writing in a piece.
@@ -132,14 +181,24 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
     get shown() { return shown; },
     drawMarks,
     /**
-     * Empties the board, so the page can draw it again and then call fit. The lines showing stay the same until show
-     * or hideAfter, and any that were still being written come back finished.
+     * Empties the board, so the page can draw it again and then call fit. The lines
+     * showing stay the same until show or hideAfter, and any that were still being written come
+     * back finished.
      */
     clear() { keptTop ??= scroller.scrollTop; api.finishWriting(); board.innerHTML = ''; strip.innerHTML = ''; },
     fit,
+    /** The pieces added after this belong to step n. Finished steps are muted. */
+    startPart(n) { part = n; },
+    /** Starts again: nothing showing, and the view back at the current step. */
+    reset() {
+      api.finishWriting();
+      reading.back();
+      api.hideAfter(0);
+    },
     /** Adds a piece to the strip at the top, as part of the problem (line 0). */
     pin(cls, html) {
       const d = api.cell(cls, html, 0);
+      delete d.dataset.part;
       strip.append(d);
       return d;
     },
@@ -149,6 +208,7 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       d.className = cls;
       d.innerHTML = html;
       d.dataset.step = u;
+      d.dataset.part = part;
       d.hidden = u > shown;
       if (rows > 1) d.style.gridRow = `span ${rows}`;
       board.append(d);
@@ -174,11 +234,13 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       const writing = mode === 'write' && isWriting();
       const now = performance.now();
       shown = Math.max(0, n);
-      const fresh = [];
+      const fresh = []; // pieces to write
+      let added = false;
       for (const c of pieces()) {
         const appears = c.hidden && Number(c.dataset.step) <= shown;
         c.hidden = Number(c.dataset.step) > shown;
         if (!appears) continue;
+        added = true;
         c.classList.remove('es-new', 'es-write');
         if (writing) fresh.push(c); else inkAt.delete(c);
       }
@@ -203,6 +265,7 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       });
       if (writing) chalkFreeAt = now + end * 1000 + 400;
       else if (beta.isOn()) beta.goHome();
+      if (added) reading.wrote();
       drawMarks();
       if (writing && fresh.length) {
         const lines = [];
@@ -211,8 +274,9 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
           if (line !== lines.at(-1)?.line) lines.push({ line, start: now + at[i] * 1000 });
         });
         followLines(lines, now + end * 1000);
-      } else if (fresh.length && mode === 'write') followLines([{ line: shown, start: now }], now);
+      } else if (added && mode === 'write') followLines([{ line: shown, start: now }], now);
       else if (!writing) jump();
+      showState();
       // The chalk starts where each piece's ink starts, not at the edge of its cell.
       for (const { c } of written) {
         const box = c.getBoundingClientRect();
