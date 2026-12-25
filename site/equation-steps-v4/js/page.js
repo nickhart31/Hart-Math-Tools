@@ -93,7 +93,7 @@ const beta = createBeta({
   stage: $('boardcol'),
   strip: $('strip'),
   view: $('scroll'),
-  margin: $('margin'),
+  shelf: $('shelf'),
   ledge: $('ledge'),
   stick: $('stick'),
   isOn: () => settings.write && settings.beta,

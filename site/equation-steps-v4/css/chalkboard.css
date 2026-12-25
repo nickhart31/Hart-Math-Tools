@@ -16,15 +16,13 @@
    board's green, so it stays in the background. The margin is a strip of wall kept free for the helpers. */
 .es-boardcol {
   --es-wall: #47655a; position: relative; flex: 1; min-height: 0; min-width: 0; padding: 10px 22px 0 0;
-  display: grid; grid-template: minmax(0, 1fr) auto / clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr); overflow-x: clip;
+  display: grid; grid-template: minmax(0, 1fr) auto / clamp(6.5rem, 11vw, 10.5rem) minmax(0, 1fr); overflow-x: clip;
   background: var(--es-grain) var(--es-wall);
 }
 @media (prefers-color-scheme: dark) { .es-boardcol { --es-wall: #1f332a; } }
 .es-margin { grid-area: 1 / 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
-.es-margin .es-delta-fig { position: relative; z-index: 2; width: min(80%, 100px); transform-origin: 50% 100%; transition: scale 0.35s, translate 0.35s; }
-.es-with-beta .es-margin { justify-content: flex-start; padding-left: 3px; } /* room for Beta beside Delta */
-.es-with-beta .es-margin .es-delta-fig { width: 50%; }
-.es-delta-fig.es-forward { z-index: 4; scale: 1.22; translate: 4px 7px; } /* a step nearer, to give a hint */
+.es-margin .es-delta-fig { position: relative; z-index: 2; width: min(96%, 150px, 21vh); transform-origin: 50% 100%; transition: scale 0.35s, translate 0.35s; }
+.es-delta-fig.es-forward { z-index: 4; scale: 1.08; translate: 3px 6px; } /* a step nearer, to give a hint */
 .es-board-wrap {
   position: relative; grid-area: 1 / 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   border: 12px solid var(--es-frame); border-radius: 6px;
@@ -77,6 +75,13 @@
   position: relative; z-index: 1; grid-area: 2 / 1 / 3 / -1; height: 14px; margin-right: -22px;
   background: linear-gradient(#a8743f 0 3px, #7a4b26 3px, #5e3819); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25);
 }
+/* Beta's shelf, halfway up the wall beside the board, on a bracket. */
+.es-shelf {
+  display: none; position: relative; z-index: 1; grid-area: 1 / 1; align-self: center; height: 11px; border-radius: 3px 0 0 3px;
+  background: linear-gradient(#a8743f 0 3px, #7a4b26 3px, #5e3819); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+.es-shelf::after { content: ''; position: absolute; right: 0; top: 100%; width: 24px; height: 24px; background: linear-gradient(135deg, #7a4b26, #5e3819); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.es-with-beta .es-shelf { display: block; }
 .es-prop { position: absolute; min-width: 0; padding: 0; background: none; border: none; border-radius: 3px; }
 .es-prop::after { content: ''; position: absolute; inset: -20px -8px -12px; } /* a finger's width to tap */
 .es-prop:disabled { opacity: 1; cursor: default; }
@@ -165,9 +170,9 @@
 }
 
 /* Beta, who waits in the margin and writes with the chalk she takes from the ledge. */
-.es-beta { position: absolute; left: 0; top: 0; width: min(4.6vw, 66px); pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-beta { position: absolute; left: 0; top: 0; width: min(9.2vw, 132px, 19vh); transform-origin: 0 0; pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 .es-beta[hidden], .es-beta:not(.es-holding) .es-held { display: none; }
-@media (min-width: 901px) { .es-with-beta .es-scroll { padding-bottom: 6.2rem; } } /* she walks along the ledge under the newest line */
+@media (min-width: 901px) { .es-with-beta .es-scroll { padding-bottom: 6.2rem; } } /* she stands lower than the line she writes */
 .es-beta svg { display: block; width: 100%; height: auto; overflow: visible; } /* her hand and chalk reach past her drawing */
 .es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 0 51%; }
 @keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
@@ -298,18 +303,20 @@
   .es-boardcol { padding: 10px 22px 0; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .es-board-wrap { grid-area: 1 / 1; }
   .es-notes-tab { grid-area: 1 / 1; margin-bottom: -4px; } /* above Delta's bubble */
-  .es-margin { grid-area: 2 / 1; padding-top: 6px; }
+  .es-margin { grid-area: 2 / 1 / 3 / -1; padding-top: 6px; }
+  /* Beta's shelf needs a strip of wall beside the board. */
+  .es-with-beta { padding-left: 0; grid-template-columns: 5.4rem minmax(0, 1fr); }
+  .es-with-beta .es-board-wrap, .es-with-beta .es-notes-tab { grid-area: 1 / 2; }
+  .es-with-beta .es-margin { padding-left: 22px; }
   .es-boardcol:not(.es-with-beta) .es-margin:has(.es-delta[hidden]) { display: none; }
-  /* Beta waits at the other end of the band, by the chalk. */
-  .es-beta { width: 62px; }
-  .es-with-beta .es-margin { min-height: 5.4rem; padding-left: 0; }
-  .es-with-beta .es-margin .es-bubble { margin-right: 11.5rem; }
+  .es-beta { width: 84px; }
+  .es-thought { max-width: 5rem; padding: 0.4rem 0.6rem; font-size: 0.85rem; }
   .es-chalk { left: auto; right: 20%; }
   .es-eraser { right: 34%; }
   .es-margin .es-delta { flex: 1; align-items: flex-end; height: auto; }
-  .es-margin .es-delta-fig, .es-with-beta .es-margin .es-delta-fig { width: 64px; }
+  .es-margin .es-delta-fig { width: 128px; }
   .es-margin .es-bubble { max-height: 5.4rem; margin-bottom: 14px; } /* clear of the chalk and the eraser */
-  .es-ledge { grid-area: 3 / 1; margin: 0 -22px; }
+  .es-ledge { grid-area: 3 / 1 / 4 / -1; margin: 0 -22px; }
   .es-board { column-gap: 0.4rem; }
   .es-dock { flex-direction: column; align-items: stretch; gap: 0.4rem; min-height: 0; }
   .es-dock .es-delta { flex: none; height: 4.6rem; }
@@ -326,11 +333,12 @@
   .es-drawer[open] { animation-name: es-slide-up; }
   .es-notes-tab { margin-bottom: -10px; width: min(185px, 100% - 160px); height: 26px; font-size: 0.8rem; } /* the chalk and the eraser fit on either side */
   /* No room for a wall: a thin ledge only, and Delta over the controls. */
-  .es-boardcol { padding: 0 8px; background: none; }
-  .es-margin { display: none; }
+  .es-boardcol { padding: 0 8px; grid-template-columns: minmax(0, 1fr); background: none; }
+  .es-with-beta .es-board-wrap, .es-with-beta .es-notes-tab { grid-area: 1 / 1; }
+  .es-margin, .es-with-beta .es-shelf { display: none; }
   .es-board-wrap { border-width: 8px; }
   .es-strip { min-height: 3.2rem; padding: 0.2rem 0.5rem 0.2rem 3.3rem; font-size: calc(1.4rem * var(--es-fit)); }
-  .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 8.2rem; } /* room for Beta to wait beside the problem */
+  .es-with-beta .es-strip { min-height: 5.8rem; padding-right: 8.4rem; } /* room for Beta to wait beside the problem */
   .es-thought { max-width: 4.6rem; padding: 0.35rem 0.5rem; font-size: 0.8rem; }
   .es-thought::before { right: -10px; width: 6px; height: 6px; }
   .es-thought::after { right: -16px; width: 3px; height: 3px; }
@@ -338,7 +346,7 @@
   /* A long problem goes under the menu button, not beside it. */
   .es-strip-tall { padding-left: 0.5rem; }
   .es-strip-tall .es-task { padding-left: 2.9rem; min-height: 2.8rem; box-sizing: border-box; }
-  .es-beta { width: 52px; }
+  .es-beta { width: 64px; }
   .es-chalk { left: 10px; right: auto; gap: 6px; }
   .es-eraser { right: 12px; }
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
@@ -349,8 +357,8 @@
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; contain: inline-size; }
   .es-note:empty { display: none; }
   .es-dock { padding: 0.35rem 8px 0.45rem; gap: 0.3rem; }
-  .es-dock .es-delta { height: 4.5rem; gap: 0.5rem; }
-  .es-delta-fig { width: 48px; }
+  .es-dock .es-delta { height: 5.3rem; gap: 0.5rem; }
+  .es-delta-fig { width: 64px; }
   .es-bubble { font-size: 0.85rem; padding: 0.35rem 3.8rem 0.35rem 0.6rem; }
   .es-zoom { width: calc(100vw - 24px); }
   .es-zoom-scroll { padding: 0.8rem 0.7rem 1rem; }

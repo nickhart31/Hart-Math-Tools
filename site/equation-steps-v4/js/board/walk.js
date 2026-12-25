@@ -1,15 +1,15 @@
 // How the helpers get around: points to go through, and their legs while they walk.
 import { walkPose } from '../../../characters/js/motion.js';
 
-/** Where someone is at time now, on the way through points: [{ x, y, at }], in order. */
+/** Where someone is at time now, on the way through points: [{ x, y, s, at }], in order (s: how big). */
 export function along(points, now) {
   const next = points.findIndex((p) => p.at > now);
-  if (next === 0) return { x: points[0].x, y: points[0].y, walking: false };
-  if (next < 0) return { x: points.at(-1).x, y: points.at(-1).y, walking: false };
+  if (next === 0) return { ...points[0], walking: false };
+  if (next < 0) return { ...points.at(-1), walking: false };
   const a = points[next - 1];
   const b = points[next];
   const f = (now - a.at) / (b.at - a.at);
-  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, walking: a.y === b.y && a.x !== b.x };
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, s: a.s + (b.s - a.s) * f, walking: a.y === b.y && a.x !== b.x };
 }
 
 /** Seconds to walk that many pixels: a steady pace, but never a long wait. */
