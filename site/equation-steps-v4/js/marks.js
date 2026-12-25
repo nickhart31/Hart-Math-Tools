@@ -18,6 +18,20 @@ function wobble(x, y, w, h, round) {
   }
   return `M${pts.join(' L')}`;
 }
+/** The loop or box around a piece at rect { x, y, w, h }: its path and its colour. */
+function around(el, { x, y, w, h }) {
+  const ringed = el.dataset.ring;
+  const pad = ringed ? 5 : 4;
+  return { d: wobble(x - pad, y - pad / 2, w + 2 * pad, h + pad, Boolean(ringed)), colour: COLOURS[ringed ?? 'n'] };
+}
+/** Draws the marks of the color key, the same way as on the board. Its pieces must be showing. */
+export function drawKey(key) {
+  for (const el of key.querySelectorAll('.v4-c')) {
+    el.querySelector('svg')?.remove();
+    const { d, colour } = around(el, { x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight });
+    el.insertAdjacentHTML('beforeend', `<svg class="v4-marks" width="1" height="1" aria-hidden="true"><path d="${d}" stroke="${colour}"/></svg>`);
+  }
+}
 /** waitFor(cell) is how long until the chalk has finished writing a cell, in milliseconds. */
 export function drawMarks(board, waitFor) {
   let svg = board.querySelector('.v4-marks');
@@ -47,10 +61,8 @@ export function drawMarks(board, waitFor) {
     const owner = el.closest('[data-step]');
     if (!owner || owner.hidden) continue;
     const r = rel(el);
-    const ringed = el.dataset.ring;
-    const colour = COLOURS[ringed ?? 'n'];
-    const pad = ringed ? 5 : 4;
-    path(wobble(r.x - pad, r.y - pad / 2, r.w + 2 * pad, r.h + pad, Boolean(ringed)), colour, owner);
+    const mark = around(el, r);
+    path(mark.d, mark.colour, owner);
     for (const id of (el.dataset.arrows || '').split(' ').filter(Boolean)) {
       const t = document.getElementById(id);
       if (!t) continue;

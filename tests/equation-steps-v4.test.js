@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { solveSteps, choices, makeStep, fractionProblem, branchAfter, solvedState, factored } from '../site/equation-steps-v4/js/steps.js';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
 import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v4/js/make.js';
@@ -239,5 +240,11 @@ test('a line never ends between a sign and its number', () => {
       assert.doesNotMatch(keepSigns(words), /[−+] [\w(]/);
       assert.equal(plain(keepSigns(words)).replace(/\u00a0/g, ' '), plain(words), 'the words stay the same');
     }
+  }
+});
+
+test('the words for a plain number are "constant" and "constants" everywhere', () => {
+  for (const file of ['index.html', 'js/make.js', 'js/steps.js', 'js/coach.js']) {
+    assert.doesNotMatch(readFileSync(new URL(`../site/equation-steps-v4/${file}`, import.meta.url), 'utf8'), /plain number/i, file);
   }
 });
