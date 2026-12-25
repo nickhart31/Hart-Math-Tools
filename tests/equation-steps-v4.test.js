@@ -155,3 +155,23 @@ test('Delta: hello, answers to picks, and fractions as a/b', () => {
   assert.match(answerPick({ kind: 'meh', why: 'Allowed.' }, []), /Undo/);
   assert.equal(plain('Add <span class="es-frac"><span>3</span><span>2</span></span> to both sides'), 'Add 3/2 to both sides');
 });
+
+test('the ring holds the one sign in front of the parentheses', () => {
+  const words = (h) => h.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const [plus] = solveSteps({ left: [X(8), N(30), G(2, [X(2), N(30)])], right: [N(73)], solveFor: 'x' });
+  assert.equal(words(plus.lines[0].l), '8x + 30 +2(2x + 30)');
+  assert.match(plus.lines[0].l, /data-ring="m"[^>]*>\+2</);
+  const [minus] = solveSteps(example1);
+  assert.equal(words(minus.lines[0].l), '3x +4(2 − 3x)');
+  assert.equal(words(minus.lines[0].r), '12x −3(x + 1)');
+  const [first] = solveSteps({ left: [G(-2, [X(1), N(1)]), N(5)], right: [N(9)], solveFor: 'x' });
+  assert.equal(words(first.lines[0].l), '−2(x + 1) + 5');
+});
+
+test('sign rules start hidden, each with a result to tap', () => {
+  const all = [...solveSteps(example1), ...solveSteps(example2, 'clear')].flatMap((s) => s.lines).map((l) => `${l.l ?? ''}${l.r ?? ''}${l.wide ?? ''}`).join('');
+  const rules = all.match(/<span class="v4-why"[^>]*>[−+] [×÷]/g);
+  assert.ok(rules.length > 4);
+  assert.ok(rules.every((r) => r.includes(' hidden')));
+  assert.equal(all.match(/class="v4-res v4-signs" aria-expanded="false"/g).length, rules.length);
+});
