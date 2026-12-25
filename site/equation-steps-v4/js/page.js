@@ -12,7 +12,7 @@ import { createZoom, zoomButton } from './board/zoom.js';
 import { drawMarks } from './marks.js';
 import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
 import {
-  hintsFor, taskFor, greeting, plain, answerPick, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER, UNDONE, SWITCHED,
+  hintsFor, taskFor, greeting, plain, answerPick, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
 } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +25,9 @@ const newBtn = $('new');
 const hintBtn = $('hint');
 const undoBtn = $('undo');
 const pickBox = $('pick');
+const chalkProp = $('chalk');
+const eraser = $('eraser');
+const unwipe = $('unwipe');
 
 const KEY = 'es4-settings';
 // Writing each line out in chalk starts on, unless the device asks for less motion.
@@ -86,7 +89,16 @@ coachToggle.addEventListener('change', () => {
 });
 
 // ---- The board, and the helpers on it (board/) ----
-const beta = createBeta({ wrap: $('frame'), strip: $('strip'), isOn: () => settings.write && settings.beta, onThought: goOn });
+const beta = createBeta({
+  stage: $('boardcol'),
+  strip: $('strip'),
+  view: $('scroll'),
+  margin: $('margin'),
+  ledge: $('ledge'),
+  stick: $('stick'),
+  isOn: () => settings.write && settings.beta,
+  onThought: goOn,
+});
 const chalk = createChalkboard({
   board,
   strip: $('strip'),
@@ -243,10 +255,14 @@ function updateControls() {
   }
   // The helpers' bubbles do the same as the buttons.
   delta.offerHint(!done);
+  chalkProp.disabled = done;
+  chalkProp.setAttribute('aria-label', read ? 'Chalk: write the next line' : 'Chalk: pick a move');
+  eraser.disabled = hideBtn.disabled;
+  if (wiped && (chalk.shown || picked.length)) forgetWipe(); // the student went on
   beta.think(done ? '' : read ? 'Next' : 'Pick a move');
   renderPick();
 }
-// Beta's bubble: the next line, or the way to the moves to pick from.
+// Beta's bubble and the chalk: the next line, or the way to the moves to pick from.
 function goOn() {
   if (reading()) { nextBtn.click(); return; }
   pickBox.classList.remove('v4-look');
@@ -360,10 +376,10 @@ function giveHint() {
   const hints = hintsFor(next.step);
   const why = `You asked for ${hint.level === 0 ? 'a hint' : 'another hint'} on step ${next.no}`;
   if (hint.level < hints.length) {
-    say(hints[hint.level], why, hint.level === 0 ? 'think' : 'happy');
+    say(hints[hint.level], why, hint.level === 0 ? 'think' : 'happy', { forward: true });
     hinted.add(next.no);
     hint.level++;
-  } else say(OUT_OF_HINTS, why, 'think');
+  } else say(OUT_OF_HINTS, why, 'think', { forward: true });
 }
 
 function greet() {
@@ -372,8 +388,9 @@ function greet() {
 }
 
 // ---- New problem, and starting over ----
-function startProblem() {
+function startProblem(enter) {
   chalk.reset();
+  enter?.();
   switchAt = null;
   picked = [];
   feedback = { text: '', kind: '' };
@@ -385,11 +402,12 @@ function startProblem() {
   if (!reading()) chalk.show(units, 'write');
 }
 function newEquation() {
+  forgetWipe();
   eq = makeEquation(settings, Math.random, eq ? eq.text : '');
   v = eq.solveFor ?? 'x';
   fractions = fractionProblem(eq);
   problemNo = delta.startNotes(eq.text);
-  startProblem();
+  startProblem(() => { beta.enter(); delta.enter(); });
   greet();
 }
 
@@ -410,10 +428,35 @@ allBtn.addEventListener('click', () => {
   chalk.show(units, 'write', 0.55);
   say(SHOW_ALL, `You pressed ${reading() ? 'Show all' : 'Show the rest'}`, 'happy');
 });
-hideBtn.addEventListener('click', () => {
+// Starting over wipes the board, and keeps what was on it until the student goes on.
+let wiped = null;
+function forgetWipe() {
+  wiped = null;
+  if (document.activeElement === unwipe) $('scroll').focus({ preventScroll: true });
+  unwipe.hidden = true;
+}
+function wipe(why) {
+  const work = { picked, options, switchAt, hint, hinted: [...hinted], shown: chalk.shown };
   startProblem();
-  say(START_OVER, 'You pressed Start over', 'happy');
+  wiped = work;
+  unwipe.hidden = false;
+  unwipe.focus({ preventScroll: true });
+  say(START_OVER, why, 'happy');
+}
+unwipe.addEventListener('click', () => {
+  const work = wiped;
+  forgetWipe();
+  ({ picked, switchAt, hint } = work);
+  for (const no of work.hinted) hinted.add(no);
+  chalk.finishWriting();
+  if (reading()) readSolution(); else rebuild();
+  options = work.options; // the same moves, in the same order
+  chalk.show(work.shown, false);
+  say(UNWIPED, 'You pressed Undo after wiping the board', 'happy', { fade: 3000 });
 });
+hideBtn.addEventListener('click', () => wipe('You pressed Start over'));
+eraser.addEventListener('click', () => wipe('You tapped the eraser'));
+chalkProp.addEventListener('click', goOn);
 newBtn.addEventListener('click', newEquation);
 hintBtn.addEventListener('click', giveHint);
 
@@ -421,7 +464,7 @@ hintBtn.addEventListener('click', giveHint);
 const pathBox = $('path-choice');
 for (const input of document.querySelectorAll('input[name="v4-mode"]')) {
   input.checked = input.value === settings.mode;
-  input.addEventListener('change', () => { settings.mode = input.value; save(); startProblem(); greet(); });
+  input.addEventListener('change', () => { settings.mode = input.value; save(); forgetWipe(); startProblem(); greet(); });
 }
 for (const input of document.querySelectorAll('input[name="v4-path"]')) {
   input.checked = input.value === settings.path;

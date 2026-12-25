@@ -265,7 +265,8 @@ equation-steps-v4/
   css/app.css         styles for this page only
   js/board/           the board itself. It knows nothing about equations, so other tools can use it
     chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
-    beta.js           Beta, walking to each piece and writing it
+    beta.js           Beta, taking the chalk to each piece and writing it
+    walk.js           unit tested: the helpers' paths, and their legs while they walk
     delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board
     notes.js          no DOM, unit tested: the notes for each problem, and going back to them
     ink.js            unit tested: how long writing takes and when each piece starts
@@ -287,10 +288,15 @@ the menu button in the corner of the board brings it back. Settings and Sign rul
 the side of the board. The
 problem stays pinned in a strip at the top of the board. The work scrolls under it and follows the
 chalk, so nothing is erased. Long lines are written smaller to fit, and scroll sideways only if they
-still don't. Beta waits in the strip.
+still don't.
 The board hangs on a classroom wall, a little off the board's green. A strip of wall is kept free for the
 helpers (`#margin`): at the side on wide screens and under the board on upright tablets. Phones have
 no wall. Delta stands there, on the ledge that holds the chalk and the eraser.
+Beta waits beside Delta (at the end of the problem's strip on phones), walks along the ledge to take a piece
+of chalk, and writes from the empty side of the line, so neither helper stands over the current work. Both walk
+in for a new problem. With reduced motion on they stand still. The chalk writes the next line (or goes
+to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the
+board brings the work back until the student goes on.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the

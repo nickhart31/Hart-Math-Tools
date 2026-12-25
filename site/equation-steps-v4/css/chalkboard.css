@@ -16,12 +16,15 @@
    board's green, so it stays in the background. The margin is a strip of wall kept free for the helpers. */
 .es-boardcol {
   --es-wall: #47655a; position: relative; flex: 1; min-height: 0; min-width: 0; padding: 10px 22px 0 0;
-  display: grid; grid-template: minmax(0, 1fr) auto / clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr);
+  display: grid; grid-template: minmax(0, 1fr) auto / clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr); overflow-x: clip;
   background: var(--es-grain) var(--es-wall);
 }
 @media (prefers-color-scheme: dark) { .es-boardcol { --es-wall: #1f332a; } }
 .es-margin { grid-area: 1 / 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
-.es-margin .es-delta-fig { width: min(80%, 100px); }
+.es-margin .es-delta-fig { position: relative; z-index: 2; width: min(80%, 100px); transform-origin: 50% 100%; transition: scale 0.35s, translate 0.35s; }
+.es-with-beta .es-margin { justify-content: flex-start; padding-left: 3px; } /* room for Beta beside Delta */
+.es-with-beta .es-margin .es-delta-fig { width: 50%; }
+.es-delta-fig.es-forward { z-index: 4; scale: 1.22; translate: 4px 7px; } /* a step nearer, to give a hint */
 .es-board-wrap {
   position: relative; grid-area: 1 / 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   border: 12px solid var(--es-frame); border-radius: 6px;
@@ -67,18 +70,23 @@
 }
 .es-back::after { content: ' ↓'; }
 .es-back[hidden] { display: none; }
+.es-unwipe::after { content: none; }
 .es-back-new { background: #ffd58a; border-color: #ffb84d; }
 /* The ledge under the board, with the chalk and the eraser on it. */
 .es-ledge {
   position: relative; z-index: 1; grid-area: 2 / 1 / 3 / -1; height: 14px; margin-right: -22px;
   background: linear-gradient(#a8743f 0 3px, #7a4b26 3px, #5e3819); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25);
 }
-.es-stick { position: absolute; top: -6px; left: 24%; width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
-.es-stick-short { left: calc(24% + 54px); width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
-.es-eraser {
-  position: absolute; top: -11px; right: 16%; width: 64px; height: 14px; border-radius: 3px;
-  background: linear-gradient(#c49a6c 0 55%, #4a4a4a 55%);
-}
+.es-prop { position: absolute; min-width: 0; padding: 0; background: none; border: none; border-radius: 3px; }
+.es-prop::after { content: ''; position: absolute; inset: -20px -8px -12px; } /* a finger's width to tap */
+.es-prop:disabled { opacity: 1; cursor: default; }
+.es-prop:focus-visible { outline: 3px solid var(--es-note); outline-offset: 4px; }
+.es-chalk { top: -6px; left: 24%; display: flex; gap: 12px; }
+.es-stick { width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
+.es-stick-short { width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
+.es-stick.es-taken { visibility: hidden; }
+.es-eraser { top: -11px; right: 16%; width: 64px; height: 14px; background: linear-gradient(#c49a6c 0 55%, #4a4a4a 55%); }
+@media (hover: hover) { .es-prop:not(:disabled):hover { filter: brightness(1.15); translate: 0 -2px; } }
 .es-board {
   display: grid; grid-template-columns: max-content max-content max-content minmax(10rem, 1fr);
   column-gap: 0.55rem; align-items: center;
@@ -156,18 +164,18 @@
   to { clip-path: inset(-20% 0 -20% 0); opacity: 1; }
 }
 
-/* Beta, holding the chalk (well, her pencil). The page moves her. */
-.es-beta { position: absolute; left: 0; top: 0; width: 70px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
-.es-beta[hidden] { display: none; }
-.es-with-beta .es-strip { min-height: 6.1rem; padding-right: 13.5rem; } /* room for Beta to wait beside the problem */
+/* Beta, who waits in the margin and writes with the chalk she takes from the ledge. */
+.es-beta { position: absolute; left: 0; top: 0; width: min(4.6vw, 66px); pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-beta[hidden], .es-beta:not(.es-holding) .es-held { display: none; }
+@media (min-width: 901px) { .es-with-beta .es-scroll { padding-bottom: 6.2rem; } } /* she walks along the ledge under the newest line */
 .es-beta svg { display: block; width: 100%; height: auto; }
-.es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 85% 86%; }
+.es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 0 51%; }
 @keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 .es-switch.es-sub { margin-left: 1.6rem; margin-top: -0.4rem; }
 .es-switch:has(input:disabled) { opacity: 0.5; cursor: default; }
-/* Her thought bubble, beside her in the strip while she waits. Two small puffs lead to her. */
+/* Her thought bubble, while she waits. Two small puffs lead to her. */
 .es-thought {
-  position: absolute; right: 100px; z-index: 2; min-width: 0; max-width: 7rem; padding: 0.55rem 1rem; font-size: 0.98rem; font-weight: 700; line-height: 1.15;
+  position: absolute; z-index: 3; min-width: 0; width: max-content; max-width: 7rem; padding: 0.55rem 1rem; font-size: 0.98rem; font-weight: 700; line-height: 1.15;
   color: #3d1f7a; background: #fffdf5; border: 2px solid #8b5fd6; border-radius: 45% 55% 50% 50% / 55% 50% 50% 45%; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 .es-thought[hidden] { display: none; }
@@ -176,6 +184,9 @@
 .es-thought::before, .es-thought::after { content: ''; position: absolute; border-radius: 50%; background: #fffdf5; border: 2px solid #8b5fd6; }
 .es-thought::before { right: -13px; bottom: 6px; width: 9px; height: 9px; }
 .es-thought::after { right: -22px; bottom: 0; width: 5px; height: 5px; }
+.es-thought-above { max-width: 6rem; padding: 0.5rem 0.8rem; }
+.es-thought-above::before { right: 26px; bottom: -11px; }
+.es-thought-above::after { right: 20px; bottom: -19px; }
 /* The write toggle is the person's own choice, so it decides about .es-write; it starts off
    when the device asks for less motion. */
 @media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
@@ -284,10 +295,16 @@
   .es-boardcol { padding: 10px 22px 0; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .es-board-wrap { grid-area: 1 / 1; }
   .es-margin { grid-area: 2 / 1; padding-top: 6px; }
-  .es-margin:has(.es-delta[hidden]) { display: none; }
+  .es-boardcol:not(.es-with-beta) .es-margin:has(.es-delta[hidden]) { display: none; }
+  /* Beta waits at the other end of the band, by the chalk. */
+  .es-beta { width: 62px; }
+  .es-with-beta .es-margin { min-height: 5.4rem; padding-left: 0; }
+  .es-with-beta .es-margin .es-bubble { margin-right: 11.5rem; }
+  .es-chalk { left: auto; right: 20%; }
+  .es-eraser { right: 34%; }
   .es-margin .es-delta { flex: 1; align-items: flex-end; height: auto; }
-  .es-margin .es-delta-fig { width: 64px; }
-  .es-margin .es-bubble { margin-bottom: 14px; } /* clear of the chalk and the eraser */
+  .es-margin .es-delta-fig, .es-with-beta .es-margin .es-delta-fig { width: 64px; }
+  .es-margin .es-bubble { max-height: 5.4rem; margin-bottom: 14px; } /* clear of the chalk and the eraser */
   .es-ledge { grid-area: 3 / 1; margin: 0 -22px; }
   .es-board { column-gap: 0.4rem; }
   .es-dock { flex-direction: column; align-items: stretch; gap: 0.4rem; min-height: 0; }
@@ -310,8 +327,8 @@
   .es-margin { display: none; }
   .es-board-wrap { border-width: 8px; }
   .es-strip { min-height: 3.2rem; padding: 0.2rem 0.5rem 0.2rem 3.3rem; font-size: calc(1.4rem * var(--es-fit)); }
-  .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 8.2rem; }
-  .es-thought { right: 70px; max-width: 4.6rem; padding: 0.35rem 0.5rem; font-size: 0.8rem; }
+  .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 8.2rem; } /* room for Beta to wait beside the problem */
+  .es-thought { max-width: 4.6rem; padding: 0.35rem 0.5rem; font-size: 0.8rem; }
   .es-thought::before { right: -10px; width: 6px; height: 6px; }
   .es-thought::after { right: -16px; width: 3px; height: 3px; }
   .es-menu { left: 0.25rem; top: 0.25rem; }
@@ -319,6 +336,8 @@
   .es-strip-tall { padding-left: 0.5rem; }
   .es-strip-tall .es-task { padding-left: 2.9rem; min-height: 2.8rem; box-sizing: border-box; }
   .es-beta { width: 52px; }
+  .es-chalk { left: 18%; right: auto; }
+  .es-eraser { right: 16%; }
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
   .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
   .es-ledge { height: 10px; margin: 0 -4px; border-radius: 0 0 5px 5px; }
