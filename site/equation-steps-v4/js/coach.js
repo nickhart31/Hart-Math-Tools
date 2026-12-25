@@ -18,6 +18,13 @@ export function plain(html) {
   return s.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
 }
 
+const FRACTION = '<span class="es-frac[^"]*"><span>(?:(?!</?span)[^])*</span><span>(?:(?!</?span)[^])*</span></span>';
+const SIGNED_FRACTION = new RegExp(`\\(?(?:[−+]\\s?)?\\(?[−+]?${FRACTION}[).,:;?]*`, 'g');
+/** Words with math in them, as text or HTML, where a line never ends between a sign and its number. */
+export const keepSigns = (words) => String(words ?? '')
+  .replace(SIGNED_FRACTION, (m) => `<span class="v4-together">${m}</span>`) // a line can end beside a stacked fraction, whatever is there
+  .replace(/([−+]) (?=[\w(<])/g, '$1\u00a0');
+
 /** Delta's two hints for a step to come: a question, then the move. */
 export function hintsFor(step) {
   if (!step) return [];

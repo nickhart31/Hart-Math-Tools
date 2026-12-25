@@ -1,4 +1,5 @@
 // The equation settings, the same in Equation Steps and Showing Work. The choices are in make.js.
+import { keepSigns } from './coach.js';
 import { KINDS, NUMBERS, NEGATIVES, VARIABLES, SOLUTIONS, ANSWERS, LEVELS, canCancel } from './make.js';
 
 const GROUPS = [
@@ -65,7 +66,7 @@ export function equationForm(box, settings, prefix, onChange) {
         // While it is off, number of solutions shows what is really used: one.
         input.checked = group.name === 'solutions' && off ? input.value === 'one' : [settings[group.name]].flat().includes(input.value);
       }
-      hint.textContent = group.hint(settings);
+      hint.textContent = keepSigns(group.hint(settings));
       hint.hidden = !hint.textContent;
     }
   }
