@@ -7,6 +7,7 @@ import { equationForm } from './form.js';
 import { createBeta } from './board/beta.js';
 import { createChalkboard } from './board/chalkboard.js';
 import { createDelta } from './board/delta.js';
+import { createTray, fullscreenButton, openWith } from './board/tray.js';
 import { createZoom, zoomButton } from './board/zoom.js';
 import { drawMarks } from './marks.js';
 import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
@@ -44,6 +45,14 @@ function loadSettings() {
   }
 }
 const settings = loadSettings();
+const SEEN = 'es4-tray-seen'; // the tip about the tray shows once on each device
+function firstVisit() {
+  try {
+    const first = !localStorage.getItem(SEEN);
+    localStorage.setItem(SEEN, '1');
+    return first;
+  } catch { return true; } // private mode
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 
 equationForm($('equation-options'), settings, 'es', () => { save(); newEquation(); });
@@ -91,6 +100,10 @@ const chalk = createChalkboard({
   isDone: () => (settings.mode === 'read' ? units > 0 && chalk.shown === units : finished),
   onShow: updateControls,
 });
+const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
+openWith($('settings-open'), $('settings'));
+openWith($('rules-open'), $('rules'));
+fullscreenButton($('fullscreen'), $('fullscreen-label'));
 createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details' });
 const delta = createDelta({ dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
 const { say, hideBubble } = delta;
@@ -267,6 +280,7 @@ function rebuild() {
 const plainText = plain;
 function choose(c) {
   if (!c) return;
+  tray.tuck();
   const why = `You picked ${c.key}: ${plainText(c.label)}`;
   if (c.kind === 'wrong') {
     feedback = { text: `${plainText(c.label)}? Not quite. ${c.why} Pick again.`, kind: 'wrong' };
@@ -339,6 +353,7 @@ function comingStep() {
   return step ? { key: `p${picked.length}`, step, no: picked.length + 1 } : null;
 }
 function giveHint() {
+  tray.tuck();
   const next = comingStep();
   if (!next) { say(ALL_DONE, 'You asked for a hint', 'happy'); return; }
   if (hint.key !== next.key) hint = { key: next.key, level: 0 };
@@ -379,6 +394,7 @@ function newEquation() {
 }
 
 nextBtn.addEventListener('click', () => {
+  tray.tuck();
   chalk.show(chalk.shown + 1);
   const i = unitStep[chalk.shown];
   // A step just finished: a cheer for it, or the bubble goes so an old hint doesn't stay up.
@@ -389,6 +405,7 @@ nextBtn.addEventListener('click', () => {
   }
 });
 allBtn.addEventListener('click', () => {
+  tray.tuck();
   if (!reading()) { const before = chalk.shown; finishForMe(); chalk.hideAfter(before); }
   chalk.show(units, 'write', 0.55);
   say(SHOW_ALL, `You pressed ${reading() ? 'Show all' : 'Show the rest'}`, 'happy');

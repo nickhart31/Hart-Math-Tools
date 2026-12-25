@@ -28,13 +28,20 @@
 .es-defs { position: absolute; width: 0; height: 0; }
 /* The problem, pinned at the top of the board. */
 .es-strip {
-  --es-fit: 1; flex: none; display: flex; align-items: center; gap: 0 0.3rem; min-height: 3.6rem; padding: 0.35rem 1.1rem; box-sizing: border-box;
+  --es-fit: 1; flex: none; display: flex; align-items: center; gap: 0 0.3rem; min-height: 3.65rem; padding: 0.35rem 1.1rem 0.35rem 4rem; box-sizing: border-box;
   overflow: hidden; font: 700 calc(1.75rem * var(--es-fit))/1.25 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; color: var(--es-ink);
   border-bottom: 2px solid rgba(243, 241, 231, 0.3); filter: url(#es-chalk);
 }
 .es-strip > * { flex: none; }
 .es-strip-tall { flex-wrap: wrap; row-gap: 0; }
 .es-strip-tall .es-task { flex-basis: 100%; margin: 0; }
+/* The menu button, in the corner of the board. The problem starts after it. */
+.es-menu {
+  position: absolute; left: 0.45rem; top: 0.45rem; z-index: 3; min-width: 0; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.35rem; line-height: 1;
+  color: var(--es-ink); background: rgba(243, 241, 231, 0.1); border: 2px solid rgba(243, 241, 231, 0.4); border-radius: 10px;
+}
+.es-menu:hover { background: rgba(243, 241, 231, 0.22); }
+.es-menu:focus-visible { outline: 3px solid var(--es-note); outline-offset: 1px; }
 /* The work, which scrolls under the problem and fades out below it. */
 .es-view { position: relative; flex: 1; min-height: 0; }
 .es-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: 0.6rem 1.1rem 1rem; box-sizing: border-box; scrollbar-color: rgba(243, 241, 231, 0.4) transparent; }
@@ -277,16 +284,20 @@
   .es-notes-dot { right: 0; }
   .es-boardcol { margin: 0 15px 0 8px; }
   .es-board-wrap { border-width: 8px; }
-  .es-strip { min-height: 2.9rem; padding: 0.2rem 0.5rem; font-size: calc(1.4rem * var(--es-fit)); }
+  .es-strip { min-height: 3.2rem; padding: 0.2rem 0.5rem 0.2rem 3.3rem; font-size: calc(1.4rem * var(--es-fit)); }
   .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 8.2rem; }
   .es-thought { right: 70px; max-width: 4.6rem; padding: 0.35rem 0.5rem; font-size: 0.8rem; }
   .es-thought::before { right: -10px; width: 6px; height: 6px; }
   .es-thought::after { right: -16px; width: 3px; height: 3px; }
+  .es-menu { left: 0.25rem; top: 0.25rem; }
+  /* A long problem goes under the menu button, not beside it. */
+  .es-strip-tall { padding-left: 0.5rem; }
+  .es-strip-tall .es-task { padding-left: 2.9rem; min-height: 2.8rem; box-sizing: border-box; }
   .es-beta { width: 52px; }
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
   .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
   .es-tray { height: 10px; }
-  .es-board { grid-template-columns: max-content max-content max-content; --es-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
+  .es-board { grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); --es-size: 1.45rem; column-gap: 0.3rem; }
   /* contain: a long note wraps instead of widening the columns of the work above it. */
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; contain: inline-size; }
   .es-note:empty { display: none; }
