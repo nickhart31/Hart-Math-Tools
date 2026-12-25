@@ -41,8 +41,6 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .es-panel { --v4-m: #ffa3a3; --v4-x: #a8d8ff; --v4-n: #ffc98a; --v4-pos: #b9f0b0; --v4-neg: #ffa3a3; --v4-branch: #d7b8ff; }
 /* The tray at the top: the way back, the title, how to solve it, and the panels. */
 .v4-bar[hidden], .v4-tip[hidden], .v4-tools [hidden] { display: none; }
-.v4-bar ~ .es-boardcol { margin-top: 0; }
-.v4-bar[hidden] ~ .es-boardcol { margin-top: 10px; }
 .v4-tools { display: flex; gap: 0.35rem; }
 .v4-tools button { min-width: 0; padding: 0.3rem 0.75rem; font-size: 0.88rem; min-height: 2.1rem; white-space: nowrap; }
 .v4-tip { flex-basis: 100%; order: 2; margin: 0; padding: 0.25rem 0.8rem; text-align: center; font-size: 0.9rem; background: var(--accent-soft); border-radius: 8px; }
@@ -180,6 +178,7 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
   .v4-modes { order: 1; flex-basis: 100%; }
 }
 @media (max-width: 640px) {
+  .v4-bar[hidden] ~ .es-boardcol { margin-top: 10px; }
   .v4-bar { padding: 0.3rem 8px; gap: 0.25rem 0.5rem; }
   .v4-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .v4-panel { width: 100%; }

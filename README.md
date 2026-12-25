@@ -288,6 +288,9 @@ the side of the board. The
 problem stays pinned in a strip at the top of the board. The work scrolls under it and follows the
 chalk, so nothing is erased. Long lines are written smaller to fit, and scroll sideways only if they
 still don't. Beta waits in the strip.
+The board hangs on a classroom wall, a little off the board's green. A strip of wall is kept free for the
+helpers (`#margin`): at the side on wide screens and under the board on upright tablets. Phones have
+no wall. Delta stands there, on the ledge that holds the chalk and the eraser.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the

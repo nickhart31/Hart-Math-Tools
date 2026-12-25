@@ -64,11 +64,13 @@
           <button type="button" class="es-back" id="back" hidden>Back to current</button>
         </div>
       </div>
-      <div class="es-tray" aria-hidden="true"><span class="es-stick"></span><span class="es-stick es-stick-short"></span><span class="es-eraser"></span></div>
+      <!-- A strip of wall for the helpers: at the side of the board, or under it on an upright tablet. -->
+      <div class="es-margin" id="margin"></div>
+      <div class="es-ledge" id="ledge" aria-hidden="true"><span class="es-stick"></span><span class="es-stick es-stick-short"></span><span class="es-eraser"></span></div>
       <!-- Opens Delta's notes. The dot says there is a note that hasn't been read. -->
       <button type="button" class="es-notes-tab" id="notes-tab" aria-haspopup="dialog" hidden><span aria-hidden="true">Δ</span> Notes<span class="es-notes-dot" hidden></span></button>
     </div>
-    <!-- Under the board: Delta, and the buttons for the next step. -->
+    <!-- Under the board: what Delta says, and the buttons for the next step. -->
     <div class="es-dock" id="dock">
       <div class="v4-controls">
         <div class="v4-row">
@@ -105,7 +107,7 @@
           </label>
           <label class="es-switch">
             <input type="checkbox" role="switch" id="coach-toggle">
-            <span>Delta coaches<small>Delta stands under the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes, which open from the tab on the board's right edge.</small></span>
+            <span>Delta coaches<small>Delta stands by the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes, which open from the tab on the board's right edge.</small></span>
           </label>
         </div>
       </div>
