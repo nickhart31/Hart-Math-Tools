@@ -304,6 +304,9 @@ rules (+ × − = −) are hidden: a tap on a result with a dotted line shows th
 Distributing and combining like terms are worked out inside the equation: a full line with its = sign, the
 answers under it, and always a + between the terms being combined, such as (−10x + (−12x)). What the step
 leaves alone stays under itself. Only adding fractions with different denominators gets side work as well.
+Dividing shows how the fraction simplifies: 252/28 is written (4 · 7 · 9)/(4 · 7) with the 4s and the 7s crossed
+out. It uses common facts first (up to 12 × 12), breaks a number down only as far as it helps, and takes out bigger
+primes when it must: 78/52 is (2 · 3 · 13)/(4 · 13), where the 13s cancel and the 2 over 4 becomes 1 over 2.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the
