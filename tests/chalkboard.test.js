@@ -141,12 +141,13 @@ test('a zoomed step opens beside its writing, and never leaves the window', () =
 });
 
 test('a helper walks through each point on time, and stops at the last', () => {
-  const trip = [{ x: 0, y: 50, at: 100 }, { x: 40, y: 50, at: 200 }, { x: 40, y: 50, at: 250 }, { x: 40, y: 0, at: 300 }];
-  assert.deepEqual(along(trip, 0), { x: 0, y: 50, walking: false });
-  assert.deepEqual(along(trip, 150), { x: 20, y: 50, walking: true });
-  assert.deepEqual(along(trip, 225), { x: 40, y: 50, walking: false }); // picking up the chalk
-  assert.deepEqual(along(trip, 275), { x: 40, y: 25, walking: false }); // up to the board
-  assert.deepEqual(along(trip, 999), { x: 40, y: 0, walking: false });
+  // s is how big the helper is: smaller at the board than on the shelf.
+  const trip = [{ x: 0, y: 50, s: 1, at: 100 }, { x: 40, y: 50, s: 1, at: 200 }, { x: 40, y: 50, s: 1, at: 250 }, { x: 40, y: 0, s: 0.7, at: 300 }];
+  assert.deepEqual(along(trip, 0), { x: 0, y: 50, s: 1, walking: false });
+  assert.deepEqual(along(trip, 150), { x: 20, y: 50, s: 1, walking: true });
+  assert.deepEqual(along(trip, 225), { x: 40, y: 50, s: 1, walking: false }); // picking up the chalk
+  assert.deepEqual(along(trip, 275), { x: 40, y: 25, s: 0.85, walking: false }); // up to the board
+  assert.deepEqual(along(trip, 999), { x: 40, y: 0, s: 0.7, walking: false });
   assert.equal(walkTime(0), 0);
   assert.equal(walkTime(-5000), 0.8); // never a long wait
 });

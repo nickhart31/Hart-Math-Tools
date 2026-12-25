@@ -291,12 +291,13 @@ chalk, so nothing is erased. On wide windows the math takes about two thirds of 
 that grows with the window, and the explanations wrap in the last third. Long lines are written smaller to fit, and scroll sideways only if they
 still don't.
 The board hangs on a classroom wall, a little off the board's green. A strip of wall is kept free for the
-helpers (`#margin`): at the side on wide screens and under the board on upright tablets. Phones have
+helpers (`#margin`): at the side on wide screens and under the board on upright tablets, with a strip for Beta's
+shelf (`#shelf`) at the side when she is on. Phones have
 no wall. Delta stands there, on the ledge that holds the chalk and the eraser. Delta's
 notes open from a tab in the middle of the board's bottom edge.
-Beta waits beside Delta (at the end of the problem's strip on phones), walks along the ledge to take a piece
-of chalk, and writes from the empty side of the line, so neither helper stands over the current work. Both walk
-in for a new problem. With reduced motion on they skip that walk and Delta stands still, but Beta still writes,
+Beta waits on a wooden shelf halfway up the wall at the left of the board (at the end of the problem's strip on
+phones), hops down to take a piece of chalk, and writes from the empty side of the line, so neither helper stands
+over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With reduced motion on they skip that walk and Delta stands still, but Beta still writes,
 because whoever turns that switch on is asking for it. The chalk writes the next line (or goes
 to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the
 board brings the work back until the student goes on.
