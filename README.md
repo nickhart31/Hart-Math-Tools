@@ -295,7 +295,8 @@ helpers (`#margin`): at the side on wide screens and under the board on upright 
 no wall. Delta stands there, on the ledge that holds the chalk and the eraser.
 Beta waits beside Delta (at the end of the problem's strip on phones), walks along the ledge to take a piece
 of chalk, and writes from the empty side of the line, so neither helper stands over the current work. Both walk
-in for a new problem. With reduced motion on they stand still. The chalk writes the next line (or goes
+in for a new problem. With reduced motion on they skip that walk and Delta stands still, but Beta still writes,
+because whoever turns that switch on is asking for it. The chalk writes the next line (or goes
 to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the
 board brings the work back until the student goes on.
 In the work, a number multiplied into parentheses is ringed with the one sign in front of it. The sign

@@ -2,7 +2,9 @@
 // at the end of the problem's strip on phones, which have no margin), walks along the ledge to pick
 // up a piece of chalk, and writes with it. She holds the chalk out to her left, so she stands over
 // the empty part of the board and never over what she has just written. She is drawn by the Meet the
-// Helpers page (characters.js).
+// Helpers page (characters.js). Her switch starts off, so whoever turns it on is asking to see her
+// write: she does, even on a device set to reduce motion. There she skips only her walk on for a new
+// problem.
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { contentRect } from './ink.js';
 import { along, calm, step, turn, walkTime } from './walk.js';
@@ -44,8 +46,6 @@ export function createBeta({ stage, strip, view, margin, ledge, stick, isOn, onT
   let holding = false; // whether she has the chalk
   let stageSize = '';
   let frame = 0;
-  let calmTimer = 0;
-  let calmUntil = 0;
 
   const box = (el) => {
     const r = el.getBoundingClientRect();
@@ -79,7 +79,7 @@ export function createBeta({ stage, strip, view, margin, ledge, stick, isOn, onT
   // Her thought bubble shows only while she waits: over her head at the side of the board, and
   // beside her where there is no room above.
   function showThought() {
-    thoughtEl.hidden = !isOn() || !thought || busy() || performance.now() < calmUntil;
+    thoughtEl.hidden = !isOn() || !thought || busy();
     if (thoughtEl.hidden) return;
     thoughtEl.textContent = thought;
     const above = hasMargin() && !upright();
@@ -169,7 +169,7 @@ export function createBeta({ stage, strip, view, margin, ledge, stick, isOn, onT
     },
     /** Seconds she needs to get to the board, before she can write. */
     lead() {
-      if (!isOn() || calm() || route.length) return 0;
+      if (!isOn() || route.length) return 0;
       if (!busy()) at = home(); // the board may have just changed size
       if (holding || !hasMargin()) return HOP;
       return walkTime(at.x - byChalk().x) + 0.15 + HOP;
@@ -177,13 +177,6 @@ export function createBeta({ stage, strip, view, margin, ledge, stick, isOn, onT
     /** Pieces to write: [{ start, end, c }], in performance.now() time. */
     write(pieces) {
       if (!isOn() || !pieces.length) return;
-      if (calm()) { // she stands still, and only her bubble waits for the writing
-        calmUntil = pieces.at(-1).end;
-        clearTimeout(calmTimer);
-        calmTimer = setTimeout(showThought, calmUntil - performance.now() + 20);
-        showThought();
-        return;
-      }
       if (!route.length) {
         const now = performance.now();
         const spot = byChalk();
@@ -199,17 +192,17 @@ export function createBeta({ stage, strip, view, margin, ledge, stick, isOn, onT
     },
     /** Forgets what is left to write. */
     stop() {
-      calmUntil = 0;
       if (route.length) { goHome(performance.now()); run(); }
     },
     /** Goes straight back to her place. */
     goHome() { route = []; rest(); },
     /** A new problem: she puts the chalk back and comes in from the edge of the window. */
     enter() {
-      if (!isOn() || calm() || !hasMargin()) return;
+      if (!isOn() || !hasMargin()) return;
       route = [];
       trip = [];
       take(false);
+      if (calm()) { rest(); return; } // already in her place
       at = { x: upright() ? stage.offsetWidth : -betaEl.offsetWidth, y: standing() };
       goHome(performance.now());
       showThought();
