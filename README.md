@@ -271,6 +271,9 @@ equation-steps-v4/
     ink.js            unit tested: how long writing takes and when each piece starts
     reading.js        no DOM, unit tested: when finished steps are muted, and when the student is looking back
     follow.js         no DOM, unit tested: where to scroll so the line being written shows
+    zoom.js           a step opened large in a popover, with its marks drawn again at that size
+    place.js          no DOM, unit tested: where the popover goes
+    box.js            the hand-drawn box around the answer
   js/marks.js         the rings and arrows drawn over the work
   js/page.js          the page: picking moves, reading the solution, hints and settings
   js/steps.js, make.js, equations.js, coach.js, form.js   as in v3
@@ -283,7 +286,8 @@ still don't. Beta waits in the strip.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the
-moves to pick from) and hides while she is writing. The settings and sign rules are further down the page.
+moves to pick from) and hides while she is writing. The magnifier in a step's heading opens
+that step large, in a plain font, with its whole explanation; the board stays where it was. The settings and sign rules are further down the page.
 
 ## Showing Work
 

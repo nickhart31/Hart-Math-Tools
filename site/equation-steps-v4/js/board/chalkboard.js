@@ -7,6 +7,7 @@
 //
 // The pieces of a line share a number, data-step (line 0 is the problem). A piece with data-fade
 // fades in beside its line instead of being written.
+import { boxAnswer } from './box.js';
 import { atLine, followTop } from './follow.js';
 import { contentRect, schedule, writeTime } from './ink.js';
 import { createReading } from './reading.js';
@@ -28,39 +29,9 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
   const pieces = () => [...strip.children, ...board.children].filter((c) => 'step' in c.dataset && !c.classList.contains('es-boxdraw'));
   const waitFor = (el) => (inkAt.get(el) ?? 0) - performance.now();
 
-  // A box around the answer line, from the x to the number.
-  function boxAnswer() {
-    const old = board.querySelector('.es-boxdraw');
-    const l = board.querySelector('.es-l.es-box');
-    const r = board.querySelector('.es-r.es-box');
-    if (!l || l.hidden) { old?.remove(); return; }
-    const b = board.getBoundingClientRect();
-    const a = l.querySelector('.es-expr').getBoundingClientRect();
-    const z = r.querySelector('.es-expr').getBoundingClientRect();
-    const pad = 10;
-    const box = old || document.createElement('div');
-    if (!old) {
-      box.className = 'es-boxdraw';
-      const wait = waitFor(r);
-      if (wait > -50) {
-        box.classList.add('es-write');
-        box.style.setProperty('--delay', `${Math.max(0, wait) / 1000}s`);
-        box.style.setProperty('--dur', '0.6s');
-      }
-    }
-    box.dataset.step = l.dataset.step;
-    Object.assign(box.style, {
-      left: `${a.left - b.left - pad}px`,
-      top: `${Math.min(a.top, z.top) - b.top - pad / 2}px`,
-      width: `${z.right - a.left + 2 * pad}px`,
-      height: `${Math.max(a.bottom, z.bottom) - Math.min(a.top, z.top) + pad}px`,
-    });
-    if (!old) board.append(box);
-  }
-
   function drawMarks() {
     marks?.(board, waitFor);
-    boxAnswer();
+    boxAnswer(board, waitFor);
     if (board.children.length) showState();
   }
 

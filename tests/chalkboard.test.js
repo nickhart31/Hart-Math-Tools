@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { atLine, followTop } from '../site/equation-steps-v4/js/board/follow.js';
 import { schedule, writeTime } from '../site/equation-steps-v4/js/board/ink.js';
 import { createReading } from '../site/equation-steps-v4/js/board/reading.js';
+import { placeZoom } from '../site/equation-steps-v4/js/board/place.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
 test('writing takes longer for more to write, up to a limit', () => {
@@ -127,4 +128,13 @@ test('muted writing can still be read on the board', () => {
       assert.ok(ratio >= 4.5, `${name} is ${ratio.toFixed(2)}:1`);
     }
   }
+});
+
+test('a zoomed step opens beside its writing, and never leaves the window', () => {
+  const step = { left: 50, right: 400, top: 200 };
+  const win = { w: 1366, h: 768 };
+  assert.deepEqual(placeZoom(step, { w: 600, h: 400 }, win), { left: 412, top: 200 }); // room beside it
+  assert.deepEqual(placeZoom(step, { w: 1100, h: 700 }, win), { left: 254, top: 56 }); // moved in
+  assert.deepEqual(placeZoom({ ...step, top: -90 }, { w: 600, h: 400 }, win), { left: 412, top: 12 }); // heading scrolled off
+  assert.deepEqual(placeZoom(step, { w: 366, h: 820 }, { w: 390, h: 844 }), { left: 12, top: 12 }); // a phone
 });
