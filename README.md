@@ -287,7 +287,8 @@ browser has it). It shows on the first visit with a tip, tucks away when the stu
 the menu button in the corner of the board brings it back. Settings and Sign rules open in a panel over
 the side of the board. The
 problem stays pinned in a strip at the top of the board. The work scrolls under it and follows the
-chalk, so nothing is erased. Long lines are written smaller to fit, and scroll sideways only if they
+chalk, so nothing is erased. On wide windows the math takes about two thirds of the board, in writing
+that grows with the window, and the explanations wrap in the last third. Long lines are written smaller to fit, and scroll sideways only if they
 still don't.
 The board hangs on a classroom wall, a little off the board's green. A strip of wall is kept free for the
 helpers (`#margin`): at the side on wide screens and under the board on upright tablets. Phones have
