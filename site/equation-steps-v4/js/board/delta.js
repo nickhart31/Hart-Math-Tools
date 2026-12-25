@@ -3,10 +3,11 @@
 // on the edge of the board. What to say is up to the page.
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { createNotes } from './notes.js';
+import { openWith } from './tray.js';
 
 /**
  * dock: the row under the board, where Delta stands. transcript: the notes, a <dialog> with a data-notes part for each
- * of title, problem, prev, next, now, log and close. tab: the button that opens it. isOn() says
+ * of title, problem, prev, next, now and log, and a data-close button. tab: the button that opens it. isOn() says
  * whether Delta is coaching. onHint() gives the next hint: tapping the bubble asks for one.
  */
 export function createDelta({ dock, transcript, tab, isOn, onHint }) {
@@ -97,14 +98,12 @@ export function createDelta({ dock, transcript, tab, isOn, onHint }) {
     tab.setAttribute('aria-label', unread ? 'Delta\'s notes, with a new note' : 'Delta\'s notes');
   }
   markUnread(false);
-  tab.addEventListener('click', () => {
-    transcript.showModal();
-    markUnread(false);
-    renderNotes(); // scrolls to the last note, which only works once it is showing
+  openWith(tab, transcript, {
+    onOpen() {
+      markUnread(false);
+      renderNotes(); // scrolls to the last note, which only works once it is showing
+    },
   });
-  part.close.addEventListener('click', () => transcript.close());
-  // The notes fill the dialog, so a click on the dialog itself is a click outside them.
-  transcript.addEventListener('click', (e) => { if (e.target === transcript) transcript.close(); });
 
   function hideBubble() {
     clearTimeout(bubbleTimer);

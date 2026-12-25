@@ -273,13 +273,18 @@ equation-steps-v4/
     follow.js         no DOM, unit tested: where to scroll so the line being written shows
     zoom.js           a step opened large in a popover, with its marks drawn again at that size
     place.js          no DOM, unit tested: where the popover goes
+    tray.js           the tray, its menu button, the panels it opens, and fullscreen
     box.js            the hand-drawn box around the answer
   js/marks.js         the rings and arrows drawn over the work
   js/page.js          the page: picking moves, reading the solution, hints and settings
   js/steps.js, make.js, equations.js, coach.js, form.js   as in v3
 ```
 
-The solving screen fills the window: a bar at the top, the board, then Delta and the controls. The
+The solving screen fills the window: the tray at the top, the board, then Delta and the controls. The
+tray holds the way back to all tools, how to solve, Settings, Sign rules and Fullscreen (where the
+browser has it). It shows on the first visit with a tip, tucks away when the student starts working, and
+the menu button in the corner of the board brings it back. Settings and Sign rules open in a panel over
+the side of the board. The
 problem stays pinned in a strip at the top of the board. The work scrolls under it and follows the
 chalk, so nothing is erased. Long lines are written smaller to fit, and scroll sideways only if they
 still don't. Beta waits in the strip.
@@ -287,7 +292,7 @@ Finished steps are muted. When the student scrolls back, everything returns to f
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the
 moves to pick from) and hides while she is writing. The magnifier in a step's heading opens
-that step large, in a plain font, with its whole explanation; the board stays where it was. The settings and sign rules are further down the page.
+that step large, in a plain font, with its whole explanation; the board stays where it was.
 
 ## Showing Work
 
