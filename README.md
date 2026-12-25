@@ -292,7 +292,8 @@ that grows with the window, and the explanations wrap in the last third. Long li
 still don't.
 The board hangs on a classroom wall, a little off the board's green. A strip of wall is kept free for the
 helpers (`#margin`): at the side on wide screens and under the board on upright tablets. Phones have
-no wall. Delta stands there, on the ledge that holds the chalk and the eraser.
+no wall. Delta stands there, on the ledge that holds the chalk and the eraser. Delta's
+notes open from a tab at the right end of the board's bottom edge.
 Beta waits beside Delta (at the end of the problem's strip on phones), walks along the ledge to take a piece
 of chalk, and writes from the empty side of the line, so neither helper stands over the current work. Both walk
 in for a new problem. With reduced motion on they skip that walk and Delta stands still, but Beta still writes,
