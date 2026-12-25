@@ -7,10 +7,13 @@
   --es-ink: #f3f1e7; --es-op: #ffa3a3; --es-note: #f6e49a; --es-box: #a9e8a0; --es-board: #2c463a; --es-frame: #8a5a33;
 }
 .es-var { font-family: "Cambria Math", "STIX Two Text", "Times New Roman", Georgia, serif; font-style: italic; font-size: 1.12em; padding: 0 0.04em; }
-.es-board .es-var { font-family: inherit; font-style: normal; font-size: 1.08em; padding: 0 0.02em; }
+.es-board .es-var, .es-strip .es-var { font-family: inherit; font-style: normal; font-size: 1.08em; padding: 0 0.02em; }
 
+/* The solving screen: as tall as the window, with the board taking the room that is left. */
+.es-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 30rem; }
+.es-boardcol { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; margin: 0 22px; }
 .es-board-wrap {
-  position: relative; overflow-x: auto; padding: 1.4rem 1.3rem 1.8rem;
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   border: 12px solid var(--es-frame); border-radius: 6px;
   border-image: linear-gradient(135deg, #a8743f, #7a4b26 30%, #9b6634 55%, #6e4220 80%, #8d5a2e) 1;
   background-color: var(--es-board);
@@ -23,9 +26,23 @@
   box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25);
 }
 .es-defs { position: absolute; width: 0; height: 0; }
+/* The problem, pinned at the top of the board. */
+.es-strip {
+  --es-fit: 1; flex: none; display: flex; align-items: center; gap: 0 0.3rem; min-height: 3.6rem; padding: 0.35rem 1.1rem; box-sizing: border-box;
+  overflow: hidden; font: 700 calc(1.75rem * var(--es-fit))/1.25 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; color: var(--es-ink);
+  border-bottom: 2px solid rgba(243, 241, 231, 0.3); filter: url(#es-chalk);
+}
+.es-strip > * { flex: none; }
+.es-strip-tall { flex-wrap: wrap; row-gap: 0; }
+.es-strip-tall .es-task { flex-basis: 100%; margin: 0; }
+/* The work, which scrolls under the problem and fades out below it. */
+.es-view { position: relative; flex: 1; min-height: 0; }
+.es-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: 0.6rem 1.1rem 1rem; box-sizing: border-box; scrollbar-color: rgba(243, 241, 231, 0.4) transparent; }
+.es-scroll:focus-visible { outline: 3px solid var(--es-note); outline-offset: -4px; }
+.es-fade { position: absolute; inset: 0 0 auto; height: 1.5rem; background: linear-gradient(var(--es-board), rgba(44, 70, 58, 0)); pointer-events: none; }
 /* The chalk tray under the board. */
 .es-tray {
-  position: relative; height: 14px; margin: 0 -4px; border-radius: 0 0 5px 5px;
+  position: relative; flex: none; height: 14px; margin: 0 -4px; border-radius: 0 0 5px 5px;
   background: linear-gradient(#7a4b26, #5e3819); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25);
 }
 .es-stick { position: absolute; top: -5px; left: 18%; width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
@@ -37,11 +54,12 @@
 .es-board {
   display: grid; grid-template-columns: max-content max-content max-content minmax(10rem, 1fr);
   column-gap: 0.55rem; align-items: center;
-  font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: 1.75rem; line-height: 1.25;
+  font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: calc(var(--es-size) * var(--es-fit)); line-height: 1.25; --es-size: 1.75rem; --es-fit: 1;
   color: var(--es-ink); text-shadow: 0 0 1px rgba(255, 255, 255, 0.35), 0 0 6px rgba(255, 255, 255, 0.12);
   filter: url(#es-chalk); /* grainy chalk edges; see the SVG filter in index.html */
 }
-.es-board > [hidden] { display: none; }
+.es-board > [hidden], .es-strip > [hidden] { display: none; }
+.es-measure > [hidden] { display: block !important; visibility: hidden; }
 .es-l { text-align: right; padding: 0.3rem 0.35rem; white-space: nowrap; }
 .es-eq { text-align: center; padding: 0.3rem 0.1rem; }
 .es-r { text-align: left; padding: 0.3rem 0.35rem; white-space: nowrap; }
@@ -111,9 +129,9 @@
 }
 
 /* Beta, holding the chalk (well, her pencil). The page moves her. */
-.es-beta { position: absolute; left: 0; top: 0; width: 92px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-beta { position: absolute; left: 0; top: 0; width: 70px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 .es-beta[hidden] { display: none; }
-.es-board-wrap.es-with-beta { padding-top: 8rem; } /* Beta's corner, above the first line */
+.es-with-beta .es-strip { min-height: 6.1rem; padding-right: 6rem; } /* room for Beta to wait beside the problem */
 .es-beta svg { display: block; width: 100%; height: auto; }
 .es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 85% 86%; }
 @keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
@@ -123,26 +141,20 @@
    when the device asks for less motion. */
 @media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
 
-.es-count { text-align: center; color: var(--muted); margin: 0.8rem 0 0; min-height: 1.5em; }
-.es-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
-.es-actions button { font-size: 1.05rem; padding: 0.6rem 1.15rem; }
+/* What the problem asks for, at the start of the strip. */
+.es-task { font-size: 1.2rem; font-weight: 400; color: var(--es-note); margin-right: 0.9rem; }
 
-/* What the problem asks for, written at the top of the board. */
-.es-task { grid-column: 1 / -1; font-size: 1.25rem; color: var(--es-note); margin-bottom: 0.5rem; padding: 0 0.35rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(246, 228, 154, 0.5);
-  contain: inline-size; /* so a long task doesn't widen the columns of the work under it */ }
-
-/* Delta, the coach, in the lower left corner of the board. */
-.es-boardcol { position: relative; min-width: 0; }
-.es-board-wrap.es-with-delta { padding-bottom: 8.5rem; } /* room for Delta under the last line */
-.es-delta { position: absolute; left: 20px; bottom: 30px; right: 20px; display: flex; align-items: flex-end; gap: 0.6rem; pointer-events: none; z-index: 3; }
+/* Under the board: Delta, the coach, with a speech bubble, and the controls. */
+.es-dock { flex: none; display: flex; align-items: center; gap: 1rem; min-height: 7.6rem; padding: 0.4rem 22px 0.5rem; box-sizing: border-box; }
+.es-delta { flex: 0 1 25rem; min-width: 0; display: flex; align-items: center; gap: 0.8rem; }
 .es-delta[hidden] { display: none; }
-.es-delta-fig { width: 84px; flex: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-delta-fig { width: 74px; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3)); }
 .es-delta-fig svg { display: block; width: 100%; height: auto; }
 .es-delta.talking .es-delta-fig svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
 .es-bubble {
-  position: relative; margin: 0 0 3.2rem; max-width: 30rem; padding: 0.6rem 0.85rem; pointer-events: auto; cursor: pointer;
-  background: #fffdf5; color: #1d2b25; border: 2px solid #2a9d8f; border-radius: 14px; font-size: 0.98rem; line-height: 1.4;
+  position: relative; margin: 0; padding: 0.5rem 0.8rem; cursor: pointer;
+  background: #fffdf5; color: #1d2b25; border: 2px solid #2a9d8f; border-radius: 14px; font-size: 0.93rem; line-height: 1.35;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 }
 .es-bubble:empty, .es-bubble[hidden] { display: none; }
@@ -160,7 +172,7 @@
 }
 .es-notes-tab[hidden] { display: none; }
 .es-notes-tab > span:first-child { writing-mode: horizontal-tb; }
-.es-notes-dot { position: absolute; top: -5px; right: -5px; width: 13px; height: 13px; border-radius: 50%; background: #ffb84d; border: 2px solid var(--surface); }
+.es-notes-dot { position: absolute; top: -5px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #ffb84d; border: 2px solid var(--surface); }
 .es-notes-dot[hidden] { display: none; }
 .es-drawer {
   position: fixed; inset: 0 0 0 auto; margin: 0; width: min(22rem, 88vw); height: 100%; max-width: none; max-height: none; padding: 0;
@@ -192,19 +204,41 @@
 .es-hintbtn::before { content: 'Δ '; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .es-drawer[open], .es-bubble.es-pop, .es-delta.talking .es-delta-fig svg { animation: none; } }
 
+/* Room for a step's heading on one line, and the notes nearer the middle of a wide board. */
+@media (min-width: 901px) {
+  .es-board { grid-template-columns: minmax(max-content, 11rem) max-content minmax(max-content, 15rem) minmax(10rem, 1fr); }
+}
+
+/* Tablets held upright, and phones: Delta over the controls. */
+@media (max-width: 900px) {
+  .es-board { column-gap: 0.4rem; }
+  .es-dock { flex-direction: column; align-items: stretch; gap: 0.4rem; min-height: 0; }
+  .es-delta { flex: none; height: 4.6rem; }
+  .es-delta-fig { width: 58px; }
+  .es-bubble { max-height: 4.5rem; overflow-y: auto; box-sizing: border-box; }
+  .es-bubble::before { display: none; } /* the bubble scrolls, which would cut the tail off */
+}
+
 /* Phones: the notes go under each line, and Delta's notes slide up from the bottom. */
 @media (max-width: 640px) {
   .es-drawer { inset: auto 0 0 0; width: 100%; height: min(70%, 32rem); border-radius: 14px 14px 0 0; }
   .es-drawer[open] { animation-name: es-slide-up; }
   .es-notes-tab { right: -14px; width: 24px; font-size: 0.8rem; }
-  .es-board-wrap { padding: 0.9rem 0.6rem 1.1rem; border-width: 8px; }
-  .es-board { grid-template-columns: max-content max-content max-content; font-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
+  .es-notes-dot { right: 0; }
+  .es-boardcol { margin: 0 15px 0 8px; }
+  .es-board-wrap { border-width: 8px; }
+  .es-strip { min-height: 2.9rem; padding: 0.2rem 0.5rem; font-size: calc(1.4rem * var(--es-fit)); }
+  .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 4rem; }
+  .es-beta { width: 52px; }
+  .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
+  .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
+  .es-tray { height: 10px; }
+  .es-board { grid-template-columns: max-content max-content max-content; --es-size: 1.45rem; column-gap: 0.3rem; justify-content: safe center; }
   /* contain: a long note wraps instead of widening the columns of the work above it. */
   .es-note { grid-column: 1 / -1; text-align: center; padding: 0 0 0.45rem; font-size: 0.88rem; contain: inline-size; }
   .es-note:empty { display: none; }
-  .es-task { font-size: 1.05rem; text-align: center; }
-  .es-board-wrap.es-with-delta { padding-bottom: 9rem; }
-  .es-delta { left: 12px; bottom: 24px; right: 12px; }
-  .es-delta-fig { width: 64px; }
-  .es-bubble { font-size: 0.88rem; margin-bottom: 1.4rem; max-height: 7.2rem; overflow-y: auto; }
+  .es-dock { padding: 0.35rem 8px 0.45rem; gap: 0.3rem; }
+  .es-delta { height: 4.5rem; gap: 0.5rem; }
+  .es-delta-fig { width: 48px; }
+  .es-bubble { font-size: 0.85rem; max-height: 4.5rem; padding: 0.35rem 0.6rem; }
 }

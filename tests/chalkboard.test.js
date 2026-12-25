@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { followTop } from '../site/equation-steps-v4/js/board/follow.js';
 import { schedule, writeTime } from '../site/equation-steps-v4/js/board/ink.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
@@ -61,4 +62,13 @@ test('the board files import only each other and the helper characters', () => {
       assert.match(from, /^\.\/|characters\/js\/characters\.js$/, `${file} imports ${from}`);
     }
   }
+});
+
+test('the board scrolls just far enough to show the line being written', () => {
+  const view = { at: 0, view: 300, max: 1000 };
+  assert.equal(followTop({ ...view, top: 100, bottom: 140 }), 0); // already in view
+  assert.equal(followTop({ ...view, top: 400, bottom: 440 }), 156); // at the bottom, with room under it
+  assert.equal(followTop({ ...view, at: 600, top: 400, bottom: 440 }), 384); // above the view
+  assert.equal(followTop({ ...view, top: 400, bottom: 900 }), 384); // taller than the view: its start
+  assert.equal(followTop({ ...view, top: 1290, bottom: 1300 }), 1000); // no further than the end
 });

@@ -1,33 +1,31 @@
-// Delta, the coach. Stands in the lower left corner of the board with a speech bubble. Everything
+// Delta, the coach. Stands under the board, beside the controls, with a speech bubble. Everything
 // Delta says also goes in the notes, with what prompted it. The notes are a drawer, opened from a tab
 // on the edge of the board. What to say is up to the page.
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { createNotes } from './notes.js';
 
 /**
- * boardcol: the board and its tray. transcript: the notes, a <dialog> with a data-notes part for each
+ * dock: the row under the board, where Delta stands. transcript: the notes, a <dialog> with a data-notes part for each
  * of title, problem, prev, next, now, log and close. tab: the button that opens it. isOn() says
  * whether Delta is coaching.
  */
-export function createDelta({ boardcol, transcript, tab, isOn }) {
-  const wrap = boardcol.querySelector('.es-board-wrap');
+export function createDelta({ dock, transcript, tab, isOn }) {
   const part = Object.fromEntries([...transcript.querySelectorAll('[data-notes]')].map((el) => [el.dataset.notes, el]));
   const notes = createNotes();
   const deltaEl = document.createElement('div');
   deltaEl.className = 'es-delta';
   deltaEl.innerHTML = `<div class="es-delta-fig" aria-hidden="true">${characterSvg(findCharacter('delta'))}</div>`
     + '<p class="es-bubble" role="status" aria-live="polite"></p>';
-  boardcol.append(deltaEl);
+  dock.prepend(deltaEl);
   const bubble = deltaEl.querySelector('.es-bubble');
   const deltaFig = deltaEl.querySelector('.es-delta-fig');
-  // The bubble can be tapped away, so it doesn't sit over the work.
+  // The bubble can be tapped away, once it has been read.
   bubble.addEventListener('click', () => { bubble.hidden = true; });
   let bubbleTimer = 0;
   let talkTimer = 0;
 
   function showCoach() {
     deltaEl.hidden = tab.hidden = !isOn();
-    wrap.classList.toggle('es-with-delta', isOn());
     if (!isOn()) { stopTalking(); transcript.close(); }
   }
   function face(expr) {

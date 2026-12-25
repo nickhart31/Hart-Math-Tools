@@ -3,21 +3,25 @@
 // own (such as rings and arrows) from the marks hook. Beta (beta.js) can do the writing. Styles:
 // css/chalkboard.css.
 //
+// The problem is pinned in a strip at the top, and the work scrolls under it to follow the chalk.
+//
 // The pieces of a line share a number, data-step (line 0 is the problem). A piece with data-fade
 // fades in beside its line instead of being written.
+import { followTop } from './follow.js';
 import { contentRect, schedule, writeTime } from './ink.js';
 
 /**
- * board: the grid of work. wrap: the frame around it. beta: from createBeta. isWriting() says
+ * board: the grid of work. strip: where the problem is pinned. scroller: what scrolls the board.
+ * wrap: the frame around them all. beta: from createBeta. isWriting() says
  * whether lines are written in chalk or appear at once. ink: a selector for the parts of a piece
  * that count as writing. marks(board, waitFor) draws the page's own marks. onShow() runs after
  * the lines showing change.
  */
-export function createChalkboard({ board, wrap, beta, isWriting, ink = '.es-expr', marks, onShow }) {
+export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting, ink = '.es-expr', marks, onShow }) {
   const inkAt = new WeakMap(); // when each piece finishes being written (performance.now() time)
   let chalkFreeAt = 0; // when the chalk finishes the last piece
   let shown = 0; // the last line showing
-  const pieces = () => [...board.children].filter((c) => 'step' in c.dataset && !c.classList.contains('es-boxdraw'));
+  const pieces = () => [...strip.children, ...board.children].filter((c) => 'step' in c.dataset && !c.classList.contains('es-boxdraw'));
   const waitFor = (el) => (inkAt.get(el) ?? 0) - performance.now();
 
   // A box around the answer line, from the x to the number.
@@ -55,6 +59,68 @@ export function createChalkboard({ board, wrap, beta, isWriting, ink = '.es-expr
     boxAnswer();
   }
 
+  // A long line is written smaller, so the work fits across the board. Measured with every line
+  // showing, so the size doesn't change as the lines are written.
+  function shrink(el, box) {
+    el.classList.add('es-measure');
+    const fits = [1, 0.92, 0.84, 0.76, 0.68].some((size) => {
+      el.style.setProperty('--es-fit', size);
+      return box.scrollWidth <= box.clientWidth + 1;
+    });
+    el.classList.remove('es-measure');
+    return fits;
+  }
+  function fit() {
+    // A problem too long for one row goes under what it asks for.
+    strip.classList.remove('es-strip-tall');
+    if (!shrink(strip, strip)) {
+      strip.classList.add('es-strip-tall');
+      shrink(strip, strip);
+    }
+    shrink(board, scroller);
+    drawMarks();
+  }
+
+  // ---- Following the chalk: the board scrolls so the line being written is in view ----
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let trail = []; // lines to follow: { line, start }, in performance.now() time
+  let trailEnd = 0;
+  let followFrame = 0;
+  // Where to scroll to for a line, from the pieces written on it (not the summary beside it).
+  function lineTop(line) {
+    const on = [...board.children].filter((c) => c.dataset.step === String(line) && !c.hidden && !('fade' in c.dataset) && !c.classList.contains('es-boxdraw'));
+    if (!on.length) return 0;
+    const b = board.offsetTop;
+    return followTop({
+      at: scroller.scrollTop,
+      view: scroller.clientHeight,
+      top: b + Math.min(...on.map((c) => c.offsetTop)),
+      bottom: b + Math.max(...on.map((c) => c.offsetTop + c.offsetHeight)),
+      max: scroller.scrollHeight - scroller.clientHeight,
+    });
+  }
+  function follow(now) {
+    followFrame = 0;
+    if (!trail.length) return;
+    while (trail.length > 1 && trail[1].start <= now + 350) trail.shift();
+    const at = scroller.scrollTop;
+    const gap = lineTop(trail[0].line) - at;
+    const last = trail.length === 1 && now > trailEnd;
+    if (Math.abs(gap) > 1) scroller.scrollTop = calm?.matches ? at + gap : at + (Math.abs(gap) < 7 ? Math.sign(gap) : gap * 0.16);
+    else if (last) { trail = []; return; }
+    followFrame = requestAnimationFrame(follow);
+  }
+  function followLines(lines, end) {
+    trail.push(...lines); // after any lines the chalk hasn't got to yet
+    trailEnd = end;
+    if (!followFrame) followFrame = requestAnimationFrame(follow);
+  }
+  // Straight to the last line, without the scroll.
+  function jump() {
+    trail = [];
+    scroller.scrollTop = lineTop(shown);
+  }
+
   // Seconds of writing in a piece.
   const pieceTime = (el) => writeTime([...el.querySelectorAll(ink)].reduce((s, e) => s + e.textContent.trim().length, 0)
     || el.textContent.trim().length);
@@ -62,8 +128,18 @@ export function createChalkboard({ board, wrap, beta, isWriting, ink = '.es-expr
   const api = {
     get shown() { return shown; },
     drawMarks,
-    /** Empties the board. The lines showing stay the same until show or hideAfter. */
-    clear() { board.innerHTML = ''; },
+    /**
+     * Empties the board, so the page can draw it again. The lines showing stay the same until show
+     * or hideAfter, and any that were still being written come back finished.
+     */
+    clear() { api.finishWriting(); board.innerHTML = ''; strip.innerHTML = ''; },
+    fit,
+    /** Adds a piece to the strip at the top, as part of the problem (line 0). */
+    pin(cls, html) {
+      const d = api.cell(cls, html, 0);
+      strip.append(d);
+      return d;
+    },
     /** Adds a piece to line u, over that many rows. */
     cell(cls, html, u, rows = 0) {
       const d = document.createElement('div');
@@ -82,8 +158,9 @@ export function createChalkboard({ board, wrap, beta, isWriting, ink = '.es-expr
     },
     /** Shows everything that is still being written, at once. */
     finishWriting() {
-      for (const c of board.children) { c.classList.remove('es-write', 'es-new'); inkAt.delete(c); }
+      for (const c of [...strip.children, ...board.children]) { c.classList.remove('es-write', 'es-new'); inkAt.delete(c); }
       chalkFreeAt = 0;
+      trail = [];
       beta.stop();
     },
     /**
@@ -124,6 +201,15 @@ export function createChalkboard({ board, wrap, beta, isWriting, ink = '.es-expr
       if (writing) chalkFreeAt = now + end * 1000 + 400;
       else if (beta.isOn()) beta.goHome();
       drawMarks();
+      if (writing && fresh.length) {
+        const lines = [];
+        fresh.forEach((c, i) => {
+          const line = Number(c.dataset.step);
+          if (line !== lines.at(-1)?.line) lines.push({ line, start: now + at[i] * 1000 });
+        });
+        followLines(lines, now + end * 1000);
+      } else if (fresh.length && mode === 'write') followLines([{ line: shown, start: now }], now);
+      else if (!writing) jump();
       // The chalk starts where each piece's ink starts, not at the edge of its cell.
       for (const { c } of written) {
         const box = c.getBoundingClientRect();
@@ -137,10 +223,12 @@ export function createChalkboard({ board, wrap, beta, isWriting, ink = '.es-expr
     },
   };
 
-  window.addEventListener('resize', () => { drawMarks(); beta.resize(); });
+  window.addEventListener('resize', () => { fit(); beta.resize(); });
+  // The controls under the board can change height: keep the last line in view.
+  if (window.ResizeObserver) new ResizeObserver(() => { if (!trail.length) jump(); beta.resize(); }).observe(scroller);
   // The board changes size when the handwriting font arrives: draw the marks again.
   if (window.ResizeObserver) new ResizeObserver(drawMarks).observe(board);
-  document.fonts?.addEventListener?.('loadingdone', drawMarks);
-  document.fonts?.ready.then(drawMarks);
+  document.fonts?.addEventListener?.('loadingdone', fit);
+  document.fonts?.ready.then(fit);
   return api;
 }
