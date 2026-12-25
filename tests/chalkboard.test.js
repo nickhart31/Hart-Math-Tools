@@ -5,6 +5,7 @@ import { atLine, followTop } from '../site/equation-steps-v4/js/board/follow.js'
 import { schedule, writeTime } from '../site/equation-steps-v4/js/board/ink.js';
 import { createReading } from '../site/equation-steps-v4/js/board/reading.js';
 import { placeZoom } from '../site/equation-steps-v4/js/board/place.js';
+import { along, walkTime } from '../site/equation-steps-v4/js/board/walk.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
 test('writing takes longer for more to write, up to a limit', () => {
@@ -61,7 +62,7 @@ test('the board files import only each other and the helper characters', () => {
   const dir = new URL('../site/equation-steps-v4/js/board/', import.meta.url);
   for (const file of readdirSync(dir)) {
     for (const [, from] of readFileSync(new URL(file, dir), 'utf8').matchAll(/^import .* from '(.*)';/gm)) {
-      assert.match(from, /^\.\/|characters\/js\/characters\.js$/, `${file} imports ${from}`);
+      assert.match(from, /^\.\/|characters\/js\/(characters|motion)\.js$/, `${file} imports ${from}`);
     }
   }
 });
@@ -137,4 +138,20 @@ test('a zoomed step opens beside its writing, and never leaves the window', () =
   assert.deepEqual(placeZoom(step, { w: 1100, h: 700 }, win), { left: 254, top: 56 }); // moved in
   assert.deepEqual(placeZoom({ ...step, top: -90 }, { w: 600, h: 400 }, win), { left: 412, top: 12 }); // heading scrolled off
   assert.deepEqual(placeZoom(step, { w: 366, h: 820 }, { w: 390, h: 844 }), { left: 12, top: 12 }); // a phone
+});
+
+test('a helper walks through each point on time, and stops at the last', () => {
+  const trip = [{ x: 0, y: 50, at: 100 }, { x: 40, y: 50, at: 200 }, { x: 40, y: 50, at: 250 }, { x: 40, y: 0, at: 300 }];
+  assert.deepEqual(along(trip, 0), { x: 0, y: 50, walking: false });
+  assert.deepEqual(along(trip, 150), { x: 20, y: 50, walking: true });
+  assert.deepEqual(along(trip, 225), { x: 40, y: 50, walking: false }); // picking up the chalk
+  assert.deepEqual(along(trip, 275), { x: 40, y: 25, walking: false }); // up to the board
+  assert.deepEqual(along(trip, 999), { x: 40, y: 0, walking: false });
+  assert.equal(walkTime(0), 0);
+  assert.equal(walkTime(-5000), 0.8); // never a long wait
+});
+
+test('the newest line can have more room left under it', () => {
+  const line = { at: 0, view: 300, max: 1000, top: 400, bottom: 440 };
+  assert.equal(followTop({ ...line, under: 100 }), 240);
 });

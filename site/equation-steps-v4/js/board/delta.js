@@ -4,6 +4,7 @@
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { createNotes } from './notes.js';
 import { openWith } from './tray.js';
+import { along, calm, step, walkTime } from './walk.js';
 
 /**
  * margin: the strip of wall by the board, where Delta stands. dock: the row under the board, where
@@ -118,9 +119,30 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
   function hideBubble() {
     clearTimeout(bubbleTimer);
     bubble.hidden = true;
+    deltaFig.classList.remove('es-forward');
+  }
+
+  let entering = 0;
+  function enter() {
+    cancelAnimationFrame(entering);
+    const { left, right, top } = deltaFig.getBoundingClientRect();
+    if (!right || calm()) return;
+    // How far the figure starts to the left of its place, just out of the window.
+    const start = performance.now();
+    const from = -right;
+    const trip = [{ x: from, y: top, at: start }, { x: 0, y: top, at: start + walkTime(right + left) * 1000 }];
+    const walk = (now) => {
+      const { x, walking } = along(trip, now);
+      deltaFig.style.transform = walking || x ? `translateX(${x}px)` : '';
+      step(deltaFig, walking, now);
+      if (now < trip[1].at) entering = requestAnimationFrame(walk);
+    };
+    walk(start);
   }
 
   return {
+    /** Walks in from the edge of the window, for a new problem. */
+    enter,
     /** Shows or hides Delta and the notes, after the switch changes. */
     sync: showCoach,
     hideBubble,
@@ -140,14 +162,16 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
     },
     /**
      * Delta says something: in the bubble, and in the notes with what prompted it. With fade, the
-     * bubble goes away again after that many milliseconds (a short cheer).
+     * bubble goes away again after that many milliseconds (a short cheer). With forward, Delta steps
+     * forward to say it (a hint).
      */
-    say(text, why, expr = 'happy', { fade = 0 } = {}) {
+    say(text, why, expr = 'happy', { fade = 0, forward = false } = {}) {
       if (!isOn() || !text) return;
       clearTimeout(bubbleTimer);
       if (fade) bubbleTimer = setTimeout(hideBubble, fade);
       bubbleText.textContent = text;
       bubble.hidden = false;
+      deltaFig.classList.toggle('es-forward', forward);
       bubble.classList.remove('es-pop');
       void bubble.offsetWidth;
       bubble.classList.add('es-pop');

@@ -75,6 +75,7 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       top: on.length ? b + Math.min(...on.map((c) => c.offsetTop)) : 0,
       bottom: on.length ? b + Math.max(...on.map((c) => c.offsetTop + c.offsetHeight)) : 0,
       max: scroller.scrollHeight - scroller.clientHeight,
+      under: parseFloat(getComputedStyle(scroller).paddingBottom), // more with Beta on the ledge
     };
   }
   const lineTop = (line) => followTop(lineBox(line));
@@ -216,7 +217,7 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
         if (writing) fresh.push(c); else inkAt.delete(c);
       }
       const times = fresh.map((c) => ('fade' in c.dataset ? 0 : pieceTime(c) * speed));
-      const wait = Math.max(0, (chalkFreeAt - now) / 1000);
+      const wait = Math.max(times.some(Boolean) ? beta.lead() : 0, (chalkFreeAt - now) / 1000);
       // With Beta on, there is time for her to walk over to each piece.
       const { at, end } = schedule(times, wait, beta.isOn() ? 0.18 * speed : 0);
       const written = [];

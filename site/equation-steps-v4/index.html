@@ -62,11 +62,17 @@
           <div class="es-fade" aria-hidden="true"></div>
           <!-- Shows after scrolling up, and says when a line has been written further down. -->
           <button type="button" class="es-back" id="back" hidden>Back to current</button>
+          <!-- Shows after the board is wiped, until the student goes on. -->
+          <button type="button" class="es-back es-unwipe" id="unwipe" hidden>Undo: bring my work back</button>
         </div>
       </div>
       <!-- A strip of wall for the helpers: at the side of the board, or under it on an upright tablet. -->
       <div class="es-margin" id="margin"></div>
-      <div class="es-ledge" id="ledge" aria-hidden="true"><span class="es-stick"></span><span class="es-stick es-stick-short"></span><span class="es-eraser"></span></div>
+      <!-- The chalk writes the next line, and the eraser starts the problem over. -->
+      <div class="es-ledge" id="ledge">
+        <button type="button" class="es-prop es-chalk" id="chalk"><span class="es-stick"></span><span class="es-stick es-stick-short" id="stick"></span></button>
+        <button type="button" class="es-prop es-eraser" id="eraser" aria-label="Eraser: wipe the board and start over"></button>
+      </div>
       <!-- Opens Delta's notes. The dot says there is a note that hasn't been read. -->
       <button type="button" class="es-notes-tab" id="notes-tab" aria-haspopup="dialog" hidden><span aria-hidden="true">Δ</span> Notes<span class="es-notes-dot" hidden></span></button>
     </div>
@@ -103,7 +109,7 @@
           </label>
           <label class="es-switch es-sub">
             <input type="checkbox" role="switch" id="beta-toggle">
-            <span>Beta does the writing<small>Beta from Meet the Helpers writes each line, pencil in hand. Needs the switch above on.</small></span>
+            <span>Beta does the writing<small>Beta from Meet the Helpers waits by the board, takes a piece of chalk from the ledge and writes each line. Needs the switch above on.</small></span>
           </label>
           <label class="es-switch">
             <input type="checkbox" role="switch" id="coach-toggle">

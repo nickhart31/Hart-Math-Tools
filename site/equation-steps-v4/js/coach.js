@@ -67,4 +67,5 @@ export function cheer(step, hinted, i, rng = Math.random) {
 export const SHOW_ALL = 'Here\'s the whole thing. Read it from the top: can you say why each line follows from the one above?';
 export const START_OVER = 'Back to the start. Want to try it on paper first, then check each step?';
 export const UNDONE = 'Taken back. Pick another move.';
+export const UNWIPED = 'Your work is back, right where you left it.';
 export const SWITCHED = 'Clearing the fractions from here. Multiply every term by the LCD and the rest is whole numbers.';
