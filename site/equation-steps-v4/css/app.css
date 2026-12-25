@@ -96,6 +96,13 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .v4-prodrow { font-size: 0.82em; padding-top: 0.1rem; padding-bottom: 0.3rem; }
 .v4-prod { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; margin: 0 0.12em; line-height: 1.15; }
 .v4-res { font-weight: 700; }
+/* A result that opens its sign rule: a dotted line under it says it can be tapped. */
+.v4-signs { position: relative; min-width: 0; min-height: 0; padding: 0 0.15em; font: inherit; font-weight: 700; line-height: inherit; color: inherit; background: none; border: none; border-bottom: 2px dotted rgba(246, 228, 154, 0.7); border-radius: 0; cursor: pointer; }
+.v4-signs::after { content: ''; position: absolute; inset: -0.35rem -0.5rem; } /* a finger's width to tap */
+.v4-signs:disabled { opacity: 1; cursor: default; border-bottom-color: transparent; } /* zoomed in, where the rules show */
+.v4-signs[aria-expanded="true"] { border-bottom-color: transparent; }
+.v4-signs:focus-visible { outline: 3px solid var(--es-note); outline-offset: 2px; }
+.v4-why[hidden], .v4-side .v4-why[hidden] { display: none; }
 .v4-arrowline { padding-top: 1.5rem; }
 .v4-why { display: block; font-size: 0.68em; letter-spacing: 0.03em; margin-top: 0.1em; color: var(--es-note); font-family: system-ui, sans-serif; white-space: nowrap; opacity: 0.9; }
 .v4-side .v4-why { display: inline-block; margin-left: 0.4em; }
@@ -153,6 +160,7 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .v4-marks .v4-ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: v4-draw 0.45s ease-out both; }
 @keyframes v4-draw { to { stroke-dashoffset: 0; } }
 .v4-c { display: inline-block; }
+.v4-c[data-ring="m"]:not(:first-child) { margin-left: 0.25em; }
 
 /* The controls under the board. One thing stands out: Next step, or the moves to pick from. */
 .v4-controls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.45rem; }

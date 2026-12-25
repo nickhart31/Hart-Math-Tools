@@ -298,6 +298,8 @@ of chalk, and writes from the empty side of the line, so neither helper stands o
 in for a new problem. With reduced motion on they stand still. The chalk writes the next line (or goes
 to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the
 board brings the work back until the student goes on.
+In the work, a number multiplied into parentheses is ringed with the one sign in front of it. The sign
+rules (+ × − = −) are hidden: a tap on a result with a dotted line shows the rule under it.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the

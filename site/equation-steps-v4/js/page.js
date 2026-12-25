@@ -116,7 +116,7 @@ const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), 
 openWith($('settings-open'), $('settings'));
 openWith($('rules-open'), $('rules'));
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
-createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details' });
+createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details, .v4-why' });
 const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
 const { say, hideBubble } = delta;
 function showCoach() {
@@ -226,6 +226,14 @@ board.addEventListener('click', (e) => {
     list.hidden = !list.hidden;
     more.textContent = list.hidden ? 'More' : 'Less';
     more.setAttribute('aria-expanded', String(!list.hidden));
+    chalk.drawMarks();
+    return;
+  }
+  const signs = e.target.closest('.v4-signs');
+  if (signs) {
+    const rule = signs.nextElementSibling;
+    rule.hidden = !rule.hidden;
+    signs.setAttribute('aria-expanded', String(!rule.hidden));
     chalk.drawMarks();
     return;
   }

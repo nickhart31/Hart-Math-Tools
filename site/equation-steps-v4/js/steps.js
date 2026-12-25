@@ -62,7 +62,9 @@ const pos = (h) => `<span class="v4-pos">${h}</span>`;
 const negc = (h) => `<span class="v4-neg">${h}</span>`;
 const colour = (t, h) => (isNeg(t) ? negc(h) : pos(h));
 const cancel = (h, one, down = false) => `<span class="v4-cancel${down ? ' v4-down' : ''}" data-one="${one}">${h}</span>`;
-const prod = (top, res, rule) => `<span class="v4-prod"><span>${top}</span><span class="v4-res">${res}</span>${tag(rule)}</span>`;
+// A result that shows its sign rule under it when it is tapped.
+const reveal = (res, rule) => `<button type="button" class="v4-res v4-signs" aria-expanded="false">${res}</button><span class="v4-why" hidden>${rule}</span>`;
+const prod = (top, res, rule) => `<span class="v4-prod"><span>${top}</span>${reveal(res, rule)}</span>`;
 const ring = (h, kind, extra = '') => `<span class="v4-c" data-ring="${kind}"${extra}>${h}</span>`;
 const boxed = (h) => `<span class="v4-c" data-box="n">${h}</span>`;
 const S = (neg1) => (neg1 ? MINUS : '+');
@@ -95,17 +97,16 @@ function distribute(st, v) {
   const sides = [st.L, st.R];
   if (!sides.some(groupsIn)) return null;
   const factors = [];
-  const marked = sides.map((s) => sideHtml(s, (t, i, h) => {
-    if (t.k !== 'g') return h;
+  const marked = sides.map((s) => s.map((t, i) => {
+    if (t.k !== 'g') return joined(t, i === 0);
     const f = factorOf(t);
     const ids = t.items.map(() => nextId());
     const fh = i === 0 && !isNeg(f) ? body(f) : signed(f);
     factors.push(i === 0 && !isNeg(f) ? body(f) : signed(f));
     const inner = t.items.map((u, j) => joined(u, j === 0, `<span id="${ids[j]}">${u.k === 'g' ? groupHtml(u) : body(abs(u))}</span>`)).join('');
-    return `${ring(fh, 'm', ` data-arrows="${ids.join(' ')}"`)}(${inner})`;
-  }).replace(/^([−]?)/, '$1'));
-  // The first term of a side keeps no sign of its own when its ring has one.
-  const fixFirst = (s, h) => (s[0]?.k === 'g' && isNeg(factorOf(s[0])) ? h.replace(/^−/, '') : h);
+    // The sign in front is written once, inside the ring with its number.
+    return `${i === 0 ? '' : ' '}${ring(fh, 'm', ` data-arrows="${ids.join(' ')}"`)}(${inner})`;
+  }).join(''));
   const products = [];
   const sideWork = [[], []];
   const prodSide = (s, si) => s.map((t, i) => {
@@ -124,7 +125,7 @@ function distribute(st, v) {
   const L = expand(st.L);
   const R = expand(st.R);
   const lines = [
-    { kind: 'eq', l: fixFirst(st.L, marked[0]), r: fixFirst(st.R, marked[1]), arrows: true, terms: { L: st.L, R: st.R } },
+    { kind: 'eq', l: marked[0], r: marked[1], arrows: true, terms: { L: st.L, R: st.R } },
     { kind: 'prod', l: prodSide(st.L, 0), r: prodSide(st.R, 1) },
   ];
   if (sideWork.some((w) => w.length)) lines.push({ kind: 'side', l: sideWork[0].join('<br>'), r: sideWork[1].join('<br>') });
@@ -405,7 +406,7 @@ function divide(st, v) {
     const o = other[0];
     const r = res[0];
     if (isNeg(c) || isNeg(o)) {
-      work.push(`(${signed(o)}) ÷ (${signed(c)}) = ${colour(r, signed(r))}${tag(timesRule(o, c, '÷'))}`);
+      work.push(`(${signed(o)}) ÷ (${signed(c)}) = ${reveal(colour(r, signed(r)), timesRule(o, c, '÷'))}`);
       details.push(`(${signed(o)}) ÷ (${signed(c)}) = ${signed(r)}: ${ruleWords(o, c)}.`);
     } else details.push(`Both are positive, so the answer is positive: ${body(o)} ÷ ${body(c)} = ${body(r)}.`);
     if (!c.v.d && !o.v.d && c.k === 'n' && o.v.q === 1 && c.v.q === 1 && r.v.q !== 1 && Math.abs(o.v.p) !== Math.abs(r.v.p)) {

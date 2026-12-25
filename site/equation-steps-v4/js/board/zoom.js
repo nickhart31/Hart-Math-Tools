@@ -14,7 +14,7 @@ const finished = () => -Infinity; // everything in the copy is already written
 /**
  * board: the grid of work. dialog: an empty <dialog>. marks: the page's marks, as given to
  * createChalkboard. leave: a selector for what isn't copied (buttons that change the board).
- * open: a selector for what is hidden on the board but shown here (the longer explanation).
+ * open: a selector for what is hidden on the board but shown here (the longer explanation, the sign rules).
  */
 export function createZoom({ board, dialog, marks, leave = '', open = '' }) {
   dialog.innerHTML = '<button type="button" class="es-zoom-close" aria-label="Close">×</button><div class="es-zoom-scroll"><div class="es-board es-zoom-board"></div></div>';
@@ -35,6 +35,7 @@ export function createZoom({ board, dialog, marks, leave = '', open = '' }) {
     el.removeAttribute('style'); // its place in the grid, and when it was written
     rename(el);
     for (const e of el.querySelectorAll(`.es-zoombtn${leave && `, ${leave}`}`)) e.remove();
+    for (const b of el.querySelectorAll('button')) b.disabled = true; // they work on the board only
     if (open) for (const e of el.querySelectorAll(open)) e.hidden = false;
     return el;
   }
