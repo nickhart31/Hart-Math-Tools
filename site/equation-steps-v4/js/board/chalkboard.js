@@ -12,6 +12,8 @@ import { atLine, followTop } from './follow.js';
 import { contentRect, schedule, writeTime } from './ink.js';
 import { createReading } from './reading.js';
 
+const SMALLEST = 19; // px: writing that shrinks to fit a wide board stops here
+
 /**
  * board: the grid of work. strip: where the problem is pinned. scroller: what scrolls the board.
  * wrap: the frame around them all. beta: from createBeta. isWriting() says
@@ -39,7 +41,10 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
   // showing, so the size doesn't change as the lines are written.
   function shrink(el, box) {
     el.classList.add('es-measure');
-    const fits = [1, 0.92, 0.84, 0.76, 0.68].some((size) => {
+    el.style.setProperty('--es-fit', 1);
+    const full = parseFloat(getComputedStyle(el).fontSize);
+    // The last sizes are for wide boards, where the writing starts out larger.
+    const fits = [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52].filter((size) => size >= 0.68 || full * size >= SMALLEST).some((size) => {
       el.style.setProperty('--es-fit', size);
       return box.scrollWidth <= box.clientWidth + 1;
     });

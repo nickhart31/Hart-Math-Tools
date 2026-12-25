@@ -285,9 +285,12 @@
   .es-bubble::before { left: 26px; top: -10px; bottom: auto; transform: rotate(135deg); }
 }
 
-/* Room for a step's heading on one line, and the notes nearer the middle of a wide board. */
+/* Wide boards: the work takes about two thirds and its writing grows with the window. The notes wrap
+   in the last third, and give up some of it when a long problem needs the room. */
 @media (min-width: 901px) {
-  .es-board { grid-template-columns: minmax(max-content, 11rem) max-content minmax(max-content, 15rem) minmax(10rem, 1fr); }
+  .es-board { --es-size: clamp(1.75rem, 2.3vw, 2.9rem); grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1.5fr) minmax(10rem, 35%); column-gap: 0.7rem; }
+  .es-strip { font-size: calc(clamp(1.75rem, 2.25vw, 2.8rem) * var(--es-fit)); }
+  .es-note { font-size: clamp(1rem, 1.2vw, 1.5rem); line-height: 1.4; padding-left: 1.2rem; }
 }
 
 /* Tablets held upright: the margin is a band of wall under the board, with Delta and the bubble in it. */

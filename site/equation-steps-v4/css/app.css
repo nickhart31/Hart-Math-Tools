@@ -111,6 +111,10 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .v4-side { font-size: 0.7em; color: var(--es-ink); opacity: 0.92; padding-top: 0.05rem; padding-bottom: 0.25rem; white-space: normal; }
 .v4-side .es-expr { max-width: 15rem; }
 @media (max-width: 900px) { .v4-side .es-expr { max-width: 12rem; } }
+@media (min-width: 901px) { /* these grow with the writing on a wide board */
+  .v4-side .es-expr { max-width: min(16em, 24vw); }
+  .v4-head { font-size: clamp(1.12rem, 1.48vw, 1.8rem); }
+}
 .v4-side .es-expr { padding: 0.1rem 0.45rem; border-left: 2px solid rgba(243, 241, 231, 0.3); line-height: 1.5; }
 .v4-side.es-l .es-expr { border-left: none; border-right: 2px solid rgba(243, 241, 231, 0.3); }
 .v4-side .es-expr:empty { display: none; }
