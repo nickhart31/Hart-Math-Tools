@@ -79,7 +79,10 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
     }
     shrink(board, scroller);
     drawMarks();
+    if (keptTop !== null) { scroller.scrollTop = keptTop; keptTop = null; }
   }
+
+  let keptTop = null; // where the board was scrolled when it was emptied, to go back to
 
   // ---- Following the chalk: the board scrolls so the line being written is in view ----
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -129,10 +132,10 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
     get shown() { return shown; },
     drawMarks,
     /**
-     * Empties the board, so the page can draw it again. The lines showing stay the same until show
+     * Empties the board, so the page can draw it again and then call fit. The lines showing stay the same until show
      * or hideAfter, and any that were still being written come back finished.
      */
-    clear() { api.finishWriting(); board.innerHTML = ''; strip.innerHTML = ''; },
+    clear() { keptTop ??= scroller.scrollTop; api.finishWriting(); board.innerHTML = ''; strip.innerHTML = ''; },
     fit,
     /** Adds a piece to the strip at the top, as part of the problem (line 0). */
     pin(cls, html) {
