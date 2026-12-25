@@ -248,3 +248,11 @@ test('the words for a plain number are "constant" and "constants" everywhere', (
     assert.doesNotMatch(readFileSync(new URL(`../site/equation-steps-v4/${file}`, import.meta.url), 'utf8'), /plain number/i, file);
   }
 });
+
+test('combining says so when a side has no like terms', () => {
+  const notes = (left, right) => solveSteps({ left, right, solveFor: 'x' }).find((s) => s.id === 'combine').details.map(plain);
+  assert.ok(notes([X(-10), N(240), X(-12), N(36)], [X(6), N(24)]).includes('6x and +24 are not like terms, so the right side stays the same.'));
+  assert.ok(notes([X(6), N(24)], [X(2), N(3), N(5)]).includes('6x and +24 are not like terms, so the left side stays the same.'));
+  assert.ok(notes([X(6), X(3)], [N(-9)]).includes('The right side has only one term, −9, so there is nothing to combine.'));
+  assert.ok(!notes([X(1), X(2)], [N(4), N(5)]).some((d) => /side/.test(d)), 'nothing extra when both sides combine');
+});

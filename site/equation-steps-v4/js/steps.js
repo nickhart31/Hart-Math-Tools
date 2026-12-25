@@ -238,6 +238,12 @@ function addUp(terms) {
 }
 const signedFirst = (t) => (isNeg(t) ? MINUS : '') + body(abs(t));
 
+/** Why a side is left as it is when like terms are combined. */
+function nothingToCombine(s, side) {
+  if (s.length === 1) return `The ${side} side has only one term, ${signedFirst(s[0])}, so there is nothing to combine.`;
+  const terms = list(s.map((t, i) => (i === 0 ? signedFirst(t) : signed(t))));
+  return `${s.length === 2 ? `${terms} are not like terms` : `No two of ${terms} are like terms`}, so the ${side} side stays the same.`;
+}
 function combine(st, v) {
   if (!repeats(st.L) && !repeats(st.R)) return null;
   const mark = (s) => sideHtml(s, (t, i, h) => (hasLetter(t.k, v) ? ring(h, 'x') : boxed(h)));
@@ -247,6 +253,7 @@ function combine(st, v) {
   const combos = [];
   [st.L, st.R].forEach((s, si) => {
     const kinds = [...new Set(s.map((t) => t.k))];
+    if (kinds.length === s.length) words.push(nothingToCombine(s, si ? 'right' : 'left'));
     for (const k of kinds) {
       const like = s.filter((t) => t.k === k);
       if (like.length < 2) continue;
