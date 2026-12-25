@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { solveSteps, choices, makeStep, fractionProblem, branchAfter, solvedState, factored } from '../site/equation-steps-v4/js/steps.js';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
 import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v4/js/make.js';
-import { hintsFor, greeting, answerPick, plain } from '../site/equation-steps-v4/js/coach.js';
+import { hintsFor, greeting, answerPick, plain, keepSigns } from '../site/equation-steps-v4/js/coach.js';
 import { sideText, term } from '../site/js/lib/terms.js';
 
 function seeded(seed) {
@@ -227,4 +227,17 @@ test('dividing shows the factors that cancel, and keeps the sign', () => {
   assert.match(div(52, 78).details.map(plain).join(' '), /The 13s cancel, and 2\/4 is 1\/2\. What is left is 3\/2\./);
   assert.match(div(-12, 18).lines[1].r, /^−/);
   assert.doesNotMatch(div(3, 7).lines[1].r, /v4-cancel/, '7/3 stays as it is');
+});
+
+test('a line never ends between a sign and its number', () => {
+  assert.equal(keepSigns('so + (−10x) is written − 10x.'), 'so +\u00a0(−10x) is written −\u00a010x.');
+  assert.equal(keepSigns('+ × − = −'), '+ × − = −', 'a sign rule is left alone');
+  const half = '<span class="es-frac"><span>3<i class="es-var">x</i></span><span>2</span></span>';
+  assert.equal(keepSigns(`by (−${half}), then`), `by <span class="v4-together">(−${half}),</span> then`);
+  for (const step of [...solveSteps(example1), ...solveSteps(example2, 'clear'), ...solveSteps(example2, 'keep')]) {
+    for (const words of [step.title, step.summary, step.label, ...(step.details ?? [])].filter(Boolean)) {
+      assert.doesNotMatch(keepSigns(words), /[−+] [\w(]/);
+      assert.equal(plain(keepSigns(words)).replace(/\u00a0/g, ' '), plain(words), 'the words stay the same');
+    }
+  }
 });

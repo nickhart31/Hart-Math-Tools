@@ -108,6 +108,7 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .v4-arrowline { padding-top: 1.5rem; }
 .v4-why { display: block; font-size: 0.68em; letter-spacing: 0.03em; margin-top: 0.1em; color: var(--es-note); font-family: system-ui, sans-serif; white-space: nowrap; opacity: 0.9; }
 .v4-side .v4-why { display: inline-block; margin-left: 0.4em; }
+.v4-together { white-space: nowrap; } /* a sign and the fraction it belongs to */
 .v4-pos { color: var(--v4-pos); }
 .v4-neg { color: var(--v4-neg); }
 .v4-mult { color: var(--v4-m); font-weight: 700; }

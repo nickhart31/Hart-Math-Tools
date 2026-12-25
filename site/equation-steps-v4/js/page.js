@@ -12,7 +12,7 @@ import { createZoom, zoomButton } from './board/zoom.js';
 import { drawMarks } from './marks.js';
 import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
 import {
-  hintsFor, taskFor, greeting, plain, answerPick, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
+  hintsFor, taskFor, greeting, plain, keepSigns, answerPick, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
 } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
@@ -118,7 +118,8 @@ openWith($('rules-open'), $('rules'));
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
 createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details, .v4-why' });
 const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
-const { say, hideBubble } = delta;
+const { hideBubble } = delta;
+const say = (text, why, ...how) => delta.say(keepSigns(text), keepSigns(why), ...how);
 function showCoach() {
   delta.sync();
   if (eq) updateControls(); // with Delta off, the answer to a pick shows under the choices
@@ -159,14 +160,14 @@ function lineCells(ln, u, note) {
       chalk.cell('es-verdict', `<span>${ln.l}</span>`, u);
       return;
     case 'side':
-      if (ln.wide) { chalk.cell('v4-side v4-wide', ln.wide, u); return; }
+      if (ln.wide) { chalk.cell('v4-side v4-wide', keepSigns(ln.wide), u); return; }
     // falls through
     case 'prod':
     case 'op': {
       const cls = { side: 'v4-side', prod: 'v4-prodrow', op: 'v4-oprow' }[ln.kind];
-      chalk.cell(`es-l ${cls}`, wrapExpr(ln.l || ''), u);
+      chalk.cell(`es-l ${cls}`, wrapExpr(keepSigns(ln.l)), u);
       chalk.cell(`es-eq ${cls}`, ln.kind === 'prod' ? '=' : '', u);
-      chalk.cell(`es-r ${cls}`, wrapExpr(ln.r || ''), u);
+      chalk.cell(`es-r ${cls}`, wrapExpr(keepSigns(ln.r)), u);
       break;
     }
     default: {
@@ -200,9 +201,9 @@ function draw() {
     const tag = s.check || s.solution ? '' : pathTag(i);
     const mark = s.picked ? `<span class="v4-picked${s.meh ? ' v4-meh' : ''}">You picked ${s.picked}${s.meh ? ': allowed, but not a help' : ''}</span>` : '';
     chalk.cell(s.check ? 'es-checkhead v4-head' : 'v4-head',
-      `<span class="v4-stepno">${s.check ? '' : `Step ${i + 1}`}</span> ${s.title}${tag ? ` <span class="v4-path">${tag}</span>` : ''}${mark}${zoomButton(s.check ? 'the check' : `step ${i + 1}`)}`, first);
-    const sum = chalk.cell('es-note v4-sum', `<p>${s.summary}</p>${s.details?.length
-      ? `<button type="button" class="v4-more" aria-expanded="false">More</button><ul class="v4-details" hidden>${s.details.map((d) => `<li>${d}</li>`).join('')}</ul>` : ''}`, first, rows);
+      `<span class="v4-stepno">${s.check ? '' : `Step ${i + 1}`}</span> ${keepSigns(s.title)}${tag ? ` <span class="v4-path">${tag}</span>` : ''}${mark}${zoomButton(s.check ? 'the check' : `step ${i + 1}`)}`, first);
+    const sum = chalk.cell('es-note v4-sum', `<p>${keepSigns(s.summary)}</p>${s.details?.length
+      ? `<button type="button" class="v4-more" aria-expanded="false">More</button><ul class="v4-details" hidden>${s.details.map((d) => `<li>${keepSigns(d)}</li>`).join('')}</ul>` : ''}`, first, rows);
     sum.dataset.fade = '';
     s.lines.forEach((ln, j) => {
       u = first + j;
@@ -210,7 +211,7 @@ function draw() {
       lineCells(ln, u, false);
     });
     if (branch) {
-      chalk.cell('v4-branch', `<span class="v4-branch-head">Or clear the fractions here:</span> ${branch.html} `
+      chalk.cell('v4-branch', `<span class="v4-branch-head">Or clear the fractions here:</span> ${keepSigns(branch.html)} `
         + `<button type="button" class="v4-switch" data-after="${i + 1}">Clear the fractions from here</button>`, u);
     }
   });
@@ -285,8 +286,8 @@ function renderPick() {
   pickBox.hidden = reading() || finished;
   if (pickBox.hidden) return;
   pickBox.innerHTML = `<div class="v4-opts">${options.map((o) => (
-    `<button type="button" class="v4-opt" data-key="${o.key}"><span class="v4-key">${o.key}</span><span>${o.label}</span></button>`)).join('')}</div>`
-    + (feedback.text && !settings.coach ? `<p class="v4-fb v4-fb-${feedback.kind}" role="status">${feedback.text}</p>` : '');
+    `<button type="button" class="v4-opt" data-key="${o.key}"><span class="v4-key">${o.key}</span><span>${keepSigns(o.label)}</span></button>`)).join('')}</div>`
+    + (feedback.text && !settings.coach ? `<p class="v4-fb v4-fb-${feedback.kind}" role="status">${keepSigns(feedback.text)}</p>` : '');
 }
 pickBox.addEventListener('click', (e) => {
   const b = e.target.closest('.v4-opt');
@@ -414,7 +415,7 @@ function newEquation() {
   eq = makeEquation(settings, Math.random, eq ? eq.text : '');
   v = eq.solveFor ?? 'x';
   fractions = fractionProblem(eq);
-  problemNo = delta.startNotes(eq.text);
+  problemNo = delta.startNotes(keepSigns(eq.text));
   startProblem(() => { beta.enter(); delta.enter(); });
   greet();
 }
