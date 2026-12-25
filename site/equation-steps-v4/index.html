@@ -55,19 +55,9 @@
             <div class="es-board" id="board" aria-live="polite"></div>
           </div>
           <div class="es-tray" aria-hidden="true"><span class="es-stick"></span><span class="es-stick es-stick-short"></span><span class="es-eraser"></span></div>
+          <!-- Opens Delta's notes. The dot says there is a note that hasn't been read. -->
+          <button type="button" class="es-notes-tab" id="notes-tab" aria-haspopup="dialog" hidden><span aria-hidden="true">Δ</span> Notes<span class="es-notes-dot" hidden></span></button>
         </div>
-        <!-- Delta's notes: everything the coach says, and what it was answering. -->
-        <aside class="es-transcript" id="transcript" aria-label="Delta's notes" hidden>
-          <h2 class="es-transcript-head"><span aria-hidden="true">Δ</span> Delta's notes</h2>
-          <!-- One problem's notes at a time; the arrows go back to earlier problems. -->
-          <div class="es-notes-nav">
-            <button type="button" class="es-notes-btn" data-notes="prev" aria-label="Earlier problem">‹</button>
-            <div class="es-notes-where"><span class="es-notes-title" data-notes="title"></span><span class="es-notes-problem" data-notes="problem"></span></div>
-            <button type="button" class="es-notes-btn" data-notes="next" aria-label="Later problem">›</button>
-          </div>
-          <button type="button" class="es-notes-now" data-notes="now" hidden>Back to this problem</button>
-          <ol class="es-log" data-notes="log"></ol>
-        </aside>
       </div>
       <div class="v4-pick" id="pick" hidden></div>
       <p class="es-count" id="count"></p>
@@ -116,9 +106,27 @@
       </label>
       <label class="es-switch">
         <input type="checkbox" role="switch" id="coach-toggle">
-        <span>Delta coaches<small>Delta stands in the corner of the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes beside the board.</small></span>
+        <span>Delta coaches<small>Delta stands in the corner of the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes, which open from the tab on the board's right edge.</small></span>
       </label>
     </section>
+    <!-- Delta's notes: everything the coach says, and what it was answering. A drawer at the side of
+         the window (at the bottom on phones). -->
+    <dialog class="es-drawer" id="transcript" aria-label="Delta's notes">
+      <div class="es-transcript">
+        <div class="es-transcript-head">
+          <h2><span aria-hidden="true">Δ</span> Delta's notes</h2>
+          <button type="button" class="es-drawer-close" data-notes="close" aria-label="Close the notes">×</button>
+        </div>
+        <!-- One problem's notes at a time; the arrows go back to earlier problems. -->
+        <div class="es-notes-nav">
+          <button type="button" class="es-notes-btn" data-notes="prev" aria-label="Earlier problem">‹</button>
+          <div class="es-notes-where"><span class="es-notes-title" data-notes="title"></span><span class="es-notes-problem" data-notes="problem"></span></div>
+          <button type="button" class="es-notes-btn" data-notes="next" aria-label="Later problem">›</button>
+        </div>
+        <button type="button" class="es-notes-now" data-notes="now" hidden>Back to this problem</button>
+        <ol class="es-log" data-notes="log"></ol>
+      </div>
+    </dialog>
   </main>
 
   <footer class="site-footer">Hart Math Tools</footer>

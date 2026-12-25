@@ -86,7 +86,7 @@ const chalk = createChalkboard({
   marks: drawMarks,
   onShow: updateControls,
 });
-const delta = createDelta({ boardcol: $('boardcol'), transcript: $('transcript'), isOn: () => settings.coach });
+const delta = createDelta({ boardcol: $('boardcol'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach });
 const { say, hideBubble } = delta;
 function showCoach() {
   delta.sync();
