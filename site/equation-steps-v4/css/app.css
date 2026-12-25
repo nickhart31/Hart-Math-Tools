@@ -39,12 +39,24 @@
 
 /* ---- Named steps, written the way the work goes on paper ---- */
 .es-panel { --v4-m: #ffa3a3; --v4-x: #a8d8ff; --v4-n: #ffc98a; --v4-pos: #b9f0b0; --v4-neg: #ffa3a3; --v4-branch: #d7b8ff; }
-.v4-modes { display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; margin-bottom: 0.6rem; }
-.v4-modes .es-options { margin-bottom: 0.4rem; }
+/* The bar at the top: the way back, the title, and how to solve it. */
+.v4-bar { flex: none; display: flex; align-items: center; gap: 0.4rem 1.1rem; padding: 0.4rem 22px; }
+.v4-bar h1 { font-size: 1.1rem; margin: 0; white-space: nowrap; }
+.v4-bar a { white-space: nowrap; font-size: 0.95rem; }
+.v4-modes { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1rem; }
 .v4-modes [hidden] { display: none; }
+.v4-choice { display: flex; align-items: center; gap: 0.5rem; border: none; margin: 0; padding: 0; min-width: 0; }
+.v4-choice legend { float: left; padding: 0; font-size: 0.88rem; font-weight: 600; color: var(--muted); }
+.v4-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Two choices side by side, as one control. */
+.v4-seg { display: flex; border: 2px solid var(--border); border-radius: 999px; background: var(--surface); padding: 2px; }
+.v4-seg label { flex-direction: row; cursor: pointer; padding: 0.25rem 0.8rem; border-radius: 999px; color: var(--text); font-size: 0.92rem; white-space: nowrap; user-select: none; }
+.v4-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; min-width: 0; padding: 0; margin: 0; }
+.v4-seg label:has(input:checked) { background: var(--accent); color: #fff; font-weight: 600; }
+.v4-seg label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* The problem number, circled, before the task. */
-.v4-task { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+.v4-task { display: flex; align-items: center; gap: 0.6rem; }
 .v4-no {
   display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; font-weight: 700;
   border: 2px solid var(--es-note); border-radius: 52% 48% 50% 46% / 47% 53% 46% 54%;
@@ -55,6 +67,7 @@
   grid-column: 1 / 4; margin-top: 0.9rem; padding: 0.5rem 0.35rem 0.1rem; border-top: 2px solid rgba(243, 241, 231, 0.35);
   font-size: 1.12rem; font-weight: 700; color: var(--es-note); line-height: 1.3; white-space: normal; contain: inline-size;
 }
+.v4-head:first-child, .v4-head:first-child + .v4-sum { margin-top: 0; border-top: none; } /* right under the strip */
 .v4-head.es-checkhead { text-decoration: none; border-top-style: dashed; }
 .v4-stepno { text-decoration: underline; text-underline-offset: 4px; margin-right: 0.2rem; }
 .v4-path, .v4-picked {
@@ -89,6 +102,7 @@
 /* Side work: smaller, in a light box, so it reads as working out, not a line of the solution. */
 .v4-side { font-size: 0.7em; color: var(--es-ink); opacity: 0.92; padding-top: 0.05rem; padding-bottom: 0.25rem; white-space: normal; }
 .v4-side .es-expr { max-width: 15rem; }
+@media (max-width: 900px) { .v4-side .es-expr { max-width: 12rem; } }
 .v4-side .es-expr { padding: 0.1rem 0.45rem; border-left: 2px solid rgba(243, 241, 231, 0.3); line-height: 1.5; }
 .v4-side.es-l .es-expr { border-left: none; border-right: 2px solid rgba(243, 241, 231, 0.3); }
 .v4-side .es-expr:empty { display: none; }
@@ -128,25 +142,47 @@
 @keyframes v4-draw { to { stroke-dashoffset: 0; } }
 .v4-c { display: inline-block; }
 
-/* Pick each step: the moves to choose from, under the board. */
-.v4-pick { margin-top: 0.9rem; padding: 0.8rem 1rem; border: 2px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
-.v4-pick[hidden] { display: none; }
-.v4-ask { margin: 0 0 0.6rem; font-weight: 700; font-size: 1.05rem; }
-.v4-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+/* The controls under the board. One thing stands out: Next step, or the moves to pick from. */
+.v4-controls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.v4-row { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem 0.8rem; flex-wrap: wrap; }
+.es-count { margin: 0; font-weight: 700; font-size: 0.98rem; }
+.v4-small { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.v4-small button { min-width: 0; padding: 0.3rem 0.75rem; font-size: 0.88rem; min-height: 2.1rem; }
+.v4-small [hidden] { display: none; }
+.v4-next { font-size: 1.1rem; padding: 0.6rem 1.15rem; }
+.v4-next[hidden], #pick[hidden] { display: none; }
+.v4-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
 .v4-opt {
-  display: flex; align-items: center; gap: 0.6rem; text-align: left; min-width: 0; padding: 0.55rem 0.8rem; font-size: 1rem;
-  background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 10px; font-weight: 500; line-height: 1.35;
+  display: flex; align-items: center; gap: 0.6rem; text-align: left; min-width: 0; min-height: 2.6rem; padding: 0.25rem 0.7rem; font-size: 0.97rem;
+  background: var(--surface); color: var(--text); border: 2px solid var(--accent); border-radius: 10px; font-weight: 500; line-height: 1.25;
 }
-.v4-opt:hover { border-color: var(--accent); }
+.v4-opt:hover { background: var(--accent-soft); }
 .v4-key { flex: none; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
 .v4-opt .es-frac > span:first-child { border-bottom-width: 1.5px; }
-.v4-fb { margin: 0.7rem 0 0; padding: 0.5rem 0.7rem; border-radius: 8px; font-size: 0.95rem; line-height: 1.4; background: var(--bg); border-left: 4px solid #2a9d8f; }
+.v4-fb { margin: 0.4rem 0 0; padding: 0.35rem 0.7rem; border-radius: 8px; font-size: 0.92rem; line-height: 1.4; background: var(--bg); border-left: 4px solid #2a9d8f; }
 .v4-fb-wrong { border-left-color: #d1495b; }
 .v4-fb-meh { border-left-color: #e9a23b; }
-@media (max-width: 640px) { .v4-opts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { /* the bar takes two rows */
+  .v4-bar { flex-wrap: wrap; justify-content: space-between; }
+  .v4-modes { order: 1; flex-basis: 100%; }
+}
+@media (max-width: 640px) {
+  .v4-bar { padding: 0.3rem 8px; gap: 0.25rem 0.5rem; }
+  .v4-bar h1 { font-size: 1rem; }
+  .v4-bar a { font-size: 0.88rem; }
+  .v4-modes { justify-content: space-between; }
+  .v4-choice legend { display: none; }
+  .v4-seg label { padding: 0.2rem 0.55rem; font-size: 0.82rem; }
+  .es-count { font-size: 0.9rem; }
+  .v4-small { gap: 0.25rem; }
+  .v4-small button { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+  .v4-opt { padding: 0.2rem 0.45rem; gap: 0.4rem; font-size: 0.85rem; line-height: 1.2; }
+  .v4-key { width: 1.35rem; height: 1.35rem; font-size: 0.8rem; }
+  .v4-no { width: 1.6rem; height: 1.6rem; }
+}
 
-/* The sign rules and the colour key, under the board. */
-.v4-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+/* The sign rules and the colour key, further down the page. */
+.v4-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .v4-card { border: 2px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; background: var(--bg); }
 .v4-card h2 { font-size: 1rem; margin: 0 0 0.4rem; }
 .v4-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; line-height: 1.45; }
@@ -172,12 +208,8 @@
   .v4-prodrow.es-eq, .v4-side.es-eq { display: none; }
   .v4-side .es-expr { border: none !important; }
   .v4-side .es-expr:empty, .v4-prodrow .es-expr:empty { display: none; }
-  .es-board { font-size: 1.3rem; }
+  .es-board { --es-size: 1.3rem; }
   /* A long line can make the board scroll sideways: the headings and notes stay in view. */
-  .v4-head, .es-board > .es-note, .v4-task, .v4-wide, .v4-branch { position: sticky; left: 0; width: min(100%, calc(100vw - 3.6rem)); box-sizing: border-box; justify-self: start; }
+  .v4-head, .es-board > .es-note, .v4-wide, .v4-branch { position: sticky; left: 0; width: min(100%, calc(100vw - 3.6rem)); box-sizing: border-box; justify-self: start; }
 }
 .v4-sum.es-new { animation-delay: var(--delay, 0s); }
-/* v4 writes out more work on each line, so the board gets the wide panel with or without Delta. */
-@media (min-width: 901px) {
-  .es-panel { --w: min(1240px, calc(100vw - 2.5rem)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); box-sizing: border-box; }
-}

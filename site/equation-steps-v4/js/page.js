@@ -76,21 +76,23 @@ coachToggle.addEventListener('change', () => {
 });
 
 // ---- The board, and the helpers on it (board/) ----
-const beta = createBeta(board.parentElement, () => settings.write && settings.beta);
+const beta = createBeta({ wrap: $('frame'), strip: $('strip'), isOn: () => settings.write && settings.beta });
 const chalk = createChalkboard({
   board,
-  wrap: board.parentElement,
+  strip: $('strip'),
+  scroller: $('scroll'),
+  wrap: $('frame'),
   beta,
   isWriting: () => settings.write,
   ink: '.es-expr, .v4-wide, .v4-branch-head',
   marks: drawMarks,
   onShow: updateControls,
 });
-const delta = createDelta({ boardcol: $('boardcol'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach });
+const delta = createDelta({ dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach });
 const { say, hideBubble } = delta;
 function showCoach() {
   delta.sync();
-  hintBtn.hidden = !settings.coach;
+  if (eq) updateControls(); // with Delta off, the answer to a pick shows under the choices
 }
 
 // ---- The problem, and what is on the board ----
@@ -152,10 +154,12 @@ function lineCells(ln, u, note) {
 function draw() {
   chalk.clear();
   unitStep = [-1];
-  chalk.cell('es-task v4-task', `<span class="v4-no">${problemNo}</span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}`, 0);
+  // The problem, pinned at the top of the board.
   const start = startLine(eq);
-  lineCells(start, 0, false);
-  chalk.cell('es-note', 'The problem, as it is written.', 0);
+  chalk.pin('es-task v4-task', `<span class="v4-no">${problemNo}</span><span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
+  chalk.pin('es-l', wrapExpr(start.l));
+  chalk.pin('es-eq', '=');
+  chalk.pin('es-r', wrapExpr(start.r));
   let u = 0;
   steps.forEach((s, i) => {
     const first = u + 1;
@@ -182,6 +186,7 @@ function draw() {
   });
   units = u;
   chalk.hideAfter(Math.min(chalk.shown, units));
+  chalk.fit();
 }
 
 board.addEventListener('click', (e) => {
@@ -200,20 +205,22 @@ board.addEventListener('click', (e) => {
 
 function updateControls() {
   const read = reading();
-  nextBtn.hidden = !read;
+  nextBtn.hidden = !read || chalk.shown === units;
   undoBtn.hidden = read;
   allBtn.textContent = read ? 'Show all' : 'Show the rest';
+  const done = read ? chalk.shown === units : finished;
+  allBtn.hidden = done;
+  hintBtn.hidden = done || !settings.coach;
+  newBtn.classList.toggle('secondary', !done); // the one thing left to do
   if (read) {
     const total = steps.length;
     const at = unitStep[chalk.shown] ?? -1;
     count.textContent = chalk.shown === 0
       ? `${total} steps to go${eq.solution === 'one' ? ', counting the check' : ''}.`
       : chalk.shown === units ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${at + 1} of ${total}`;
-    nextBtn.disabled = allBtn.disabled = chalk.shown === units;
     hideBtn.disabled = chalk.shown === 0;
   } else {
-    count.textContent = finished ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${picked.length + 1}: pick a move.`;
-    allBtn.disabled = finished;
+    count.textContent = finished ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${picked.length + 1}: what would you do next?`;
     undoBtn.disabled = hideBtn.disabled = !picked.length;
   }
   renderPick();
@@ -224,10 +231,9 @@ let feedback = { text: '', kind: '' };
 function renderPick() {
   pickBox.hidden = reading() || finished;
   if (pickBox.hidden) return;
-  const n = picked.length + 1;
-  pickBox.innerHTML = `<p class="v4-ask">Step ${n}: what would you do next?</p><div class="v4-opts">${options.map((o) => (
+  pickBox.innerHTML = `<div class="v4-opts">${options.map((o) => (
     `<button type="button" class="v4-opt" data-key="${o.key}"><span class="v4-key">${o.key}</span><span>${o.label}</span></button>`)).join('')}</div>`
-    + (feedback.text ? `<p class="v4-fb v4-fb-${feedback.kind}" role="status">${feedback.text}</p>` : '');
+    + (feedback.text && !settings.coach ? `<p class="v4-fb v4-fb-${feedback.kind}" role="status">${feedback.text}</p>` : '');
 }
 pickBox.addEventListener('click', (e) => {
   const b = e.target.closest('.v4-opt');
@@ -379,7 +385,7 @@ hideBtn.addEventListener('click', () => {
 newBtn.addEventListener('click', newEquation);
 hintBtn.addEventListener('click', giveHint);
 
-// The mode, and the fractions path, chosen above the board.
+// The mode, and the fractions path, chosen in the bar at the top.
 const pathBox = $('path-choice');
 for (const input of document.querySelectorAll('input[name="v4-mode"]')) {
   input.checked = input.value === settings.mode;

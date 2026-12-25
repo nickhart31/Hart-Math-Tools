@@ -3,17 +3,20 @@
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { contentRect } from './ink.js';
 
-const BETA_W = 92; // px; her drawing is 200 x 260
-const BETA_SCALE = BETA_W / 200;
+const DRAWN = { w: 200, h: 260 }; // the size of her drawing; the styles say how wide she is
 const TIP = { x: 171.5, y: 224 }; // the pencil tip, in her drawing's units
 
-/** Puts Beta in wrap, the board's frame. isOn() says whether she is doing the writing. */
-export function createBeta(wrap, isOn) {
+/**
+ * Puts Beta in wrap, the board's frame, over the work. She waits in the strip at the top. isOn()
+ * says whether she is doing the writing.
+ */
+export function createBeta({ wrap, strip, isOn }) {
   const betaEl = document.createElement('div');
   betaEl.className = 'es-beta';
   betaEl.setAttribute('aria-hidden', 'true');
   betaEl.innerHTML = characterSvg(findCharacter('beta'));
   wrap.append(betaEl);
+  const scale = () => (betaEl.offsetWidth || 72) / DRAWN.w;
   let betaAt = null; // { x, y } where the pencil tip is resting
   let route = []; // pieces she is writing: { start, end, x0, x1, y } in performance.now() time
   let betaFrame = 0;
@@ -27,15 +30,16 @@ export function createBeta(wrap, isOn) {
     placeBeta(betaAt.x, betaAt.y, false);
   }
   function placeBeta(x, y, writing) {
-    const maxX = wrap.scrollWidth - BETA_W + TIP.x * BETA_SCALE - 4;
-    const cx = Math.min(Math.max(x, TIP.x * BETA_SCALE), maxX);
-    betaEl.style.transform = `translate(${cx - TIP.x * BETA_SCALE}px, ${y - TIP.y * BETA_SCALE}px)`;
+    const k = scale();
+    const cx = Math.min(Math.max(x, TIP.x * k), wrap.clientWidth - (DRAWN.w - TIP.x) * k - 4);
+    betaEl.style.transform = `translate(${cx - TIP.x * k}px, ${y - TIP.y * k}px)`;
     betaEl.classList.toggle('writing', writing);
   }
-  // Where she waits: in the top right corner, above the work and away from Delta's bubble. She
-  // walks down only to write, then comes back up here.
+  // Where she waits: at the right end of the strip with the problem, above the work. She walks
+  // down only to write, then comes back up here.
   function homeSpot() {
-    return { x: wrap.scrollLeft + wrap.clientWidth - BETA_W + TIP.x * BETA_SCALE - 10, y: TIP.y * BETA_SCALE + 4 };
+    const k = scale();
+    return { x: wrap.clientWidth - (DRAWN.w - TIP.x) * k - 8, y: strip.offsetTop + strip.offsetHeight - (DRAWN.h - TIP.y) * k };
   }
   function restBeta() { betaAt = homeSpot(); }
   // Where the pencil goes along a piece: measured when needed, so a late font or a resize can't
