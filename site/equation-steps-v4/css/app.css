@@ -92,9 +92,11 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .v4-details li { margin-bottom: 0.25rem; }
 .v4-details[hidden] { display: none; }
 
-/* Products, each with its answer under it and the sign rule under that. */
-.v4-prodrow { font-size: 0.82em; padding-top: 0.1rem; padding-bottom: 0.3rem; }
-.v4-prod { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; margin: 0 0.12em; line-height: 1.15; }
+/* Products and sums of like terms, each with its answer under it (and a product's sign rule under that). */
+.v4-prodrow { padding-top: 0.1rem; padding-bottom: 0.3rem; }
+.v4-prodrow .v4-prod { font-size: 0.82em; }
+.v4-prodrow, .v4-cancelline { align-self: baseline; } /* both sides and the = on one line, with the answers hanging under it */
+.v4-prod { display: inline-flex; flex-direction: column; align-items: center; vertical-align: baseline; margin: 0 0.12em; line-height: 1.15; }
 .v4-res { font-weight: 700; }
 /* A result that opens its sign rule: a dotted line under it says it can be tapped. */
 .v4-signs { position: relative; min-width: 0; min-height: 0; padding: 0 0.15em; font: inherit; font-weight: 700; line-height: inherit; color: inherit; background: none; border: none; border-bottom: 2px dotted rgba(246, 228, 154, 0.7); border-radius: 0; cursor: pointer; }
@@ -227,6 +229,14 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .v4-card .v4-neg { color: #d1495b; font-weight: 700; }
 .v4-card .v4-slash::after { border-top-color: #d1495b; }
 
+/* A board with no room for the longest line: the right side of the products goes under the left. */
+@media (min-width: 641px) {
+  .es-stack .es-l { grid-column-start: 1; }
+  .es-stack .v4-prodrow.es-l, .es-stack .v4-prodrow.es-r { grid-column: 1 / 4; text-align: center; }
+  .es-stack .v4-prodrow.es-eq { display: none; }
+  .es-stack .v4-prodrow.es-r .es-expr::before { content: '= '; }
+}
+
 /* Phones: the summary goes under the step's heading. */
 @media (max-width: 640px) {
   .v4-head { grid-column: 1 / -1; font-size: 1rem; }
@@ -236,6 +246,7 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
   /* Products and side work: each side on a line of its own, so the board fits the phone. */
   .v4-prodrow.es-l, .v4-prodrow.es-r, .v4-side.es-l, .v4-side.es-r { grid-column: 1 / -1; text-align: center; }
   .v4-prodrow.es-eq, .v4-side.es-eq { display: none; }
+  .v4-prodrow.es-r .es-expr::before { content: '= '; }
   .v4-side .es-expr { border: none !important; }
   .v4-side .es-expr:empty, .v4-prodrow .es-expr:empty { display: none; }
   .es-board { --es-size: 1.3rem; }

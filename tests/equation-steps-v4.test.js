@@ -175,3 +175,20 @@ test('sign rules start hidden, each with a result to tap', () => {
   assert.ok(rules.every((r) => r.includes(' hidden')));
   assert.equal(all.match(/class="v4-res v4-signs" aria-expanded="false"/g).length, rules.length);
 });
+
+test('distributing and combining are worked out in a full line, with a + between like terms', () => {
+  const [first, second] = solveSteps({ left: [G(-10, [X(1), N(-24)]), X(-12), N(36)], right: [X(6), N(24)], solveFor: 'x' });
+  assert.deepEqual(first.lines.map((l) => l.kind), ['eq', 'prod', 'eq']);
+  assert.deepEqual(second.lines.map((l) => l.kind), ['eq', 'prod', 'eq']);
+  assert.match(plain(first.lines[1].l), /^\(−10\)\(\+x\)/);
+  assert.equal(plain(first.lines[1].r), '6x + 24', 'the side with nothing to multiply is written too');
+  assert.match(plain(second.lines[1].l), /^\(−10x \+ \(−12x\)\)/);
+  assert.match(plain(second.lines[1].l), /\(240 \+ 36\)/);
+  assert.equal(plain(second.lines[1].r), '6x + 24');
+});
+
+test('like terms over different denominators still show the common denominator, as side work', () => {
+  const step = solveSteps(example2, 'keep')[1];
+  assert.deepEqual(step.lines.map((l) => l.kind), ['eq', 'prod', 'side', 'eq']);
+  assert.match(plain(step.lines[2].l), /−4\/2/);
+});
