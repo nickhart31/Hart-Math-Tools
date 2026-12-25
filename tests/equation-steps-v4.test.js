@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solveSteps, choices, makeStep, fractionProblem, branchAfter, solvedState } from '../site/equation-steps-v4/js/steps.js';
+import { solveSteps, choices, makeStep, fractionProblem, branchAfter, solvedState, factored } from '../site/equation-steps-v4/js/steps.js';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
 import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v4/js/make.js';
 import { hintsFor, greeting, answerPick, plain } from '../site/equation-steps-v4/js/coach.js';
@@ -191,4 +191,40 @@ test('like terms over different denominators still show the common denominator, 
   const step = solveSteps(example2, 'keep')[1];
   assert.deepEqual(step.lines.map((l) => l.kind), ['eq', 'prod', 'side', 'eq']);
   assert.match(plain(step.lines[2].l), /−4\/2/);
+});
+
+test('a fraction simplifies with common facts first, then bigger primes', () => {
+  const show = (a, b) => {
+    const f = factored(a, b);
+    return f && [f.top, f.bottom].map((l) => l.map((x) => (x.to ? `${x.n}→${x.to}` : x.n)).join(' · ')).join(' / ');
+  };
+  assert.equal(show(252, 28), '4→1 · 7→1 · 9 / 4→1 · 7→1');
+  assert.equal(show(18, 12), '6→1 · 3 / 6→1 · 2');
+  assert.equal(show(45, 9), '9→1 · 5 / 9→1');
+  assert.equal(show(4, 12), '4→1 / 4→1 · 3');
+  assert.equal(show(42, 56), '7→1 · 6→3 / 7→1 · 8→4');
+  assert.equal(show(78, 52), '2→1 · 3 · 13→1 / 4→2 · 13→1');
+  assert.equal(show(130, 10), '10→1 · 13 / 10→1');
+  assert.equal(show(28, 28), '28→1 / 28→1');
+  assert.equal(show(7, 3), null, 'nothing cancels');
+  const times = (l, f) => l.reduce((p, x) => p * f(x), 1);
+  for (let a = 1; a <= 600; a++) {
+    for (let b = 2; b <= 90; b++) {
+      const f = factored(a, b);
+      if (!f) continue;
+      assert.deepEqual([times(f.top, (x) => x.n), times(f.bottom, (x) => x.n)], [a, b]);
+      const [p, q] = [f.top, f.bottom].map((l) => times(l, (x) => x.to ?? x.n));
+      assert.equal(p * b, q * a, `${a}/${b}: the same value after crossing out`);
+      for (let k = 2; k <= q; k++) assert.ok(p % k || q % k, `${a}/${b}: nothing more cancels`);
+    }
+  }
+});
+
+test('dividing shows the factors that cancel, and keeps the sign', () => {
+  const div = (a, b) => solveSteps({ left: [X(a)], right: [N(b)], solveFor: 'x' }).find((s) => s.id === 'div');
+  assert.equal(div(28, 252).lines[1].r.match(/data-one="1"/g).length, 4, 'both 4s and both 7s');
+  assert.match(div(28, 252).details.map(plain).join(' '), /Write 252 as 4 · 7 · 9 and 28 as 4 · 7\. The 4s and 7s cancel\. What is left is 9\./);
+  assert.match(div(52, 78).details.map(plain).join(' '), /The 13s cancel, and 2\/4 is 1\/2\. What is left is 3\/2\./);
+  assert.match(div(-12, 18).lines[1].r, /^−/);
+  assert.doesNotMatch(div(3, 7).lines[1].r, /v4-cancel/, '7/3 stays as it is');
 });

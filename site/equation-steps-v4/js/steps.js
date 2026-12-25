@@ -401,6 +401,67 @@ function isolated(st, v) {
 }
 const lone = (v) => makeTerm(v, rat(1));
 
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+/** The biggest prime in n. */
+function topPrime(n) {
+  let p = 2;
+  while (p * p <= n) if (n % p === 0) n /= p; else p++;
+  return n;
+}
+/**
+ * A number in the pieces a teacher would see first: 9 is [9], 28 is [4, 7] and 63 is [7, 9], from the
+ * times tables up to 12 × 12. A bigger prime comes out on its own: 26 is [2, 13].
+ */
+function pieces(n) {
+  if (n === 1) return [];
+  if (n <= 12) return [n];
+  for (let p = Math.floor(Math.sqrt(n)); p > 1; p--) if (n % p === 0 && n / p <= 12) return [p, n / p];
+  const prime = topPrime(n);
+  if (prime > 12) return [...pieces(n / prime), prime];
+  let d = 12;
+  while (n % d) d--;
+  return [...pieces(n / d), d];
+}
+/**
+ * How to simplify top/bottom: both written as factors, with what cancels. Common facts come first,
+ * and a number is only broken down as far as it helps:
+ *   42/56 = (7 · 6)/(7 · 8): both are in the times tables. The 7s cancel, and 6/8 is 3/4.
+ *   78/52 = (2 · 3 · 13)/(4 · 13): a bigger prime they share. The 13s cancel, and 2/4 is 1/2.
+ *   252/28 = (4 · 7 · 9)/(4 · 7): anything else, with the same pieces on the top and the bottom.
+ * Returns { top, bottom }, lists of { n, to }: a number, and what it is crossed out and becomes (no
+ * `to` if it stays). null if nothing cancels.
+ */
+export function factored(top, bottom) {
+  const g = gcd(top, bottom);
+  if (g === 1) return null;
+  const out = (n) => ({ n, to: 1 });
+  const stay = (n) => ({ n });
+  const reduced = (n, by) => (n === 1 ? [] : [by === 1 ? stay(n) : { n, to: n / by }]);
+  if (top === bottom) return { top: [out(top)], bottom: [out(top)] };
+  for (let d = Math.min(g, 12); d > 1; d--) {
+    const [a, b] = [top / d, bottom / d];
+    if (g % d || a > 12 || b > 12) continue;
+    const h = gcd(a, b);
+    return { top: [out(d), ...reduced(a, h)], bottom: [out(d), ...reduced(b, h)] };
+  }
+  const prime = topPrime(g);
+  if (prime > 12 && bottom / prime <= 12) {
+    const [a, b] = [top / prime, bottom / prime];
+    const h = gcd(a, b);
+    return { top: [...reduced(h, h), ...pieces(a / h).map(stay), out(prime)], bottom: [...reduced(b, h), out(prime)] };
+  }
+  const shared = pieces(g).map(out);
+  return { top: [...shared, ...pieces(top / g).map(stay)], bottom: [...shared, ...pieces(bottom / g).map(stay)] };
+}
+/** The same, in words. */
+function factoredWords(top, bottom, parts) {
+  const split = [[top, parts.top], [bottom, parts.bottom]].filter(([, fs]) => fs.length > 1).map(([n, fs]) => `${n} as ${fs.map((f) => f.n).join(' · ')}`);
+  const crossed = [parts.top, parts.bottom].map((fs) => fs.filter((f) => f.to));
+  const same = crossed[0].filter((f) => crossed[1].some((q) => q.n === f.n));
+  const [a, b] = crossed.map((fs) => fs.find((f) => !same.some((q) => q.n === f.n)));
+  return `${split.length ? `Write ${list(split)}. ` : ''}The ${list([...new Set(same.map((f) => `${f.n}s`))])} cancel${a ? `, and ${FR(a.n, b.n)} is ${b.to === 1 ? a.to : FR(a.to, b.to)}` : ''}.`;
+}
+
 function divide(st, v) {
   const side = isolated(st, v);
   if (!side) return null;
@@ -418,6 +479,7 @@ function divide(st, v) {
   const res = (side === 'L' ? after.R : after.L);
   const details = [`${cText} ÷ ${cText} = 1, so cross them out and write 1.`];
   const work = [];
+  let simplify = ''; // the other side as factors, with what cancels crossed out
   if (other.length === 1 && other[0].k === 'n') {
     const o = other[0];
     const r = res[0];
@@ -425,9 +487,12 @@ function divide(st, v) {
       work.push(`(${signed(o)}) ÷ (${signed(c)}) = ${reveal(colour(r, signed(r)), timesRule(o, c, '÷'))}`);
       details.push(`(${signed(o)}) ÷ (${signed(c)}) = ${signed(r)}: ${ruleWords(o, c)}.`);
     } else details.push(`Both are positive, so the answer is positive: ${body(o)} ÷ ${body(c)} = ${body(r)}.`);
-    if (!c.v.d && !o.v.d && c.k === 'n' && o.v.q === 1 && c.v.q === 1 && r.v.q !== 1 && Math.abs(o.v.p) !== Math.abs(r.v.p)) {
-      details.push(`${FR(Math.abs(o.v.p), Math.abs(c.v.p))} simplifies to ${body(abs(r))}: divide the top and bottom by ${Math.abs(o.v.p) / Math.abs(r.v.p)}.`);
-      work.push(`${FR(Math.abs(o.v.p), Math.abs(c.v.p))} = ${body(abs(r))}`);
+    const [top, bottom] = [Math.abs(o.v.p), Math.abs(c.v.p)];
+    const parts = !c.v.d && !o.v.d && c.k === 'n' && o.v.q === 1 && c.v.q === 1 && top ? factored(top, bottom) : null;
+    if (parts) {
+      const times = (list, down) => list.map((f) => (f.to ? cancel(f.n, f.to, down) : f.n)).join(' · ');
+      simplify = `${isNeg(r) ? MINUS : ''}${BIG(times(parts.top, false), times(parts.bottom, true))}`;
+      details.push(`${factoredWords(top, bottom, parts)} What is left is ${body(abs(r))}.`);
     }
   }
   if (c.k !== 'n') details.push(`This works as long as ${list(lettersIn([c]))} ${lettersIn([c]).length > 1 ? 'are' : 'is'} not 0.`);
@@ -436,8 +501,8 @@ function divide(st, v) {
       ? { kind: 'den', l: denCell(sideHtml(s)), r: denCell(sideHtml(other)) }
       : { kind: 'den', l: denCell(sideHtml(other)), r: denCell(sideHtml(s)) },
     side === 'L'
-      ? { kind: 'den', l: varCancel, r: sideHtml(res) }
-      : { kind: 'den', l: sideHtml(res), r: varCancel },
+      ? { kind: 'den', l: varCancel, r: simplify || sideHtml(res) }
+      : { kind: 'den', l: simplify || sideHtml(res), r: varCancel },
   ];
   if (work.length) lines.push(side === 'L' ? { kind: 'side', l: '', r: work.join('<br>') } : { kind: 'side', l: work.join('<br>'), r: '' });
   lines.push(eqLine(after.L, after.R));
@@ -453,7 +518,6 @@ function divide(st, v) {
   };
 }
 
-const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
 // p1/q1 · p2/q2 written with cross-cancelling, as html.
 function crossCancel(p1, q1, p2, q2) {
   const g1 = gcd(p1, q2);
