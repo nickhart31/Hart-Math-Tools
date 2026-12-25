@@ -112,3 +112,19 @@ test('a bitten carrot shows its cut end and fewer ridges', () => {
   assert.doesNotMatch(carrotArm(CARROT.rest, 0, line), /#ffd39a/);
   assert.match(carrotArm(CARROT.rest, 2, line), /#ffd39a/);
 });
+
+test('v4 Equation Steps draws Delta and Beta its own way, and every other page keeps the first drawing', () => {
+  const [delta, , beta] = CHARACTERS;
+  for (const [ch, look] of [[delta, 'coach'], [beta, 'chalk']]) {
+    const first = characterSvg(ch);
+    const second = characterSvg(ch, look);
+    assert.notEqual(first, second, ch.name);
+    for (const part of ['leg-front', 'leg-back', 'arm-front', 'arm-back', 'arm-think']) {
+      assert.equal(second.split(`data-part="${part}"`).length, 2, `${ch.name} has one ${part}`);
+    }
+  }
+  // The clipboard's arm is in front of Delta's body.
+  const order = (svg) => svg.indexOf('data-part="arm-back"') > svg.indexOf('data-part="body"');
+  assert.equal(order(characterSvg(delta)), false);
+  assert.equal(order(characterSvg(delta, 'coach')), true);
+});

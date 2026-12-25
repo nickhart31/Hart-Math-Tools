@@ -94,8 +94,6 @@ const beta = createBeta({
   strip: $('strip'),
   view: $('scroll'),
   shelf: $('shelf'),
-  ledge: $('ledge'),
-  stick: $('stick'),
   isOn: () => settings.write && settings.beta,
   onThought: goOn,
 });
