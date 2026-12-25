@@ -4,8 +4,10 @@ import { walkPose } from '../../../characters/js/motion.js';
 /** Where someone is at time now, on the way through points: [{ x, y, s, at }], in order (s: how big). */
 export function along(points, now) {
   const next = points.findIndex((p) => p.at > now);
-  if (next === 0) return { ...points[0], walking: false };
-  if (next < 0) return { ...points.at(-1), walking: false };
+  if (next <= 0) {
+    const { x, y, s } = points.at(next); // the first point, or the last
+    return { x, y, s, walking: false };
+  }
   const a = points[next - 1];
   const b = points[next];
   const f = (now - a.at) / (b.at - a.at);
