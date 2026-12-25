@@ -218,8 +218,10 @@ New equation write each new line in chalk from left to right, one piece after an
 step waits for the chalk to finish the last one). With it off, lines appear at once. The switch
 is saved with the other settings, and starts off on devices set to reduce motion.
 Under it, **Beta does the writing** (off by default, and only with the chalk switch on) brings in
-Beta from Meet the Helpers (`site/characters/js/characters.js`, the same drawing): she walks to
-each piece and the tip of her pencil follows the chalk as it writes, then steps aside.
+Beta from Meet the Helpers (`site/characters/js/characters.js`): she goes to each piece and the tip
+of her chalk follows the writing, then steps aside. In v4 the helpers have their own look, the second
+argument of `characterSvg`: Beta has a chalk holder and no pencil, and Delta holds the clipboard in front and
+has an open hand.
 
 **Delta coaches** (on by default) puts Delta, the coach from Meet the Helpers, in the lower left
 corner of the board with a speech bubble, a **Hint** button under the board, and **Delta's
@@ -296,7 +298,7 @@ shelf (`#shelf`) at the side when she is on. Phones have
 no wall. Delta stands there, on the ledge that holds the chalk and the eraser. Delta's
 notes open from a tab in the middle of the board's bottom edge.
 Beta waits on a wooden shelf halfway up the wall at the left of the board (at the end of the problem's strip on
-phones), hops down to take a piece of chalk, and writes from the empty side of the line, so neither helper stands
+phones), hops over to write with a chalk holder, and stands on the empty side of the line, so neither helper stands
 over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With reduced motion on they skip that walk and Delta stands still, but Beta still writes,
 because whoever turns that switch on is asking for it. The chalk writes the next line (or goes
 to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the

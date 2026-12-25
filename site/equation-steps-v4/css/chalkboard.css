@@ -21,7 +21,7 @@
 }
 @media (prefers-color-scheme: dark) { .es-boardcol { --es-wall: #1f332a; } }
 .es-margin { grid-area: 1 / 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
-.es-margin .es-delta-fig { position: relative; z-index: 2; width: min(96%, 150px, 21vh); transform-origin: 50% 100%; transition: scale 0.35s, translate 0.35s; }
+.es-margin .es-delta-fig { position: relative; z-index: 2; width: min(88%, 146px, 21vh); transform-origin: 50% 100%; transition: scale 0.35s, translate 0.35s; }
 .es-delta-fig.es-forward { z-index: 4; scale: 1.08; translate: 3px 6px; } /* a step nearer, to give a hint */
 .es-board-wrap {
   position: relative; grid-area: 1 / 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -89,7 +89,6 @@
 .es-chalk { top: -6px; left: 24%; display: flex; gap: 12px; }
 .es-stick { width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
 .es-stick-short { width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
-.es-stick.es-taken { visibility: hidden; }
 .es-eraser { top: -11px; right: 16%; width: 64px; height: 14px; background: linear-gradient(#c49a6c 0 55%, #4a4a4a 55%); }
 @media (hover: hover) { .es-prop:not(:disabled):hover { filter: brightness(1.15); translate: 0 -2px; } }
 .es-board {
@@ -171,7 +170,7 @@
 
 /* Beta, who waits in the margin and writes with the chalk she takes from the ledge. */
 .es-beta { position: absolute; left: 0; top: 0; width: min(9.2vw, 132px, 19vh); transform-origin: 0 0; pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
-.es-beta[hidden], .es-beta:not(.es-holding) .es-held { display: none; }
+.es-beta[hidden] { display: none; }
 @media (min-width: 901px) { .es-with-beta .es-scroll { padding-bottom: 6.2rem; } } /* she stands lower than the line she writes */
 .es-beta svg { display: block; width: 100%; height: auto; overflow: visible; } /* her hand and chalk reach past her drawing */
 .es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 0 51%; }
@@ -204,7 +203,7 @@
 .es-delta { flex: 0 1 25rem; min-width: 0; display: flex; align-items: center; gap: 0.8rem; }
 .es-delta[hidden], .es-delta-fig[hidden] { display: none; }
 .es-delta-fig { width: 74px; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3)); }
-.es-delta-fig svg { display: block; width: 100%; height: auto; }
+.es-delta-fig svg { display: block; width: 100%; height: auto; overflow: visible; } /* the waving hand reaches past the drawing */
 .es-delta-fig.talking svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
 .es-bubble {

@@ -17,7 +17,7 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
   const notes = createNotes();
   const deltaEl = document.createElement('div');
   deltaEl.className = 'es-delta';
-  deltaEl.innerHTML = `<div class="es-delta-fig" aria-hidden="true">${characterSvg(findCharacter('delta'))}</div>`
+  deltaEl.innerHTML = `<div class="es-delta-fig" aria-hidden="true">${characterSvg(findCharacter('delta'), 'coach')}</div>`
     + `<div class="es-bubble" hidden><p class="es-bubble-text" role="status" aria-live="polite"></p>
       <button type="button" class="es-bubble-hint">Hint</button>
       <button type="button" class="es-bubble-close" aria-label="Close what Delta says">×</button></div>`;
