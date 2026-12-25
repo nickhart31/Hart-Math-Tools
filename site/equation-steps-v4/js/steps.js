@@ -143,6 +143,7 @@ function distribute(st, v) {
       `Circle ${fs} with ${factors.length > 1 ? 'their signs' : 'its sign'}: the sign in front belongs to the number.${factors.some((f) => !f.startsWith('+') && !f.startsWith(MINUS)) ? ' A number with no sign in front is positive.' : ''}`,
       ...products.map((p) => `(${signed(p.f)})(${signed(p.u)}) = ${signed(p.r)}: ${ruleWords(p.f, p.u)}.`),
       ...(negs.length ? [`Adding a negative is the same as subtracting, so + (${signed(negs[0].r)}) is written ${MINUS} ${body(abs(negs[0].r))}.`] : []),
+      ...firstSigns(L, R, v),
     ],
     hint: {
       ask: `See the parentheses? What should the ${fs} in front do to each term inside?`,
@@ -238,6 +239,19 @@ function addUp(terms) {
 }
 const signedFirst = (t) => (isNeg(t) ? MINUS : '') + body(abs(t));
 
+/**
+ * Two notes on when the first term of a side is written with a sign: positive, then negative. The
+ * examples are the first terms of the new line, or 6x and −6x when neither is that kind.
+ */
+function firstSigns(L, R, v) {
+  const firsts = [L[0], R[0]].filter((t) => !isZero(t));
+  const plus = firsts.find((t) => !isNeg(t)) ?? makeTerm(v, rat(6));
+  const minus = firsts.find(isNeg) ?? makeTerm(v, rat(-6));
+  return [
+    `If the first term on a side is positive, it doesn't need a sign: write ${body(plus)}, not ${signed(plus)}.`,
+    `If the first term on a side is negative, it always needs its sign: write ${signed(minus)}.`,
+  ];
+}
 /** Why a side is left as it is when like terms are combined. */
 function nothingToCombine(s, side) {
   if (s.length === 1) return `The ${side} side has only one term, ${signedFirst(s[0])}, so there is nothing to combine.`;
@@ -283,6 +297,7 @@ function combine(st, v) {
     details: [
       'Circle the variable terms and box the constants, each with the sign in front of it.',
       ...words,
+      ...firstSigns(L, R, v),
     ],
     hint: {
       ask: `Look at each side on its own. Is there more than one ${v} term, or more than one constant, on the same side?`,
