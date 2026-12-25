@@ -219,15 +219,15 @@
 }
 .es-bubble.es-pop { animation: es-pop 0.25s ease-out; }
 @keyframes es-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-/* Delta's notes: a tab on the right edge of the board opens a drawer at the side of the window. */
+/* Delta's notes: a tab on the bottom edge of the board, over the frame and the ledge, opens a drawer at the side of the window. */
 .es-notes-tab {
-  position: absolute; right: 4px; top: 42%; z-index: 4; min-width: 0; width: 30px; padding: 0.75rem 0; writing-mode: vertical-rl;
+  position: relative; grid-area: 1 / 2; place-self: end; margin: 0 1.2rem -14px 0; z-index: 4; min-width: 0; height: 28px; padding: 0 0.9rem;
   display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.9rem; font-weight: 700; line-height: 1;
-  color: #fff; background: #1f7a70; border: none; border-radius: 0 10px 10px 0; box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+  color: #fff; background: #1f7a70; border: none; border-radius: 10px 10px 0 0; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
+.es-notes-tab::after { content: ''; position: absolute; inset: -8px -6px; } /* a finger's width to tap */
 .es-notes-tab[hidden] { display: none; }
-.es-notes-tab > span:first-child { writing-mode: horizontal-tb; }
-.es-notes-dot { position: absolute; top: -5px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #ffb84d; border: 2px solid var(--surface); }
+.es-notes-dot { position: absolute; top: -5px; right: -4px; width: 13px; height: 13px; border-radius: 50%; background: #ffb84d; border: 2px solid var(--surface); }
 .es-notes-dot[hidden] { display: none; }
 .es-drawer {
   position: fixed; inset: 0 0 0 auto; margin: 0; width: min(22rem, 88vw); height: 100%; max-width: none; max-height: none; padding: 0;
@@ -297,6 +297,7 @@
 @media (max-width: 900px) {
   .es-boardcol { padding: 10px 22px 0; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .es-board-wrap { grid-area: 1 / 1; }
+  .es-notes-tab { grid-area: 1 / 1; margin-bottom: -4px; } /* above Delta's bubble */
   .es-margin { grid-area: 2 / 1; padding-top: 6px; }
   .es-boardcol:not(.es-with-beta) .es-margin:has(.es-delta[hidden]) { display: none; }
   /* Beta waits at the other end of the band, by the chalk. */
@@ -323,10 +324,9 @@
 @media (max-width: 640px) {
   .es-drawer { inset: auto 0 0 0; width: 100%; height: min(70%, 32rem); border-radius: 14px 14px 0 0; }
   .es-drawer[open] { animation-name: es-slide-up; }
-  .es-notes-tab { right: 1px; width: 24px; font-size: 0.8rem; }
-  .es-notes-dot { right: 0; }
+  .es-notes-tab { margin: 0 6px -10px 0; height: 26px; padding: 0 0.7rem; font-size: 0.8rem; }
   /* No room for a wall: a thin ledge only, and Delta over the controls. */
-  .es-boardcol { padding: 0 15px 0 8px; background: none; }
+  .es-boardcol { padding: 0 8px; background: none; }
   .es-margin { display: none; }
   .es-board-wrap { border-width: 8px; }
   .es-strip { min-height: 3.2rem; padding: 0.2rem 0.5rem 0.2rem 3.3rem; font-size: calc(1.4rem * var(--es-fit)); }
@@ -340,7 +340,7 @@
   .es-strip-tall .es-task { padding-left: 2.9rem; min-height: 2.8rem; box-sizing: border-box; }
   .es-beta { width: 52px; }
   .es-chalk { left: 18%; right: auto; }
-  .es-eraser { right: 16%; }
+  .es-eraser { right: 32%; } /* clear of the notes tab */
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
   .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
   .es-ledge { height: 10px; margin: 0 -4px; border-radius: 0 0 5px 5px; }
