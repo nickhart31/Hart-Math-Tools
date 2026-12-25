@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { followTop } from '../site/equation-steps-v4/js/board/follow.js';
+import { atLine, followTop } from '../site/equation-steps-v4/js/board/follow.js';
 import { schedule, writeTime } from '../site/equation-steps-v4/js/board/ink.js';
+import { createReading } from '../site/equation-steps-v4/js/board/reading.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
 test('writing takes longer for more to write, up to a limit', () => {
@@ -71,4 +72,59 @@ test('the board scrolls just far enough to show the line being written', () => {
   assert.equal(followTop({ ...view, at: 600, top: 400, bottom: 440 }), 384); // above the view
   assert.equal(followTop({ ...view, top: 400, bottom: 900 }), 384); // taller than the view: its start
   assert.equal(followTop({ ...view, top: 1290, bottom: 1300 }), 1000); // no further than the end
+});
+
+test('the student scrolling up starts a review, and scrolling back down ends it', () => {
+  const r = createReading();
+  r.touch(0);
+  r.scrolled(10, false);
+  assert.equal(r.reviewing, true);
+  r.scrolled(200, false); // a flick, still going
+  r.scrolled(400, true);
+  assert.equal(r.reviewing, false);
+});
+
+test("the app's own scrolling never starts or ends a review", () => {
+  const r = createReading();
+  r.scrolled(1000, false);
+  assert.equal(r.reviewing, false);
+  r.touch(2000);
+  r.scrolled(2010, false);
+  r.scrolled(9000, true);
+  assert.equal(r.reviewing, true);
+});
+
+test('a line written during a review is marked, and the view stays put', () => {
+  const r = createReading();
+  assert.equal(r.wrote(), true);
+  assert.equal(r.newLine, false);
+  r.touch(0);
+  r.scrolled(1, false);
+  assert.equal(r.wrote(), false);
+  assert.equal(r.newLine, true);
+  r.back();
+  assert.deepEqual([r.reviewing, r.newLine, r.busy(2)], [false, false, false]);
+});
+
+test('the current line counts as in view when its end shows, or nearly', () => {
+  assert.equal(atLine({ at: 100, view: 300, bottom: 390 }), true);
+  assert.equal(atLine({ at: 100, view: 300, bottom: 420 }), true);
+  assert.equal(atLine({ at: 100, view: 300, bottom: 500 }), false);
+});
+
+// Small writing needs 4.5:1. The board is a little lighter where the old chalk is smudged.
+test('muted writing can still be read on the board', () => {
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const file of ['chalkboard.css', 'app.css']) {
+    const css = readFileSync(new URL(`../site/equation-steps-v4/css/${file}`, import.meta.url), 'utf8');
+    const rule = css.match(/^\.es-muted \{(.*)\}/m)[1];
+    const colours = [...rule.matchAll(/(--[\w-]+): (#\w{6})/g)];
+    assert.ok(colours.length > 3);
+    for (const [, name, hex] of colours) {
+      const ratio = (lum(hex) + 0.05) / (lum('#2c463a') + 0.05);
+      assert.ok(ratio >= 4.5, `${name} is ${ratio.toFixed(2)}:1`);
+    }
+  }
 });

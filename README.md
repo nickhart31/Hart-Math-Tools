@@ -269,6 +269,7 @@ equation-steps-v4/
     delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board
     notes.js          no DOM, unit tested: the notes for each problem, and going back to them
     ink.js            unit tested: how long writing takes and when each piece starts
+    reading.js        no DOM, unit tested: when finished steps are muted, and when the student is looking back
     follow.js         no DOM, unit tested: where to scroll so the line being written shows
   js/marks.js         the rings and arrows drawn over the work
   js/page.js          the page: picking moves, reading the solution, hints and settings
@@ -278,7 +279,9 @@ equation-steps-v4/
 The solving screen fills the window: a bar at the top, the board, then Delta and the controls. The
 problem stays pinned in a strip at the top of the board. The work scrolls under it and follows the
 chalk, so nothing is erased. Long lines are written smaller to fit, and scroll sideways only if they
-still don't. Beta waits in the strip. The settings and sign rules are further down the page.
+still don't. Beta waits in the strip.
+Finished steps are muted. When the student scrolls back, everything returns to full strength and the
+view stays put until they press **Back to current** or scroll down again. The settings and sign rules are further down the page.
 
 ## Showing Work
 

@@ -40,6 +40,17 @@
 .es-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: 0.6rem 1.1rem 1rem; box-sizing: border-box; scrollbar-color: rgba(243, 241, 231, 0.4) transparent; }
 .es-scroll:focus-visible { outline: 3px solid var(--es-note); outline-offset: -4px; }
 .es-fade { position: absolute; inset: 0 0 auto; height: 1.5rem; background: linear-gradient(var(--es-board), rgba(44, 70, 58, 0)); pointer-events: none; }
+/* Finished steps are muted while the student works on the next one. The colours are picked so that
+   small writing keeps at least 4.5:1 against the board. */
+.es-muted { --es-ink: #b4bdb1; --es-note: #c3bb82; --es-op: #e89a99; --es-box: #8fbf89; color: var(--es-ink); text-shadow: none; }
+.es-muted-mark { opacity: 0.5; }
+.es-back {
+  position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); min-width: 0; padding: 0.45rem 1.1rem; font-size: 0.95rem; font-weight: 700; white-space: nowrap;
+  color: #1d2b25; background: #fffdf5; border: 2px solid #2a9d8f; border-radius: 999px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.es-back::after { content: ' ↓'; }
+.es-back[hidden] { display: none; }
+.es-back-new { background: #ffd58a; border-color: #ffb84d; }
 /* The chalk tray under the board. */
 .es-tray {
   position: relative; flex: none; height: 14px; margin: 0 -4px; border-radius: 0 0 5px 5px;

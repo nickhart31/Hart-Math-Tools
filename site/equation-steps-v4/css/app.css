@@ -99,6 +99,10 @@
 .v4-neg { color: var(--v4-neg); }
 .v4-mult { color: var(--v4-m); font-weight: 700; }
 
+/* Finished steps, muted (see chalkboard.css): the colours that only this page has. */
+.es-muted { --v4-m: #e89a99; --v4-x: #8fb3cc; --v4-n: #d3aa7a; --v4-pos: #9ac793; --v4-neg: #e89a99; --v4-branch: #bca5da; }
+.es-muted.v4-side, .es-muted .v4-why { opacity: 1; }
+
 /* Side work: smaller, in a light box, so it reads as working out, not a line of the solution. */
 .v4-side { font-size: 0.7em; color: var(--es-ink); opacity: 0.92; padding-top: 0.05rem; padding-bottom: 0.25rem; white-space: normal; }
 .v4-side .es-expr { max-width: 15rem; }
