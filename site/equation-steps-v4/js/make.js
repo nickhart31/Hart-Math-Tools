@@ -38,7 +38,7 @@ export const LEVELS = [
   {
     id: 'a', label: 'Level A',
     about: 'Small numbers and positive coefficients, with the variable first.',
-    literal: 'Letters stand in for the plain numbers, such as 3x + b = c.',
+    literal: 'Letters stand in for the constants, such as 3x + b = c.',
   },
   {
     id: 'b', label: 'Level B',

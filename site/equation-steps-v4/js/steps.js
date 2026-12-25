@@ -274,11 +274,11 @@ function combine(st, v) {
     title: 'Combine like terms on each side',
     summary: `Put the like terms on each side together. Only terms with the same letters combine, and they stay on their own side of the =.`,
     details: [
-      'Circle the variable terms and box the plain numbers, each with the sign in front of it.',
+      'Circle the variable terms and box the constants, each with the sign in front of it.',
       ...words,
     ],
     hint: {
-      ask: `Look at each side on its own. Is there more than one ${v} term, or more than one plain number, on the same side?`,
+      ask: `Look at each side on its own. Is there more than one ${v} term, or more than one constant, on the same side?`,
       tell: `Combine like terms on each side: ${list(combos.map((c) => list(c.terms.map(signed))))}.`,
     },
     label: `Combine ${list(first.terms.map((t, i) => (i === 0 ? signedFirst(t) : signed(t))))} on the ${sideName(first.side)}${combos.length > 1 ? ' (and the other like terms)' : ''}`,
@@ -783,7 +783,7 @@ export function choices(eq, st, rng = Math.random) {
     if (l.length === 1 && r.length === 1) { addGood({ id: 'add-x', from: 'R' }); addGood({ id: 'add-x', from: 'L' }); }
     for (const side of ['L', 'R']) if (!repeats(side === 'L' ? st.L : st.R) && (side === 'L' ? l : r).length && !(side === 'L' ? r : l).length) addGood({ id: 'add', side });
   }
-  // One move that is allowed but doesn't help: adding a plain number that is already there, so it doubles.
+  // One move that is allowed but doesn't help: adding a constant that is already there, so it doubles.
   const meh = [];
   const plainTerm = [...st.L, ...st.R].find((t) => t.k === 'n' && !isZero(t));
   if (plainTerm && !groupsIn(st.L) && !groupsIn(st.R)) {

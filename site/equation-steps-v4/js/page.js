@@ -9,7 +9,7 @@ import { createChalkboard } from './board/chalkboard.js';
 import { createDelta } from './board/delta.js';
 import { createTray, fullscreenButton, openWith } from './board/tray.js';
 import { createZoom, zoomButton } from './board/zoom.js';
-import { drawMarks } from './marks.js';
+import { drawKey, drawMarks } from './marks.js';
 import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
 import {
   hintsFor, taskFor, greeting, plain, keepSigns, answerPick, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
@@ -114,7 +114,7 @@ const chalk = createChalkboard({
 });
 const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
 openWith($('settings-open'), $('settings'));
-openWith($('rules-open'), $('rules'));
+openWith($('rules-open'), $('rules'), { onOpen: () => drawKey($('rules')) });
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
 createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details, .v4-why' });
 const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });

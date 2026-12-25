@@ -221,14 +221,14 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 .v4-card h2 { font-size: 1rem; margin: 0 0 0.4rem; }
 .v4-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; line-height: 1.45; }
 .v4-key-list { list-style: none; padding-left: 0 !important; }
-.v4-key-list li { margin-bottom: 0.2rem; }
-.v4-sw { display: inline-block; width: 1.6rem; height: 0.9rem; border-radius: 50%; border: 2.5px solid; vertical-align: middle; margin-right: 0.3rem; }
-.v4-sw-m { border-color: #d1495b; }
-.v4-sw-x { border-color: #3b8fd6; }
-.v4-sw-n { border-color: #e08a1e; border-radius: 3px; }
-.v4-card .v4-pos { color: #2e8b3e; font-weight: 700; }
-.v4-card .v4-neg { color: #d1495b; font-weight: 700; }
-.v4-card .v4-slash::after { border-top-color: #d1495b; }
+.v4-key-list li { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.35rem; }
+/* A piece of the board, to show a mark as it is drawn there (marks.js draws the ring or the box). */
+.v4-chip {
+  flex: none; display: grid; place-items: center; width: 5rem; height: 2.7rem; border-radius: 6px; background: var(--es-board);
+  color: var(--es-ink); font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: 1.35rem; line-height: 1.25;
+}
+.v4-chip > span { position: relative; filter: url(#es-chalk); }
+.v4-chip .es-var { font: inherit; font-size: 1.08em; padding: 0 0.02em; }
 
 /* A board with no room for the longest line: the right side of the products goes under the left. */
 @media (min-width: 641px) {
