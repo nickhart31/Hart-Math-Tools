@@ -142,12 +142,23 @@
 /* Beta, holding the chalk (well, her pencil). The page moves her. */
 .es-beta { position: absolute; left: 0; top: 0; width: 70px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 .es-beta[hidden] { display: none; }
-.es-with-beta .es-strip { min-height: 6.1rem; padding-right: 6rem; } /* room for Beta to wait beside the problem */
+.es-with-beta .es-strip { min-height: 6.1rem; padding-right: 13.5rem; } /* room for Beta to wait beside the problem */
 .es-beta svg { display: block; width: 100%; height: auto; }
 .es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 85% 86%; }
 @keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 .es-switch.es-sub { margin-left: 1.6rem; margin-top: -0.4rem; }
 .es-switch:has(input:disabled) { opacity: 0.5; cursor: default; }
+/* Her thought bubble, beside her in the strip while she waits. Two small puffs lead to her. */
+.es-thought {
+  position: absolute; right: 100px; z-index: 2; min-width: 0; max-width: 7rem; padding: 0.55rem 1rem; font-size: 0.98rem; font-weight: 700; line-height: 1.15;
+  color: #3d1f7a; background: #fffdf5; border: 2px solid #8b5fd6; border-radius: 45% 55% 50% 50% / 55% 50% 50% 45%; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.es-thought[hidden] { display: none; }
+.es-thought:hover { background: #f0e8ff; }
+.es-thought:focus-visible { outline: 3px solid var(--es-note); outline-offset: 2px; }
+.es-thought::before, .es-thought::after { content: ''; position: absolute; border-radius: 50%; background: #fffdf5; border: 2px solid #8b5fd6; }
+.es-thought::before { right: -13px; bottom: 6px; width: 9px; height: 9px; }
+.es-thought::after { right: -22px; bottom: 0; width: 5px; height: 5px; }
 /* The write toggle is the person's own choice, so it decides about .es-write; it starts off
    when the device asks for less motion. */
 @media (prefers-reduced-motion: reduce) { .es-new { animation: none; } }
@@ -164,11 +175,16 @@
 .es-delta.talking .es-delta-fig svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
 .es-bubble {
-  position: relative; margin: 0; padding: 0.5rem 0.8rem; cursor: pointer;
+  position: relative; margin: 0; padding: 0.5rem 2.1rem 0.5rem 0.8rem;
   background: #fffdf5; color: #1d2b25; border: 2px solid #2a9d8f; border-radius: 14px; font-size: 0.93rem; line-height: 1.35;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 }
-.es-bubble:empty, .es-bubble[hidden] { display: none; }
+.es-bubble[hidden], .es-bubble-hint[hidden] { display: none; }
+.es-can-hint .es-delta-fig, .es-can-hint .es-bubble { cursor: pointer; }
+.es-bubble-text { display: inline; margin: 0; }
+.es-bubble-hint { min-width: 0; margin-left: 0.3rem; padding: 0.05rem 0.6rem; font-size: 0.85rem; font-weight: 700; line-height: 1.4; color: #fff; background: #1f7a70; border: none; border-radius: 999px; }
+.es-bubble-close { position: absolute; top: 0; right: 0; min-width: 0; width: 2rem; height: 2rem; padding: 0; font-size: 1.2rem; line-height: 1; color: #44524c; background: none; border: none; }
+.es-bubble-hint:focus-visible, .es-bubble-close:focus-visible { outline: 3px solid #1f7a70; outline-offset: 1px; }
 .es-bubble::before { /* the tail, pointing at Delta */
   content: ''; position: absolute; left: -10px; bottom: 14px; width: 16px; height: 16px; background: #fffdf5;
   border-left: 2px solid #2a9d8f; border-bottom: 2px solid #2a9d8f; transform: rotate(45deg);
@@ -226,8 +242,10 @@
   .es-dock { flex-direction: column; align-items: stretch; gap: 0.4rem; min-height: 0; }
   .es-delta { flex: none; height: 4.6rem; }
   .es-delta-fig { width: 58px; }
-  .es-bubble { max-height: 4.5rem; overflow-y: auto; box-sizing: border-box; }
-  .es-bubble::before { display: none; } /* the bubble scrolls, which would cut the tail off */
+  /* A long note scrolls inside the bubble, with the hint button always in view beside it. */
+  .es-bubble { display: flex; flex: 1; max-height: 4.5rem; min-height: 3.6rem; padding-right: 4rem; box-sizing: border-box; }
+  .es-bubble-text { display: block; overflow-y: auto; }
+  .es-bubble-hint { position: absolute; right: 0.45rem; bottom: 0.4rem; padding: 0.15rem 0.6rem; }
 }
 
 /* Phones: the notes go under each line, and Delta's notes slide up from the bottom. */
@@ -239,7 +257,10 @@
   .es-boardcol { margin: 0 15px 0 8px; }
   .es-board-wrap { border-width: 8px; }
   .es-strip { min-height: 2.9rem; padding: 0.2rem 0.5rem; font-size: calc(1.4rem * var(--es-fit)); }
-  .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 4rem; }
+  .es-with-beta .es-strip { min-height: 4.6rem; padding-right: 8.2rem; }
+  .es-thought { right: 70px; max-width: 4.6rem; padding: 0.35rem 0.5rem; font-size: 0.8rem; }
+  .es-thought::before { right: -10px; width: 6px; height: 6px; }
+  .es-thought::after { right: -16px; width: 3px; height: 3px; }
   .es-beta { width: 52px; }
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
   .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
@@ -251,5 +272,5 @@
   .es-dock { padding: 0.35rem 8px 0.45rem; gap: 0.3rem; }
   .es-delta { height: 4.5rem; gap: 0.5rem; }
   .es-delta-fig { width: 48px; }
-  .es-bubble { font-size: 0.85rem; max-height: 4.5rem; padding: 0.35rem 0.6rem; }
+  .es-bubble { font-size: 0.85rem; padding: 0.35rem 3.8rem 0.35rem 0.6rem; }
 }

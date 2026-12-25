@@ -281,7 +281,9 @@ problem stays pinned in a strip at the top of the board. The work scrolls under 
 chalk, so nothing is erased. Long lines are written smaller to fit, and scroll sideways only if they
 still don't. Beta waits in the strip.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
-view stays put until they press **Back to current** or scroll down again. The settings and sign rules are further down the page.
+view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
+same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the
+moves to pick from) and hides while she is writing. The settings and sign rules are further down the page.
 
 ## Showing Work
 
