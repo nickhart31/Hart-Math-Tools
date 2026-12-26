@@ -426,8 +426,9 @@ showing-work-v2/
 - **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.
-- **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms* when a
-  group has three or more terms. The student taps or types two numbers and types what they make. Each line is checked, and the last answer is
+- **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms* for
+  every group. With two terms, the student types what they make. With more, they tap or type two numbers at a time. The box in the step that the work is
+  for lights up (`showLink` in `page.js`). Each line is checked, and the last answer is
   copied into its box in the step. It is optional, and a slip in it isn't counted as a wrong try. The step's note goes above it, and it stays
   when the notes are closed. A problem that will need it has room for it from the start (`wantsMargin`), and it takes no height of its own
   (`fitMargins` in `page.js`), so the algebra doesn't move. On a phone it is under the step. To give another step this space, make its sheets in

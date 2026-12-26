@@ -74,8 +74,8 @@ function prompt(w) {
 }
 // ---- The work in the margin (margin.js) ----
 
-/** Where there are three or more like terms, there is a space to add them up a pair at a time. */
-const MANY = 3;
+/** Every group of like terms has a space to add it up in. */
+const MANY = 2;
 function openMargin(w) {
   const line = current(w);
   if (w.phase !== 'result' || stageOf(w) || line.margin || line.op.move !== 'combine') return;

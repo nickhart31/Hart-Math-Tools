@@ -11,7 +11,7 @@ import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { canType, isPrime, matches, minusFor, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
-import { KEYS, chosen, isDone, left } from './margin.js';
+import { KEYS, chosen, isDone, isPair, left, sumText } from './margin.js';
 import { MOVES, amounts, isSum, needsTap, opposite, sheetsOf } from './steps.js';
 import { canClear, doneText, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
@@ -383,7 +383,6 @@ const madeHtml = ({ t, text }) => {
   const [, sign, n, d] = /^(\u2212?)(\d+)\/(\d+)$/.exec(text) ?? [];
   return d ? sign + FR(n, d) : termHtml(t);
 };
-const plusHtml = (a, b) => `${madeHtml(a)} + ${b.t.v.p < 0 ? `(${madeHtml(b)})` : madeHtml(b)}`;
 const BOXES = { a: 'First number', b: 'Second number', c: 'What they make' };
 /** The work in the margin beside a step: the lines that are done, the numbers left to tap, and the open line. */
 function marginHtml(w, line, active) {
@@ -394,13 +393,16 @@ function marginHtml(w, line, active) {
     const done = isDone(q);
     const rows = q.rows.map((r, i) => {
       const last = done && i === q.rows.length - 1;
-      return `<p class="sw-mrow">${plusHtml(r.a, r.b)} = <span${last ? ` class="sw-made ${r.c.t.v.p < 0 ? 'v4-neg' : 'v4-pos'}" data-made="${q.id}"` : ''}>${madeHtml(r.c)}</span></p>`;
+      return `<p class="sw-mrow">${sumText(q, r.a, r.b, madeHtml)} = <span${last ? ` class="sw-made ${r.c.t.v.p < 0 ? 'v4-neg' : 'v4-pos'}" data-made="${q.id}"` : ''}>${madeHtml(r.c)}</span></p>`;
     }).join('');
-    if (!active || done) return `<div class="sw-sheet">${rows}</div>`;
+    // A longer group is named, so it is plain which work goes with which. A pair names itself.
+    const name = isPair(q) || sheets.length < 2 ? '' : `<p class="sw-mfor">${signsDropped(q.terms.map(({ t }) => t))}</p>`;
+    if (!active || done) return `<div class="sw-sheet" data-sheet="${q.id}">${name}${rows}</div>`;
     const on = Object.values(chosen(q, w));
     const tiles = left(q).map((n, i) => `<button type="button" class="sw-tile" data-num="${q.id}:${i}" aria-pressed="${on.includes(i)}" aria-label="${esc(n.text)}">${madeHtml(n)}</button>`).join('');
     const [a, b, c] = KEYS.map((key) => `<input class="sw-box" type="text" data-work="${q.id}:${key}" value="${esc(q.cur[key])}" aria-label="${BOXES[key]}" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`);
-    return `<div class="sw-sheet">${rows}<p class="sw-mask">${q.rows.length ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${a} + ${b} = ${c}</p></div>`;
+    if (isPair(q)) return `<div class="sw-sheet" data-sheet="${q.id}"><p class="sw-mrow">${sumText(q, ...q.terms, madeHtml)} = ${c}</p></div>`;
+    return `<div class="sw-sheet" data-sheet="${q.id}">${name}${rows}<p class="sw-mask">${q.rows.length ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${a} + ${b} = ${c}</p></div>`;
   }).join('')}`;
 }
 
