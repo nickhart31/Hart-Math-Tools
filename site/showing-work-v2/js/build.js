@@ -11,7 +11,7 @@
 //   'write'   dividing: the number on top written as a product, and the sign of the answer
 //   'cut'     what cancels: crossed out, one on the top with one on the bottom, or two opposites
 // tokens are the terms that can be dragged, { id: term }, and spots what was put where, { id: token id }.
-import { add, factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
+import { factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
 import { SIDES, current } from '../../showing-work/js/work.js';
 import { canceled } from './cancels.js';
 
@@ -185,22 +185,6 @@ export function groupOrder(stage, spots = stage.spots) {
   return null;
 }
 
-/**
- * The like terms in the spots of a group as they are written under it: 8x − 3x when what is there so far is
- * larger, 3x + (−8x) when it isn't. Each is { sign, t, parens }.
- */
-export function simpler(terms) {
-  let sum = rat(0);
-  return terms.map((t, i) => {
-    const minus = t.v.p < 0;
-    const larger = sum.p * t.v.q > -t.v.p * sum.q;
-    sum = add(sum, t.v);
-    if (i === 0) return { sign: minus ? '-' : '', t: size(t) };
-    if (!minus) return { sign: '+', t };
-    return larger ? { sign: '-', t: size(t) } : { sign: '+', t, parens: true };
-  });
-}
-
 /** Puts a token in a spot. Returns '' if it goes there, or why it doesn't. */
 export function place(stage, spot, token) {
   const t = stage.tokens[token];
@@ -353,6 +337,4 @@ function empty(stage) {
 
 /** The common denominator that keeps the numbers smallest. */
 export const lcdOf = (terms) => terms.reduce((m, t) => lcm(m, t.v.q), 1);
-/** The sum of like terms. */
-export const sumOf = (terms) => makeTerm(terms[0].k, terms.reduce((a, t) => add(a, t.v), rat(0, 1, terms[0].v.d)));
 export { pairSpots, groupSpots, size };

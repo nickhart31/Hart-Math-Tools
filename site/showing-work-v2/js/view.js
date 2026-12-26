@@ -5,10 +5,10 @@
 // A row is { key, kind, part, ... }. A row keeps its key while it says the same thing, so the page can tell
 // which rows are new and have the chalk write only those. A row with live has boxes in it.
 import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, sideText, termBody, termText, topAndBottom } from '../../js/lib/terms.js';
-import { FR, V } from '../../equation-steps-v4/js/steps.js';
+import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { allPlaced, groupSpots, leftOf, pairOrder, pairSpots, simpler, size, stageOf } from './build.js';
+import { allPlaced, groupSpots, leftOf, pairOrder, pairSpots, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { MOVES, amounts, isSum, signsOf } from './steps.js';
@@ -190,13 +190,13 @@ function sumsSide(w, line, s, after) {
   return `<span class="es-expr">${joinTerms(inOrder(line, s, w.v).map(({ t, group }) => {
     if (!group) return alone(t);
     const terms = groupSpots(group).map((id) => stage.tokens[stage.spots[id]]);
-    const text = simpler(terms).map(({ sign, t: q, parens }, p) => (p ? ` ${sign === '-' ? MINUS : '+'} ` : sign && MINUS) + (parens ? `(${termHtml(q)})` : termHtml(q))).join('');
     const kinds = stage.groups.filter((g) => g.s === s).map((g) => ({ g, k: line[s][g.idx[0]].k }));
     const own = kinds.find((q) => q.k === terms[0].k).g; // the boxes go by the first term of a kind
-    return { html: under(`(${text})`, answerHtml(w, line, s, s + own.idx[0], after, `${sideText(terms)}, ${sideName(s)} side`)) };
+    return { html: under(`(${signsDropped(terms)})`, answerHtml(w, line, s, s + own.idx[0], after, `${sideText(terms)}, ${sideName(s)} side`)) };
   }))}</span>`;
 }
-const allMinus = (line) => { const st = line.build.stages[0]; return Object.values(st.tokens).every(Boolean) && st.groups.every((g) => g.idx.every((i) => line[g.s][i].v.p < 0)); };
+// As on the v4 board, the line with every sign is left out when no + sign would go away.
+const everySign = (line) => line.build.stages[0].groups.some((g) => canDropSigns(g.idx.map((i) => line[g.s][i])));
 
 // Every term over what both sides are divided by, or next to what they are multiplied by.
 function denSide(line, s, stage = null) {
@@ -310,7 +310,7 @@ function buildRows(w, line, stage, full, add) {
   }
   if (has('groups')) {
     const live = stage?.kind === 'groups';
-    if (live || !allMinus(line)) add(live ? 'signs-live' : 'signs', { kind: 'eq', prod: true, live, ...both((s) => groupsSide(w, line, s, live)) });
+    if (live || everySign(line)) add(live ? 'signs-live' : 'signs', { kind: 'eq', prod: true, live, ...both((s) => groupsSide(w, line, s, live)) });
     if (!live) add(done ? 'prod' : 'prod-live', { kind: 'eq', prod: true, live: !done, ...both((s) => sumsSide(w, line, s, stage ? null : full?.[s])) });
   }
   if (op.move === '/' || op.move === '*') {

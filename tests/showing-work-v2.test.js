@@ -7,7 +7,7 @@ import { solveSteps, nextMove, solvedState } from '../site/equation-steps-v4/js/
 import { termText } from '../site/js/lib/terms.js';
 import { columns, conclude, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
-import { readProduct, simpler, spotsOf, stageOf } from '../site/showing-work-v2/js/build.js';
+import { readProduct, spotsOf, stageOf } from '../site/showing-work-v2/js/build.js';
 import { amounts, canRetype, chooseSign, drop, review, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
@@ -241,12 +241,6 @@ test('the sign of a dragged term is chosen, and one that makes no 0 is explained
 });
 
 test('like terms are written with every sign, then more simply', () => {
-  const text = (...ts) => simpler(ts).map(({ sign, t, parens }) => `${sign}${parens ? `(${termText(t)})` : termText(t)}`).join(' ');
-  assert.equal(text(X(8), X(-3)), '8x -3x');
-  assert.equal(text(X(3), X(-8)), '3x +(−8x)');
-  assert.equal(text(X(5), X(-5)), '5x +(−5x)');
-  assert.equal(text(X(-3), X(8), X(-2)), '-3x +8x -2x');
-  assert.equal(text(X(8), X(-3), X(-9)), '8x -3x +(−9x)');
   const w = newWork({ left: [N(-5), X(8), X(-3), N(12)], right: [N(22)] });
   startMove(w, 'combine');
   const [n, x] = stageOf(w).groups;
