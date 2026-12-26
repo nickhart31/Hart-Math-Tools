@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { solveSteps, choices, makeStep, fractionProblem, branchAfter, solvedState, factored } from '../site/equation-steps-v4/js/steps.js';
+import { solveSteps, makeStep, fractionProblem, branchAfter, solvedState, factored } from '../site/equation-steps-v4/js/steps.js';
+import { choices, sameLine } from '../site/equation-steps-v4/js/choices.js';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
 import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v4/js/make.js';
-import { hintsFor, greeting, answerPick, praiseFor, solvedWords, plain, keepSigns } from '../site/equation-steps-v4/js/coach.js';
+import { hintsFor, greeting, answerPick, answerEarly, praiseFor, solvedWords, plain, keepSigns } from '../site/equation-steps-v4/js/coach.js';
 import { sideText, term } from '../site/js/lib/terms.js';
 
 function seeded(seed) {
@@ -126,26 +127,96 @@ test('each step has a title, a short summary, details, and two hints', () => {
   }
 });
 
-test('pick each step: three or four moves, at least one good one and one mistake', () => {
-  const r = seeded(5);
-  for (const eq of problems) {
-    let st = { L: eq.left, R: eq.right };
-    const v = eq.solveFor;
-    for (let n = 0; n < 12 && !solvedState(st, v); n++) {
-      const opts = choices(eq, st, r);
-      assert.ok(opts.length >= 3 && opts.length <= 4, `${eq.text}: ${opts.length} moves`);
-      assert.deepEqual(opts.map((o) => o.key), ['A', 'B', 'C', 'D'].slice(0, opts.length));
-      assert.ok(opts.some((o) => o.kind === 'good'), eq.text);
-      assert.ok(opts.some((o) => o.kind === 'wrong' && o.why), eq.text);
-      assert.equal(new Set(opts.map((o) => o.label)).size, opts.length, `${eq.text}: no move twice`);
-      // Take a good move other than the first one now and then, so other paths get tested too.
-      const good = opts.filter((o) => o.kind === 'good');
-      const pick = good[Math.floor(r() * good.length)];
-      assert.ok(makeStep(st, v, pick.move), `${eq.text}: ${pick.label}`);
-      st = pick.step.after;
-    }
-    assert.ok(solvedState(st, v), `${eq.text}: good moves get to the answer`);
+// Goes through a problem at a support level, taking a good move each time. visit(choices, state) checks each step.
+function walk(eq, support, r, used, visit) {
+  let st = { L: eq.left, R: eq.right };
+  const v = eq.solveFor;
+  for (let n = 0; n < 14 && !solvedState(st, v); n++) {
+    const opts = choices(eq, st, support, { used, rng: r });
+    visit(opts, st);
+    // Take a good move other than the first one now and then, so other paths get tested too.
+    const good = opts.flatMap((o) => (o.kind === 'ask' ? o.ask.options : [o])).filter((o) => o.kind === 'good');
+    assert.ok(good.length, `${eq.text}, ${support}: a good move`);
+    const pick = good[Math.floor(r() * good.length)];
+    assert.ok(makeStep(st, v, pick.move), `${eq.text}: ${pick.label}`);
+    st = pick.step.after;
   }
+  assert.ok(solvedState(st, v), `${eq.text}: good moves get to the answer`);
+}
+const said = (o) => plain(o.label).replace(/\s+/g, ' ');
+
+test('support levels A and B: always four different moves, with right ones and mistakes', () => {
+  const r = seeded(5);
+  const used = new Map();
+  for (const support of ['a', 'b']) {
+    for (const eq of problems) {
+      walk(eq, support, r, used, (opts, st) => {
+        const at = `${support}: ${sideText(st.L)} = ${sideText(st.R)}`;
+        assert.deepEqual(opts.map((o) => o.key), ['A', 'B', 'C', 'D'], at);
+        assert.equal(new Set(opts.map(said)).size, 4, `${at}: no move twice`);
+        assert.ok(opts.some((o) => o.kind === 'wrong'), `${at}: a mistake`);
+        assert.ok(opts.every((o) => o.kind === 'good' || o.why), at);
+        for (const o of opts) assert.equal(/ to get /.test(said(o)), support === 'a', `${at}: ${said(o)}`);
+      });
+    }
+  }
+});
+
+test('what a Level A choice says it gives is true for the moves that are allowed, and never for a mistake', () => {
+  const r = seeded(11);
+  for (const eq of problems) {
+    walk(eq, 'a', r, new Map(), (opts, st) => {
+      for (const o of opts) {
+        const { state } = o.result;
+        if (state) assert.equal(sameLine(state, st), o.kind !== 'wrong', `${sideText(st.L)} = ${sideText(st.R)}: ${said(o)}`);
+        if (o.step) assert.ok(sameLine(o.step.after, st), said(o));
+      }
+    });
+  }
+});
+
+test('the mistakes keep changing from step to step', () => {
+  const r = seeded(3);
+  const used = new Map();
+  for (const eq of problems.slice(0, 40)) walk(eq, 'a', r, used, () => {});
+  assert.ok(used.size >= 15, `${used.size} kinds of mistake`);
+  // The same step twice in a row gives different choices.
+  const eq = { solveFor: 'x' };
+  const st = { L: [G(-10, [X(1), N(-24)]), X(-12), N(36)], R: [X(6), N(24)] };
+  const seen = new Map();
+  const sets = Array.from({ length: 6 }, () => choices(eq, st, 'a', { used: seen, rng: r }).map(said).sort().join('|'));
+  assert.ok(new Set(sets).size >= 4);
+});
+
+test('support level C: the same list on every step, with no "it is solved"', () => {
+  const r = seeded(7);
+  const list = ['Distribute', 'Combine like terms', 'Clear the fractions', 'Add to both sides', 'Subtract from both sides', 'Multiply both sides', 'Divide both sides'];
+  for (const eq of problems) {
+    walk(eq, 'c', r, new Map(), (opts, st) => {
+      const at = `${sideText(st.L)} = ${sideText(st.R)}`;
+      assert.deepEqual(opts.map(said), list, at);
+      for (const o of opts) {
+        if (o.kind !== 'ask') { assert.ok(o.step || o.why, `${at}: ${said(o)}`); continue; }
+        assert.ok(o.ask.options.length >= 1 && o.ask.options.length <= 8, `${at}: ${said(o)} has ${o.ask.options.length}`);
+        assert.equal(new Set(o.ask.options.map(said)).size, o.ask.options.length, `${at}: ${said(o)}, no amount twice`);
+        // Doing the same to both sides is never called wrong.
+        for (const q of o.ask.options) {
+          assert.ok(['good', 'meh', 'early'].includes(q.kind) && q.tag && q.key, `${at}: ${q.tag}`);
+          if (q.step) assert.ok(sameLine(q.step.after, st), `${at}: ${q.tag}`);
+          else assert.ok(q.why, `${at}: ${q.tag}`);
+        }
+      }
+    });
+  }
+  // Every right move is accepted: here x can go to either side, and either constant can be moved after.
+  const ask = (st, type) => choices({ solveFor: 'x' }, st, 'c').find((o) => o.type === type).ask.options;
+  const st = { L: [X(-22), N(276)], R: [X(6), N(24)] };
+  assert.equal(ask(st, 'ask-add').find((o) => said(o) === '22x').kind, 'good');
+  assert.equal(ask(st, 'ask-subtract').find((o) => said(o) === '6x').kind, 'good');
+  assert.equal(ask(st, 'ask-add').find((o) => said(o) === '24').kind, 'meh');
+  const last = { L: [X(-7)], R: [N(21)] };
+  assert.equal(ask(last, 'ask-divide').find((o) => said(o) === '−7').kind, 'good');
+  assert.equal(ask(last, 'ask-divide').find((o) => said(o) === '7').kind, 'early');
 });
 
 test('Delta: hello, answers to picks, and fractions as a/b', () => {
@@ -153,6 +224,7 @@ test('Delta: hello, answers to picks, and fractions as a/b', () => {
   assert.match(greeting(example2, first, 'pick', true, () => 0), /Pick a move/);
   assert.match(greeting(example2, first, 'read', true, () => 0), /keep them, or clear them/);
   assert.match(answerPick({ kind: 'wrong', why: 'Both sides.' }, []), /Pick again/);
+  assert.match(answerEarly({ why: 'Allowed.' }), /Pick another move/);
   assert.match(answerPick({ kind: 'meh', why: 'Allowed.' }, []), /Undo/);
   assert.equal(plain('Add <span class="es-frac"><span>3</span><span>2</span></span> to both sides'), 'Add 3/2 to both sides');
 });

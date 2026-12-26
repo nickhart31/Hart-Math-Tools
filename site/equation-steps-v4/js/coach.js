@@ -84,6 +84,9 @@ export function answerPick(choice, others, { tries = 0, streak = 0 } = {}, rng =
   return [yes, praiseFor(choice.step), others.length ? `${plain(others.join(' or '))} would work too.` : ''].filter(Boolean).join(' ');
 }
 
+/** What Delta says to a move that is allowed, when something else is easier first. */
+export const answerEarly = (choice) => `${plain(choice.why)} Pick another move.`;
+
 /** What Delta says after a long pause on a step. */
 export const STILL_THERE = 'Take your time. If you\'d like some help, press Hint.';
 
