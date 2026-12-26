@@ -1,0 +1,577 @@
+// Showing Work v2: the student solves an equation by picking a move and typing each step on the v4
+// chalkboard. The rules are the first version's (../../showing-work/js/work.js). The board, the helpers
+// and the equation settings are v4 Equation Steps' own files, so changes there reach this page too.
+import { makeEquation, readChoices, canCancel } from '../../equation-steps-v4/js/make.js';
+import { equationForm } from '../../equation-steps-v4/js/form.js';
+import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
+import { solveSteps } from '../../equation-steps-v4/js/steps.js';
+import { keepSigns, taskFor } from '../../equation-steps-v4/js/coach.js';
+import { drawKey, drawMarks } from '../../equation-steps-v4/js/marks.js';
+import { createBeta } from '../../equation-steps-v4/js/board/beta.js';
+import { createChalkboard } from '../../equation-steps-v4/js/board/chalkboard.js';
+import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
+import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
+import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
+import { MOVES, chooseMove, conclude, current, fix, isolated, newWork, setValue, togglePick } from '../../showing-work/js/work.js';
+import { canRetype, isSlip, review, setMode, stepBack, submitStep, tally } from './steps.js';
+import { boardRows, sameRows, sideHtml } from './view.js';
+import {
+  ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
+} from './coach.js';
+
+const $ = (id) => document.getElementById(id);
+const board = $('board');
+
+// ---- Settings ----
+const KEY = 'sw2-settings';
+const CALM = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const TOUCH = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+const PACES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]; // how fast Beta writes
+function loadSettings() {
+  let s = {};
+  // The first visit starts with the equations picked in the first version.
+  try { s = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem('sw-settings')) || {}; } catch { /* nothing saved, or private mode */ }
+  const flag = (name, start) => (typeof s[name] === 'boolean' ? s[name] : start);
+  return {
+    ...readChoices(s),
+    mode: s.mode === 'end' ? 'end' : 'step',
+    write: flag('write', !CALM), beta: flag('beta', false), coach: flag('coach', true), move: flag('move', !CALM), pad: flag('pad', TOUCH),
+    pace: PACES.includes(s.pace) ? s.pace : 0.5,
+  };
+}
+const settings = loadSettings();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
+function firstVisit() {
+  try {
+    const first = !localStorage.getItem('sw2-tray-seen');
+    localStorage.setItem('sw2-tray-seen', '1');
+    return first;
+  } catch { return true; }
+}
+equationForm($('equation-options'), settings, 'es', () => { save(); newProblem(); });
+
+/** A switch in the settings that saves itself. */
+function toggle(name, onChange) {
+  const input = $(`${name}-toggle`);
+  input.checked = settings[name];
+  input.addEventListener('change', () => { settings[name] = input.checked; save(); onChange(); });
+}
+toggle('write', () => {
+  $('beta-toggle').disabled = !settings.write;
+  if (!settings.write) chalk.finishWriting();
+  beta.sync();
+});
+$('beta-toggle').disabled = !settings.write;
+toggle('beta', () => { beta.sync(); updateControls(); });
+toggle('coach', () => { delta.sync(); updateControls(); if (settings.coach && delta.quiet) say(greeting(eq), 'New problem'); });
+toggle('move', () => { delta.sync(); react('wave'); });
+toggle('pad', () => { syncPad(); updateControls(); });
+
+// Beta's speed: a slider on the ledge, and on phones, where the ledge has no room, one in the settings.
+const paceInputs = [...document.querySelectorAll('.es-pace input')];
+function showPace() {
+  for (const input of paceInputs) {
+    input.value = settings.pace;
+    input.setAttribute('aria-valuetext', `${settings.pace.toFixed(1)} of full speed`);
+    input.nextElementSibling.textContent = settings.pace.toFixed(1);
+  }
+}
+for (const input of paceInputs) {
+  input.addEventListener('input', () => { settings.pace = PACES[Math.round(input.value * 10) - 1]; save(); showPace(); });
+}
+showPace();
+
+// ---- The board, and the helpers on it ----
+let eq = null;
+let work = null;
+let check = null; // the lines that put the answer back in the problem
+let rows = []; // what is on the board (view.js); row 1 is line 1, and line 0 is the problem
+let problemNo = 0;
+let tries = 0; // wrong tries on this step
+let hinted = false; // whether a hint was given for this step
+let misses = 0; // wrong tries on this problem
+let streak = 0; // steps in a row that were right the first time
+let hint = { key: '', level: 0 };
+let feedback = { text: '', kind: '' }; // what Delta said, shown over the moves while Delta is off
+
+// The columns are sized before the board fits its writing, which it also does when its font arrives.
+document.fonts?.addEventListener?.('loadingdone', alignColumns);
+document.fonts?.ready.then(alignColumns);
+const beta = createBeta({
+  stage: $('boardcol'), frame: $('frame'), strip: $('strip'), view: $('scroll'), shelf: $('shelf'),
+  isOn: () => settings.write && settings.beta,
+  canMove: () => settings.move,
+  pace: () => settings.pace,
+  onThought: goOn,
+});
+const chalk = createChalkboard({
+  board, strip: $('strip'), scroller: $('scroll'), wrap: $('frame'), beta,
+  isWriting: () => settings.write,
+  marks: drawMarks,
+  back: $('back'),
+  isDone: () => work?.phase === 'solved',
+});
+const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
+openWith($('settings-open'), $('settings'));
+openWith($('rules-open'), $('rules'), { onOpen: () => drawKey($('rules')) });
+fullscreenButton($('fullscreen'), $('fullscreen-label'));
+createZoom({ board, dialog: $('zoom'), marks: drawMarks });
+const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, canMove: () => settings.move, onHint: giveHint });
+
+function say(text, why, expr = 'happy', how = {}) {
+  feedback = { text, kind: how.kind ?? 'good' };
+  delta.say(keepSigns(text), why, expr, how);
+}
+function hush() {
+  feedback = { text: '', kind: '' };
+  delta.hideBubble();
+}
+function react(name) {
+  delta.play(name);
+  beta.play(name);
+}
+let partyTimer = 0;
+let party = ''; // the move for when the last line is written
+function partyWhenWritten(name) {
+  clearTimeout(partyTimer);
+  party = name;
+  partyTimer = setTimeout(() => { party = ''; react(name); }, chalk.writingFor);
+}
+
+// ---- Drawing the work ----
+
+// Makes the columns of a step as wide in every row, so each term stays over what is written under it.
+// In em, so they still fit when the board makes its writing smaller.
+function alignColumns() {
+  const groups = Map.groupBy ? Map.groupBy(board.querySelectorAll('.sw-side'), (s) => s.dataset.cols)
+    : [...board.querySelectorAll('.sw-side')].reduce((m, s) => m.set(s.dataset.cols, [...(m.get(s.dataset.cols) ?? []), s]), new Map());
+  board.classList.add('es-measure'); // hidden lines have a size while this is on
+  for (const sides of groups.values()) {
+    const wide = [];
+    for (const s of sides) {
+      s.style.gridTemplateColumns = '';
+      const em = parseFloat(getComputedStyle(s).fontSize);
+      for (const c of s.querySelectorAll('[data-col]')) {
+        c.style.justifySelf = 'start';
+        wide[c.dataset.col] = Math.max(wide[c.dataset.col] ?? 0, c.offsetWidth / em);
+        c.style.justifySelf = '';
+      }
+    }
+    const template = Array.from(wide, (w) => `minmax(max-content, ${(w ?? 0).toFixed(3)}em)`).join(' ');
+    for (const s of sides) s.style.gridTemplateColumns = template;
+  }
+  board.classList.remove('es-measure');
+}
+
+function headHtml(row) {
+  let pill = '';
+  if (row.marked) pill = '<span class="v4-picked sw-again">Look at this step again</span>';
+  else if (row.graded) {
+    const how = row.hinted ? 'With a hint' : row.tries ? `Got it on try ${row.tries + 1}` : 'First try';
+    pill = `<span class="v4-picked${row.tries || row.hinted ? ' v4-meh' : ''}">${how}</span>`;
+  }
+  const name = row.no ? `step ${row.no}` : row.check ? 'the check' : 'the answer';
+  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${keepSigns(row.title)}${pill}${row.live ? '' : zoomButton(name)}`;
+}
+
+/** Draws the work. writes: whether the chalk writes the rows that are new, or they appear at once. */
+function draw(writes = true) {
+  const before = rows;
+  rows = boardRows(work, check);
+  chalk.clear();
+  chalk.startPart(0);
+  chalk.pin('es-task v4-task', `<span class="v4-no">${problemNo}</span><span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
+  chalk.pin('es-l', `<span class="es-expr">${sideHtml(eq.left)}</span>`);
+  chalk.pin('es-eq', '=');
+  chalk.pin('es-r', `<span class="es-expr">${sideHtml(eq.right)}</span>`);
+  const boxed = rows.findLastIndex((r) => r.answer); // the answer is boxed once, where it is final
+  rows.forEach((row, i) => {
+    const u = i + 1;
+    chalk.startPart(row.part);
+    if (row.kind === 'head') {
+      chalk.cell(row.check ? 'es-checkhead v4-head' : 'v4-head', headHtml(row), u);
+      const size = rows.filter((r) => r.part === row.part).length;
+      chalk.cell('es-note v4-sum', row.summary ? `<p>${keepSigns(row.summary)}</p>` : '', u, size).dataset.fade = '';
+      return;
+    }
+    if (row.kind === 'verdict') { chalk.cell('es-verdict', `<span>${row.html}</span>`, u); return; }
+    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}`;
+    const l = chalk.cell(`es-l${cls}`, row.l, u);
+    chalk.cell(`es-eq${cls}`, row.kind === 'op' ? '' : '=', u);
+    const r = chalk.cell(`es-r${cls}`, row.r + (row.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
+    if (row.live) l.dataset.fade = r.dataset.fade = ''; // boxes to type in appear at once
+  });
+  syncPad();
+  alignColumns();
+  const same = sameRows(before, rows);
+  chalk.hideAfter(writes ? same : rows.length);
+  chalk.fit();
+  chalk.show(rows.length, writes ? 'write' : false);
+}
+
+const slots = () => [...board.querySelectorAll('[data-slot]')];
+/** Puts the cursor in the first box marked wrong, or else the first empty one. */
+function focusBox() {
+  const all = slots();
+  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick]');
+  to?.focus({ preventScroll: true });
+  return Boolean(to);
+}
+function markWrong() {
+  for (const s of slots()) {
+    if (work.bad.includes(s.dataset.slot)) s.setAttribute('aria-invalid', 'true'); else s.removeAttribute('aria-invalid');
+  }
+}
+
+// ---- The controls ----
+const BADGE = { distribute: '( )', combine: '≡', '+': '+', '-': '−', '*': '×', '/': '÷' };
+function moveButton(id, label, badge, onPick, cls = '') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `v4-opt${cls}`;
+  b.innerHTML = `<span class="v4-key" aria-hidden="true">${badge}</span><span>${label}</span>`;
+  b.dataset.move = id;
+  b.addEventListener('click', onPick);
+  $('moves').append(b);
+}
+for (const m of MOVES) moveButton(m.id, m.label.replace(/^[+−×÷] /, ''), BADGE[m.id], () => pickMove(m.id));
+for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id === 'all' ? '∞' : '∅', () => pickVerdict(id), ' sw-verdict');
+
+const stepNo = () => work.lines.filter((q) => q.op).length + 1;
+let finishTimer = 0; // until there is nothing left to finish
+function updateControls() {
+  const { phase } = work;
+  const typing = ['combine', 'place', 'result'].includes(phase);
+  const done = phase === 'solved';
+  const ready = work.mode === 'end' && phase === 'pick' && Boolean(current(work).verdict || isolated(current(work), work.v));
+  const count = phase === 'place' ? work.msg : typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? { combine: 'click the like terms.', result: current(work).op?.move === 'distribute' ? 'multiply each term inside.' : 'what is left?' }[phase] : work.msg}`
+    : phase === 'review' ? 'One step needs another look.' : done ? (current(work).verdict ? 'Solved.' : 'Solved and checked.')
+      : ready ? 'Ready to check your work?' : `Step ${stepNo()}: what would you do next?`;
+  $('count').textContent = phase === 'place' && work.tone === 'err' ? `Step ${work.lines.length}: type it on both sides.` : keepSigns(count);
+  $('moves').hidden = phase !== 'pick' || ready;
+  // Offered whenever the variable can cancel out, so the buttons don't give the answer away.
+  for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
+  $('submit').hidden = !typing;
+  $('submit').textContent = phase === 'result' && work.mode === 'step' ? 'Check this step' : 'Next';
+  $('review').hidden = !ready;
+  $('fix').hidden = phase !== 'review';
+  $('undo').hidden = phase === 'review';
+  $('undo').disabled = phase === 'pick' && work.lines.length === 1 && !current(work).verdict;
+  $('undo').textContent = typing && !canRetype(work) ? 'Different move' : 'Undo';
+  $('hide').disabled = $('eraser').disabled = phase === 'pick' && work.lines.length === 1;
+  $('hint').hidden = !settings.coach || done || phase === 'review';
+  $('hint').classList.toggle('v4-glow', tries > 1 && !hinted);
+  $('new').classList.toggle('secondary', !done);
+  $('pad').hidden = !settings.pad || !['place', 'result'].includes(phase);
+  $('feedback').hidden = settings.coach || !feedback.text;
+  $('feedback').textContent = keepSigns(feedback.text);
+  $('feedback').className = `v4-fb v4-fb-${feedback.kind}`;
+  // Beta can be slow, so the last lines can be finished at once.
+  const wait = done && settings.beta ? chalk.writingFor : 0;
+  $('finish').hidden = wait < 1000;
+  clearTimeout(finishTimer);
+  if (wait >= 1000) finishTimer = setTimeout(updateControls, wait - 900);
+  $('chalk').disabled = done;
+  $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
+  delta.offerHint(!$('hint').hidden);
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : ready || typing ? 'Check' : 'Pick a move');
+}
+// Beta's bubble and the chalk do the one thing there is to do next.
+function goOn() {
+  const main = ['submit', 'review', 'fix'].map($).find((b) => !b.hidden);
+  if (main) { main.click(); return; }
+  $('moves').classList.remove('v4-look');
+  void $('moves').offsetWidth;
+  $('moves').classList.add('v4-look');
+  $('moves').querySelector('.v4-opt')?.focus();
+}
+/** Shows the work after something was done to it, and puts the keyboard where the student needs it next. */
+function refresh(writes = true) {
+  draw(writes);
+  updateControls();
+  if (focusBox()) return;
+  const next = { pick: $('review').hidden ? $('moves').firstElementChild : $('review'), review: $('fix'), solved: $('new') }[work.phase];
+  next?.focus({ preventScroll: true });
+}
+
+// ---- Doing the work ----
+function newStep() { tries = 0; hinted = false; }
+
+function pickMove(id) {
+  if (work.phase !== 'pick') return;
+  tray.tuck();
+  forgetWipe();
+  const label = MOVES.find((m) => m.id === id).label.replace(/^[+−×÷] /, '');
+  chooseMove(work, id);
+  if (work.tone === 'err') {
+    react('nod');
+    say(`${work.msg} Pick another move.`, `You picked ${label}`, 'think', { kind: 'meh' });
+    updateControls();
+    return;
+  }
+  hush();
+  refresh();
+}
+function pickVerdict(id) {
+  if (work.phase !== 'pick') return;
+  tray.tuck();
+  forgetWipe();
+  conclude(work, id);
+  if (work.tone === 'err') { wrong(`You said ${VERDICTS[id].toLowerCase()}`); return; }
+  hush();
+  finishIfSolved(`You said ${VERDICTS[id].toLowerCase()}`);
+  refresh();
+}
+function wrong(why) {
+  if (isSlip(work.msg)) say(work.msg, why, 'think', { kind: 'meh' });
+  else {
+    tries++;
+    misses++;
+    streak = 0;
+    react('nod');
+    say(answerWrong(work.msg, tries), why, 'happy', { kind: 'wrong' });
+  }
+  markWrong();
+  updateControls();
+  if (slots().length) focusBox();
+}
+function finishIfSolved(why) {
+  if (work.phase !== 'solved') return false;
+  check = current(work).verdict ? null : solveSteps(eq).find((s) => s.check) ?? null;
+  // Once the board has been drawn, so it waits for the chalk.
+  setTimeout(() => { if (work.phase === 'solved') { partyWhenWritten('party'); updateControls(); } });
+  const other = /You could also write it as .*$/.exec(work.msg)?.[0] ?? '';
+  say(`${solvedWords(work, misses)} ${other}`.trim(), why);
+  return true;
+}
+function submitWork() {
+  if (!['combine', 'place', 'result'].includes(work.phase)) return;
+  forgetWipe();
+  const line = current(work);
+  const phase = work.phase;
+  const finished = submitStep(work);
+  if (work.tone === 'err') { wrong(`Step ${work.lines.length}`); return; }
+  if (!finished) { hush(); refresh(); return; }
+  Object.assign(line, { tries, hinted });
+  const why = `You finished step ${work.lines.indexOf(line) + 1}`;
+  if (work.mode === 'step') {
+    streak = tries || hinted ? 0 : streak + 1;
+    const answer = answerRight(line, { tries, streak });
+    if (!finishIfSolved(why)) {
+      react('cheer');
+      say(answer, why, 'happy', { fade: 8000 });
+    }
+  } else if (phase === 'result') hush();
+  newStep();
+  refresh();
+}
+$('submit').addEventListener('click', submitWork);
+
+$('review').addEventListener('click', () => {
+  forgetWipe();
+  review(work);
+  if (work.phase === 'review') { misses++; react('nod'); say(work.msg, 'You checked your work', 'think', { kind: 'wrong' }); }
+  else finishIfSolved('You checked your work');
+  refresh();
+});
+$('fix').addEventListener('click', () => {
+  fix(work);
+  newStep();
+  tries = 1; // checked once already
+  say(work.msg, 'You went back to fix a step', 'think', { kind: 'wrong' });
+  refresh();
+});
+$('undo').addEventListener('click', () => {
+  const typing = ['combine', 'place', 'result'].includes(work.phase);
+  clearTimeout(partyTimer);
+  party = '';
+  stepBack(work);
+  check = null;
+  if (!typing) { newStep(); streak = 0; }
+  hush();
+  refresh(false);
+});
+
+board.addEventListener('input', (e) => {
+  const { slot } = e.target.dataset;
+  if (!slot) return;
+  e.target.removeAttribute('aria-invalid');
+  setValue(work, slot, e.target.value);
+});
+board.addEventListener('click', (e) => {
+  const pick = e.target.closest('[data-pick]');
+  if (!pick || pick.closest('.es-zoom')) return;
+  togglePick(work, pick.dataset.pick);
+  pick.setAttribute('aria-pressed', String(work.picked.includes(pick.dataset.pick)));
+});
+// Enter goes to the next box that has to be filled, then checks.
+board.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.dataset.slot) return;
+  e.preventDefault();
+  const next = slots().find((s) => 'required' in s.dataset && !s.value.trim());
+  if (next) next.focus(); else submitWork();
+});
+
+// ---- The number pad ----
+const pad = $('pad');
+let padBox = null; // the box the pad types in
+board.addEventListener('focusin', (e) => {
+  if (!e.target.dataset.slot) return;
+  padBox = e.target;
+  // The longest lines are wider than a phone's board: bring the box into view.
+  const [view, box] = [$('scroll'), e.target].map((el) => el.getBoundingClientRect());
+  if (box.right > view.right - 12) $('scroll').scrollLeft += box.right - view.right + 12;
+  else if (box.left < view.left + 24) $('scroll').scrollLeft -= view.left + 24 - box.left;
+});
+function syncPad() {
+  // With the pad on, a tablet's own keyboard stays away.
+  for (const s of slots()) s.inputMode = settings.pad ? 'none' : 'text';
+  if (!work) return;
+  const literal = work.letters.length > 1;
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '−', '/', ...work.letters, ...(literal ? ['(', ')', '^'] : []), '⌫', '→'];
+  if (pad.dataset.keys === keys.join('')) return;
+  pad.dataset.keys = keys.join('');
+  const names = { '−': 'minus', '/': 'fraction bar', '⌫': 'Delete', '→': 'Next box', '.': 'decimal point', '^': 'to the power of' };
+  pad.replaceChildren(...keys.map((key) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = key;
+    b.dataset.key = key;
+    if (names[key]) b.setAttribute('aria-label', names[key]);
+    return b;
+  }));
+}
+pad.addEventListener('pointerdown', (e) => e.preventDefault()); // the box keeps the cursor
+pad.addEventListener('click', (e) => {
+  const key = e.target.closest('button')?.dataset.key;
+  if (!key) return;
+  const all = slots();
+  const to = padBox?.isConnected ? padBox : all[0];
+  if (!to) return;
+  if (key === '→') { all[(all.indexOf(to) + 1) % all.length].focus({ preventScroll: true }); return; }
+  let [from, end] = [to.selectionStart, to.selectionEnd];
+  if (key === '⌫' && from === end) from = Math.max(0, from - 1);
+  if (key !== '⌫' && to.value.length - (end - from) >= to.maxLength) return;
+  to.setRangeText(key === '⌫' ? '' : key, from, end, 'end');
+  to.dispatchEvent(new Event('input', { bubbles: true }));
+  to.focus({ preventScroll: true });
+});
+
+// ---- Hints ----
+function giveHint() {
+  tray.tuck();
+  if (work.phase === 'solved') { say(ALL_DONE, 'You asked for a hint'); return; }
+  if (work.phase === 'review') return;
+  const hints = hintsFor(work);
+  // What is being worked on: another box in the same step gets hints of its own.
+  const key = `${work.lines.length} ${work.phase} ${hints[1]}`;
+  if (hint.key !== key) hint = { key, level: 0 };
+  const why = `You asked for ${hint.level ? 'another hint' : 'a hint'} on step ${work.phase === 'pick' ? stepNo() : work.lines.length}`;
+  if (hint.level < hints.length) {
+    hinted = true;
+    say(hints[hint.level], why, hint.level ? 'happy' : 'think', { forward: true });
+    hint.level++;
+  } else say(OUT_OF_HINTS, why, 'think', { forward: true });
+  updateControls();
+}
+$('hint').addEventListener('click', giveHint);
+// After a long pause on a step, Delta offers a hint, once for each step.
+let pauseTimer = 0;
+let offered = '';
+function waitForPause() {
+  clearTimeout(pauseTimer);
+  pauseTimer = setTimeout(() => {
+    const now = `${problemNo} ${work.lines.length}`;
+    if (work.phase === 'solved' || offered === now || hinted || document.hidden || document.querySelector('dialog[open]')) return;
+    offered = now;
+    delta.play('wave');
+    say(STILL_THERE, 'A quiet minute');
+    updateControls();
+  }, 60000);
+}
+for (const type of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(type, waitForPause, { passive: true });
+
+// ---- New problem, and starting over ----
+function startWork() {
+  chalk.reset();
+  clearTimeout(partyTimer);
+  party = '';
+  work = newWork(eq, settings.mode);
+  check = null;
+  rows = [];
+  newStep();
+  misses = streak = 0;
+  hint = { key: '', level: 0 };
+}
+function newProblem() {
+  forgetWipe();
+  eq = makeEquation(settings, Math.random, eq?.text);
+  problemNo = delta.startNotes(keepSigns(eq.text));
+  startWork();
+  draw(false);
+  beta.enter();
+  delta.enter();
+  beta.play('wave');
+  waitForPause();
+  say(greeting(eq), 'New problem');
+  updateControls();
+}
+$('new').addEventListener('click', () => { newProblem(); $('moves').firstElementChild.focus({ preventScroll: true }); });
+$('finish').addEventListener('click', () => {
+  chalk.finishWriting();
+  chalk.show(rows.length, false); // and down to the last line
+  updateControls();
+  if (party) partyWhenWritten(party);
+});
+
+// Starting over wipes the board, and keeps what was on it until the student goes on.
+let wiped = null;
+function forgetWipe() {
+  wiped = null;
+  $('unwipe').hidden = true;
+}
+function wipe(why) {
+  const kept = { work, check, tries, hinted, misses, streak, hint };
+  startWork();
+  draw(false);
+  wiped = kept;
+  $('unwipe').hidden = false;
+  say(START_OVER, why);
+  updateControls();
+  $('unwipe').focus({ preventScroll: true });
+}
+$('unwipe').addEventListener('click', () => {
+  ({ work, check, tries, hinted, misses, streak, hint } = wiped);
+  forgetWipe();
+  setMode(work, settings.mode); // it may have been changed since
+  say(UNWIPED, 'You pressed Undo after wiping the board', 'happy', { fade: 3000 });
+  refresh(false);
+});
+$('hide').addEventListener('click', () => wipe('You pressed Start over'));
+$('eraser').addEventListener('click', () => wipe('You tapped the eraser'));
+$('chalk').addEventListener('click', goOn);
+
+for (const input of document.querySelectorAll('input[name="sw-mode"]')) {
+  input.checked = input.value === settings.mode;
+  input.addEventListener('change', () => {
+    settings.mode = input.value;
+    save();
+    setMode(work, settings.mode);
+    if (work.phase === 'review') say(work.msg, 'You turned on checking each step', 'think', { kind: 'wrong' });
+    else finishIfSolved('You checked your work');
+    draw();
+    updateControls();
+  });
+}
+
+// ---- On paper ----
+window.addEventListener('beforeprint', () => {
+  chalk.finishWriting();
+  const { steps, first, hints } = tally(work);
+  $('paper-tally').textContent = !steps || work.mode === 'end' ? '' : `${first} of ${steps} steps right the first time${hints ? `, ${hints} with a hint` : ''}`;
+});
+$('print').addEventListener('click', () => window.print());
+
+beta.sync();
+delta.sync();
+newProblem();

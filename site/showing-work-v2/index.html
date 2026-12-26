@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Showing Work v2 · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <!-- The board and its look come from v4 Equation Steps, so changes there reach this page too. -->
+  <link rel="stylesheet" href="../equation-steps-v4/css/chalkboard.css">
+  <link rel="stylesheet" href="../equation-steps-v4/css/app.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <!-- The solving screen fills the window: the tray, the board, and the controls under it. -->
+  <main class="es-app es-panel sw-app">
+    <!-- Tucked away while the student works. The menu button on the board brings it back. -->
+    <header class="v4-bar" id="tray">
+      <a class="v4-back" href="../">‹ All tools</a>
+      <h1>Showing Work v2</h1>
+      <div class="v4-modes">
+        <fieldset class="v4-choice">
+          <legend>Check my work</legend>
+          <div class="v4-seg">
+            <label><input type="radio" name="sw-mode" value="step"> After each step</label>
+            <label><input type="radio" name="sw-mode" value="end"> Only at the end</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="v4-tools">
+        <button type="button" class="secondary" id="settings-open" aria-haspopup="dialog">Settings</button>
+        <button type="button" class="secondary" id="rules-open" aria-haspopup="dialog">Sign rules</button>
+        <button type="button" class="secondary" id="print">Print</button>
+        <button type="button" class="secondary" id="fullscreen" hidden><span id="fullscreen-label">Fullscreen</span></button>
+      </div>
+      <p class="v4-tip" id="tray-tip" hidden>This row tucks away when you start. <span aria-hidden="true">☰</span><span class="v4-hide">The menu button</span> on the board brings it back.</p>
+    </header>
+    <!-- Grainy chalk: a little wobble on the edges, and a few specks where the chalk skipped. -->
+    <svg class="es-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="es-chalk" x="-2%" y="-2%" width="104%" height="104%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="wobble"/>
+        <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/>
+        <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="8" result="grain"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.75" result="specks"/>
+        <feComposite in="drawn" in2="specks" operator="in"/>
+      </filter>
+    </svg>
+    <div class="es-boardcol" id="boardcol">
+      <!-- The board: the problem stays at the top, and the work scrolls under it. -->
+      <div class="es-board-wrap" id="frame">
+        <button type="button" class="es-menu" id="menu" aria-controls="tray" aria-expanded="false" aria-label="Show the menu"><span aria-hidden="true">☰</span></button>
+        <!-- On paper only: a line for the student's name, and how it went. -->
+        <div class="sw-paper" aria-hidden="true"><p>Name <span></span> Date <span></span></p><p id="paper-tally"></p></div>
+        <div class="es-strip" id="strip" role="group" aria-label="The problem"></div>
+        <div class="es-view">
+          <div class="es-scroll" id="scroll" tabindex="0" role="region" aria-label="The work">
+            <div class="es-board" id="board" aria-live="polite"></div>
+          </div>
+          <div class="es-fade" aria-hidden="true"></div>
+          <!-- Shows after scrolling up, and says when a line has been written further down. -->
+          <button type="button" class="es-back" id="back" hidden>Back to current</button>
+          <!-- Shows after the board is wiped, until the student goes on. -->
+          <button type="button" class="es-back es-unwipe" id="unwipe" hidden>Undo: bring my work back</button>
+        </div>
+      </div>
+      <!-- A strip of wall for the helpers: at the side of the board, or under it on an upright tablet. -->
+      <div class="es-margin" id="margin"></div>
+      <!-- Where Beta waits, when she does the writing. -->
+      <div class="es-shelf" id="shelf" aria-hidden="true"></div>
+      <!-- The chalk writes the next line, and the eraser starts the problem over. -->
+      <div class="es-ledge" id="ledge">
+        <button type="button" class="es-prop es-chalk" id="chalk"><span class="es-stick"></span><span class="es-stick es-stick-short"></span></button>
+        <button type="button" class="es-prop es-eraser" id="eraser" aria-label="Eraser: wipe the board and start over"></button>
+        <!-- How fast Beta writes, from the next line on. Shows while Beta is on. -->
+        <label class="es-pace"><span><span class="es-pace-who">Beta's </span>speed</span><input type="range" aria-label="Beta's speed" min="0.1" max="1" step="0.1"><output></output></label>
+      </div>
+      <!-- Opens Delta's notes. The dot says there is a note that hasn't been read. -->
+      <button type="button" class="es-notes-tab" id="notes-tab" aria-haspopup="dialog" hidden><span aria-hidden="true">Δ</span> Notes<span class="es-notes-dot" hidden></span></button>
+    </div>
+    <!-- Under the board: what Delta says, and the buttons for the next step. -->
+    <div class="es-dock" id="dock">
+      <div class="v4-controls">
+        <div class="v4-row">
+          <p class="es-count" id="count" role="status"></p>
+          <div class="v4-small">
+            <button type="button" class="secondary es-hintbtn" id="hint">Hint</button>
+            <button type="button" class="secondary" id="finish" hidden>Finish writing</button>
+            <button type="button" class="secondary" id="undo">Undo</button>
+            <button type="button" class="secondary" id="hide">Start over</button>
+            <button type="button" class="secondary" id="new">New problem</button>
+          </div>
+        </div>
+        <p class="v4-fb" id="feedback" role="status" hidden></p>
+        <div class="v4-opts v4-opts-many" id="moves" role="group" aria-label="Moves"></div>
+        <!-- Types in the boxes on the board, so a tablet's keyboard doesn't cover it. -->
+        <div class="sw-pad" id="pad" role="group" aria-label="Number pad" hidden></div>
+        <button type="button" class="v4-next" id="submit" hidden>Check this step</button>
+        <button type="button" class="v4-next" id="review" hidden>Check my work</button>
+        <button type="button" class="v4-next" id="fix" hidden>Fix this step</button>
+      </div>
+    </div>
+
+    <!-- The panels opened from the tray, over the side of the board (from the bottom on phones). -->
+    <dialog class="es-drawer v4-panel" id="settings" aria-labelledby="settings-title">
+      <div class="es-transcript">
+        <div class="es-transcript-head">
+          <h2 id="settings-title">Settings</h2>
+          <button type="button" class="es-drawer-close" data-close aria-label="Close the settings">×</button>
+        </div>
+        <div class="v4-panel-body">
+          <div class="es-form" id="equation-options"></div>
+          <label class="es-switch">
+            <input type="checkbox" role="switch" id="pad-toggle">
+            <span>Number pad<small>On: tap the keys under the board to type. Off: use the keyboard. It starts on for touch screens.</small></span>
+          </label>
+          <label class="es-switch">
+            <input type="checkbox" role="switch" id="write-toggle">
+            <span>Write each line in chalk<small>On: each line is written out, one after another. Off: lines appear at once.</small></span>
+          </label>
+          <label class="es-switch es-sub">
+            <input type="checkbox" role="switch" id="beta-toggle">
+            <span>Beta does the writing<small>Beta from Meet the Helpers waits by the board and writes each finished line in chalk. Needs the switch above on.</small></span>
+          </label>
+          <!-- On phones, where the ledge has no room for it. -->
+          <label class="es-pace es-pace-set"><span>Beta's speed</span><input type="range" min="0.1" max="1" step="0.1"><output></output></label>
+          <label class="es-switch">
+            <input type="checkbox" role="switch" id="move-toggle">
+            <span>The helpers move<small>On: Delta and Beta wave, jump and celebrate. Off: they stand still, and Beta moves only to write.</small></span>
+          </label>
+          <label class="es-switch">
+            <input type="checkbox" role="switch" id="coach-toggle">
+            <span>Delta coaches<small>Delta stands by the board to cheer you on and give a hint when you ask. Everything Delta says goes in the notes, which open from the tab on the board's bottom edge.</small></span>
+          </label>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="es-drawer v4-panel" id="rules" aria-labelledby="rules-title">
+      <div class="es-transcript">
+        <div class="es-transcript-head">
+          <h2 id="rules-title">Sign rules and color key</h2>
+          <button type="button" class="es-drawer-close" data-close aria-label="Close the sign rules">×</button>
+        </div>
+        <div class="v4-panel-body">
+          <div class="v4-cards">
+            <section class="v4-card" aria-label="Sign rules">
+              <h2>Sign rules</h2>
+              <ul>
+                <li><b>(+)(+) = +</b> and <b>(−)(−) = +</b>: same signs multiply to a positive.</li>
+                <li><b>(+)(−) = −</b> and <b>(−)(+) = −</b>: different signs multiply to a negative.</li>
+                <li>Dividing follows the same rules as multiplying.</li>
+                <li>Adding, same signs: add the sizes and keep the sign. −3 +&nbsp;(−5) = −8</li>
+                <li>Adding, different signs: subtract the sizes and keep the sign of the bigger one. −9 +&nbsp;4 = −5</li>
+                <li>Adding a negative is subtracting: 8 +&nbsp;(−12<i class="es-var">x</i>) is written 8 −&nbsp;12<i class="es-var">x</i>. A number with no sign in front is positive.</li>
+              </ul>
+            </section>
+            <section class="v4-card" aria-label="Color key">
+              <h2>On the board</h2>
+              <ul class="v4-key-list">
+                <li><span class="v4-chip" aria-hidden="true"><span class="v4-c" data-ring="m">−10</span></span> <span>The number being multiplied in, with its sign, and arrows to each term it multiplies</span></li>
+                <li><span class="v4-chip" aria-hidden="true"><span class="v4-c" data-ring="x">−12<i class="es-var">x</i></span></span> <span>Variable terms, circled</span></li>
+                <li><span class="v4-chip" aria-hidden="true"><span class="v4-c" data-box="n">+36</span></span> <span>Constants, boxed</span></li>
+                <li><span class="v4-chip" aria-hidden="true"><span class="v4-slash">+3</span></span> <span>The pair that cancels to 0, slashed</span></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- One step, opened large from the button in its heading (js/board/zoom.js fills it in). -->
+    <dialog class="es-zoom es-panel" id="zoom"></dialog>
+
+    <!-- Delta's notes: everything the coach says, and what it was answering. A drawer at the side of
+         the window (at the bottom on phones). -->
+    <dialog class="es-drawer" id="transcript" aria-label="Delta's notes">
+      <div class="es-transcript">
+        <div class="es-transcript-head">
+          <h2><span aria-hidden="true">Δ</span> Delta's notes</h2>
+          <button type="button" class="es-drawer-close" data-close aria-label="Close the notes">×</button>
+        </div>
+        <!-- One problem's notes at a time; the arrows go back to earlier problems. -->
+        <div class="es-notes-nav">
+          <button type="button" class="es-notes-btn" data-notes="prev" aria-label="Earlier problem">‹</button>
+          <div class="es-notes-where"><span class="es-notes-title" data-notes="title"></span><span class="es-notes-problem" data-notes="problem"></span></div>
+          <button type="button" class="es-notes-btn" data-notes="next" aria-label="Later problem">›</button>
+        </div>
+        <button type="button" class="es-notes-now" data-notes="now" hidden>Back to this problem</button>
+        <ol class="es-log" data-notes="log"></ol>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>
