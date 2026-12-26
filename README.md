@@ -130,8 +130,14 @@ math-crossword/
   js/page.js          draws the puzzle and the bank, typing, tapping, dragging and checking
 ```
 
-- Levels: numbers up to 10, 25, 50 or 99. From level 2 on, at least two bank numbers are bigger
-  than the level below allows.
+- Numbers: up to 10, 25, 50 or 99. Above 10, at least two bank numbers are bigger than the
+  setting below allows.
+- Level A uses + − × ÷. Level B also puts a power or a square root on 2 to 4 numbers (`7²`, `2³`,
+  `√49`), at least one of them on a blank. The tile is the number under the mark, it counts in both
+  its row and its column, and it is worked out first. Settings are saved in `mc-settings`
+  (`level` for the numbers, `kind` for A or B).
+- The board is wooden, with a tile rack: a tile leaves the rack once it is on the board (dragged,
+  tapped or typed) and comes back when its square is cleared or it is dragged back.
 - Every step is a whole number from 0 up: divisions come out even and a subtraction never goes
   below 0. In a × or ÷ step, one of the two numbers (or the answer of a ÷) is 12 or less.
 - The first three rows are made on their own; then every way to finish each column is listed and

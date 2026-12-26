@@ -1,6 +1,6 @@
 // The Math Crossword page: draws the board and the tile rack, places tiles by dragging, tapping or
 // typing, and checks the answers.
-import { LEVELS, DEFAULT_SETTINGS, SYMBOLS, makeNewPuzzle, puzzleKey, parseAnswer } from './crossword.js';
+import { LEVELS, KINDS, MODS, DEFAULT_SETTINGS, SYMBOLS, makeNewPuzzle, puzzleKey, parseAnswer } from './crossword.js';
 
 const SETTINGS_KEY = 'mc-settings';
 const SEEN_KEY = 'mc-seen';
@@ -11,6 +11,7 @@ const grid = $('grid');
 const bank = $('bank');
 const feedback = $('feedback');
 const levelSelect = $('level');
+const kindSelect = $('kind');
 const rack = $('rack');
 const panel = document.querySelector('.mc-panel');
 
@@ -32,6 +33,7 @@ function save(key, value) {
 
 const settings = { ...DEFAULT_SETTINGS, ...load(SETTINGS_KEY, {}) };
 if (!LEVELS[settings.level]) settings.level = DEFAULT_SETTINGS.level;
+if (!KINDS[settings.kind]) settings.kind = DEFAULT_SETTINGS.kind;
 let puzzle = null;
 let inputs = []; // the blank boxes, row by row (the Tab order)
 let answers = []; // the hidden answer of each blank, used only by check()
@@ -42,6 +44,8 @@ let lastPointer = 'mouse';
 
 for (const [value, { label }] of Object.entries(LEVELS)) levelSelect.add(new Option(label, value));
 levelSelect.value = String(settings.level);
+for (const [value, { label }] of Object.entries(KINDS)) kindSelect.add(new Option(label, value));
+kindSelect.value = settings.kind;
 
 function newPuzzle() {
   const seenList = load(SEEN_KEY, []);
@@ -91,20 +95,30 @@ function draw() {
           next.focus();
         }
       });
-      input.addEventListener('pointerdown', (e) => {
+      // The whole square answers a tap, not just the input (which is small next to a power or root).
+      box.addEventListener('pointerdown', (e) => {
         if (selected !== null) {
           // A tile was picked first: this square takes it, without opening the keyboard.
           e.preventDefault();
           place(input, selected);
           return;
         }
-        if (input.value !== '') startDrag(e, { from: input, value: input.value, handle: input });
+        if (input.value !== '') startDrag(e, { from: input, value: input.value, handle: box });
+      });
+      box.addEventListener('click', (e) => {
+        if (e.target !== input && selected === null) input.focus();
       });
       inputs.push(input);
       answers.push(cell.answer);
       box.append(input);
+      addMod(box, cell.mod);
+      if (cell.mod) input.setAttribute('aria-label', `Empty square with ${modWords(cell.mod)}, row ${row}, column ${col}`);
     } else if (cell.kind === 'num') {
-      box.textContent = String(cell.value);
+      const n = document.createElement('span');
+      n.className = 'mc-n';
+      n.textContent = String(cell.value);
+      box.append(n);
+      addMod(box, cell.mod);
     } else if (cell.kind === 'op') {
       box.textContent = SYMBOLS[cell.op];
       box.setAttribute('aria-label', { '+': 'plus', '-': 'minus', '*': 'times', '/': 'divided by', '=': 'equals' }[cell.op]);
@@ -142,6 +156,24 @@ function draw() {
   });
   select(null);
   refresh();
+}
+
+const modWords = (mod) => ({ sq: 'squared', cube: 'cubed', root: 'square root' })[mod];
+
+/** Level B: the small ² or ³ after the number, or the √ in front of it. */
+function addMod(box, mod) {
+  if (!mod) return;
+  box.classList.add('mod', `mod-${mod}`);
+  const mark = document.createElement('span');
+  mark.className = 'mc-mod';
+  mark.textContent = MODS[mod].text;
+  mark.setAttribute('aria-hidden', 'true');
+  if (mod === 'root') box.prepend(mark);
+  else box.append(mark);
+  if (box.classList.contains('num')) {
+    const n = box.querySelector('.mc-n').textContent;
+    box.setAttribute('aria-label', mod === 'root' ? `square root of ${n}` : `${n} ${modWords(mod)}`);
+  }
 }
 
 /**
@@ -311,10 +343,13 @@ $('new-puzzle').addEventListener('click', () => {
   newPuzzle();
   inputs[0]?.focus();
 });
-levelSelect.addEventListener('change', () => {
-  settings.level = Number(levelSelect.value);
-  save(SETTINGS_KEY, settings);
-  newPuzzle();
-});
+for (const select of [levelSelect, kindSelect]) {
+  select.addEventListener('change', () => {
+    settings.level = Number(levelSelect.value);
+    settings.kind = kindSelect.value;
+    save(SETTINGS_KEY, settings);
+    newPuzzle();
+  });
+}
 
 newPuzzle();

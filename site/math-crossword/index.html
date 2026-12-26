@@ -17,7 +17,8 @@
 
   <main>
     <h1>Math Crossword</h1>
-    <p class="lede">Every row and every column is an equation. Do × and ÷ before + and −. Fill the empty squares
+    <p class="lede">Every row and every column is an equation. Do × and ÷ before + and −. On Level B, some
+      numbers have a power or a square root, such as 3² = 9, 2³ = 8 or √49 = 7: work those out first. Fill the empty squares
       with the tiles from the rack, each one once. Drag a tile onto a square, tap a tile and then a square, or type
       the number (Tab moves to the next square). A placed tile leaves the rack; clear the square or drag the tile
       back to the rack to return it.</p>
@@ -25,6 +26,9 @@
     <section class="panel mc-panel">
       <div class="mc-settings">
         <label>Level
+          <select id="kind"></select>
+        </label>
+        <label>Numbers
           <select id="level"></select>
         </label>
       </div>
