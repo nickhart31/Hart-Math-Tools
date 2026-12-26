@@ -5,6 +5,7 @@
 .es-expr.sw-side { display: inline-grid; align-items: center; column-gap: 0.28em; }
 .sw-col { text-align: center; white-space: nowrap; }
 .sw-all { grid-column: 1 / -1; }
+.sw-side:has([data-ring='x'], [data-box]) { column-gap: 0.75em; } /* room for the circles and boxes */
 .sw-many { display: inline-flex; justify-content: center; gap: 0.28em; }
 .sw-barred { border-top: 3px solid var(--es-ink); }
 .v4-oprow .es-expr.sw-side { padding-top: 0.1rem; }
@@ -18,7 +19,7 @@
 .v4-oprow .sw-box { color: var(--es-op); }
 .sw-box:focus { outline: 3px solid var(--es-note); outline-offset: 1px; background: rgba(255, 255, 255, 0.18); }
 .sw-box[aria-invalid] { border: 2px solid #ff7b7b; background: rgba(255, 90, 90, 0.28); }
-.es-eq.sw-live { align-self: stretch; display: grid; place-items: center; } /* as tall as the boxes, so the board scrolls far enough to show them */
+.es-eq.sw-live:not(.v4-prodrow, .v4-side) { align-self: stretch; display: grid; place-items: center; } /* as tall as the boxes, so the board scrolls far enough to show them */
 
 /* The pieces to drag, and the spots they go in. A piece is a button, so it can be tapped or reached with the keyboard too. */
 .sw-tile, .sw-spot { min-width: 0; min-height: 0; margin: 0; padding: 0 0.22em; font: inherit; line-height: 1.35; color: inherit; border-radius: 8px; white-space: nowrap; }
@@ -29,6 +30,7 @@ button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
 .sw-tile[aria-pressed='true'] { color: #23352c; background: var(--es-note); }
 .sw-lifted { opacity: 0.35; }
 .sw-spot { min-width: 2em; min-height: 1.45em; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.65); }
+.sw-spot:empty::before { content: '\00a0'; } /* so an empty spot sits on the line like a full one */
 .sw-spot.sw-full { min-width: 0; padding: 0 0.1em; background: none; border-color: transparent; }
 .sw-spot.sw-full:hover { border-color: rgba(255, 255, 255, 0.5); }
 .sw-signspot { min-width: 1.45em; margin-right: 0.15em; }
@@ -37,14 +39,14 @@ button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
 .sw-over, .sw-holding .sw-tile.sw-over { outline: 3px solid var(--es-note); outline-offset: 2px; }
 :is(.sw-tile, .sw-spot):focus-visible { outline: 3px solid var(--es-ink); outline-offset: 2px; }
 /* The copy that moves: over the page, with no filter, so nothing else is drawn again. */
-.sw-ghost { position: fixed; z-index: 50; pointer-events: none; padding: 0 0.22em; line-height: 1.35; white-space: nowrap; color: #23352c; background: #ffe082; border-radius: 8px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); will-change: transform; }
+.sw-ghost { position: fixed; z-index: 50; pointer-events: none; padding: 0 0.22em; line-height: 1.35; white-space: nowrap; color: #23352c; background: #ffe082; border-radius: 8px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); will-change: transform; }
 .sw-back { transition: transform 0.24s ease-out; }
 .sw-part, .sw-together { white-space: nowrap; }
 .sw-small { width: 1.7em; }
 .v4-res .sw-box { margin-top: 0.25em; }
 .v4-side .sw-tile, .v4-side .sw-box { white-space: nowrap; }
 .sw-live.v4-side { font-size: 0.85em; opacity: 1; }
-.v4-prodrow.es-eq.sw-live { align-self: baseline; display: block; padding-bottom: 2.6em; } /* level with the products, and as tall as the boxes under them */
+.v4-prodrow.es-eq.sw-live { padding-bottom: 2.6em; } /* as tall as the boxes under the products */
 .sw-live .es-frac .sw-box { margin: 0.12em 0; }
 #signs[hidden] { display: none; }
 #signs [aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
@@ -88,7 +90,8 @@ button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
   .sw-app :is(.es-l, .es-eq, .es-r) { padding-top: 0.05rem; padding-bottom: 0.05rem; }
   .sw-app .v4-head, .sw-app .v4-sum { margin-top: 0.4rem; padding-top: 0.25rem; }
   .sw-app .es-note { font-size: 0.9rem; }
-  .sw-app .sw-box { border-color: #777; outline: none; }
+  .sw-app .sw-box, .sw-app .sw-spot:not(.sw-full) { border-color: #777; outline: none; }
+  .sw-app .sw-tile { background: none; box-shadow: none; }
   .sw-app .es-box .es-expr { border-bottom: 4px double #000; }
   .v4-head, .v4-sum { border-color: #999; }
   .sw-paper { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; margin-bottom: 0.8rem; font-size: 1rem; color: #000; }

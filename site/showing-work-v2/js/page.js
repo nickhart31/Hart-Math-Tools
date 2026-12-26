@@ -120,7 +120,7 @@ const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), 
 openWith($('settings-open'), $('settings'));
 openWith($('rules-open'), $('rules'), { onOpen: () => drawKey($('rules')) });
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
-createZoom({ board, dialog: $('zoom'), marks: drawMarks });
+createZoom({ board, dialog: $('zoom'), marks: drawMarks, open: '.v4-why' });
 const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, canMove: () => settings.move, onHint: giveHint });
 
 function say(text, why, expr = 'happy', how = {}) {
@@ -462,6 +462,15 @@ function putIn(token, spot) {
 }
 board.addEventListener('click', (e) => {
   if (e.target.closest('.es-zoom')) return;
+  // As on the v4 board: tapping a signed answer in the side work shows the sign rule it used.
+  const signs = e.target.closest('.v4-signs');
+  if (signs) {
+    const open = signs.getAttribute('aria-expanded') !== 'true';
+    signs.setAttribute('aria-expanded', String(open));
+    signs.nextElementSibling.hidden = !open;
+    chalk.drawMarks();
+    return;
+  }
   const sign = e.target.closest('[data-sign]');
   const spot = e.target.closest('.sw-full');
   if (sign) {

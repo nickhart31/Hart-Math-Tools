@@ -259,6 +259,19 @@ test('like terms are written with every sign, then more simply', () => {
   assert.deepEqual(written(w).slice(1, 3), ['(+8x+−3x)+(−5++12)=22', '(8x−3x)+5x+(−5+12)+7=22']);
 });
 
+test('parentheses can be multiplied or divided on both sides without opening them', () => {
+  for (const [sign, by, eq, what] of [['/', '-2', { left: [G(-2, [X(1), N(3)])], right: [N(10)] }, 'x + 3 = −5'], ['*', '3', { left: [G(2, [X(1), N(3)]), X(1, 3)], right: [N(10)] }, '6(x + 3) + x = 30']]) {
+    const w = newWork(eq);
+    down(w, sign);
+    fill(w, { L0: by, R0: by });
+    build(w, () => assert.ok(!/undefined|NaN/.test(JSON.stringify(boardRows(w)))));
+    for (const s of SIDES) for (const c of resultCells(current(w), s)) if (c.ask) setValue(w, c.id, termText(c.term));
+    submitStep(w);
+    assert.equal(lineText(current(w)), what);
+    boardRows(w);
+  }
+});
+
 test('praise and the words beside a step name what was done', () => {
   const w = newWork({ left: [G(-2, [X(1), N(-4)])], right: [N(10)] });
   startMove(w, 'distribute');

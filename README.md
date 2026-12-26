@@ -377,8 +377,12 @@ their own kind of work. The format is at the top of `work-board.js`.
 ```
 showing-work-v2/
   index.html          the solving screen, laid out like v4 Equation Steps
-  css/app.css         the boxes, the number pad and the printed page, on top of v4's chalkboard.css and app.css
-  js/steps.js         no DOM, unit tested: dropping a leftover 0, going back, what cancels, the tally
+  css/app.css         the boxes, the pieces to drag, the number pad and the printed page, on top of v4's chalkboard.css and app.css
+  js/steps.js         no DOM, unit tested: this version's moves, dragging a piece to a spot, going on and back, the tally
+  js/build.js         no DOM, unit tested: the lines between a move and what is left, as stages the student does
+  js/match.js         no DOM, unit tested: the step v4 takes for the same move, for its title, words and side work
+  js/cancels.js       no DOM, unit tested: which pairs add to 0
+  js/drag.js          moving a piece with a finger, a mouse or the keyboard; it knows nothing about equations
   js/view.js          no DOM, unit tested: turns the work into rows for the board
   js/coach.js         no DOM, unit tested: Delta's hints and praise, and the words beside each step
   js/page.js          connects the settings, buttons, boxes and board
@@ -386,13 +390,21 @@ showing-work-v2/
 
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
+- **The student builds the lines v4 writes**, in v4's order: the pairs of a distribution, like terms with every
+  sign, the amount under both sides, the LCD in front of every term, a number as a product, and what cancels.
+  When v4's lines change, change `build.js` and `view.js` to match.
+- **Signs:** a piece carries the sign to its left. Adding and subtracting are one move, and so are multiplying and
+  dividing: the student brings the amount down, then picks the sign. One that doesn't make 0 (or 1x) is explained
+  once and can still be done. The 1 in −(x − 3) and −x is left for the student to write.
+- **Dragging:** only a copy of the piece moves, with a transform, and the board is drawn again once it is dropped.
+  Tapping a piece and then its spot does the same.
 - Each step has a heading, the line it starts from, what is written under both sides, and what is left. The boxes
   open on the board, and the chalk writes a row once it is right (`sameRows` finds the new ones). Rows of a step
   share columns, which `alignColumns` in `page.js` sizes, so a term stays over what is typed under it.
 - The rings, arrows and slashes are v4's. A canceled pair is slashed only once its step is finished, and a leftover 0
   is written and then dropped (`dropZeros`).
-- Delta gives two hints for whatever the student is doing: picking a move, picking like terms, typing under both
-  sides, or working out one box. The second hint for a box says what goes in it.
+- Delta gives two hints for whatever the student is doing: picking a move, each of the lines in between, or
+  working out one box. The second hint for a box says what goes in it.
 - When every step is checked, each heading says how it went: First try, Got it on try 2, or With a hint. When the work
   is checked at the end, nothing is said until Check my work.
 - **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from

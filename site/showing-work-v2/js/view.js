@@ -132,7 +132,7 @@ function underSide(w, line, s, n, state) {
       col(i, box(w, s + i, `${t ? `Under ${termText(t)}` : 'Empty column'}, ${sideName(s)} side`, { prefix: sign, drop: true })))).join(''), crowded ? ' sw-crowded' : '');
   }
   const { op } = line;
-  if (!isSum(op.move)) return side(`${n}${s}`, op.cells[s].map(({ t }) => across(SIGN[op.move] + termHtml(t))).join(''), op.move === '/' ? ' sw-barred' : '');
+  if (!isSum(op.move)) return side(`${n}${s}`, op.cells[s].map(({ t }) => across(SIGN[op.move] + (state.stage?.kind === 'spread' ? tile(`${s}by`, termHtml(t), termText(t)) : termHtml(t)))).join(''), op.move === '/' ? ' sw-barred' : '');
   const at = {};
   for (const { i, t } of op.cells[s]) (at[i] ??= []).push(cutPair(line, s, i, 'u', signed(t), termText(t), Boolean(state.stage?.pairs)));
   return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '))).join(''));
@@ -211,7 +211,7 @@ function denSide(line, s, stage = null) {
     if (isZero(t) && line[s].length > 1) return '';
     const dotted = t.v.q > 1 && !t.v.d && t.k !== 'g' && by.v.p > 0 && by.v.q === 1;
     const front = stage ? spot(stage, id, `in front of ${termText(t)}`) : `<span class="v4-mult">${dotted ? termHtml(by) : `(${by.v.q > 1 ? termHtml(by) : signed(by)})`}</span>`;
-    const letters = t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)));
+    const letters = t.k === 'n' || t.k === 'g' ? '' : termHtml(makeTerm(t.k, rat(1)));
     if (dotted) return `<span class="sw-part">${i ? ` ${t.v.p < 0 ? MINUS : '+'} ` : t.v.p < 0 ? MINUS : ''}${front}\u00b7${FR(Math.abs(t.v.p), t.v.q)}${letters}</span>`;
     return `<span class="sw-part">${i ? ' + ' : ''}${stage ? `(${front})` : front}(${line.one === id ? `${MINUS}1${termHtml(size(t))}` : t.k === 'g' ? termHtml(t) : signed(t)})</span>`;
   }).join('')}</span>`;
@@ -315,8 +315,10 @@ function buildRows(w, line, stage, full, add) {
   }
   if (op.move === '/' || op.move === '*') {
     const spread = stage?.kind === 'spread' ? stage : null;
-    add(spread ? 'den-live' : 'den', { kind: 'eq', live: Boolean(spread), ...both((s) => denSide(line, s, spread)) });
-    if (has('cut') && !spread) add(stage ? `work-live:${stage.kind}` : 'work', { kind: 'eq', live: Boolean(stage), ...both((s) => workSide(w, line, s, stage)) });
+    // A long line goes on two rows on a phone.
+    const prod = op.move === '*' && line.L.length + line.R.length > 3;
+    add(spread ? 'den-live' : 'den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(line, s, spread)) });
+    if (has('cut') && !spread) add(stage ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live: Boolean(stage), ...both((s) => workSide(w, line, s, stage)) });
   }
   if (has('common') && !stage?.pairs && stage?.kind !== 'groups') {
     const live = stage?.kind === 'common';
@@ -345,6 +347,7 @@ export function boardRows(w, check = null) {
     const move = line.op?.move ?? w.move;
     const add = (name, row) => rows.push({ key: `${n}:${name}`, part, ...row });
     const next = w.lines[n + 1];
+    const spreading = stage?.kind === 'spread';
     const own = active || line.issue ? null : v4Step(line, w.v); // the same step on the v4 board
     add(`head:${move}`, {
       kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
@@ -352,10 +355,10 @@ export function boardRows(w, check = null) {
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
       summary: active ? '' : own?.summary ?? summaryFor(line),
     });
-    if (state.placing || !['*', '/'].includes(move)) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute' && stage?.kind !== 'one', l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
+    if (state.placing || spreading || !['*', '/'].includes(move)) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute' && stage?.kind !== 'one', l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
     const full = next && (next.full ?? next);
-    if (state.placing ? !w.hidden : isSum(line.op.move)) {
-      add(state.placing ? 'under-live' : 'under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
+    if (state.placing ? !w.hidden : isSum(line.op.move) || spreading) {
+      add(state.placing ? 'under-live' : 'under', { kind: 'op', live: state.placing || spreading || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
     }
     // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.
     const work = sideWork(own);
