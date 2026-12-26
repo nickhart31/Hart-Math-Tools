@@ -232,8 +232,9 @@ function lineCells(ln, u, note) {
       if (ln.wide) { chalk.cell('v4-side v4-wide', keepSigns(ln.wide), u); return; }
     // falls through
     case 'prod':
+    case 'sum':
     case 'op': {
-      const cls = { side: 'v4-side', prod: 'v4-prodrow', op: 'v4-oprow' }[ln.kind];
+      const cls = { side: 'v4-side', sum: 'v4-side', prod: 'v4-prodrow', op: 'v4-oprow' }[ln.kind];
       chalk.cell(`es-l ${cls}`, wrapExpr(keepSigns(ln.l)), u);
       chalk.cell(`es-eq ${cls}`, ln.kind === 'prod' ? '=' : '', u);
       chalk.cell(`es-r ${cls}`, wrapExpr(keepSigns(ln.r)), u);
