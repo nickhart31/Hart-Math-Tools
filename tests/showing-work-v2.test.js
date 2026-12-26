@@ -51,7 +51,7 @@ test('a 0 left in a right line is written, then dropped', () => {
   assert.equal(w.phase, 'result');
   assert.ok(fill(w, { L0: 'x', R0: '0' }));
   assert.equal(lineText(current(w)), 'x + 8 = 10');
-  assert.deepEqual(written(w), ['2x+8=x+10', '2x−x=x=x−x=0', 'x+8=0+10', 'x+8=10']);
+  assert.deepEqual(written(w), ['2x+8=x+10', '2x−x=+x=x−x=0', 'x+8=0+10', 'x+8=10']);
   down(w, '-');
   assert.deepEqual(columns(current(w).R, false).length, 2); // the number, and an empty column
   fill(w, { L1: '8', R0: '8' });
