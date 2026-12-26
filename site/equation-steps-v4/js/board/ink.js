@@ -38,7 +38,7 @@ export function runsOf(boxes) {
 }
 
 /** Seconds to swing back from the end of one run to the start of the next: longer when it is further. */
-export const swingBack = (from, to) => Math.min(0.9, 0.45 + Math.hypot(from.right - to.left, from.top - to.top) / 1500);
+export const swingBack = (from, to) => Math.min(1.2, 0.6 + Math.hypot(from.right - to.left, from.top - to.top) / 1100);
 
 /**
  * When each piece is written when the chalk crosses every run at one steady speed. durations: seconds

@@ -110,8 +110,10 @@
   column-gap: 0.55rem; align-items: center;
   font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: calc(var(--es-size) * var(--es-fit)); line-height: 1.25; --es-size: 1.75rem; --es-fit: 1;
   color: var(--es-ink); text-shadow: 0 0 1px rgba(255, 255, 255, 0.35), 0 0 6px rgba(255, 255, 255, 0.12);
-  filter: url(#es-chalk); /* grainy chalk edges; see the SVG filter in index.html */
 }
+/* Grainy chalk edges; see the SVG filter in index.html. Each piece has its own, and gets it once it is written:
+   one for the whole board would be worked out again for every frame of the writing, which made Beta stutter. */
+.es-board > :not(.v4-marks) { filter: url(#es-chalk); }
 .es-board > [hidden], .es-strip > [hidden] { display: none; }
 .es-measure > [hidden] { display: block !important; visibility: hidden; }
 .es-l { text-align: right; padding: 0.3rem 0.35rem; white-space: nowrap; }
@@ -177,19 +179,21 @@
 .es-write { animation: es-write var(--dur, 0.5s) linear var(--delay, 0s) both; }
 @keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes es-write {
-  from { clip-path: inset(-20% calc(100% - var(--from, 0%)) -20% 0); opacity: 0; }
+  from { clip-path: inset(-20% calc(100% - var(--from, 0%)) -20% 0); opacity: 0; filter: none; }
   3% { opacity: 1; }
-  99.9% { clip-path: inset(-20% calc(100% - var(--to, 100%)) -20% 0); opacity: 1; }
-  to { clip-path: inset(-20% 0 -20% 0); opacity: 1; }
+  99.9% { clip-path: inset(-20% calc(100% - var(--to, 100%)) -20% 0); opacity: 1; filter: none; }
+  to { clip-path: inset(-20% 0 -20% 0); opacity: 1; filter: url(#es-chalk); }
 }
 
 /* Beta, who waits in the margin and writes with the chalk she takes from the ledge. */
-.es-beta { position: absolute; left: 0; top: 0; width: min(9.2vw, 132px, 19vh); transform-origin: 0 0; pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.es-beta { position: absolute; left: 0; top: 0; width: min(9.2vw, 132px, 19vh); transform-origin: 0 0; pointer-events: none; z-index: 3; will-change: transform; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 /* Beta's swing, hung from the board's frame. The ropes are faint, so the work shows through. */
-.es-swing { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.es-swing { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .es-swing.es-riding { opacity: 1; }
-.es-ropes { fill: none; stroke: #d9bf94; stroke-width: 1.6; opacity: 0.5; }
-.es-plank rect { fill: #a8743f; stroke: #5e3819; stroke-width: 1.2; }
+.es-swing > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.es-rope { width: 1.6px; height: 1px; background: #d9bf94; opacity: 0.5; }
+.es-plank { height: 6px; box-sizing: border-box; background: #a8743f; border: 1.2px solid #5e3819; border-radius: 2.5px; }
+.es-pulley { overflow: visible; }
 .es-pulley path { stroke: #8d96a0; stroke-width: 3; }
 .es-pulley circle { fill: #aeb6be; stroke: #4d545c; stroke-width: 2; }
 .es-beta[hidden] { display: none; }
@@ -299,7 +303,8 @@
 .es-zoom-close { position: absolute; top: 0.3rem; right: 0.3rem; z-index: 1; min-width: 0; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.7rem; line-height: 1; color: var(--es-ink); background: var(--es-board); border: none; border-radius: 50%; }
 .es-zoom-close:hover { background: #3b5a4b; }
 .es-zoom-close:focus-visible { outline: 3px solid var(--es-note); outline-offset: -3px; }
-.es-board.es-zoom-board { --es-size: 2.6rem; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); justify-content: normal; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-shadow: none; filter: none; }
+.es-board.es-zoom-board { --es-size: 2.6rem; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); justify-content: normal; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-shadow: none; }
+.es-board.es-zoom-board > * { filter: none; }
 .es-zoom-board .es-var { font-family: "Cambria Math", "STIX Two Text", "Times New Roman", Georgia, serif; font-style: italic; font-size: 1.12em; }
 .es-board.es-zoom-board > .es-note { grid-column: 1 / -1; justify-self: stretch; padding: 0.7rem 0.35rem 0; margin: 0; font-size: 1.25rem; line-height: 1.45; text-align: left; }
 @media (prefers-reduced-motion: reduce) { .es-zoom[open] { animation: none; } }
