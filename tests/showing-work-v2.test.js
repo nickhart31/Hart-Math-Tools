@@ -23,9 +23,9 @@ function goOn(w, step = submitStep) {
   return done;
 }
 const fill = (w, vals) => { if (stageOf(w)) build(w); for (const [id, v] of Object.entries(vals)) setValue(w, id, v); return goOn(w); };
-/** Adds the opposite of the term with an id: taps it, types its opposite, and types that at `other` on the other side. */
-function clear(w, id, other, text) {
-  startMove(w, '+');
+/** Turns the term with an id into 0: taps it, types its opposite (or itself, to subtract), and types that at `other` on the other side. */
+function clear(w, id, other, text, move = '+') {
+  startMove(w, move);
   assert.equal(pickTerm(w, id), '');
   setValue(w, id, text);
   goOn(w);
@@ -325,8 +325,8 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
   assert.match(x.msg, /clearing \u22121/);
 });
 
-test('one button adds the opposite, and multiplying the wrong way is explained once, with the other way offered', () => {
-  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add the opposite', 'Multiply', 'Divide']);
+test('adding the opposite and subtracting each have a button, and multiplying the wrong way is explained once, with the other way offered', () => {
+  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add the opposite', 'Subtract', 'Multiply', 'Divide']);
   const start = () => { const v = newWork({ left: [X(6)], right: [N(30)] }); begin(v, '*'); Object.assign(v.vals, { L0: '6', R0: '6' }); submitStep(v); return v; };
   const v = start();
   assert.match(v.msg, /6x times 6 is 36x/);
@@ -768,4 +768,65 @@ test('x terms and fractions are added in the margin the way they are written on 
   assert.ok(left(parts).every((q) => /^\u2212?\d+\/\d+$/.test(q.text)));
   assert.equal(type(parts, v, '3/6', '5/6', '8/6'), '');
   assert.equal(left(parts)[0].text, '8/6');
+});
+
+test('subtracting works the same way: the term itself, sign and all, is taken away from both sides', () => {
+  const w = newWork({ left: [X(3), N(24)], right: [X(1), N(-6)] });
+  startMove(w, '-');
+  pickTerm(w, 'L1');
+  assert.equal(w.msg, 'What do you subtract from 24 to get 0?');
+  assert.match(plain(boardRows(w).at(-1).l), /^\u2212/);
+  const says = (text, re) => { setValue(w, 'L1', text); submitStep(w); assert.match(w.msg, re); assert.ok(!w.zero); };
+  says('', /what you subtract from 24/);
+  says('-24', /^24 \u2212 \(\u221224\) makes 48, not 0\. Watch the sign/);
+  says('20', /^24 \u2212 20 makes 4, not 0/);
+  says('24x', /not like terms/);
+  assert.match(hintsFor(w)[1], /Type 24, with its sign: 24 \u2212 24 = 0/);
+  setValue(w, 'L1', '24');
+  goOn(w);
+  assert.match(w.praise, /taking away what is there leaves 0/);
+  assert.match(w.msg, /subtract 24 from the right side/);
+  assert.match(plain(boardRows(w).at(-1).l), /24 \u2212 24 = 0/);
+  submitStep(w);
+  assert.match(w.msg, /right side needs \u2212 24 too/);
+  setValue(w, 'R1', '-24');
+  submitStep(w);
+  assert.match(w.msg, /\u2212 24 went on the left side/);
+  assert.equal(w.vals.R1, '-24'); // as it was typed
+  setValue(w, 'R1', '24');
+  goOn(w);
+  build(w, () => boardRows(w));
+  assert.match(plain(boardRows(w).at(-1).r), /^\u22126 \u2212 24 = $/);
+  stepBack(w); // the pair isn't crossed out
+  stepBack(w);
+  assert.deepEqual([w.phase, w.move, w.vals], ['place', '-', { L1: '24', R1: '24' }]);
+  goOn(w);
+  assert.ok(fill(w, { R1: '-30' }), w.msg);
+  assert.equal(lineText(current(w)), '3x = x \u2212 30');
+  assert.equal(boardRows(w)[0].title, 'Subtract 24 from both sides');
+  assert.match(boardRows(w)[0].summary, /Taking 24 away from 24 leaves 0/);
+
+  // A negative one is taken away with its sign.
+  const v = newWork({ left: [N(-47)], right: [X(9), N(-65)] });
+  startMove(v, '-');
+  pickTerm(v, 'R1');
+  setValue(v, 'R1', '65');
+  submitStep(v);
+  assert.match(v.msg, /^\u221265 \u2212 65 makes \u2212130, not 0/);
+  startMove(v, '-');
+  clear(v, 'R1', 'L0', '\u221265', '-');
+  assert.match(summaryFor(v.lines[0]), /Subtracting \u221265 is the same as adding 65/);
+  build(v, () => boardRows(v));
+  assert.match(plain(boardRows(v).at(-1).l), /^\u221247 \u2212 \(\u221265\) = $/);
+  assert.match(plain(boardRows(v).at(-1).r), /\u221265 \u2212 \(\u221265\) = 0/);
+  assert.ok(fill(v, { L0: '18' }), v.msg);
+  assert.equal(lineText(current(v)), '18 = 9x');
+  assert.equal(boardRows(v)[0].title, 'Subtract \u221265 from both sides');
+
+  // x terms, with nothing alike on the other side.
+  const u = newWork({ left: [N(10)], right: [X(2), N(4)] });
+  clear(u, 'R0', 'L1', '2x', '-');
+  build(u, () => boardRows(u));
+  assert.ok(submitStep(u), u.msg);
+  assert.equal(lineText(current(u)), '10 \u2212 2x = 4');
 });

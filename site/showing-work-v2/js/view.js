@@ -13,7 +13,7 @@ import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { KEYS, chosen, isDone, left } from './margin.js';
 import { MOVES, amounts, isSum, needsTap, opposite, sheetsOf } from './steps.js';
-import { addText, canClear, pairText, sumBoxes, termAt } from './sums.js';
+import { canClear, doneText, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
 
 const sideName = (s) => (s === 'L' ? 'left' : 'right');
@@ -184,11 +184,11 @@ function underSide(w, line, s, n, state) {
     if (!open.length) return '';
     return (open.length > 1 ? (cells) => side(`${n}${s}`, cells) : (cells) => hang(n, s, cells))(open.map(({ id, i, t, hidden }) => {
       // The opposite that is right already is written in chalk.
-      if (id === w.tap && w.zero && w.mode === 'step') return col(i, `<span class="sw-hold">${addText(opposite(w), (q) => termHtml(q))}</span>`);
-      return col(i, box(w, id, `${id === w.tap ? `The opposite of ${termText(t)}` : t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: '+', required: !hidden, hidden }));
+      if (id === w.tap && w.zero && w.mode === 'step') return col(i, `<span class="sw-hold">${doneText(opposite(w), w.move, (q) => termHtml(q))}</span>`);
+      return col(i, box(w, id, `${id === w.tap ? (w.move === '-' ? `What to subtract from ${termText(t)}` : `The opposite of ${termText(t)}`) : t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: w.move === '-' ? MINUS : '+', required: !hidden, hidden }));
     }).join(''));
   }
-  return hang(n, s, line.op.cells[s].map(({ i, t }) => col(i, `<span class="sw-hold">${cutPair(line, s, i, 'u', addText(t, (q) => termHtml(q)), termText(t), Boolean(state.stage?.pairs))}</span>`)).join(''));
+  return hang(n, s, line.op.cells[s].map(({ i, t }) => col(i, `<span class="sw-hold">${cutPair(line, s, i, 'u', doneText(t, line.op.move, (q) => termHtml(q)), doneText(t, line.op.move), Boolean(state.stage?.pairs))}</span>`)).join(''));
 }
 
 // ---- The in-between lines ----
@@ -367,15 +367,15 @@ function resultSide(w, line, s, n, after, typed = false) {
 function scratchSide(w, line, s, after, stage, early = false) {
   const common = line.build?.stages.find((q) => q.kind === 'common');
   return `<span class="es-expr">${scratchWork(line).filter((q) => q.s === s && (q.given || !early)).map((q) => {
-    if (q.given) return zeroHtml(q.terms);
+    if (q.given) return zeroHtml(q.terms, line.op.move);
     const over = common?.work.some(({ id }) => id === q.id) ? overCommon(w, line, q, stage) : '';
     // The room for the answer is there before its box is, so the box doesn't push anything along.
     const answer = stage ? `<span class="sw-later" aria-hidden="true"> = ${settled('')}</span>` : ` = ${answerHtml(w, line, s, q.id, after, `What ${sideText(q.terms)} makes, ${sideName(s)} side`, ' sw-start')}`;
-    return `<span class="sw-together">${sideHtml(q.terms)}${over}${answer}</span>`;
+    return `<span class="sw-together">${line.op.move === '-' ? pairText(q.terms, '-', (t) => termHtml(t)) : sideHtml(q.terms)}${over}${answer}</span>`;
   }).join('<br>')}</span>`;
 }
-// −65 + 65 = 0: the opposite worked.
-const zeroHtml = (terms) => `<span class="sw-together sw-zero">${pairText(terms, (q) => termHtml(q))} = 0 <span class="es-tick" aria-label="yes">✓</span></span>`;
+// −65 + 65 = 0, or 24 − 24 = 0.
+const zeroHtml = (terms, move) => `<span class="sw-together sw-zero">${pairText(terms, move, (q) => termHtml(q))} = 0 <span class="es-tick" aria-label="yes">✓</span></span>`;
 
 // ---- In the margin ----
 
@@ -487,7 +487,7 @@ export function boardRows(w, check = null) {
       add('under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
     }
     if (state.placing && w.zero && w.mode === 'step') {
-      const zero = (s) => (w.tap[0] === s ? `<span class="es-expr">${zeroHtml([termAt(w, w.tap), opposite(w)])}</span>` : '<span class="es-expr"></span>');
+      const zero = (s) => (w.tap[0] === s ? `<span class="es-expr">${zeroHtml([termAt(w, w.tap), opposite(w)], w.move)}</span>` : '<span class="es-expr"></span>');
       add('scratch', { kind: 'eq', side: true, l: zero('L'), r: zero('R') });
     }
     // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.

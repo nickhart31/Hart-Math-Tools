@@ -18,14 +18,13 @@ import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
 import { createCross } from './cross.js';
 import { answerOf, chosen, isDone, tapNumber } from './margin.js';
 import {
-  MOVES, askPlace, askSplit, canRetype, couldSplit, cross, fixStep, isSum, needsTap, openSheet, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitLine, submitStep, swapMove, swapsOf, tally, tapSplits, typeInstead, wantsMargin,
+  MOVES, askPlace, askSplit, askZero, canRetype, couldSplit, cross, fixStep, isSum, needsTap, openSheet, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitLine, submitStep, swapMove, swapsOf, tally, tapSplits, typeInstead, wantsMargin,
 } from './steps.js';
-import { allBoxes, termAt } from './sums.js';
+import { allBoxes } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
 import {
   ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
 } from './coach.js';
-import { termText } from '../../js/lib/terms.js';
 
 const $ = (id) => document.getElementById(id);
 const board = $('board');
@@ -310,7 +309,7 @@ const TRY_AGAIN = {
 function tryAgain() {
   if (openSheet(work)) return 'What do they make together?';
   const stage = stageOf(work);
-  if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return `What\u2019s the opposite of ${termText(termAt(work, work.tap))}?`;
+  if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return askZero(work);
   return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
 }
 // What to do instead of multiplying or dividing when that doesn't help, and the ways to work out a fraction.
@@ -457,7 +456,7 @@ function submitWork() {
   const finished = submitStep(work);
   if (work.tone === 'err') { wrong(`Step ${work.lines.length}`); return; }
   if (!finished) {
-    if (work.praise) say(work.praise, 'You found the opposite'); else hush();
+    if (work.praise) say(work.praise, 'You made 0'); else hush();
     refresh();
     return;
   }

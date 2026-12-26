@@ -7,8 +7,8 @@ import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coa
 import { gcd, lcdOf, leftOf, numberAt, scratchWork, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
 import { isDone, left, started } from './margin.js';
-import { amounts, needsTap, sheetsOf } from './steps.js';
-import { sumBoxes, termAt } from './sums.js';
+import { amountFor, amounts, needsTap, sheetsOf } from './steps.js';
+import { doneText, pairText, sumBoxes, termAt } from './sums.js';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 const list = (words) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
@@ -30,6 +30,7 @@ export function summaryFor(line) {
     default: {
       const pairs = canceled(line).map(({ side, i }) => {
         const t = columns(line[side], line.literal)[i];
+        if (op.move === '-') return `Taking ${termText(t)} away from ${termText(t)} leaves 0.${t.v.p < 0 ? ` Subtracting ${termText(t)} is the same as adding ${termText(minusTerm(t))}.` : ''}`;
         return `The opposite of ${termText(t)} is ${termText(op.cells[side].find((c) => c.i === i).t)}, and they add to 0.`;
       });
       return `${pairs.join(' ')} The same thing is done to both sides, so they stay equal.`.trim();
@@ -90,7 +91,7 @@ function stageHints(w, stage) {
       if (pair) {
         const t = columns(line[pair.s], line.literal)[pair.i];
         const under = line.op.cells[pair.s].find((c) => c.i === pair.i).t;
-        return ['A number and its opposite add to 0. Do you see a pair like that, one above the other?', `Tap ${termText(t)}, then ${termText(under)} under it.`];
+        return [line.op.move === '-' ? 'A number take away itself is 0. Do you see a pair like that, one above the other?' : 'A number and its opposite add to 0. Do you see a pair like that, one above the other?', `Tap ${termText(t)}, then ${doneText(under, line.op.move)} under it.`];
       }
       if (stage.splitting) {
         const { id, n } = stage.splitting;
@@ -138,7 +139,8 @@ function sumHints(w) {
       : ['Is there a term you could turn into 0?', 'Press Different move, and see what else you could do.'];
   }
   const t = termAt(w, w.tap);
-  const by = minusTerm(t);
+  const by = amountFor(w);
+  if (!w.zero && w.move === '-') return [`Taking away what is there leaves nothing. What do you take away from ${termText(t)} to get 0?`, `Type ${termText(by)}, with its sign: ${pairText([t, minusTerm(by)], '-')} = 0.`];
   if (!w.zero) return [`Opposites are the same distance from 0, on different sides. What do you add to ${termText(t)} to get 0?`, `The opposite of ${termText(t)} is ${termText(by)}, so type ${termText(by)}.`];
   const other = w.tap[0] === 'L' ? 'R' : 'L';
   const [box] = sumBoxes(w, other);
@@ -157,7 +159,7 @@ export function hintsFor(w) {
     }
     const move = nextMove(st, w.v, 'clear');
     const best = bestTerm(w);
-    if (best) return [`What is keeping ${w.v} from being by itself on one side? Its opposite would turn it into 0.`, `Pick Add the opposite, and then tap ${termText(best.t)}.`];
+    if (best) return [`What is keeping ${w.v} from being by itself on one side? You can turn it into 0.`, `Pick Add the opposite or Subtract, and then tap ${termText(best.t)}.`];
     return stepHints(move && makeStep(st, w.v, move));
   }
   if (w.phase === 'place') {
@@ -184,7 +186,7 @@ export function hintsFor(w) {
     const asks = SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && c.term && !given.includes(c.id)).map((c) => ({ ...c, s })));
     const busy = sheetsOf(w).find((q) => !isDone(q) && (q.rows.length || started(q)) && !String(w.vals[q.id] ?? '').trim());
     const c = asks.find((q) => q.id === busy?.id) ?? asks.find((q) => w.bad.includes(q.id)) ?? asks.find((q) => !String(w.vals[q.id] ?? '').trim()) ?? asks[0];
-    if (!c) return ['The term and its opposite made 0, and there is nothing else to work out.', 'Press Check this step.'];
+    if (!c) return ['That made 0, and there is nothing else to work out.', 'Press Check this step.'];
     const { op } = line;
     const sheet = sheetsOf(w).find((q) => q.id === c.id && !isDone(q));
     if (sheet) {

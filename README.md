@@ -406,9 +406,9 @@ showing-work-v2/
 - **Tap to choose, type to answer.** In every step the student taps the term they are working on, and types what it makes. Nothing is dragged.
 - **The lines are v4's**, in v4's order: the pairs of a distribution, like terms with every sign, what is added under both sides, the LCD in
   front of every term, a fraction split into numbers that multiply, and what cancels. When v4's lines change, change `build.js` and `view.js` to match.
-- **Add the opposite** is one move for adding and subtracting. The student taps the term to turn into 0, types its opposite under it, and sees
-  −65 + 65 = 0. Then a box opens on the other side (`sums.js`), under the like term or at the end. The opposite of 6 is written + (−6), and
-  Delta says it is the same as subtracting 6. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
+- **Add the opposite** and **Subtract** work the same way. The student taps the term to turn into 0. To add, they
+  type its opposite, and to subtract, they type the term itself, with its sign. They see −65 + 65 = 0, or 24 − 24 = 0. Then a box opens on the other side (`sums.js`), under the like term or at the end. The opposite of 6 is written + (−6), and
+  Delta says it is the same as subtracting 6. Subtracting −65 is written − (−65), the same as adding 65. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
 - **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
   draws the circle and one arrow at a time. After the last arrow, the pairs are written under it, with a box under each one.
 - **Combining** opens with the plain equation. The student taps a group of like terms and presses Next (`pick` and `checkPicked` in `build.js`), and
