@@ -73,6 +73,18 @@ function cowboyHat(band) {
         </g>`;
 }
 
+// A hair bow around its knot at (0, 0), for the outer curve at the top left of Beta's head. The colors are the bow tie's.
+function hairBow(x, y, angle) {
+  const paint = 'fill="#e53935" stroke="#7f1414" stroke-width="2.6" stroke-linejoin="round"';
+  return `<g transform="translate(${x} ${y}) rotate(${angle})">
+          <path d="M-3,3 L-13,19 L-6,17 L-3,23 L2,5 Z M3,3 L13,19 L6,17 L3,23 L-2,5 Z" ${paint}/>
+          <path d="M0,0 C-8,-13 -21,-17 -25,-12 C-28,-6 -28,6 -25,11 C-21,15 -8,11 0,0 Z M0,0 C8,-13 21,-17 25,-12 C28,-6 28,6 25,11 C21,15 8,11 0,0 Z" ${paint}/>
+          <path d="M-8,-2 L-17,-5 M-8,2 L-16,5 M8,-2 L17,-5 M8,2 L16,5" stroke="#7f1414" stroke-width="1.7" stroke-linecap="round" opacity="0.55"/>
+          <path d="M-22,-9 Q-19,-12 -14,-10 M22,-9 Q19,-12 14,-10" fill="none" stroke="#ff8a80" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="-5.5" y="-6.5" width="11" height="13" rx="4" ${paint}/>
+        </g>`;
+}
+
 // Glove fingers drawn as thick round strokes: an outline pass, then white on top.
 function fingerStrokes(list, line) {
   const seg = ([x1, y1, x2, y2, w = 7], width) => `<path d="M${x1},${y1} L${x2},${y2}" stroke-width="${width}" stroke-linecap="round"/>`;
@@ -530,7 +542,7 @@ const beta = {
   bounce: 0.8,
   waveArm: 'arm-front',
   waveLift: 150,
-  // look 'chalk' (v4 Equation Steps): a chalk holder in the front hand, and no pencil.
+  // look 'chalk' (the chalkboard pages): a chalk holder in the front hand, no pencil, and a hair bow.
   build(look) {
     const c = { color: '#7b3fd1', line: '#3a1772', shoe: '#7b3fd1' };
     const L = c.line;
@@ -582,6 +594,7 @@ const beta = {
           <path d="M107,193 l5,3 M135,193 l-5,3" stroke="#ff8a80" stroke-width="2" stroke-linecap="round"/>
           <rect x="116.5" y="193.5" width="9" height="9" rx="2.5" fill="#e53935" stroke="#7f1414" stroke-width="2.2"/>
         </g>
+        ${chalk ? hairBow(70, 28, -40) : ''}
       </g>
       ${arm('arm-back', 182, 160, 190, 190, c, chalk ? glove('open', 191, 193, -168, { line: L }) : restingPencilHand(pencil, L), { elbow: [196, 170] })}
       ${arm('arm-front', 46, 158, 24, 194, c, chalk ? chalkHolderHand(L) : glove('open', 23, 197, 168, { line: L }), { elbow: [26, 168] })}
