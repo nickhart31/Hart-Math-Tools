@@ -102,7 +102,7 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
   function place(reaching, writing, walking, now, dt = 1) {
     betaEl.style.transform = `translate(${at.x}px, ${at.y}px) scale(${at.s})`;
     betaEl.classList.toggle('writing', writing);
-    arm += ((reaching ? REACH : 0) - arm) * soon(dt, 0.09);
+    arm += ((reaching ? REACH : 0) - arm) * soon(dt, 0.25);
     turn(betaEl, 'arm-front', arm);
     betaEl.querySelector('[data-part="hand-front"]').removeAttribute('transform');
     step(betaEl, walking, now);
