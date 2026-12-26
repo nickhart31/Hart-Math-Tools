@@ -237,7 +237,8 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
   flex: none; display: grid; place-items: center; width: 5rem; height: 2.7rem; border-radius: 6px; background: var(--es-board);
   color: var(--es-ink); font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: 1.35rem; line-height: 1.25;
 }
-.v4-chip > span { position: relative; }
+.v4-chip > span, .v4-chip .v4-c { position: relative; }
+.v4-chip-wide { width: auto; height: auto; padding: 1.8rem 0.8rem 0.5rem 0.9rem; white-space: nowrap; } /* with room for the arrows */
 .v4-chip .es-var { font: inherit; font-size: 1.08em; padding: 0 0.02em; }
 
 /* A board with no room for the longest line: the right side of the products goes under the left. */
