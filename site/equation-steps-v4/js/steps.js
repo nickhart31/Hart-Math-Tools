@@ -528,11 +528,13 @@ function divide(st, v) {
   const cHtml = body(c.v.p < 0 ? c : c).replace(/^/, isNeg(c) ? MINUS : '');
   const cText = isNeg(c) ? `${MINUS}${body(abs(c))}` : body(c);
   const denCell = (h) => BIG(h, red(cText));
+  const ones = c.k === 'n' && c.v.p === -1 && c.v.q === 1; // −x is written −1x, so there is a −1 to cross out
+  const top = ones ? `${cText}${sideHtml([lone(v)])}` : sideHtml(s);
   const varTop = `${cancel(cText, 1)}${sideHtml([lone(v)])}`;
   const varCancel = BIG(varTop, cancel(cText, 1, true));
   const after = side === 'L' ? { L: [{ ...lone(v), one: true }], R: other.map(by) } : { L: other.map(by), R: [{ ...lone(v), one: true }] };
   const res = (side === 'L' ? after.R : after.L);
-  const details = [`${cText} ÷ ${cText} = 1, so cross them out and write 1.`];
+  const details = [...(ones ? [`${sideHtml(s)} is the same as ${top}, so ${V(v)} is multiplied by ${cText}.`] : []), `${cText} ÷ ${cText} = 1, so cross them out and write 1.`];
   const work = [];
   let simplify = ''; // the other side as factors, with what cancels crossed out
   if (other.length === 1 && other[0].k === 'n') {
@@ -542,19 +544,19 @@ function divide(st, v) {
       work.push(`(${signed(o)}) ÷ (${signed(c)}) = ${reveal(colour(r, signed(r)), timesRule(o, c, '÷'))}`);
       details.push(`(${signed(o)}) ÷ (${signed(c)}) = ${signed(r)}: ${ruleWords(o, c)}.`);
     } else details.push(`Both are positive, so the answer is positive: ${body(o)} ÷ ${body(c)} = ${body(r)}.`);
-    const [top, bottom] = [Math.abs(o.v.p), Math.abs(c.v.p)];
-    const parts = !c.v.d && !o.v.d && c.k === 'n' && o.v.q === 1 && c.v.q === 1 && top ? factored(top, bottom) : null;
+    const [num, den] = [Math.abs(o.v.p), Math.abs(c.v.p)];
+    const parts = !c.v.d && !o.v.d && c.k === 'n' && o.v.q === 1 && c.v.q === 1 && num ? factored(num, den) : null;
     if (parts) {
       const times = (list, down) => list.map((f) => (f.to ? cancel(f.n, f.to, down) : f.n)).join(' · ');
       simplify = `${isNeg(r) ? MINUS : ''}${BIG(times(parts.top, false), times(parts.bottom, true))}`;
-      details.push(`${factoredWords(top, bottom, parts)} What is left is ${body(abs(r))}.`);
+      details.push(`${factoredWords(num, den, parts)} What is left is ${body(abs(r))}.`);
     }
   }
   if (c.k !== 'n') details.push(`This works as long as ${list(lettersIn([c]))} ${lettersIn([c]).length > 1 ? 'are' : 'is'} not 0.`);
   const lines = [
     side === 'L'
-      ? { kind: 'den', l: denCell(sideHtml(s)), r: denCell(sideHtml(other)) }
-      : { kind: 'den', l: denCell(sideHtml(other)), r: denCell(sideHtml(s)) },
+      ? { kind: 'den', l: denCell(top), r: denCell(sideHtml(other)) }
+      : { kind: 'den', l: denCell(sideHtml(other)), r: denCell(top) },
     side === 'L'
       ? { kind: 'den', l: varCancel, r: simplify || sideHtml(res) }
       : { kind: 'den', l: simplify || sideHtml(res), r: varCancel },
