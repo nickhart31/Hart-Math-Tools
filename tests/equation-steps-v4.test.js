@@ -279,6 +279,16 @@ test('clearing fractions multiplies a plain x as 1x too', () => {
   assert.equal(plain(minus.lines.at(-1).l), '−2x + 1');
 });
 
+test('the notes for clearing fractions work out one term for each denominator, and one negative', () => {
+  const clear = (left, right) => solveSteps({ left, right, solveFor: 'x' }, 'clear').find((s) => s.id === 'clear').details.map(plain);
+  const notes = clear([X(-1, 4), N(1, 2), N(-3)], [X(-1), N(-5, 4)]);
+  assert.deepEqual(notes.slice(3), [
+    '4 ÷ 4 = 1, so 4 · x/4 = 1 · 1x = x.',
+    '4 ÷ 2 = 2, so 4 · 1/2 = 2 · 1 = 2.',
+    '(+4)(−3) = −12: positive times negative is negative.',
+  ]);
+});
+
 test('like terms are written with every sign, then only the signs they need', () => {
   const cases = [
     [[8, 3], '+8x + +3x', '8x + 3x'],

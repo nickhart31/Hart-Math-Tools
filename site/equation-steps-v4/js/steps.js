@@ -168,7 +168,7 @@ function clearFractions(st, v) {
   for (let m = top; m <= n; m += top) multiples.push(m);
   const others = dens.filter((d) => d !== top);
   const work = `denominators: ${dens.join(', ')} &nbsp;→&nbsp; multiples of ${top}: ${multiples.map((m) => (m === n ? `<b>${m}</b>` : m)).join(', ')}`
-    + (others.length ? ` &nbsp;→&nbsp; ${list(others.map(String))} ${others.length > 1 ? 'both go' : 'goes'} into ${n}` : '');
+    + (others.length ? ` &nbsp;→&nbsp; ${list(others.map(String))} ${['goes', 'both go'][others.length - 1] ?? 'all go'} into ${n}` : '');
   const M = red(`(+${n})`);
   // The first line: the LCD written in front of every term, nothing crossed out yet. A fraction is
   // written n · a/b, in the same shape as the next line, where the numbers that divide out are crossed out.
@@ -176,21 +176,23 @@ function clearFractions(st, v) {
   const timesSide = (s) => s.map((t, i) => (clearable(t)
     ? joined(t, i === 0, `${red(n)}·${FR(Math.abs(t.v.p), t.v.q)}${letterHtml(t)}`)
     : (i ? ' + ' : '') + M + `(${signed(withOne(t))})`)).join('');
-  const details = [];
+  const details = new Map(); // one worked example for each denominator, and one for a negative, so the notes stay short
+  const example = (key, words) => { if (!details.has(key)) details.set(key, words); };
   const cancelSide = (s) => s.map((t, i) => {
     const r = timesTerm(lcd, t);
     if (clearable(t)) {
       const k = n / t.v.q;
       const letters = letterHtml(t);
-      details.push(`${n} ÷ ${t.v.q} = ${k}, so ${n} · ${body(t)} = ${k} · ${Math.abs(t.v.p)}${t.k === 'n' ? '' : plainBody(makeTerm(t.k, rat(1)))} = ${body(r)}.`);
+      example(t.v.q, `${n} ÷ ${t.v.q} = ${k}, so ${n} · ${body(abs(t))} = ${k} · ${Math.abs(t.v.p)}${t.k === 'n' ? '' : plainBody(makeTerm(t.k, rat(1)))} = ${body(abs(r))}.`);
       return joined(t, i === 0, `${cancel(n, k)}·${FR(Math.abs(t.v.p), cancel(t.v.q, 1, true))}${letters}`);
     }
     if (isNeg(t)) {
-      details.push(`(+${n})(${signed(withOne(t))}) = ${signed(r)}: positive times negative is negative.`);
+      example('negative', `(+${n})(${signed(withOne(t))}) = ${signed(r)}: positive times negative is negative.`);
       return (i ? ' + ' : '') + prod(`(+${n})(${signed(withOne(t))})`, colour(r, signed(r)), timesRule(lcd, t));
     }
     return joined(r, i === 0);
   }).join('');
+  const crossedOut = { kind: 'eq', l: cancelSide(st.L), r: cancelSide(st.R), cancel: true }; // this fills in the examples too
   const after = { L: st.L.map((t) => timesTerm(lcd, t)), R: st.R.map((t) => timesTerm(lcd, t)) };
   return {
     id: 'clear',
@@ -200,7 +202,7 @@ function clearFractions(st, v) {
       `The denominators are ${list(dens.map(String))}. ${n} is the smallest number they all go into.`,
       `Every term gets multiplied, even the ones with no fraction, or the two sides stop being equal.`,
       `First write ${n} in front of every term. On the next line, cross out what divides out: each denominator goes into ${n}, and the small number is what is left.`,
-      ...details,
+      ...details.values(),
     ],
     hint: {
       ask: `What number could every denominator (${list(dens.map(String))}) go into? Multiplying by it gets rid of the fractions.`,
@@ -211,7 +213,7 @@ function clearFractions(st, v) {
     lines: [
       { kind: 'side', wide: work },
       { kind: 'eq', l: timesSide(st.L), r: timesSide(st.R) },
-      { kind: 'eq', l: cancelSide(st.L), r: cancelSide(st.R), cancel: true },
+      crossedOut,
       eqLine(after.L, after.R),
     ],
     after,
