@@ -24,12 +24,29 @@ function around(el, { x, y, w, h }) {
   const pad = ringed ? 5 : 4;
   return { d: wobble(x - pad, y - pad / 2, w + 2 * pad, h + pad, Boolean(ringed)), colour: COLOURS[ringed ?? 'n'] };
 }
+/** The arrow from a circled number at rect r over to a term at rect q. */
+function arrow(r, q) {
+  const x1 = r.x + r.w / 2; const y1 = r.y - 3;
+  const x2 = q.x + q.w / 2; const y2 = q.y + 2;
+  const lift = 18 + Math.abs(x2 - x1) * 0.12;
+  const cx = (x1 + x2) / 2; const cy = Math.min(y1, y2) - lift;
+  // The arrowhead, along the curve's last stretch.
+  const ang = Math.atan2(y2 - cy, x2 - cx);
+  const hl = 8;
+  const h1 = `${x2 - hl * Math.cos(ang - 0.45)},${y2 - hl * Math.sin(ang - 0.45)}`;
+  const h2 = `${x2 - hl * Math.cos(ang + 0.45)},${y2 - hl * Math.sin(ang + 0.45)}`;
+  return `M${x1},${y1} Q${cx},${cy} ${x2},${y2} M${h1} L${x2},${y2} L${h2}`;
+}
+/** The pieces that el's arrows point to. */
+const targets = (el) => (el.dataset.arrows || '').split(' ').filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
 /** Draws the marks of the color key, the same way as on the board. Its pieces must be showing. */
 export function drawKey(key) {
   for (const el of key.querySelectorAll('.v4-c')) {
     el.querySelector('svg')?.remove();
-    const { d, colour } = around(el, { x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight });
-    el.insertAdjacentHTML('beforeend', `<svg class="v4-marks" width="1" height="1" aria-hidden="true"><path d="${d}" stroke="${colour}"/></svg>`);
+    const r = { x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight };
+    const { d, colour } = around(el, r);
+    const arrows = targets(el).map((t) => arrow(r, { x: t.offsetLeft - el.offsetLeft, y: t.offsetTop - el.offsetTop, w: t.offsetWidth }));
+    el.insertAdjacentHTML('beforeend', `<svg class="v4-marks" width="1" height="1" aria-hidden="true">${[d, ...arrows].map((p) => `<path d="${p}" stroke="${colour}"/>`).join('')}</svg>`);
   }
 }
 /** waitFor(cell) is how long until the chalk has finished writing a cell, in milliseconds. */
@@ -63,20 +80,6 @@ export function drawMarks(board, waitFor) {
     const r = rel(el);
     const mark = around(el, r);
     path(mark.d, mark.colour, owner);
-    for (const id of (el.dataset.arrows || '').split(' ').filter(Boolean)) {
-      const t = document.getElementById(id);
-      if (!t) continue;
-      const q = rel(t);
-      const x1 = r.x + r.w / 2; const y1 = r.y - 3;
-      const x2 = q.x + q.w / 2; const y2 = q.y + 2;
-      const lift = 18 + Math.abs(x2 - x1) * 0.12;
-      const cx = (x1 + x2) / 2; const cy = Math.min(y1, y2) - lift;
-      // The arrowhead, along the curve's last stretch.
-      const ang = Math.atan2(y2 - cy, x2 - cx);
-      const hl = 8;
-      const h1 = `${x2 - hl * Math.cos(ang - 0.45)},${y2 - hl * Math.sin(ang - 0.45)}`;
-      const h2 = `${x2 - hl * Math.cos(ang + 0.45)},${y2 - hl * Math.sin(ang + 0.45)}`;
-      path(`M${x1},${y1} Q${cx},${cy} ${x2},${y2} M${h1} L${x2},${y2} L${h2}`, COLOURS.m, owner, true);
-    }
+    for (const t of targets(el)) path(arrow(r, rel(t)), COLOURS.m, owner, true);
   }
 }
