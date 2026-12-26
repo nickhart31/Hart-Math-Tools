@@ -1,0 +1,70 @@
+/* Showing Work v2: what it adds to the v4 board (../../equation-steps-v4/css/chalkboard.css and app.css). */
+
+/* A side of a row, in columns, so what is typed sits under the term it works on. page.js sets how wide
+   each column is, the same for every row of a step. */
+.es-expr.sw-side { display: inline-grid; align-items: center; column-gap: 0.28em; }
+.sw-col { text-align: center; white-space: nowrap; }
+.sw-all { grid-column: 1 / -1; }
+.sw-many { display: inline-flex; justify-content: center; gap: 0.28em; }
+.sw-barred { border-top: 3px solid var(--es-ink); }
+.v4-oprow .es-expr.sw-side { padding-top: 0.1rem; }
+
+/* The boxes. */
+.sw-slot { display: inline-flex; align-items: center; gap: 0.1em; }
+.sw-box {
+  width: 3.1em; min-width: 0; height: 1.65em; padding: 0 0.1em; text-align: center; font: 700 1em/1 'EsChalk', 'Segoe Print', cursive;
+  color: var(--es-ink); background: rgba(255, 255, 255, 0.1); border: 2px dashed rgba(255, 255, 255, 0.65); border-radius: 8px;
+}
+.v4-oprow .sw-box { color: var(--es-op); }
+.sw-box:focus { outline: 3px solid var(--es-note); outline-offset: 1px; background: rgba(255, 255, 255, 0.18); }
+.sw-box[aria-invalid] { border: 2px solid #ff7b7b; background: rgba(255, 90, 90, 0.28); }
+.es-eq.sw-live { align-self: stretch; display: grid; place-items: center; } /* as tall as the boxes, so the board scrolls far enough to show them */
+.sw-pick { min-width: 0; padding: 0 0.3em; height: 1.65em; font: inherit; line-height: 1; color: inherit; background: none; border: 2px dashed rgba(255, 255, 255, 0.65); border-radius: 8px; }
+.sw-pick:hover { background: rgba(255, 255, 255, 0.12); }
+.sw-pick[aria-pressed='true'] { color: #23352c; background: var(--es-note); border-style: solid; }
+.sw-pick:focus-visible { outline: 3px solid var(--es-ink); outline-offset: 2px; }
+
+/* The step to look at again, when the work is checked at the end. */
+.sw-bad .es-expr { background: rgba(255, 90, 90, 0.22); box-shadow: 0 0 0 0.25em rgba(255, 90, 90, 0.22); border-radius: 4px; }
+.v4-picked.sw-again { border-color: var(--es-op); color: var(--es-op); }
+
+/* The controls. */
+.sw-app .es-count { flex: 1 1 11rem; } /* a long prompt wraps, and the buttons stay beside it */
+#moves[hidden], .sw-pad[hidden], #feedback[hidden] { display: none; }
+#moves .v4-key { font-size: 1.05rem; line-height: 1; }
+.sw-verdict { border-style: dashed; }
+.sw-pad { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.35rem; }
+.sw-pad button { min-width: 0; min-height: 2.75rem; padding: 0; font-size: 1.2rem; font-weight: 600; line-height: 1; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 10px; touch-action: manipulation; }
+.sw-pad button:active { background: var(--accent-soft); border-color: var(--accent); }
+@media (max-width: 640px) {
+  .sw-box { width: 2.6em; font-size: max(16px, 1em); } /* a phone zooms in on writing smaller than this */
+  .sw-crowded .sw-box { width: 1.95em; } /* so a long line's boxes fit side by side */
+  .sw-pad { gap: 0.25rem; }
+  .sw-pad button { min-height: 2.6rem; }
+  .sw-app .es-dock .es-delta { height: 4.4rem; }
+  /* While the student types, the board gets Delta's room until there is something to say. */
+  .sw-app:has(#submit:not([hidden])) .es-dock .es-delta:has(.es-bubble[hidden]) { display: none; }
+  .sw-app .es-bubble { max-height: 4.2rem; min-height: 0; }
+}
+
+/* On paper: the work in black on white, with a line for a name. */
+.sw-paper { display: none; }
+@media print {
+  @page { margin: 1.5cm; }
+  html, body { background: #fff; }
+  .v4-bar, .es-menu, .es-fade, .es-back, .es-margin, .es-shelf, .es-ledge, .es-notes-tab, .es-dock, .es-beta, .es-swing, .es-thought, .es-zoombtn, .sw-app .v4-marks, .es-boxdraw { display: none !important; }
+  .es-app, .es-boardcol, .es-board-wrap, .es-view, .es-scroll { display: block; position: static; height: auto; min-height: 0; overflow: visible; padding: 0; margin: 0; border: none; box-shadow: none; background: none; }
+  .sw-app, .sw-app .es-board > * { --es-ink: #000; --es-note: #333; --es-op: #a11; --es-box: #000; --v4-m: #a11; --v4-n: #333; --v4-branch: #333; }
+  .sw-app .es-strip { padding: 0 0 0.4rem; color: #000; border-color: #000; filter: none; font-size: 1.5rem; overflow: visible; }
+  .sw-app .es-board { --es-size: 1.15rem; --es-fit: 1 !important; color: #000; text-shadow: none; filter: none; grid-template-columns: max-content max-content max-content minmax(0, 1fr); }
+  .sw-app .es-board > * { filter: none; animation: none; clip-path: none; break-inside: avoid; }
+  .sw-app :is(.es-l, .es-eq, .es-r) { padding-top: 0.05rem; padding-bottom: 0.05rem; }
+  .sw-app .v4-head, .sw-app .v4-sum { margin-top: 0.4rem; padding-top: 0.25rem; }
+  .sw-app .es-note { font-size: 0.9rem; }
+  .sw-app .sw-box { border-color: #777; outline: none; }
+  .sw-app .es-box .es-expr { border-bottom: 4px double #000; }
+  .v4-head, .v4-sum { border-color: #999; }
+  .sw-paper { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; margin-bottom: 0.8rem; font-size: 1rem; color: #000; }
+  .sw-paper p { margin: 0; }
+  .sw-paper span { display: inline-block; width: 11rem; border-bottom: 1px solid #000; margin-right: 1rem; }
+}

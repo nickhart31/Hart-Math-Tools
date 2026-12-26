@@ -23,6 +23,7 @@ site/                 everything that gets published
   equation-steps/     the Equation Steps solver (see below)
   equation-steps-v4/  v4 Equation Steps, where the new chalkboard is being built (see below)
   showing-work/       Showing Work, equations the student solves by typing each step (see below)
+  showing-work-v2/    Showing Work on the v4 chalkboard (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   math-meet/          Math Meet Practice, questions from past meets (see below)
@@ -367,6 +368,35 @@ css/work-board.css    its styles
 The work board knows nothing about equations. A page describes each line (its columns, what is
 written or typed under them, the notes) and gets back what was typed, so other tools can use it for
 their own kind of work. The format is at the top of `work-board.js`.
+
+## Showing Work v2
+
+`site/showing-work-v2/` is Showing Work on the v4 Equation Steps chalkboard. The first version stays as it is.
+
+```
+showing-work-v2/
+  index.html          the solving screen, laid out like v4 Equation Steps
+  css/app.css         the boxes, the number pad and the printed page, on top of v4's chalkboard.css and app.css
+  js/steps.js         no DOM, unit tested: dropping a leftover 0, going back, what cancels, the tally
+  js/view.js          no DOM, unit tested: turns the work into rows for the board
+  js/coach.js         no DOM, unit tested: Delta's hints and praise, and the words beside each step
+  js/page.js          connects the settings, buttons, boxes and board
+```
+
+- **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
+  are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
+- Each step has a heading, the line it starts from, what is written under both sides, and what is left. The boxes
+  open on the board, and the chalk writes a row once it is right (`sameRows` finds the new ones). Rows of a step
+  share columns, which `alignColumns` in `page.js` sizes, so a term stays over what is typed under it.
+- The rings, arrows and slashes are v4's. A canceled pair is slashed only once its step is finished, and a leftover 0
+  is written and then dropped (`dropZeros`).
+- Delta gives two hints for whatever the student is doing: picking a move, picking like terms, typing under both
+  sides, or working out one box. The second hint for a box says what goes in it.
+- When every step is checked, each heading says how it went: First try, Got it on try 2, or With a hint. When the work
+  is checked at the end, nothing is said until Check my work.
+- **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from
+  covering the board. **Print** prints the work in black on white, with lines for a name and date.
+- Settings are saved in localStorage (`sw2-settings`). The first visit starts with the first version's.
 
 ## Calculus Steps
 
