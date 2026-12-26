@@ -58,7 +58,7 @@ export function likeGroups(line) {
  * what was put under it, as { id, s, terms }. What goes in these boxes carries into the next line.
  */
 export function scratchWork(line) {
-  if (!isSum(line.op.move) || line.issue) return [];
+  if (!isSum(line.op.move) || line.issue?.stage === 'place') return [];
   return SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask).flatMap(({ id, i }) => {
     const t = columns(line[s], line.literal)[i];
     return t && !isZero(t) ? [{ id, s, terms: [t, ...line.op.cells[s].filter((c) => c.i === i).map((c) => c.t)] }] : [];
