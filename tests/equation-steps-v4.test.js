@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { solveSteps, makeStep, fractionProblem, branchAfter, solvedState, factored } from '../site/equation-steps-v4/js/steps.js';
+import { solveSteps, makeStep, fractionProblem, branchAfter, solvedState, canDropSigns, factored, signsDropped, signsWritten } from '../site/equation-steps-v4/js/steps.js';
 import { choices, sameLine } from '../site/equation-steps-v4/js/choices.js';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
 import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v4/js/make.js';
@@ -252,18 +252,46 @@ test('sign rules start hidden, each with a result to tap', () => {
 test('distributing and combining are worked out in a full line, with a + between like terms', () => {
   const [first, second] = solveSteps({ left: [G(-10, [X(1), N(-24)]), X(-12), N(36)], right: [X(6), N(24)], solveFor: 'x' });
   assert.deepEqual(first.lines.map((l) => l.kind), ['eq', 'prod', 'eq']);
-  assert.deepEqual(second.lines.map((l) => l.kind), ['eq', 'prod', 'eq']);
+  assert.deepEqual(second.lines.map((l) => l.kind), ['eq', 'prod', 'prod', 'eq']);
   assert.match(plain(first.lines[1].l), /^\(−10\)\(\+x\)/);
   assert.equal(plain(first.lines[1].r), '6x + 24', 'the side with nothing to multiply is written too');
-  assert.match(plain(second.lines[1].l), /^\(−10x \+ \(−12x\)\)/);
-  assert.match(plain(second.lines[1].l), /\(240 \+ 36\)/);
-  assert.equal(plain(second.lines[1].r), '6x + 24');
+  assert.match(plain(second.lines[1].l), /^\(−10x \+ −12x\) \+ \(\+240 \+ \+36\)$/, 'every sign first, with no answers yet');
+  assert.match(plain(second.lines[2].l), /^\(−10x \+ \(−12x\)\)/);
+  assert.match(plain(second.lines[2].l), /\(240 \+ 36\)/);
+  for (const line of [1, 2]) assert.equal(plain(second.lines[line].r), '6x + 24');
+});
+
+test('like terms are written with every sign, then only the signs they need', () => {
+  const cases = [
+    [[8, 3], '+8x + +3x', '8x + 3x'],
+    [[8, -3], '+8x + −3x', '8x − 3x'],
+    [[3, -8], '+3x + −8x', '3x + (−8x)'],
+    [[5, -5], '+5x + −5x', '5x + (−5x)'],
+    [[-3, 8], '−3x + +8x', '−3x + 8x'],
+    [[-8, 3], '−8x + +3x', '−8x + 3x'],
+    [[-8, -3], '−8x + −3x', '−8x + (−3x)'],
+    [[8, -3, -9], '+8x + −3x + −9x', '8x − 3x + (−9x)'],
+    [[-3, 8, -2], '−3x + +8x + −2x', '−3x + 8x − 2x'],
+  ];
+  for (const [values, every, needed] of cases) {
+    const terms = values.map((n) => X(n));
+    assert.equal(plain(signsWritten(terms)), every);
+    assert.equal(plain(signsDropped(terms)), needed);
+    assert.equal(canDropSigns(terms), values.some((n) => n > 0));
+  }
+  assert.equal(plain(signsDropped([N(12), N(-5)])), '12 − 5', 'constants too');
+  const combine = (left) => solveSteps({ left, right: [N(1)], solveFor: 'x' })[0];
+  const step = combine([X(8), N(4), X(-3), N(9)]);
+  const said = step.details.map(plain).join(' ');
+  assert.match(said, /drop the \+ signs that aren't needed: \+ \+9 is \+ 9\./);
+  assert.match(said, /written as subtraction: \+8x \+ −3x is 8x − 3x\./);
+  assert.deepEqual(combine([X(-8), N(4), X(-3)]).lines.map((l) => l.kind), ['eq', 'prod', 'eq'], 'no + sign to drop, so no extra line');
 });
 
 test('like terms over different denominators still show the common denominator, as side work', () => {
   const step = solveSteps(example2, 'keep')[1];
-  assert.deepEqual(step.lines.map((l) => l.kind), ['eq', 'prod', 'side', 'eq']);
-  assert.match(plain(step.lines[2].l), /−4\/2/);
+  assert.deepEqual(step.lines.map((l) => l.kind), ['eq', 'prod', 'prod', 'side', 'eq']);
+  assert.match(plain(step.lines[3].l), /−4\/2/);
 });
 
 test('a fraction simplifies with common facts first, then bigger primes', () => {

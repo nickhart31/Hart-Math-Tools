@@ -11,6 +11,7 @@
 //     { kind, l, r, wide?, terms? } with kind one of
 //       'eq'     a line of the equation (terms: { L, R } for the tests)
 //       'prod'   the equation again, with each product or each sum of like terms worked out: its answer is under it
+//                (like terms are first written with every sign, with no answers yet)
 //       'op'     an amount written under both sides, with a line under it
 //       'den'    both sides written over a divisor
 //       'side'   side work (l and r, or wide across the board)
@@ -64,7 +65,7 @@ const colour = (t, h) => (isNeg(t) ? negc(h) : pos(h));
 const cancel = (h, one, down = false) => `<span class="v4-cancel${down ? ' v4-down' : ''}" data-one="${one}">${h}</span>`;
 // A result that shows its sign rule under it when it is tapped.
 const reveal = (res, rule) => `<button type="button" class="v4-res v4-signs" aria-expanded="false">${res}</button><span class="v4-why" hidden>${rule}</span>`;
-const under = (top, res) => `<span class="v4-prod"><span>${top}</span>${res}</span>`;
+const under = (top, res = '') => `<span class="v4-prod"><span>${top}</span>${res}</span>`;
 const prod = (top, res, rule) => under(top, reveal(res, rule));
 // What a 'prod' line leaves alone: it keeps its size, so it stays under itself in the line above.
 const same = (h) => `<span class="v4-same">${h}</span>`;
@@ -252,6 +253,24 @@ function firstSigns(L, R, v) {
     `If the first term on a side is negative, it always needs its sign: write ${signed(minus)}.`,
   ];
 }
+/** Like terms with every sign written and a + between them: +8x + −3x. */
+export const signsWritten = (terms) => terms.map(signed).join(' + ');
+/**
+ * The same, with only the signs it needs: 8x + 3x, and 8x − 3x when what comes before is larger. Otherwise it
+ * stays as adding a negative: 3x + (−8x), 5x + (−5x) and −8x + (−3x). With more terms, each negative is
+ * compared with the total so far: 8x − 3x + (−9x).
+ */
+export function signsDropped(terms) {
+  let total = rat(0);
+  return terms.map((t, i) => {
+    total = add(total, t.v);
+    if (i === 0) return signedFirst(t);
+    if (!isNeg(t)) return ` + ${body(t)}`;
+    return total.p > 0 ? ` ${MINUS} ${body(abs(t))}` : ` + (${signed(t)})`;
+  }).join('');
+}
+/** Whether a + sign goes away between the two. When it does for no like terms in the equation, the line with every sign is left out. */
+export const canDropSigns = (terms) => terms.some((t) => !isNeg(t));
 /** Why a side is left as it is when like terms are combined. */
 function nothingToCombine(s, side) {
   if (s.length === 1) return `The ${side} side has only one term, ${signedFirst(s[0])}, so there is nothing to combine.`;
@@ -279,23 +298,29 @@ function combine(st, v) {
   });
   const L = collect(st.L, v);
   const R = collect(st.R, v);
-  // The like terms put together in parentheses, always with a + between them, in the order of the next line.
-  const together = (s, next) => {
+  // The like terms put together in parentheses, in the order of the next line. With every sign written, there are no answers yet.
+  const together = (s, next, everySign = false) => {
     const kinds = [...new Set([...next, ...s].map((t) => t.k))].filter((k) => s.some((t) => t.k === k));
     return kinds.map((k, i) => {
       const like = s.filter((t) => t.k === k);
       if (like.length < 2) return same(joined(like[0], i === 0));
-      const sum = like.map((t, j) => (j === 0 ? signedFirst(t) : ` + ${isNeg(t) ? `(${signed(t)})` : body(t)}`)).join('');
-      return `${i === 0 ? '' : ' + '}${under(`(${sum})`, `<span class="v4-res">${addUp(like).answer}</span>`)}`;
+      const sum = (everySign ? signsWritten : signsDropped)(like);
+      return `${i === 0 ? '' : ' + '}${under(`(${sum})`, everySign ? '' : `<span class="v4-res">${addUp(like).answer}</span>`)}`;
     }).join('');
   };
   const first = combos[0];
+  const dropping = combos.some((c) => canDropSigns(c.terms));
+  const plus = combos.flatMap((c) => c.terms.slice(1)).find((t) => !isNeg(t)); // the + + that reads best in the note
+  const lead = combos.map((c) => c.terms[0]).find((t) => !isNeg(t));
+  const minus = combos.map((c) => c.terms).find((terms) => signsDropped(terms).includes(` ${MINUS} `));
   return {
     id: 'combine',
     title: 'Combine like terms on each side',
     summary: `Put the like terms on each side together. Only terms with the same letters combine, and they stay on their own side of the =.`,
     details: [
       'Circle the variable terms and box the constants, each with the sign in front of it.',
+      ...(dropping ? [`Write each like term with its sign, then drop the + signs that aren't needed: ${plus ? `+ ${signed(plus)} is + ${body(plus)}` : `${signed(lead)} is ${body(lead)}`}.`] : []),
+      ...(minus ? [`Adding a negative to something larger is written as subtraction: ${signsWritten(minus)} is ${signsDropped(minus)}.`] : []),
       ...words,
       ...firstSigns(L, R, v),
     ],
@@ -306,6 +331,7 @@ function combine(st, v) {
     label: `Combine ${list(first.terms.map((t, i) => (i === 0 ? signedFirst(t) : signed(t))))} on the ${sideName(first.side)}${combos.length > 1 ? ' (and the other like terms)' : ''}`,
     lines: [
       { kind: 'eq', l: markSigned(st.L), r: markSigned(st.R), terms: { L: st.L, R: st.R } },
+      ...(dropping ? [{ kind: 'prod', l: together(st.L, L, true), r: together(st.R, R, true) }] : []),
       { kind: 'prod', l: together(st.L, L), r: together(st.R, R) },
       ...(work.some((w) => w.length) ? [{ kind: 'side', l: work[0].join('<br>'), r: work[1].join('<br>') }] : []),
       eqLine(L, R),
