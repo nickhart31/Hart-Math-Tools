@@ -24,6 +24,7 @@ site/                 everything that gets published
   equation-steps-v4/  v4 Equation Steps, where the new chalkboard is being built (see below)
   showing-work/       Showing Work, equations the student solves by typing each step (see below)
   showing-work-v2/    Showing Work on the v4 chalkboard (see below)
+  factoring/          Factoring, quadratics the student factors step by step (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   math-meet/          Math Meet Practice, questions from past meets (see below)
@@ -439,6 +440,32 @@ showing-work-v2/
 - **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from
   covering the board. **Print** prints the work in black on white, with lines for a name and date.
 - Settings are saved in localStorage (`sw2-settings`). The first visit starts with the first version's.
+
+## Factoring
+
+`site/factoring/` has the student factor ax² + bx + c on the v4 chalkboard, one step at a time.
+
+```
+factoring/
+  index.html          the solving screen, laid out like Showing Work v2
+  css/app.css         the lines, the table of pairs and the boxed answer
+  js/factor.js        no DOM, unit tested: the steps, the checks and what they say, reading what is typed
+  js/make.js          no DOM, unit tested: the kinds of problem and the quadratics made for them
+  js/view.js          no DOM, unit tested: turns the work into rows for the board
+  js/coach.js         no DOM, unit tested: headings, prompts, step notes and Delta's hints
+  js/page.js          connects the settings, buttons, boxes and board
+```
+
+- **Steps:** a common factor (or No common factor), then the primes of c, then factor pairs with their sums until one
+  adds to b, then the factors. When the number in front of x² isn't 1, the pair multiplies to a · c instead, and the
+  middle term is split and factored in two groups before the factors are written.
+- A common factor that isn't the greatest is accepted, and the step comes again until nothing is left to take out.
+- Any pair that multiplies to the right number can be listed, with any signs. The student taps the one that works.
+- The answer is checked by multiplying it back, and a wrong one is told what it multiplies to.
+- **Shared code:** the board, Delta, Beta and the tray are imported from `equation-steps-v4/js/board/`, and the boxes and
+  number pad use the styles in `showing-work-v2/css/app.css`. Test this page after changing either.
+- `?q=2,7,3` on the address opens 2x² + 7x + 3 first. It has to factor with whole numbers, with a above 0 and c not 0.
+- Settings are saved in localStorage (`fa-settings`).
 
 ## Calculus Steps
 
