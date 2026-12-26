@@ -542,7 +542,7 @@ test('the circle and arrows appear as the student taps what is distributed', () 
   build(v, () => boardRows(v));
 });
 
-test('the student finds the like terms before they are circled', () => {
+test('a like term is circled or boxed as it is tapped, and Next checks the group', () => {
   // 3x \u2212 2x + 4x \u2212 12 = 5x \u2212 2
   const w = newWork({ left: [X(3), X(-2), X(4), N(-12)], right: [X(5), N(-2)] });
   startMove(w, 'combine');
@@ -553,8 +553,18 @@ test('the student finds the like terms before they are circled', () => {
   assert.equal(boardRows(w).length, 2); // the heading and the equation
   assert.ok(!goOn(w) && w.slip); // nothing picked yet
   assert.equal(pickTerm(w, 'L0'), '');
-  assert.match(pickTerm(w, 'L3'), /3x has an x, and \u221212 doesn/);
-  assert.match(pickTerm(w, 'R0'), /opposite sides/);
+  assert.equal(rings(), 1);
+  assert.equal(pickTerm(w, 'L3'), ''); // a circle beside a box
+  assert.match(html(), /data-box/);
+  goOn(w);
+  assert.match(w.msg, /3x has an x, and \u221212 doesn/);
+  assert.ok(w.slip);
+  pickTerm(w, 'L3'); // tapped again to let go
+  assert.ok(!/data-box/.test(html()));
+  pickTerm(w, 'R0');
+  goOn(w);
+  assert.match(w.msg, /opposite sides/);
+  pickTerm(w, 'R0');
   assert.deepEqual(stageOf(w).picked, ['L0']);
   goOn(w);
   assert.match(w.msg, /What else on the left side is like 3x/);
@@ -562,7 +572,7 @@ test('the student finds the like terms before they are circled', () => {
   goOn(w);
   assert.match(w.msg, /one more term/);
   assert.ok(!w.slip);
-  assert.equal(rings(), 0);
+  assert.equal(rings(), 2);
   pickTerm(w, 'L1');
   goOn(w);
   assert.equal(stageOf(w), null);

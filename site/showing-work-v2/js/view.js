@@ -60,6 +60,8 @@ const ring = (kind, html, extra = '') => `<span class="v4-c" ${kind}${extra}>${h
 // one: a box for a 1 that isn't written yet. pick: what is still to be tapped is a button, and only what is in done has
 // its circle or arrow.
 const pickHtml = (id, html, label, on = false) => `<button type="button" class="sw-tile sw-pick" data-pick="${id}" aria-pressed="${on}" aria-label="${esc(label)}">${html}</button>`;
+// A term to tap as a like term: plain chalk, and its circle or box shows that it is picked.
+const likeHtml = (id, html, t, s, on = false) => pickHtml(id, html, `${termText(t)}, ${sideName(s)} side`, on).replace('sw-pick', 'sw-pick sw-like');
 function groupHtml(t, i, id, { one = '', pick = '', done = null } = {}) {
   const f = factorOf(t);
   const sign = f.v.p < 0 ? MINUS : i ? '+' : '';
@@ -164,12 +166,15 @@ function startSide(w, line, s, n, state) {
     if (stage?.kind === 'share' && !isZero(t)) return col(i, pickHtml(id, text, `${termText(t)}, ${sideName(s)} side`));
     if (state.placing) return col(i, clearHtml(w, line, s, i));
     if (move === 'combine' && t.k !== 'g') {
-      // Ringed once the student has found its group.
+      // Circled or boxed as soon as it is tapped.
       const like = stage?.kind === 'like' ? stage : null;
+      const on = Boolean(like?.picked.includes(id));
       const groups = like ? like.found.map((q) => like.groups[q]) : (op?.groups ?? []).map(({ side: at, idx }) => ({ s: at, idx }));
-      if (groups.some((g) => g.s === s && g.idx.includes(i))) return col(i, ring(hasLetter(t.k, w.v) ? 'data-ring="x"' : 'data-box="n"', text));
+      if (on || groups.some((g) => g.s === s && g.idx.includes(i))) {
+        return col(i, ring(hasLetter(t.k, w.v) ? 'data-ring="x"' : 'data-box="n"', on ? likeHtml(id, text, t, s, true) : text));
+      }
     }
-    if (stage?.kind === 'like' && !isZero(t)) return col(i, pickHtml(id, text, `${termText(t)}, ${sideName(s)} side`, stage.picked.includes(id)));
+    if (stage?.kind === 'like' && !isZero(t)) return col(i, likeHtml(id, text, t, s));
     if (isSum(op?.move)) return col(i, isZero(t) ? text : cutPair(line, s, i, 't', text, termText(t), Boolean(stage?.pairs)));
     return col(i, line.one === id ? `${MINUS}1${termHtml(size(t))}` : text);
   }).join('');
