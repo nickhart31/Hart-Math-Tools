@@ -229,7 +229,7 @@
 .es-dock { flex: none; display: flex; align-items: center; gap: 1rem; min-height: 7.6rem; padding: 0.4rem 22px 0.5rem; box-sizing: border-box; }
 .es-delta { flex: 0 1 25rem; min-width: 0; display: flex; align-items: center; gap: 0.8rem; }
 .es-delta[hidden], .es-delta-fig[hidden] { display: none; }
-.es-delta-fig { width: 74px; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3)); }
+.es-delta-fig { position: relative; z-index: 2; width: 74px; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3)); } /* in front of the ledge, so the hat is never cut off */
 .es-delta-fig svg { display: block; width: 100%; height: auto; overflow: visible; } /* the waving hand reaches past the drawing */
 .es-delta-fig.es-lively.talking svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
