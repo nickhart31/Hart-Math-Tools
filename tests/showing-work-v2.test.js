@@ -220,6 +220,12 @@ test('pairs go in any order, with their signs, and a wrong one says why', () => 
   assert.deepEqual(written(w), ['−10(x−24)=5', '(−24)(−10)+240+(−10)(+1x)−10x=5', '−10x+240=5']);
 });
 
+test('x lands as +1x when a number multiplies it, and as +x beside a letter', () => {
+  const token = (m) => { const w = newWork({ left: [{ ...G(2, [X(1), N(2)]), ...(m && { m }) }], right: [N(5)], solveFor: 'x' }); startMove(w, 'distribute'); return termText(stageOf(w).tokens.L0_0); };
+  assert.equal(token(), '1x');
+  assert.equal(token('a'), 'x');
+});
+
 test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
   const w = newWork({ left: [G(-1, [X(1), N(-3)])], right: [N(5)] });
   startMove(w, 'distribute');

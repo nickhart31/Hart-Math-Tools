@@ -59,7 +59,7 @@ function stageHints(w, stage) {
       const g = stage.groups.find(({ s, i, n }) => Array.from({ length: n }, (_, p) => `${s}${i}p${p}`).some((p) => !stage.spots[`${p}a`] || !stage.spots[`${p}b`])) ?? stage.groups[0];
       const [f, items] = [stage.tokens[`${g.s}${g.i}f`], line[g.s][g.i].items];
       return [`Follow the arrows: ${termText(f)} multiplies every term inside. A term\u2019s sign is the one to its left, and it comes along.`,
-        `Make ${list(items.map((u) => `(${signed(f)})(${signed(withOne(u))})`))}.`];
+        `Make ${list(items.map((u) => `(${signed(f)})(${signed(withOne(u, f))})`))}.`];
     }
     case 'groups': {
       const g = stage.groups.find(({ s, idx }) => idx.some((_, p) => !stage.spots[`${s}${idx[0]}g${p}`])) ?? stage.groups[0];
