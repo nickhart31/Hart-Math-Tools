@@ -2,17 +2,16 @@
 // version). No DOM here, so the tests can run it in Node.
 //
 // Between a move and what is left, the student builds the lines v4 Equation Steps writes there (build.js).
-// Adding and subtracting are one move here, and so are multiplying and dividing: the student brings the
-// amount down first, then picks which.
+// Any fraction on the way can be worked out with the factor boxes, and never has to be.
 //
 // Once a line is right, a 0 that is left in it is dropped, as on the v4 board: x + 0 = 5 is written, then
 // x = 5. The line keeps what was written in `full`.
-import { MINUS, hasLetter, isOne, isZero, overTerm, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
-import { SIDES, chooseMove, columns, current, fix, review, setMode, submit, undo } from '../../showing-work/js/work.js';
+import { MINUS, hasLetter, isOne, isZero, overTerm, readings, sameTerm, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
+import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, submit, undo } from '../../showing-work/js/work.js';
 import { canceled } from './cancels.js';
 import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
 import {
-  allCut, allPlaced, anyMatch, checkTyped, crossOut, finishSplit, likeGroups, makeBuild, matches, nextStage, numberAt, place, size, stageOf, splitSoFar, startSplit, takeBack, unbuild,
+  allCut, allPlaced, anyMatch, canReduce, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, nextStage, numberAt, openPair, openTyped, pairCell, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -51,7 +50,7 @@ function askCut(stage) {
     return made === n ? `${numbers.join(' \u00b7 ')} makes ${n}.` : `${numbers.join(' \u00b7 ')} times what makes ${n}?`;
   }
   if (!stage.cells.some((c) => c.splits)) return PROMPTS.cut;
-  const open = stage.cells.some((c) => c.splits && c.tops.length + c.bottoms.length < 3);
+  const open = stage.cells.some((c) => c.splits && [...c.tops, ...c.bottoms].some((f) => !f.label && f.to === undefined && !isPrime(f.n) && !matches(c, f)));
   if (anyMatch(stage)) return open ? 'Cross out numbers that match, or tap a number to split it.' : 'Something matches. Tap it on the top, then on the bottom, to cross it out.';
   return stage.log.length ? 'Nothing matches yet. Tap a number to split it.' : 'Tap a number to split it into numbers that multiply.';
 }
@@ -212,7 +211,15 @@ export function drop(w, token, spot) {
   const stage = stageOf(w);
   if (!stage) return 'That doesn\u2019t go there.';
   const why = stage.kind === 'cut' ? crossOut(stage, token, spot) : place(stage, spot, token);
-  if (!why && (stage.kind === 'cut' ? allCut(stage) : allPlaced(stage))) nextStage(w);
+  if (!why && (stage.kind === 'cut' ? allCut(stage) : allPlaced(stage))) {
+    if (stage.extra) {
+      // What is left goes in the box in place of the fraction.
+      const [{ id }] = stage.cells;
+      (current(w).simple ??= {})[id] = true;
+      w.vals[id] = '';
+    }
+    nextStage(w);
+  }
   if (!why) prompt(w);
   return why;
 }
@@ -226,6 +233,65 @@ export function couldSplit(w, id) {
   const { f } = numberAt(stageOf(w), id) ?? {};
   return f && !f.label && f.to === undefined && f.n > 3 ? f.n : 0;
 }
+/**
+ * The student can work out any fraction with the factor boxes, and never has to. These are the buttons for that,
+ * as { id, kind, label, badge }: opening the boxes for a fraction that was typed or for a product with a fraction in
+ * it, saying that a fraction is simplified, and typing what is left without crossing out.
+ */
+export function simplifyChoices(w) {
+  if (w.phase !== 'result') return [];
+  const stage = stageOf(w);
+  if (stage) {
+    if (stage.kind !== 'cut' || stage.pairs?.length || stage.splitting) return [];
+    return [...(stage.typed ? [{ id: 'simple', label: 'It\u2019s already simplified', badge: '\u2713' }] : []), { id: 'type', label: 'Type what\u2019s left instead', badge: '\u270e' }];
+  }
+  const line = current(w);
+  return SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && !line.simple?.[c.id]).flatMap(({ id }) => {
+    const f = readFraction(w.vals[id]);
+    if (f) return [{ id: 'open', kind: id, label: `Simplify ${f.n}/${f.d}`, badge: '\u00f7' }];
+    const c = String(w.vals[id] ?? '').trim() ? null : pairCell(line, id);
+    return c ? [{ id: 'open', kind: id, label: `Use factors on ${termText(c.by)} \u00b7 ${termText(c.front)}`, badge: '\u00f7' }] : [];
+  }));
+}
+/** Opens the factor boxes for one answer box. */
+export function openSimplify(w, id) {
+  const line = current(w);
+  const f = readFraction(w.vals[id]);
+  if (f) openTyped(line, id, f); else openPair(line, id);
+  w.bad = [];
+  prompt(w);
+}
+/** The student says a fraction is simplified. Returns '' or why it isn't. */
+export function saySimple(w) {
+  const stage = stageOf(w);
+  const left = stillCancels(stage);
+  if (left) return `Not yet. Something goes into both ${left.a} and ${left.b}. Split one of them, and look for a match.`;
+  (current(w).simple ??= {})[stage.cells[0].id] = true;
+  nextStage(w);
+  prompt(w);
+  return '';
+}
+/** Goes on to typing what is left, without crossing everything out. */
+export function typeInstead(w) {
+  const stage = stageOf(w);
+  if (stage.extra) (current(w).simple ??= {})[stage.cells[0].id] = true;
+  nextStage(w);
+  prompt(w);
+}
+// A right answer that isn't simplified, such as 18/12, is offered the factor boxes once.
+function offerSimplify(w) {
+  const line = current(w);
+  if (w.mode !== 'step') return false;
+  const cells = SIDES.flatMap((s) => resultCells(line, s)).filter((c) => c.ask);
+  const right = cells.every((c) => c.term && readings(w.vals[c.id] ?? '', w.letters, w.v).some((q) => sameTerm(q, c.term)));
+  const c = right && cells.find(({ id }) => { const f = readFraction(w.vals[id]); return f && canReduce(f) && !line.simple?.[id]; });
+  if (!c) return false;
+  const f = readFraction(w.vals[c.id]);
+  openSimplify(w, c.id);
+  tell(w, `${f.n}/${f.d} is right. Can it be simpler? Tap a number to split it, and cross out what matches.`);
+  return true;
+}
+
 /** Opens the boxes to split a number. Returns '' or why not. */
 export function split(w, id) {
   const why = startSplit(stageOf(w), id);
@@ -341,6 +407,7 @@ export function submitStep(w) {
     tell(w, `${w.what ? 'Drag a term down under itself' : `Choose what to ${w.move === '+' ? 'add' : 'subtract'}`} first.`, 'err');
     return false;
   }
+  if (w.phase === 'result' && offerSimplify(w)) return false;
   const before = w.lines.length;
   const line = current(w);
   const { phase } = w;
@@ -379,7 +446,12 @@ function retype(w) {
 /** Goes back: one piece or part of the in-between work, to under both sides, to the moves, or to before the last step. */
 export function stepBack(w) {
   w.slip = false;
-  if (w.phase === 'result' && unbuild(w)) { Object.assign(w, { vals: {}, bad: [] }); prompt(w); return; }
+  if (w.phase === 'result') {
+    const { build } = current(w);
+    const extra = Boolean((stageOf(w) ?? build?.stages.at(-1))?.extra);
+    if (extra && !stageOf(w)) delete current(w).simple;
+    if (unbuild(w)) { Object.assign(w, { vals: extra ? w.vals : {}, bad: [] }); prompt(w); return; }
+  }
   if (w.phase === 'result' && current(w).vals?.place) { retype(w); return; }
   if (w.phase === 'place' && canRetype(w)) {
     const last = lastPut(w);

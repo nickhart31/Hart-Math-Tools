@@ -400,6 +400,9 @@ showing-work-v2/
 - **Adding and subtracting** starts with a choice of a constant, a variable term, or both, and only those terms get
   boxes (`sums.js`). Once one like term on a side has an amount under it, the others' boxes go away until it is taken
   out. With both, each amount has a sign of its own.
+- **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`): each term after dividing, a
+  number times a fraction when clearing or distributing, and any fraction typed as an answer, such as 18/12, all use
+  the same factor boxes (`cutHtml` in `view.js`). A right answer that isn't simplified is offered them once.
 - **Multiplying and dividing** go around the whole side first: a box in front of each side in parentheses, or under one
   fraction line for each side. Any number can be dragged or typed, except 0. With more than one term on a side, the
   student then gives it to every term.

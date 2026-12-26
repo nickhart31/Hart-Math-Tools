@@ -27,6 +27,8 @@ export const sideHtml = (terms) => sideText(terms, HTML);
 // number can go in it too. from: where what was typed is kept.
 function box(w, id, label, { prefix = '', suffix = '', required = false, drop = false, hidden = false, from = w.vals, cls = '' } = {}) {
   const bad = w.bad.includes(id);
+  // The answer boxes wait while a fraction is being simplified.
+  if (!id.includes(':') && w.phase === 'result' && stageOf(w)?.extra) return `<span class="sw-slot"><span class="sw-box sw-still${cls}">${esc(from[id])}</span>${suffix && `<span>${suffix}</span>`}</span>`;
   return `<span class="sw-slot"${hidden ? ' hidden' : ''}>${prefix && `<span class="sw-sign">${prefix}</span>`}`
     + `<input class="sw-box${cls}" type="text" id="sw-${id}" data-slot="${id}"${drop ? ` data-spot="${id}"` : ''} value="${esc(from[id.replace(/^\w:/, '')])}" aria-label="${esc(label)}"${bad ? ' aria-invalid="true"' : ''}`
     + `${required ? ' data-required' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">${suffix && `<span>${suffix}</span>`}</span>`;
@@ -262,40 +264,46 @@ function splitHtml(w, stage) {
   const { open } = splitSoFar(stage);
   return `<span class="sw-split">${Array.from({ length: mostBoxes(n) }, (_, k) => box(w, `b:f${k}`, `Number ${k + 1} that multiplies to ${n}`, { prefix: k ? '\u00b7' : '', required: true, hidden: k >= open, from: stage.vals, cls: ' sw-small' })).join('')}</span>`;
 }
-// 30/6 as 5 · 6 over 6: the numbers to split and to cross out.
+// 30/6 as 5 · 6 over 6, or 12 · 1/4: a fraction's numbers to split and to cross out, the same everywhere one is worked
+// out. i is where the term is on its side.
+function cutHtml(w, c, stage, i = 0) {
+  const { id } = c;
+  const cutting = stage?.kind === 'cut' && stage.cells.includes(c);
+  const letters = c.rest.k === 'n' ? '' : c.rest.k === 'g' ? `(${sideHtml(c.rest.items)})` : termHtml(c.rest);
+  // One number is split at a time, and nothing is crossed out until it is.
+  const list = (at, of) => c[at].flatMap((f, q) => {
+    if (of && f.of !== of) return [];
+    const spotId = `${id}${at[0]}${q}`;
+    return [cutting && stage.splitting?.id === spotId ? splitHtml(w, stage) : factorHtml(c, f, spotId, cutting && !stage.splitting, at === 'bottoms')];
+  }).join(' \u00b7 ');
+  if (c.times) {
+    const part = (of, more = '') => {
+      const plain = c[of === 'by' ? 'by' : 'front'].v.q === 1 && !(of === 't' && c.by.v.q > 1);
+      return (plain ? list('tops', of) : FR(`<span class="sw-together">${list('tops', of)}</span>`, `<span class="sw-together">${list('bottoms', of)}</span>`)) + more;
+    };
+    const minus = (c.front.v.p < 0) !== (c.by.v.p < 0);
+    return `<span class="sw-part">${i ? (minus ? ` ${MINUS} ` : ' + ') : minus ? MINUS : ''}${part('by')}\u00b7${part('t', letters)}</span>`;
+  }
+  let sign = '';
+  if (c.asksSign) {
+    const bad = w.bad.includes(`b:${id}s`);
+    const now = { '+': '+', '-': MINUS }[c.sign] ?? '\u00b1';
+    sign = stage?.kind === 'sign' ? `<button type="button" class="sw-spot sw-signspot" data-sign="${id}"${bad ? ' aria-invalid="true"' : ''} aria-label="The sign: ${{ '+': 'plus', '-': 'minus' }[c.sign] ?? 'not chosen'}. Press to change it">${now}</button>` : c.sign === '-' ? MINUS : '';
+  }
+  // 3x is 3 · x, so the 3 can be crossed out by itself.
+  const top = [list('tops'), letters].filter(Boolean).join(cutting || !c.whole ? ' \u00b7 ' : '');
+  return `<span class="sw-part">${i ? (sign === MINUS ? ' ' : ' + ') : ''}${sign}${BIG(`<span class="sw-together">${top}</span>`, list('bottoms'))}</span>`;
+}
 function workSide(w, line, s, stage) {
   const { op } = line;
   const by = op.cells[s][0].t;
-  const { cells } = line.build.stages.find((q) => q.kind === 'cut' || q.kind === 'sign');
-  const writing = stage?.kind === 'sign';
-  const cutting = stage?.kind === 'cut';
+  const { cells } = line.build.stages.find((q) => !q.extra && (q.kind === 'cut' || q.kind === 'sign'));
   return `<span class="es-expr">${line[s].map((t, i) => {
     if (isZero(t) && line[s].length > 1) return '';
-    const id = s + i;
-    const c = cells.find((q) => q.id === id);
-    const letters = c && !(c.rest.k === 'n') ? (c.rest.k === 'g' ? `(${sideHtml(c.rest.items)})` : termHtml(c.rest)) : '';
-    if (!c) {
-      const made = op.move === '/' ? `${t.v.p < 0 ? MINUS : ''}${BIG(termBody(size(t), HTML), termHtml(by))}` : `<span class="v4-mult">(${signed(by)})</span>(${t.k === 'g' ? termHtml(t) : signed(t)})`;
-      return `<span class="sw-part">${i ? ' + ' : ''}${made}</span>`;
-    }
-    // One number is split at a time, and nothing is crossed out until it is.
-    const one = (at, f, q) => (stage?.splitting?.id === `${id}${at[0]}${q}` ? splitHtml(w, stage) : factorHtml(c, f, `${id}${at[0]}${q}`, cutting && !stage.splitting, at === 'bottoms'));
-    const list = (at) => c[at].map((f, q) => one(at, f, q));
-    if (op.move === '*') {
-      const [a, b] = c.tops.map((f, q) => one('tops', f, q));
-      const [p, q] = c.bottoms.map((f, k) => (f.n === 1 && !(k && c.by.v.q > 1) ? '' : one('bottoms', f, k)));
-      const minus = (c.front.v.p < 0) !== (c.by.v.p < 0);
-      const second = (q ? FR(b, q) : b) + letters;
-      return `<span class="sw-part">${i ? (minus ? ` ${MINUS} ` : ' + ') : minus ? MINUS : ''}${p ? FR(a, p) : a}\u00b7${second}</span>`;
-    }
-    const [top, bottom] = ['tops', 'bottoms'].map((at) => list(at).join(' \u00b7 '));
-    let sign = '';
-    if (c.asksSign) {
-      const bad = w.bad.includes(`b:${id}s`);
-      const now = { '+': '+', '-': MINUS }[c.sign] ?? '\u00b1';
-      sign = writing ? `<button type="button" class="sw-spot sw-signspot" data-sign="${id}"${bad ? ' aria-invalid="true"' : ''} aria-label="The sign: ${{ '+': 'plus', '-': 'minus' }[c.sign] ?? 'not chosen'}. Press to change it">${now}</button>` : c.sign === '-' ? MINUS : '';
-    }
-    return `<span class="sw-part">${i ? (sign === MINUS ? ' ' : ' + ') : ''}${sign}${BIG(`<span class="sw-together">${top}${letters}</span>`, bottom)}</span>`;
+    const c = cells.find((q) => q.id === s + i);
+    if (c) return cutHtml(w, c, stage, i);
+    const made = op.move === '/' ? `${t.v.p < 0 ? MINUS : ''}${BIG(termBody(size(t), HTML), termHtml(by))}` : `<span class="v4-mult">(${signed(by)})</span>(${t.k === 'g' ? termHtml(t) : signed(t)})`;
+    return `<span class="sw-part">${i ? ' + ' : ''}${made}</span>`;
   }).join('')}</span>`;
 }
 // Unlike fractions written over one denominator, before they are added.
@@ -339,7 +347,7 @@ function resultSide(w, line, s, n, after) {
 function buildRows(w, line, stage, full, add) {
   const { build, op } = line;
   const both = (html) => ({ l: html('L'), r: html('R') });
-  const has = (kind) => build?.stages.some((q) => q.kind === kind);
+  const has = (kind) => build?.stages.some((q) => q.kind === kind && !q.extra);
   const done = Boolean(full);
   if (has('pairs') && stage?.kind !== 'one') {
     add(done ? 'prod' : 'prod-live', { kind: 'eq', prod: true, live: !done, ...both((s) => pairsSide(w, line, s, full?.[s])) });
@@ -360,7 +368,10 @@ function buildRows(w, line, stage, full, add) {
       add(spread ? 'den-live' : 'den', { kind: 'eq', live: Boolean(spread), ...both((s) => (spread ? wholeSide(w, line, s, { stage }) : denSide(line, s))) });
       if (long && op.cells.L[0] && op.cells.R[0]) add(spread ? 'over-live' : 'over', { kind: 'eq', prod: line.L.length + line.R.length > 3, live: Boolean(spread), ...both((s) => eachOver(line, s, spread)) });
     } else if (long) add(spread ? 'den-live' : 'den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(line, s, spread)) });
-    if ((has('cut') || has('sign')) && !spread) add(stage ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live: Boolean(stage), ...both((s) => workSide(w, line, s, stage)) });
+    // Left out when the student typed what is left without crossing anything out.
+    const live = Boolean(stage && !stage.extra);
+    const skipped = !live && !has('sign') && build?.stages.every((q) => q.extra || q.kind !== 'cut' || !q.log.length);
+    if ((has('cut') || has('sign')) && !spread && !skipped) add(live ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live, ...both((s) => workSide(w, line, s, stage)) });
   }
   if (has('common') && !stage?.pairs && stage?.kind !== 'groups') {
     const live = stage?.kind === 'common';
@@ -419,8 +430,16 @@ export function boardRows(w, check = null) {
     const addWork = () => work && !line.build?.stages.some((q) => q.kind === 'common')
       && add('side', work.wide ? { kind: 'wide', html: work.wide } : { kind: 'eq', side: true, l: `<span class="es-expr">${work.l}</span>`, r: `<span class="es-expr">${work.r}</span>` });
     if (own?.id === 'clear') addWork();
+    const extras = () => line.build?.stages.forEach((q, k) => {
+      if (!q.extra) return;
+      const [c] = q.cells;
+      const html = `<span class="es-expr">${cutHtml(w, c, stage === q ? q : null)}</span>`;
+      add(stage === q ? `simple-live:${k}` : `simple:${k}`, { kind: 'eq', side: true, live: stage === q, l: c.s === 'L' ? html : '', r: c.s === 'R' ? html : '' });
+    });
     const typedAbove = !state.placing && buildRows(w, line, stage, next?.raw ?? full, add);
-    if (active && w.phase === 'result' && !stage && !typedAbove) add('result-live', { kind: 'eq', live: true, l: resultSide(w, line, 'L', n), r: resultSide(w, line, 'R', n) });
+    if (typedAbove || next) extras();
+    if (active && w.phase === 'result' && (!stage || stage.extra) && !typedAbove) add('result-live', { kind: 'eq', live: true, l: resultSide(w, line, 'L', n), r: resultSide(w, line, 'R', n) });
+    if (!typedAbove && !next) extras();
     if (own?.id !== 'clear') addWork();
     if (next) {
       add('result', { kind: 'eq', answer: Boolean(next.answer), bad: issue?.stage === 'result', l: resultSide(w, line, 'L', n, full.L), r: resultSide(w, line, 'R', n, full.R) });

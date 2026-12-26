@@ -76,6 +76,16 @@ function divideCell(s, i, t, by) {
     if (left.k !== 'n' && !left.k.includes('/') && isOne({ k: 'n', v: left.v })) return { ...cell, rest: left, tops: [{ n: 1, label: by }], bottoms: [{ n: 1, label: by }], whole: true };
     return null;
   }
+  if (by.k === 'n' && front.k === 'n' && !front.v.d && !by.v.d && !isZero(front) && !(whole(front) && whole(by))) {
+    // A fraction, or by a fraction: 2/3 over 4 is 2 over 3 \u00b7 4.
+    const minus = front.v.p < 0 || by.v.p < 0;
+    const many = (...ns) => { const list = ns.filter((n) => n > 1); return (list.length ? list : [1]).map((n) => ({ n })); };
+    const made = {
+      ...cell, front, by, sign: '', asksSign: minus, negative: (front.v.p < 0) !== (by.v.p < 0),
+      splits: true, tops: many(Math.abs(front.v.p), by.v.q), bottoms: many(front.v.q, Math.abs(by.v.p)),
+    };
+    return minus || canCut(made) ? made : null;
+  }
   if (by.k !== 'n' || front.k !== 'n' || !whole(front) || !whole(by) || isZero(front)) return null;
   const [top, bottom] = [Math.abs(front.v.p), Math.abs(by.v.p)];
   const minus = front.v.p < 0 || by.v.p < 0;
@@ -92,6 +102,11 @@ function divideStages(line, op) {
   return [...spread, ...(cells.some((c) => c.asksSign) ? [{ kind: 'sign', cells, vals: {} }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
 }
 
+// by \u00b7 front: `of` says which of the two each number belongs to, also once it is split.
+const timesCell = (id, s, by, front, rest) => ({
+  id, s, rest, by, front, times: true, splits: true,
+  tops: [{ n: Math.abs(by.v.p), of: 'by' }, { n: Math.abs(front.v.p), of: 't' }], bottoms: [{ n: by.v.q, of: 'by' }, { n: front.v.q, of: 't' }],
+});
 function multiplyStages(line, op) {
   if (SIDES.some((s) => !op.cells[s][0])) return [];
   const tokens = {};
@@ -105,7 +120,7 @@ function multiplyStages(line, op) {
       spots.push(s + i);
       const { front, rest } = splitTerm(t);
       if (front.k !== 'n' || by.k !== 'n' || front.v.d || by.v.d || (front.v.q === 1 && by.v.q === 1)) return;
-      cells.push({ id: s + i, s, i, rest, by, front, tops: [{ n: Math.abs(by.v.p) }, { n: Math.abs(front.v.p) }], bottoms: [{ n: by.v.q }, { n: front.v.q }] });
+      cells.push(timesCell(s + i, s, by, front, rest));
     });
   }
   // With one term on each side, what they are multiplied by goes in front without being shared out.
@@ -292,6 +307,40 @@ export function crossOut(stage, one, two) {
 }
 
 
+// ---- Simplifying any other fraction, when the student wants to ----
+
+/** A typed fraction, such as 18/12 or \u221212x/3, as { minus, n, d, letters }, or null. */
+export function readFraction(text) {
+  const [, sign, n, a, d, b] = /^([-\u2212+]?)(\d{1,6})([a-z]*)\/(\d{1,6})([a-z]*)$/i.exec(String(text ?? '').replace(/\s/g, '')) ?? [];
+  if (!n || !Number(n) || Number(d) < 2 || (a && b)) return null;
+  return { minus: sign === '-' || sign === '\u2212', n: Number(n), d: Number(d), letters: a || b };
+}
+export const canReduce = ({ n, d }) => gcd(n, d) > 1;
+/** Opens the factor boxes for one fraction, after the rest of the in-between work. */
+function openExtra(line, cell, typed) {
+  line.build ??= { stages: [], at: 0 };
+  line.build.stages.push({ kind: 'cut', extra: true, typed, cells: [cell], log: [] });
+  line.build.at = line.build.stages.length - 1;
+}
+export function openTyped(line, id, { minus, n, d, letters }) {
+  openExtra(line, { id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, sign: minus ? '-' : '', asksSign: minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] }, true);
+}
+/** The number outside times a term inside, when either is a fraction, or null. */
+export function pairCell(line, id) {
+  const [, s, i, j] = /^([LR])(\d+)_(\d+)$/.exec(id) ?? [];
+  const g = s && line.op.move === 'distribute' ? line[s][i] : null;
+  if (!g || g.k !== 'g') return null;
+  const by = factorOf(g);
+  const { front, rest } = splitTerm(g.items[j]);
+  return by.k !== 'n' || front.k !== 'n' || by.v.d || front.v.d || isZero(front) || (by.v.q === 1 && front.v.q === 1) ? null : timesCell(id, s, by, front, rest);
+}
+export const openPair = (line, id) => openExtra(line, pairCell(line, id), false);
+/** What still cancels in a stage: { a, b }, two numbers something goes into, or null. */
+export function stillCancels(stage) {
+  for (const c of stage.cells) for (const a of c.tops) for (const b of c.bottoms) if (cutOf(a, b) > 1) return { a: leftOf(a), b: leftOf(b) };
+  return null;
+}
+
 // ---- Splitting a number into numbers that multiply ----
 
 const remember = (stage) => stage.log.push(structuredClone(stage.cells.map(({ tops, bottoms }) => ({ tops, bottoms }))));
@@ -359,7 +408,7 @@ export function finishSplit(stage) {
   if (parts.length < 2) return wrong('f0', `That\u2019s true, but ${n} is still there. Try a smaller number that goes into ${n}.`);
   remember(stage);
   const { c, top, f } = numberAt(stage, id);
-  c[top ? 'tops' : 'bottoms'].splice(c[top ? 'tops' : 'bottoms'].indexOf(f), 1, ...parts.map((q) => ({ n: q })));
+  c[top ? 'tops' : 'bottoms'].splice(c[top ? 'tops' : 'bottoms'].indexOf(f), 1, ...parts.map((q) => ({ n: q, ...(f.of && { of: f.of }) })));
   stopSplit(stage);
   return { msg: '' };
 }
@@ -370,6 +419,13 @@ export function unbuild(w) {
   if (!b) return false;
   const stage = b.stages[b.at];
   if (stage?.splitting) { stopSplit(stage); return true; }
+  // A fraction the student chose to simplify closes again.
+  const last = stage ?? b.stages.at(-1);
+  if (last?.extra && !(stage && stage.log.length)) {
+    b.stages.pop();
+    b.at = b.stages.length;
+    return true;
+  }
   if (stage?.log?.length) {
     const was = stage.log.pop();
     stage.cells.forEach((c, i) => Object.assign(c, was[i]));

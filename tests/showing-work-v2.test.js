@@ -9,7 +9,7 @@ import { columns, conclude, current, lineText, newWork, resultCells, setValue, S
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, spotsOf, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, canRetype, chooseSign, chooseWhat, drop, flipSign, review, split, tapSplits, startMove, stepBack, submitStep, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { MOVES, amounts, canRetype, chooseSign, chooseWhat, drop, flipSign, openSimplify, review, saySimple, simplifyChoices, split, tapSplits, typeInstead, startMove, stepBack, submitStep, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
@@ -165,7 +165,7 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
   assert.match(w.msg, /35, not 30/);
   Object.assign(stage.vals, { f0: '10', f1: '3' });
   submitStep(w);
-  assert.match(w.msg, /matches/);
+  assert.match(w.msg, /match/);
   assert.match(drop(w, 'R0t0', 'L0b0'), /different fractions/);
   assert.match(drop(w, 'R0t0', 'R0t1'), /both on the top/);
   assert.equal(drop(w, 'R0t0', 'R0b0'), ''); // 10 and 6: 5 and 3 are left
@@ -315,6 +315,80 @@ test('multiplying and dividing go around a whole side, and then to every term', 
   why(/left side is multiplied by 4 and the right side by 3/, '*', '4', '3');
   why(/would still be equal, but x\/4 times 5 is 5x\/4/, '*', '5', '5');
   for (const by of ['-4', '3/2', '12', '100']) build(start(clear, '*', by, by).phase === 'place' ? (() => { const q = start(clear, '*', by, by); submitStep(q); return q; })() : start(clear, '*', by, by));
+});
+
+test('any fraction can be worked out with the factor boxes, and never has to be', () => {
+  const labels = (w) => simplifyChoices(w).map((q) => q.label);
+  const begin = (eq, move, by) => { const w = newWork(eq); startMove(w, move); if (by) Object.assign(w.vals, { L0: by, R0: by }); if (by) submitStep(w); return w; };
+  const cutAll = (w) => { for (let g = 0; g < 20 && stageOf(w); g++) { const c = stageOf(w).cells.flatMap((q) => q.tops.flatMap((_, a) => q.bottoms.map((__, b) => [`${q.id}t${a}`, `${q.id}b${b}`]))); assert.ok(c.some(([a, b]) => drop(w, a, b) === '')); } };
+  const shown = (w) => assert.ok(!/undefined|NaN|\[object/.test(JSON.stringify(boardRows(w))));
+  // A typed answer that isn't simplified is right, and gets the boxes once.
+  const w = begin({ left: [X(12)], right: [N(18)] }, '/', '12');
+  assert.deepEqual(labels(w), ['Type what\u2019s left instead']);
+  typeInstead(w);
+  Object.assign(w.vals, { L0: 'x', R0: '18/12' });
+  assert.deepEqual(labels(w), ['Simplify 18/12']);
+  assert.equal(submitStep(w), false);
+  assert.match(w.msg, /18\/12 is right/);
+  assert.match(saySimple(w), /goes into both 18 and 12/);
+  hint(w); shown(w);
+  assert.equal(split(w, 'R0t0'), '');
+  Object.assign(stageOf(w).vals, { f0: '3', f1: '6' });
+  submitStep(w);
+  cutAll(w);
+  shown(w);
+  assert.deepEqual([w.vals.L0, w.vals.R0], ['x', '']);
+  setValue(w, 'R0', '3/2');
+  assert.ok(submitStep(w), w.msg);
+  assert.equal(w.phase, 'solved');
+  shown(w);
+  // 7/4 is simplified already, and Undo closes the boxes.
+  const v = begin({ left: [X(4)], right: [N(7)] }, '/', '4');
+  build(v);
+  setValue(v, 'R0', '7/4');
+  openSimplify(v, 'R0');
+  hint(v);
+  stepBack(v);
+  assert.deepEqual([stageOf(v), v.vals.R0], [null, '7/4']);
+  openSimplify(v, 'R0');
+  assert.equal(saySimple(v), '');
+  fill(v, { L0: 'x' });
+  assert.equal(v.phase, 'solved');
+  // Typing it as it is can be kept too.
+  const u = begin({ left: [X(1, 6), X(1, 2)], right: [N(2)] }, 'combine');
+  build(u);
+  setValue(u, 'L0', '4x/6');
+  submitStep(u);
+  shown(u);
+  assert.equal(stageOf(u).cells[0].tops[0].n, 4);
+  typeInstead(u);
+  assert.ok(submitStep(u), u.msg);
+  assert.equal(lineText(current(u)), '2x/3 = 2');
+  // Distributing a fraction: 2/3 \u00b7 6 before it is multiplied.
+  const d = begin({ left: [{ ...G(2, [X(6), N(9)]), v: { p: 2, q: 3 } }], right: [N(10)] }, 'distribute');
+  build(d);
+  assert.deepEqual(labels(d), ['Use factors on 2/3 \u00b7 6', 'Use factors on 2/3 \u00b7 9']);
+  openSimplify(d, 'L0_0');
+  shown(d);
+  cutAll(d);
+  fill(d, { L0_0: '4x', L0_1: '6' });
+  assert.equal(lineText(current(d)), '4x + 6 = 10');
+  shown(d);
+  // A fraction coefficient over a number: 2/3 over 4 is 2 over 3 \u00b7 4.
+  const f = begin({ left: [X(2, 3)], right: [N(8)] }, '/', '4');
+  if (f.phase === 'place') submitStep(f);
+  assert.deepEqual(stageOf(f).cells.find((c) => c.id === 'L0').bottoms.map((q) => q.n), [3, 4]);
+  // Clearing fractions: 12 can be split to show the 4.
+  const c = begin({ left: [X(1, 4), N(1, 3)], right: [N(7)] }, '*', '12');
+  while (stageOf(c).kind === 'spread') { const spot = spotsOf(stageOf(c)).find((id) => !stageOf(c).spots[id]); drop(c, `${spot[0]}by`, spot); }
+  assert.equal(split(c, 'L0t0'), '');
+  Object.assign(stageOf(c).vals, { f0: '3', f1: '4' });
+  submitStep(c);
+  shown(c);
+  assert.match(written(c).join() + boardRows(c).map((r) => plain(r.l ?? '')).join(), /3 \u00b7 4/);
+  cutAll(c);
+  fill(c, { L0: '3x', L1: '4', R0: '84' });
+  assert.equal(lineText(current(c)), '3x + 4 = 84');
 });
 
 test('boxes open only under the kind of term that was chosen', () => {
