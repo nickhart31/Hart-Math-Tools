@@ -46,12 +46,14 @@ const GLOVE_SHAPES = {
   },
 };
 
-function glove(kind, x, y, angle = 0, { line = '#333', scale = 1 } = {}) {
+// mirror: the thumb on the other side.
+function glove(kind, x, y, angle = 0, { line = '#333', scale = 1, mirror = false } = {}) {
   const g = GLOVE_SHAPES[kind];
+  const turned = mirror ? ' transform="scale(-1 1)"' : '';
   return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
-    <g fill="${WHITE}" stroke="${line}" stroke-width="5" stroke-linejoin="round">${g.shapes}</g>
-    <g fill="${WHITE}">${g.shapes}</g>
-    <path d="${g.creases}" fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
+    <g fill="${WHITE}" stroke="${line}" stroke-width="5" stroke-linejoin="round"${turned}>${g.shapes}</g>
+    <g fill="${WHITE}"${turned}>${g.shapes}</g>
+    <path d="${g.creases}"${turned} fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
     <path d="M-8,-23 q3,-4 7,-4" fill="none" stroke="#eef1f6" stroke-width="2" stroke-linecap="round"/>
     <rect x="-10" y="-7" width="20" height="10" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
     <path d="M-7,-2 h14" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
@@ -299,7 +301,7 @@ const delta = {
         </g>
       </g>
       ${coach
-        ? arm('arm-front', 50, 122, 14, 112, c, glove('wide', 12, 110, -8, { line: L }), { elbow: [30, 140] })
+        ? arm('arm-front', 50, 122, 14, 112, c, glove('wide', 12, 110, -8, { line: L, mirror: true }), { elbow: [30, 140] })
         : arm('arm-front', 50, 122, 24, 114, c, glove('thumb', 22, 118, 0, { line: L }))}
       ${coach ? clipboardArm : ''}
       ${arm('arm-think', 50, 124, 76, 174, c, glove('grip', 78, 178, 20, { line: L }), { elbow: [18, 184], hidden: true })}`;
