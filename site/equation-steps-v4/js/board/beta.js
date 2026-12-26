@@ -8,6 +8,7 @@
 import { CHALK_TIP, characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { contentRect } from './ink.js';
 import { createMoves } from './moves.js';
+import { strokeAt } from './strokes.js';
 import { along, step, turn, walkTime } from './walk.js';
 
 // In her drawing's units: its size, her feet, the shoulder of the arm she writes with, and the end
@@ -64,10 +65,22 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
   }
   const busy = () => route.length > 0 || trip.length > 0;
 
+  // Her hand while she writes: the arm turns at the shoulder and the hand at the wrist, so the end of
+  // the chalk makes the strokes while the rest of her glides along the line.
+  function writeStroke(piece, f, seconds) {
+    const { x, y, lift } = strokeAt(piece.textContent, seconds, f);
+    const ink = contentRect(stage, piece);
+    const tall = Math.min((ink.bottom - ink.top) * 0.28, 12);
+    const down = (y - lift * 0.4) * tall / scale(at.s); // in her drawing's units
+    const deg = 180 / Math.PI;
+    turn(betaEl, 'arm-front', REACH - (0.55 * down / 91) * deg);
+    betaEl.querySelector('[data-part="hand-front"]').setAttribute('transform', `translate(0 ${-4 * x}) rotate(${-(0.45 * down / 52) * deg} 23 194)`);
+  }
   function place(reaching, writing, walking, now) {
     betaEl.style.transform = `translate(${at.x}px, ${at.y}px) scale(${at.s})`;
     betaEl.classList.toggle('writing', writing);
     turn(betaEl, 'arm-front', reaching ? REACH : 0);
+    betaEl.querySelector('[data-part="hand-front"]').removeAttribute('transform');
     step(betaEl, walking, now);
   }
   function rest() { at = home(); trip = []; place(false, false, false, 0); showThought(); playWaiting(); }
@@ -92,16 +105,16 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
 
   // Where she stands to write a piece, a fraction f of the way along it. Measured when needed, so a
   // late font, a scroll or a resize can't leave her writing in the wrong place.
-  function writingAt(piece, f, now) {
+  function writingAt(piece, f) {
     const ink = contentRect(stage, piece);
     const v = box(view);
-    const y = piece.classList.contains('es-seprow') ? (ink.top + ink.bottom) / 2 : ink.bottom - (ink.bottom - ink.top) * 0.2;
+    const y = piece.classList.contains('es-seprow') || canMove() ? (ink.top + ink.bottom) / 2 : ink.bottom - (ink.bottom - ink.top) * 0.2;
     const s = small();
     const k = scale(s);
     return {
       x: Math.max(0, ink.left + (ink.right - ink.left) * f) - TIP.x * k,
       // A line that is scrolled out of view: she stays at the edge of the board.
-      y: Math.max(box(strip).top, Math.min(y, v.bottom)) + Math.sin(now / 45) * 1.5 * (f > 0) - TIP.y * k,
+      y: Math.max(box(strip).top, Math.min(y, v.bottom)) - TIP.y * k,
       s,
     };
   }
@@ -120,12 +133,14 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
       const next = route.find((seg) => seg.end > now);
       if (!next) { if (route.length) { goHome(now); frame = requestAnimationFrame(move); } return; }
       if (now >= next.start) {
-        at = writingAt(next.c, (now - next.start) / (next.end - next.start), now);
+        const f = (now - next.start) / (next.end - next.start);
+        at = writingAt(next.c, f);
         place(true, true, false, now);
+        if (canMove()) writeStroke(next.c, f, (next.end - next.start) / 1000);
       } else {
         // On to the next piece in the gap before it starts.
         next.from ??= { ...at, at: now };
-        const to = writingAt(next.c, 0, now);
+        const to = writingAt(next.c, 0);
         const f = Math.min(1, (now - next.from.at) / Math.max(1, next.start - next.from.at));
         at = { x: next.from.x + (to.x - next.from.x) * f, y: next.from.y + (to.y - next.from.y) * f, s: next.from.s + (to.s - next.from.s) * f };
         place(true, false, false, now);
