@@ -175,7 +175,7 @@ function clearFractions(st, v) {
   const letterHtml = (t) => (t.k === 'n' ? '' : sideHtml([makeTerm(t.k, rat(1))]));
   const timesSide = (s) => s.map((t, i) => (clearable(t)
     ? joined(t, i === 0, `${red(n)}·${FR(Math.abs(t.v.p), t.v.q)}${letterHtml(t)}`)
-    : (i ? ' + ' : '') + M + `(${signed(t)})`)).join('');
+    : (i ? ' + ' : '') + M + `(${signed(withOne(t))})`)).join('');
   const details = [];
   const cancelSide = (s) => s.map((t, i) => {
     const r = timesTerm(lcd, t);
@@ -186,8 +186,8 @@ function clearFractions(st, v) {
       return joined(t, i === 0, `${cancel(n, k)}·${FR(Math.abs(t.v.p), cancel(t.v.q, 1, true))}${letters}`);
     }
     if (isNeg(t)) {
-      details.push(`(+${n})(${signed(t)}) = ${signed(r)}: positive times negative is negative.`);
-      return (i ? ' + ' : '') + prod(`(+${n})(${signed(t)})`, colour(r, signed(r)), timesRule(lcd, t));
+      details.push(`(+${n})(${signed(withOne(t))}) = ${signed(r)}: positive times negative is negative.`);
+      return (i ? ' + ' : '') + prod(`(+${n})(${signed(withOne(t))})`, colour(r, signed(r)), timesRule(lcd, t));
     }
     return joined(r, i === 0);
   }).join('');
