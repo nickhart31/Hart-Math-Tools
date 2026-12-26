@@ -13,10 +13,10 @@ import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
 import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
 import { conclude, current, isolated, newWork, setValue } from '../../showing-work/js/work.js';
-import { stageOf } from './build.js';
+import { finishSplit, splitSoFar, stageOf } from './build.js';
 import { createDrag } from './drag.js';
 import {
-  MOVES, addBox, askPlace, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, isSum, needsSign, review, setMode, signsOf, split, startMove, stepBack, submitStep, takeOut, tally, tapSplits, whatsOf,
+  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, isSum, needsSign, review, setMode, signsOf, split, startMove, stepBack, submitStep, takeOut, tally, tapSplits, whatsOf,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
@@ -253,6 +253,10 @@ const TRY_AGAIN = {
   one: 'What number is hiding there?', pairs: 'Fill in each pair.', groups: 'Put the like terms together.', spread: 'It goes in front of every term.',
   common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
+function tryAgain() {
+  const stage = stageOf(work);
+  return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[stage?.kind ?? work.phase];
+}
 // What to add or subtract, and then the signs to choose from for what was brought down.
 function drawChoices() {
   const whats = work.phase === 'place' && isSum(work.move) && !work.what ? whatsOf(work) : [];
@@ -288,7 +292,7 @@ function updateControls() {
   const typing = ['place', 'result'].includes(phase);
   const done = phase === 'solved';
   const ready = work.mode === 'end' && phase === 'pick' && Boolean(current(work).verdict || isolated(current(work), work.v));
-  const count = typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? TRY_AGAIN[stageOf(work)?.kind ?? phase] : work.msg}`
+  const count = typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? tryAgain() : work.msg}`
     : phase === 'review' ? 'One step needs another look.' : done ? (current(work).verdict ? 'Solved.' : 'Solved and checked.')
       : ready ? 'Ready to check your work?' : `Step ${stepNo()}: what would you do next?`;
   $('count').textContent = keepSigns(count);
@@ -449,6 +453,14 @@ board.addEventListener('input', (e) => {
   if (slot.startsWith('b:') && stage) {
     stage.vals[slot.slice(2)] = e.target.value;
     work.bad = work.bad.filter((id) => id !== slot);
+    if (stage.splitting) {
+      // The cursor stays, so a number can have more digits.
+      const { open } = splitSoFar(stage);
+      board.querySelectorAll('.sw-split .sw-slot').forEach((s, k) => { s.hidden = k >= open; });
+      alignColumns();
+      askSplit(work);
+      updateControls();
+    }
   } else setValue(work, slot, e.target.value);
   if (work.phase === 'place' && !work.hidden) {
     // The other boxes for like terms go away, and come back when this one is emptied.
@@ -494,12 +506,6 @@ board.addEventListener('click', (e) => {
     chalk.drawMarks();
     return;
   }
-  if (e.target.closest('[data-more]')) {
-    addBox(work);
-    refresh(false);
-    slots().at(-1).focus({ preventScroll: true });
-    return;
-  }
   const sign = e.target.closest('[data-sign]');
   const spot = e.target.closest('.sw-full');
   if (sign) {
@@ -523,11 +529,23 @@ $('choices').addEventListener('click', (e) => {
 });
 // Enter goes to the next box that has to be filled, then checks.
 board.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || !e.target.dataset.slot) return;
+  if (!e.target.dataset.slot) return;
+  // Tab leaves the box either way, and says so if its number can't work.
+  const stage = stageOf(work);
+  if (e.key === 'Tab' && !e.shiftKey && stage?.splitting && splitSoFar(stage).off) {
+    say(finishSplit(stage).msg, 'You typed a number', 'think', { kind: 'meh' });
+  }
+  if (e.key !== 'Enter') return;
   e.preventDefault();
-  const next = slots().find((s) => 'required' in s.dataset && !s.value.trim());
-  if (next) next.focus(); else submitWork();
+  nextBox();
 });
+function nextBox() {
+  const next = slots().find((s) => 'required' in s.dataset && !s.value.trim());
+  // A split that can't work is explained before another box is asked for.
+  const stage = stageOf(work);
+  if (next && !(stage?.splitting && (splitSoFar(stage).off || next === document.activeElement))) next.focus({ preventScroll: true });
+  else submitWork();
+}
 
 // ---- The number pad ----
 const pad = $('pad');
@@ -565,6 +583,7 @@ pad.addEventListener('click', (e) => {
   const all = slots();
   const to = padBox?.isConnected ? padBox : all[0];
   if (!to) return;
+  if (key === '→' && stageOf(work)?.splitting) { to.focus({ preventScroll: true }); nextBox(); return; }
   if (key === '→') { all[(all.indexOf(to) + 1) % all.length].focus({ preventScroll: true }); return; }
   let [from, end] = [to.selectionStart, to.selectionEnd];
   if (key === '⌫' && from === end) from = Math.max(0, from - 1);

@@ -8,7 +8,7 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { allPlaced, groupSpots, isPrime, matches, leftOf, pairOrder, pairSpots, size, stageOf, withOne } from './build.js';
+import { allPlaced, groupSpots, isPrime, matches, leftOf, mostBoxes, pairOrder, pairSpots, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { MOVES, amounts, isSum } from './steps.js';
@@ -231,11 +231,11 @@ function factorHtml(c, f, id, live, down) {
   const how = splits ? `${words}. Press to split it` : `${words}${match ? ', matches one across the line' : ''}`;
   return tile(id, html, how, ` data-spot="${id}"${match ? ' data-match' : splits ? ' data-split' : ''}`);
 }
-// The boxes for a number being split, and a button for one more.
+// The boxes for a number being split. Another one shows, with its dot, until they multiply to the number.
 function splitHtml(w, stage) {
-  const { n, count } = stage.splitting;
-  const boxes = Array.from({ length: count }, (_, k) => box(w, `b:f${k}`, `Number ${k + 1} that multiplies to ${n}`, { required: true, from: stage.vals, cls: ' sw-small' }));
-  return `<span class="sw-split">${boxes.join('<span>\u00b7</span>')}${count < 6 ? `<button type="button" class="sw-more" data-more aria-label="Split ${n} into one more number">+</button>` : ''}</span>`;
+  const { n } = stage.splitting;
+  const { open } = splitSoFar(stage);
+  return `<span class="sw-split">${Array.from({ length: mostBoxes(n) }, (_, k) => box(w, `b:f${k}`, `Number ${k + 1} that multiplies to ${n}`, { prefix: k ? '\u00b7' : '', required: true, hidden: k >= open, from: stage.vals, cls: ' sw-small' })).join('')}</span>`;
 }
 // 30/6 as 5 · 6 over 6: the numbers to split and to cross out.
 function workSide(w, line, s, stage) {

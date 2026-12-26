@@ -12,7 +12,7 @@ import { SIDES, chooseMove, columns, current, fix, review, setMode, submit, undo
 import { canceled } from './cancels.js';
 import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
 import {
-  allCut, allPlaced, anyMatch, checkTyped, crossOut, finishSplit, likeGroups, makeBuild, matches, moreBoxes, nextStage, numberAt, place, size, stageOf, startSplit, takeBack, unbuild,
+  allCut, allPlaced, anyMatch, checkTyped, crossOut, finishSplit, likeGroups, makeBuild, matches, nextStage, numberAt, place, size, stageOf, splitSoFar, startSplit, takeBack, unbuild,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -44,7 +44,12 @@ const LEFT = {
 };
 // Dividing starts with plain numbers, and the student decides how far to break each one down.
 function askCut(stage) {
-  if (stage.splitting) return `What numbers multiply to make ${stage.splitting.n}? Use two or more.`;
+  if (stage.splitting) {
+    const { n } = stage.splitting;
+    const { numbers, made, off } = splitSoFar(stage);
+    if (off || made === 1 || (made === n && numbers.length < 2)) return `What numbers multiply to make ${n}?`;
+    return made === n ? `${numbers.join(' \u00b7 ')} makes ${n}.` : `${numbers.join(' \u00b7 ')} times what makes ${n}?`;
+  }
   if (!stage.cells.some((c) => c.splits)) return PROMPTS.cut;
   const open = stage.cells.some((c) => c.splits && c.tops.length + c.bottoms.length < 3);
   if (anyMatch(stage)) return open ? 'Cross out numbers that match, or tap a number to split it.' : 'Something matches. Tap it on the top, then on the bottom, to cross it out.';
@@ -231,7 +236,8 @@ export function split(w, id) {
   if (!why) { w.bad = []; prompt(w); }
   return why;
 }
-export function addBox(w) { moreBoxes(stageOf(w)); }
+/** Asks for what is still missing from a split, as it is typed. */
+export function askSplit(w) { prompt(w); }
 
 /** Takes a piece out of a spot. */
 export function takeOut(w, spot) {

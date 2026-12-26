@@ -308,30 +308,53 @@ export function startSplit(stage, id) {
   const { f } = numberAt(stage, id) ?? {};
   if (!f || f.label || f.to !== undefined) return 'That one can\u2019t be split.';
   if (isPrime(f.n)) return `${f.n} is only 1 \u00b7 ${f.n}, so it doesn\u2019t split any further. Try another number.`;
-  Object.assign(stage, { splitting: { id, n: f.n, count: 2 }, vals: {} });
+  Object.assign(stage, { splitting: { id, n: f.n }, vals: {} });
   return '';
 }
-export function moreBoxes(stage) { stage.splitting.count = Math.min(6, stage.splitting.count + 1); }
 export function stopSplit(stage) { delete stage.splitting; delete stage.vals; }
+// How many primes multiply to n: the most boxes a split can need.
+export function mostBoxes(n) {
+  let count = 0;
+  for (let p = 2; n > 1; p++) for (; n % p === 0; n /= p) count++;
+  return count;
+}
+/**
+ * How a split is going. made: what the numbers typed so far multiply to. open: how many boxes to show, one more
+ * than are filled until they make n. A number that can't work (off) or a 1 doesn't open another.
+ */
+export function splitSoFar(stage) {
+  const { n } = stage.splitting;
+  const texts = Array.from({ length: mostBoxes(n) }, (_, k) => String(stage.vals[`f${k}`] ?? '').trim());
+  const last = texts.findLastIndex(Boolean);
+  const numbers = [];
+  let made = 1;
+  let off = null; // the first box that can't be read, or that doesn't fit with the ones before it
+  texts.forEach((text, k) => {
+    if (!text || off) return;
+    const list = readProduct(text);
+    numbers.push(...list ?? []);
+    if (list) made *= product(list);
+    if (!list || n % made) off = { id: `f${k}`, text, read: Boolean(list) };
+  });
+  const gap = texts.findIndex((t) => !t);
+  const more = last >= 0 && gap > last && !off && made < n && !numbers.includes(1);
+  return { numbers, made, off, gap, open: Math.max(1, last + 1 + (more ? 1 : 0)) };
+}
 /** Checks a split and puts its numbers in place. Any numbers that multiply back will do. */
 export function finishSplit(stage) {
-  const { id, n, count } = stage.splitting;
-  const ids = Array.from({ length: count }, (_, k) => `f${k}`);
-  const wrong = (at, msg, slip = false) => ({ msg, ids: [at], slip });
-  const typed = ids.map((k) => [k, String(stage.vals[k] ?? '').trim()]);
-  const numbers = [];
-  for (const [k, text] of typed.filter(([, t]) => t)) {
-    const list = readProduct(text);
-    if (!list) return wrong(k, `I can\u2019t read \u201c${text}\u201d. Type a whole number.`, true);
-    numbers.push(...list);
-  }
-  const empty = typed.find(([, t]) => !t);
-  // 5.6 in one box is both numbers. A third box left empty isn't needed when the others make it.
-  const inOne = typed.some(([, t]) => (readProduct(t) ?? []).length > 1);
-  if (empty && !inOne && (numbers.length < 2 || product(numbers) !== n)) return wrong(empty[0], 'Fill in every box.', true);
-  if (product(numbers) !== n) return wrong(ids[0], `${numbers.join(' \u00b7 ')} is ${product(numbers)}, not ${n}. What else multiplies to ${n}?`);
+  const { id, n } = stage.splitting;
+  const { numbers, made, off, gap, open } = splitSoFar(stage);
+  // Trying a number is how you find out, so none of these count as a wrong answer.
+  const wrong = (at, msg) => ({ msg, ids: [at], slip: true });
+  const before = numbers.slice(0, -1);
+  if (off && !off.read) return wrong(off.id, `I can\u2019t read \u201c${off.text}\u201d. Type a whole number.`);
+  if (off && !before.length) return wrong(off.id, `${made} doesn\u2019t go into ${n}. What number does?`);
+  if (off) return wrong(off.id, `${numbers.join(' \u00b7 ')} is ${made}, not ${n}. What else multiplies to ${n}?`);
+  if (!numbers.length) return wrong('f0', `Type a number that goes into ${n}.`);
   const parts = numbers.filter((q) => q > 1);
-  if (parts.length < 2) return wrong(ids[0], `That\u2019s true, but ${n} is still there. Try two numbers that aren\u2019t 1.`, true);
+  if (numbers.includes(1) && made < n) return wrong(`f${numbers.indexOf(1)}`, `Multiplying by 1 doesn\u2019t change anything. Try a bigger number that goes into ${n}.`);
+  if (made < n) return wrong(`f${gap >= 0 && gap < open ? gap : 0}`, `${parts.join(' \u00b7 ')} times what makes ${n}?`);
+  if (parts.length < 2) return wrong('f0', `That\u2019s true, but ${n} is still there. Try a smaller number that goes into ${n}.`);
   remember(stage);
   const { c, top, f } = numberAt(stage, id);
   c[top ? 'tops' : 'bottoms'].splice(c[top ? 'tops' : 'bottoms'].indexOf(f), 1, ...parts.map((q) => ({ n: q })));
