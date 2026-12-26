@@ -10,7 +10,7 @@
 import { MINUS, add, clean, expand, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, submit, undo } from '../../showing-work/js/work.js';
 import { checkLine, answerOf, isDone, started, sumSheet, takeBack } from './margin.js';
-import { canClear, filled, pairText, sumBoxes, termAt } from './sums.js';
+import { canClear, doneText, filled, pairText, sumBoxes, termAt } from './sums.js';
 import {
   allCut, allFound, allShared, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild,
 } from './build.js';
@@ -36,7 +36,7 @@ const PROMPTS = {
   cut: 'Cross out what cancels: tap one, then its match.',
 };
 const LEFT = {
-  distribute: 'What does each pair make?', combine: 'What does each group make?', '+': 'Work out each one. What does it make?',
+  distribute: 'What does each pair make?', combine: 'What does each group make?', '+': 'Work out each one. What does it make?', '-': 'Work out each one. What does it make?',
 };
 // Dividing starts with plain numbers, and the student decides how far to break each one down.
 function askCut(stage) {
@@ -144,6 +144,7 @@ export const MOVES = [
   { id: 'distribute', label: 'Distribute', badge: '( )' },
   { id: 'combine', label: 'Combine like terms', badge: '\u2261' },
   { id: '+', label: 'Add the opposite', badge: `+0${MINUS}` },
+  { id: '-', label: 'Subtract', badge: MINUS },
   { id: '*', label: 'Multiply', badge: '\u00d7' },
   { id: '/', label: 'Divide', badge: '\u00f7' },
 ];
@@ -198,13 +199,19 @@ const otherSide = (w) => (w.tap[0] === 'L' ? 'R' : 'L');
 const nameOf = (s) => (s === 'L' ? 'left' : 'right');
 function askSum(w) {
   if (!w.tap) tell(w, 'Which term do you want to turn into 0? Tap it.');
-  else if (!w.zero) tell(w, `What\u2019s the opposite of ${termText(termAt(w, w.tap))}?`);
-  else if (!typedIn(w, otherSide(w))) tell(w, `Now add ${plus(opposite(w))} to the ${nameOf(otherSide(w))} side too.`);
+  else if (!w.zero) tell(w, askZero(w));
+  else if (!typedIn(w, otherSide(w))) tell(w, w.move === '-' ? `Now subtract ${termText(termAt(w, w.tap))} from the ${nameOf(otherSide(w))} side too.` : `Now add ${plus(opposite(w))} to the ${nameOf(otherSide(w))} side too.`);
   else tell(w, 'Press Next when both sides have it.');
 }
+/** What goes in the box under the term that was tapped, as a question. */
+export const askZero = (w) => (w.move === '-' ? `What do you subtract from ${termText(termAt(w, w.tap))} to get 0?` : `What\u2019s the opposite of ${termText(termAt(w, w.tap))}?`);
 const plus = (t) => (t.v.p < 0 ? '' : '+') + termText(t);
 /** The opposite of the term that was tapped. */
 export const opposite = (w) => minusTerm(termAt(w, w.tap));
+/** What to type to turn it into 0: its opposite to add, or the term itself to subtract. */
+export const amountFor = (w) => (w.move === '-' ? termAt(w, w.tap) : opposite(w));
+// What each side needs, with its sign: +65 or \u2212 24.
+const needed = (w) => (w.move === '-' ? doneText(opposite(w), '-') : plus(opposite(w)));
 
 /**
  * What can be tapped in a term before both sides are multiplied or divided: { id: term }. It is any number, with its
@@ -407,26 +414,29 @@ function warn(w) {
   return true;
 }
 
-// Checks the opposite of the term that was tapped, before it goes on the other side.
-function submitOpposite(w) {
+// Checks what turns the term that was tapped into 0, before it goes on the other side.
+function submitZero(w) {
   const t = termAt(w, w.tap);
   const text = String(w.vals[w.tap] ?? '').trim();
+  const minus = w.move === '-';
   const no = (msg, slip = false) => { w.slip = slip; w.bad = [w.tap]; tell(w, msg, 'err'); };
-  if (!text) return no(`Type the opposite of ${termText(t)} in the box.`, true);
+  if (!text) return no(minus ? `Type what you subtract from ${termText(t)} in the box.` : `Type the opposite of ${termText(t)} in the box.`, true);
   const read = readings(clean(text), w.letters, w.v);
   if (!read.length) return no(`I can\u2019t read \u201c${text}\u201d. Type one term, such as ${termText(minusTerm(term(t.k, 5)))}.`, true);
-  const right = read.some((q) => sameTerm(q, minusTerm(t)));
-  if (w.mode === 'step' && !right) {
+  if (w.mode === 'step' && !read.some((q) => sameTerm(q, amountFor(w)))) {
     const [q] = read;
-    if (isZero(q)) return no(`Adding 0 leaves ${termText(t)} as it is. What do you add to it to make 0?`);
-    if (q.k !== t.k) return no(`${termText(q)} and ${termText(t)} are not like terms, so they can\u2019t make 0. The opposite of ${termText(t)} has the same letters, or none if it has none.`);
-    const made = makeTerm(t.k, add(t.v, q.v));
-    return no(`${pairText([t, q])} makes ${termText(made)}, not 0. ${sameTerm(q, t) ? 'The opposite is on the other side of 0.' : 'Opposites are the same distance from 0, on different sides.'}`);
+    if (isZero(q)) return no(minus ? `Subtracting 0 leaves ${termText(t)} as it is. What do you take away from it to get 0?` : `Adding 0 leaves ${termText(t)} as it is. What do you add to it to make 0?`);
+    if (q.k !== t.k) return no(`${termText(q)} and ${termText(t)} are not like terms, so they can\u2019t make 0. ${minus ? 'What you subtract' : `The opposite of ${termText(t)}`} has the same letters, or none if it has none.`);
+    const by = minus ? minusTerm(q) : q;
+    const why = sameTerm(by, t) ? (minus ? 'Watch the sign: to get 0, take away exactly what is there.' : 'The opposite is on the other side of 0.')
+      : minus ? 'To get 0, take away exactly what is there.' : 'Opposites are the same distance from 0, on different sides.';
+    return no(`${pairText([t, by], w.move)} makes ${termText(makeTerm(t.k, add(t.v, by.v)))}, not 0. ${why}`);
   }
   Object.assign(w, { zero: true, bad: [] });
   if (w.mode === 'step') {
-    const by = minusTerm(t);
-    w.praise = `Yes, opposites add to 0.${by.v.p < 0 ? ` Adding ${termText(by)} is the same as subtracting ${termText(t)}.` : ''} Now do the same to the other side, to keep it balanced.`;
+    const by = opposite(w);
+    const same = minus ? (t.v.p < 0 ? ` Subtracting ${termText(t)} is the same as adding ${termText(by)}.` : '') : by.v.p < 0 ? ` Adding ${termText(by)} is the same as subtracting ${termText(t)}.` : '';
+    w.praise = `${minus ? 'Yes, taking away what is there leaves 0.' : 'Yes, opposites add to 0.'}${same} Now do the same to the other side, to keep it balanced.`;
   }
   return askPlace(w);
 }
@@ -467,11 +477,11 @@ export function submitStep(w) {
     return false;
   }
   const sum = w.phase === 'place' && isSum(w.move);
-  if (sum && !w.zero) { submitOpposite(w); return false; }
+  if (sum && !w.zero) { submitZero(w); return false; }
   if (sum && w.mode === 'step' && !typedIn(w, otherSide(w))) {
     w.slip = true;
     w.bad = sumBoxes(w, otherSide(w)).filter((b) => !b.hidden).slice(0, 1).map((b) => b.id);
-    tell(w, `The ${nameOf(otherSide(w))} side needs ${plus(opposite(w))} too, or the sides stop being equal.`, 'err');
+    tell(w, `The ${nameOf(otherSide(w))} side needs ${needed(w)} too, or the sides stop being equal.`, 'err');
     return false;
   }
   if (w.phase === 'result' && offerSimplify(w)) return false;
@@ -480,8 +490,16 @@ export function submitStep(w) {
   const { phase } = w;
   const typed = { ...w.vals };
   if (phase === 'result') w.vals = signedVals(w);
+  // Subtracting \u221265: the rules would read the first \u2212 as the one that is written in front of the box already.
+  const minus = sum && w.move === '-';
+  if (minus) w.vals = Object.fromEntries(Object.entries(w.vals).map(([id, v]) => [id, /^\s*[-\u2212]/.test(v) ? `-${String(v).trim()}` : v]));
   submit(w);
   if (phase === 'result' && w.phase === 'result') w.vals = typed;
+  if (minus && w.phase === 'result') line.vals.place = typed;
+  else if (minus) {
+    w.vals = typed;
+    w.msg = w.msg.replace(/\u201c[-\u2212](?=[-\u2212])/, '\u201c');
+  }
   if (w.tone === 'err' && open && /again, and watch/.test(w.msg)) w.msg = w.msg.replace(/\.$/, ', or tap a number to split it and cross out what matches.');
   if (phase === 'place' && w.phase === 'result') {
     line.tapped = { tap: w.tap, zero: w.zero };
@@ -490,7 +508,7 @@ export function submitStep(w) {
   // The rules don't know which side was right already.
   if (sum && w.tone === 'err' && /don\u2019t match/.test(w.msg)) {
     w.bad = w.bad.filter((id) => id !== w.tap);
-    w.msg = `${plus(opposite(w))} went on the ${nameOf(w.tap[0])} side, so the ${nameOf(otherSide(w))} side needs ${plus(opposite(w))} too.`;
+    w.msg = `${needed(w)} went on the ${nameOf(w.tap[0])} side, so the ${nameOf(otherSide(w))} side needs ${needed(w)} too.`;
   }
   if (w.tone === 'err' && !sum && phase === 'place') explainBy(w, typed);
   if (w.tone === 'err') { w.slip = /^(Type what you want|Fill in every box|I can\u2019t read|Click at least)/.test(w.msg); return false; }

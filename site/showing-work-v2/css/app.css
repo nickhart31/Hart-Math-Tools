@@ -106,7 +106,13 @@ button.sw-tile:not([aria-pressed='true']):hover { background: rgba(255, 255, 255
 .sw-app .es-count { flex: 1 1 11rem; } /* a long prompt wraps, and the buttons stay beside it */
 #moves[hidden], .sw-pad[hidden], #feedback[hidden] { display: none; }
 #moves .v4-key { font-size: 1.05rem; line-height: 1; }
-@media (min-width: 641px) { #moves .v4-opt:nth-child(-n + 3), #moves .sw-verdict { grid-column: span 2; } } /* multiply and divide share the last place */
+@media (min-width: 641px) {
+  #moves { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+  #moves .v4-opt { grid-column: span 10; }
+  #moves [data-move='+'] { grid-column: span 7; }
+  #moves [data-move='-'] { grid-column: span 5; }
+  #moves :is([data-move='*'], [data-move='/']) { grid-column: span 4; }
+}
 .sw-verdict { border-style: dashed; }
 .sw-pad { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.35rem; }
 .sw-pad button { min-width: 0; min-height: 2.75rem; padding: 0; font-size: 1.2rem; font-weight: 600; line-height: 1; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 10px; touch-action: manipulation; }

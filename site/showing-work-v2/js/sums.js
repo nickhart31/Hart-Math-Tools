@@ -1,8 +1,8 @@
-// Adding the opposite to both sides: which box is open, and what the opposite makes. No DOM, unit tested.
+// Adding the opposite to both sides, or subtracting a term from them: which box is open, and how it is written. No DOM, unit tested.
 //
 // w.tap is the term the student tapped to turn into 0, such as R1, and w.zero whether its opposite is under it, so
 // that the other side has its turn.
-import { isZero, termText } from '../../js/lib/terms.js';
+import { MINUS, isZero, minusTerm, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current } from '../../showing-work/js/work.js';
 
 export const filled = (w, id) => Boolean(String(w.vals[id] ?? '').trim());
@@ -14,12 +14,14 @@ export const canClear = (w) => SIDES.flatMap((s) => sideOf(w, s).flatMap((t, i) 
 /** The term with an id, or undefined. */
 export const termAt = (w, id) => sideOf(w, id[0])[Number(id.slice(1))];
 
+const signedBy = (sign, t, write) => (t.v.p < 0 ? `${sign} (${write(t)})` : `${sign} ${write(t)}`);
 /**
- * What is added, with its sign: + 65, or + (\u22126) for a negative one. html writes the term as HTML.
+ * What is done to a side, with its sign. Adding: + 65, or + (\u22126) for a negative one. Subtracting (move is '-'):
+ * \u2212 6, or \u2212 (\u221265). t is always what it adds, so subtracting 6 has \u22126. write turns a term into text or HTML.
  */
-export const addText = (t, write = termText) => (t.v.p < 0 ? `+ (${write(t)})` : `+ ${write(t)}`);
-/** A term and what is added to it: \u221265 + 65, or 6 + (\u22126). */
-export const pairText = ([t, by], write = termText) => `${write(t)} ${addText(by, write)}`;
+export const doneText = (t, move = '+', write = termText) => (move === '-' ? signedBy(MINUS, minusTerm(t), write) : signedBy('+', t, write));
+/** A term and what is done to it: \u221265 + 65, or 24 \u2212 24. */
+export const pairText = ([t, by], move = '+', write = termText) => `${write(t)} ${doneText(by, move, write)}`;
 
 /**
  * The boxes under a side: { id, i, t, hidden }. The first one is under the term that was tapped. Once its opposite is
