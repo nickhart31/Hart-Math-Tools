@@ -235,14 +235,35 @@ function groupsSide(w, line, s) {
     return { html: `<span class="sw-together">(${group.idx.map((i) => filledSpot(signed(line[s][i]))).join(' + ')})</span>` };
   }))}</span>`;
 }
-// (8x − 3x) + (−5 + 12): the same line without the signs it doesn't need, and what each group makes under it.
-function sumsSide(w, line, s, after) {
-  return `<span class="es-expr">${joinTerms(inOrder(line, s, w.v).map(({ t, group }) => {
-    if (!group) return alone(t);
-    const terms = group.idx.map((i) => line[s][i]);
-    return { html: under(`(${signsDropped(terms)})`, answerHtml(w, line, s, s + group.idx[0], after, `${sideText(terms)}, ${sideName(s)} side`)) };
-  }))}</span>`;
+// A group of like terms, its box in the next line and its work in the margin are one color: blue for the variable's
+// terms, as their circles are, and orange for the rest, as their boxes are.
+const ofKind = (k, v) => (hasLetter(k, v) ? 'sw-of-x' : 'sw-of-n');
+// The terms of a side in columns, with the signs between them in columns of their own.
+const spaced = (n, s, terms) => side(`${n}${s}u`, terms.map(({ join, html }, i) => (i ? col(2 * i - 1, join) : '') + col(2 * i, html)).join(''), ' sw-under');
+// (8x − 3x) + (−5 + 12): the same line without the signs it doesn't need.
+function sumsSide(w, line, s, n) {
+  return spaced(n, s, inOrder(line, s, w.v).map(({ t, group }, i) => {
+    if (!group) return { join: t.v.p < 0 ? MINUS : '+', html: termHtml(i ? size(t) : t) };
+    return { join: '+', html: `<span class="v4-prod ${ofKind(t.k, w.v)}"><span class="sw-together">(${signsDropped(group.idx.map((q) => line[s][q]))})</span></span>` };
+  }));
 }
+// 5x + 7: the next line, with a box under each group, or what was typed there. The + in front of a box goes away for a
+// negative, so it reads 2x − 7 and not 2x + −7 (page.js does that as it is typed).
+function combinedSide(w, line, s, n, after) {
+  const cells = resultCells(line, s);
+  return spaced(n, s, inOrder(line, s, w.v).map(({ t, group }, i) => {
+    const id = s + line[s].indexOf(t);
+    if (!group) return { join: t.v.p < 0 ? MINUS : '+', html: termHtml(i ? size(t) : t) };
+    const kind = ofKind(t.k, w.v);
+    if (!after) {
+      const terms = group.idx.map((q) => line[s][q]);
+      return { join: `<span data-join="${id}"${isMinus(w.vals[id]) ? ' class="sw-later"' : ''}>+</span>`, html: box(w, id, `${sideText(terms)}, ${sideName(s)} side`, { required: true, cls: ` ${kind}` }) };
+    }
+    const u = after[cells.findIndex((c) => c.id === id)];
+    return { join: u.v.p < 0 ? MINUS : '+', html: settled(`<span class="${kind}">${isZero(u) ? '0' : termHtml(i ? size(u) : u)}</span>`) };
+  }));
+}
+export const isMinus = (text) => /^\s*[-\u2212]/.test(text ?? '');
 // As on the v4 board, the line with every sign is left out when no + sign would go away.
 const everySign = (line) => line.build.stages.find((q) => q.kind === 'like').groups.some((g) => canDropSigns(g.idx.map((i) => line[g.s][i])));
 
@@ -342,6 +363,7 @@ const isX = (t, v) => t.k === v && t.v.p === t.v.q;
 // What is left, with boxes where the student types it, or as it was typed.
 // typed: whether it was typed in boxes on this row, which it then takes up the room of.
 function resultSide(w, line, s, n, after, typed = false) {
+  if (line.op.move === 'combine') return combinedSide(w, line, s, n, after);
   const cells = resultCells(line, s);
   // A side that came out as nothing but zeros, or whose parentheses were opened, has its own terms.
   if (after && after.length !== cells.length) return side(`${n}${s}`, across(sideHtml(after)));
@@ -398,16 +420,16 @@ function marginHtml(w, line, active) {
     const done = isDone(q);
     const rows = q.rows.map((r, i) => {
       const last = done && i === q.rows.length - 1;
-      return `<p class="sw-mrow">${sumText(q, r.a, r.b, madeHtml)} = <span${last ? ` class="sw-made ${r.c.t.v.p < 0 ? 'v4-neg' : 'v4-pos'}" data-made="${q.id}"` : ''}>${madeHtml(r.c)}</span></p>`;
+      return `<p class="sw-mrow">${sumText(q, r.a, r.b, madeHtml)} = <span${last ? ` class="sw-made ${ofKind(q.k, w.v)}" data-made="${q.id}"` : ''}>${madeHtml(r.c)}</span></p>`;
     }).join('');
     // A longer group is named, so it is plain which work goes with which. A pair names itself.
     const name = isPair(q) || sheets.length < 2 ? '' : `<p class="sw-mfor">${signsDropped(q.terms.map(({ t }) => t))}</p>`;
-    if (!active || done) return `<div class="sw-sheet" data-sheet="${q.id}">${name}${rows}</div>`;
+    if (!active || done) return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows}</div>`;
     const on = Object.values(chosen(q, w));
     const tiles = left(q).map((n, i) => `<button type="button" class="sw-tile" data-num="${q.id}:${i}" aria-pressed="${on.includes(i)}" aria-label="${esc(n.text)}">${madeHtml(n)}</button>`).join('');
     const [a, b, c] = KEYS.map((key) => `<input class="sw-box" type="text" data-work="${q.id}:${key}" value="${esc(q.cur[key])}" aria-label="${BOXES[key]}" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`);
-    if (isPair(q)) return `<div class="sw-sheet" data-sheet="${q.id}"><p class="sw-mrow">${sumText(q, ...q.terms, madeHtml)} = ${c}</p></div>`;
-    return `<div class="sw-sheet" data-sheet="${q.id}">${name}${rows}<p class="sw-mask">${q.rows.length ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${a} + ${b} = ${c}</p></div>`;
+    if (isPair(q)) return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}"><p class="sw-mrow">${sumText(q, ...q.terms, madeHtml)} = ${c}</p></div>`;
+    return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows}<p class="sw-mask">${q.rows.length ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${a} + ${b} = ${c}</p></div>`;
   }).join('')}`;
 }
 
@@ -421,7 +443,7 @@ function roomFor(w, line, stage) {
 }
 
 // The rows between a move and what is left. Returns whether what is left is typed in one of them.
-function buildRows(w, line, stage, full, add) {
+function buildRows(w, line, n, stage, full, add) {
   const { build, op } = line;
   const both = (html) => ({ l: html('L'), r: html('R') });
   const has = (kind) => build?.stages.some((q) => q.kind === kind && !q.extra);
@@ -433,7 +455,7 @@ function buildRows(w, line, stage, full, add) {
   if (stage?.kind === 'like') return true;
   if (has('like')) {
     if (everySign(line)) add('signs', { kind: 'eq', prod: true, ...both((s) => groupsSide(w, line, s)) });
-    add('prod', { kind: 'eq', prod: true, live: !done, ...both((s) => sumsSide(w, line, s, stage ? null : full?.[s])) });
+    add('groups', { kind: 'eq', prod: true, ...both((s) => sumsSide(w, line, s, n)) });
   }
   if (op.move === '/' || op.move === '*') {
     const spread = stage?.kind === 'spread' ? stage : null;
@@ -454,7 +476,7 @@ function buildRows(w, line, stage, full, add) {
     return true;
   }
   if (has('common') && !stage?.pairs) add('common', { kind: 'eq', side: true, live: Boolean(common), ...both((s) => commonSide(w, line, s, common)) });
-  return has('like') || ['one', 'share'].includes(stage?.kind);
+  return ['one', 'share'].includes(stage?.kind);
 }
 
 const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '*': 'Multiply both sides', '/': 'Divide both sides' };
@@ -509,13 +531,14 @@ export function boardRows(w, check = null) {
       const html = `<span class="es-expr">${cutHtml(w, c, stage === q ? q : null)}</span>`;
       add(`simple:${k}`, { kind: 'eq', side: true, live: stage === q, l: c.s === 'L' ? html : '', r: c.s === 'R' ? html : '' });
     });
-    const typedAbove = !state.placing && buildRows(w, line, stage, next?.raw ?? full, add);
+    const typedAbove = !state.placing && buildRows(w, line, n, stage, next?.raw ?? full, add);
     extras(); // before what is left, as it will be read
     if (active && w.phase === 'result' && (!stage || stage.extra || canType(stage) || (stage.kind === 'cut' && stage.splitting)) && !typedAbove) add('result', { kind: 'eq', live: true, l: resultSide(w, line, 'L', n), r: resultSide(w, line, 'R', n) });
     // Where the student did the fractions, that is the side work.
     if (typedAbove && own && own.id !== 'clear') addWork();
     if (next) {
-      add('result', { kind: 'eq', answer: Boolean(next.answer), bad: issue?.stage === 'result', l: resultSide(w, line, 'L', n, full.L, !typedAbove), r: resultSide(w, line, 'R', n, full.R, !typedAbove) });
+      const was = move === 'combine' ? next.raw ?? full : full; // in the order it was typed
+      add('result', { kind: 'eq', answer: Boolean(next.answer), bad: issue?.stage === 'result', l: resultSide(w, line, 'L', n, was.L, !typedAbove), r: resultSide(w, line, 'R', n, was.R, !typedAbove) });
       if (next.full || (move === '/' && [...full.L, ...full.R].some((t) => isX(t, w.v)))) add('tidy', { kind: 'eq', answer: Boolean(next.answer), l: plainSide(next.L), r: plainSide(next.R) });
       const auto = w.lines[n + 2];
       if (auto?.auto) add('auto', { kind: 'eq', answer: Boolean(auto.answer), l: plainSide(auto.L), r: plainSide(auto.R) });
