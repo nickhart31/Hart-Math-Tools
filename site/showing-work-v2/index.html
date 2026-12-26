@@ -93,6 +93,8 @@
         </div>
         <p class="v4-fb" id="feedback" role="status" hidden></p>
         <div class="v4-opts v4-opts-many" id="moves" role="group" aria-label="Moves"></div>
+        <!-- What to do with the amount that was brought down: add or subtract it, multiply or divide by it. -->
+        <div class="v4-opts" id="signs" role="group" aria-label="What to do with it" hidden></div>
         <!-- Types in the boxes on the board, so a tablet's keyboard doesn't cover it. -->
         <div class="sw-pad" id="pad" role="group" aria-label="Number pad" hidden></div>
         <button type="button" class="v4-next" id="submit" hidden>Check this step</button>
@@ -161,6 +163,8 @@
                 <li><span class="v4-chip" aria-hidden="true"><span class="v4-c" data-ring="x">−12<i class="es-var">x</i></span></span> <span>Variable terms, circled</span></li>
                 <li><span class="v4-chip" aria-hidden="true"><span class="v4-c" data-box="n">+36</span></span> <span>Constants, boxed</span></li>
                 <li><span class="v4-chip" aria-hidden="true"><span class="v4-slash">+3</span></span> <span>The pair that cancels to 0, slashed</span></li>
+                <li><span class="v4-chip" aria-hidden="true"><span class="v4-cancel" data-one="1">6</span></span> <span>A number that divides out, crossed out, with what is left of it</span></li>
+                <li><span class="v4-chip" aria-hidden="true"><span class="sw-tile">−3<i class="es-var">x</i></span></span> <span>A piece to drag, with the sign in front of it. You can also tap it, then tap where it goes.</span></li>
               </ul>
             </section>
           </div>
