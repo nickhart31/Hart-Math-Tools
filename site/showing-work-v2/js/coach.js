@@ -1,12 +1,13 @@
 // Showing Work v2: what Delta says, and the words beside each step. No DOM here, so the tests can run
 // it in Node. The rules' own messages (work.js) say what is wrong with a step; Delta adds the encouragement.
-import { factorOf, hasLetter, isZero, minusTerm, sideText, termText } from '../../js/lib/terms.js';
+import { add, factorOf, hasLetter, isZero, makeTerm, minusTerm, sideText, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current, isolated, resultCells } from '../../showing-work/js/work.js';
 import { makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/steps.js';
 import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coach.js';
 import { gcd, lcdOf, leftOf, numberAt, scratchWork, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
-import { amounts, needsTap } from './steps.js';
+import { isDone, left, started } from './margin.js';
+import { amounts, needsTap, sheetsOf } from './steps.js';
 import { sumBoxes, termAt } from './sums.js';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
@@ -181,9 +182,16 @@ export function hintsFor(w) {
     if (stage) return stageHints(w, stage);
     const given = scratchWork(line).filter((q) => q.given).map((q) => q.id);
     const asks = SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && c.term && !given.includes(c.id)).map((c) => ({ ...c, s })));
-    const c = asks.find((q) => w.bad.includes(q.id)) ?? asks.find((q) => !String(w.vals[q.id] ?? '').trim()) ?? asks[0];
+    const busy = sheetsOf(w).find((q) => !isDone(q) && (q.rows.length || started(q)) && !String(w.vals[q.id] ?? '').trim());
+    const c = asks.find((q) => q.id === busy?.id) ?? asks.find((q) => w.bad.includes(q.id)) ?? asks.find((q) => !String(w.vals[q.id] ?? '').trim()) ?? asks[0];
     if (!c) return ['The term and its opposite made 0, and there is nothing else to work out.', 'Press Check this step.'];
     const { op } = line;
+    const sheet = sheetsOf(w).find((q) => q.id === c.id && !isDone(q));
+    if (sheet) {
+      const [a, b] = left(sheet);
+      return ['There are a lot of numbers there, so add two of them at a time under Show your work. You can start with any two.',
+        `Tap ${a.text} and ${b.text}. Together they make ${termText(makeTerm(sheet.k, add(a.t.v, b.t.v)))}.`];
+    }
     const at = columns(line[c.s], line.literal)[c.i];
     const under = op.cells?.[c.s].find((q) => q.i === c.i)?.t ?? op.cells?.[c.s][0]?.t;
     const work = {

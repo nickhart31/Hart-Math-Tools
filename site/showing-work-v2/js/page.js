@@ -16,8 +16,9 @@ import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js
 import { conclude, current, isolated, newWork, setValue } from '../../showing-work/js/work.js';
 import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
 import { createCross } from './cross.js';
+import { answerOf, chosen, isDone, tapNumber } from './margin.js';
 import {
-  MOVES, askPlace, askSplit, canRetype, couldSplit, cross, fixStep, isSum, needsTap, openSimplify, pickTerm, review, saySimple, setMode, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, typeInstead,
+  MOVES, askPlace, askSplit, canRetype, couldSplit, cross, fixStep, isSum, needsTap, openSheet, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitLine, submitStep, swapMove, swapsOf, tally, tapSplits, typeInstead, wantsMargin,
 } from './steps.js';
 import { allBoxes, termAt } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
@@ -114,7 +115,7 @@ const beta = createBeta({
 const chalk = createChalkboard({
   board, strip: $('strip'), scroller: $('scroll'), wrap: $('frame'), beta,
   isWriting: () => settings.write,
-  marks: drawMarks,
+  marks: (el, waitFor) => { fitMargins(); drawMarks(el, waitFor); },
   back: $('back'),
   isDone: () => work?.phase === 'solved',
   ink: '.es-expr, .v4-wide',
@@ -190,6 +191,24 @@ function alignColumns() {
   board.classList.remove('es-measure');
 }
 
+// The work in the margin takes no height of its own, so it never spreads out the lines beside it. When it is longer than
+// they are, the last of them makes room below it.
+function fitMargins() {
+  for (const c of board.querySelectorAll('.sw-fill')) { c.classList.remove('sw-fill'); c.style.paddingBottom = ''; }
+  if (PHONE.matches) return;
+  for (const m of board.querySelectorAll('.sw-margin:not([hidden])')) {
+    const own = [...board.children].filter((c) => c.dataset.part === m.dataset.part && !c.hidden && !('fade' in c.dataset && c.classList.contains('v4-sum')) && !c.classList.contains('sw-later'));
+    const step = own.at(-1)?.dataset.step;
+    const row = own.filter((c) => c.dataset.step === step);
+    const over = m.firstElementChild.getBoundingClientRect().bottom - Math.max(...row.map((c) => c.getBoundingClientRect().bottom));
+    if (over <= 0) continue;
+    for (const c of row) {
+      c.classList.add('sw-fill');
+      c.style.paddingBottom = `${Math.ceil(over + parseFloat(getComputedStyle(c).paddingBottom))}px`;
+    }
+  }
+}
+
 function headHtml(row) {
   let pill = '';
   if (row.marked) pill = '<span class="v4-picked sw-again">Look at this step again</span>';
@@ -207,6 +226,7 @@ function draw(writes = true) {
   const before = rows;
   rows = boardRows(work, check);
   crossing.drop();
+  board.classList.toggle('sw-room', wantsMargin(work));
   chalk.clear();
   chalk.startPart(0);
   chalk.pin('es-task v4-task', `<span class="v4-no">${problemNo}</span><span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
@@ -221,7 +241,8 @@ function draw(writes = true) {
       chalk.cell(row.check ? 'es-checkhead v4-head' : 'v4-head', headHtml(row), u);
       const size = rows.filter((r) => r.part === row.part).length;
       // Beside the step, or on a phone under it, with its last line.
-      const sum = chalk.cell('es-note v4-sum', row.summary ? `<p>${keepSigns(row.summary)}</p>` : '', PHONE.matches ? i + size : u, size);
+      const note = row.summary ? `<p>${keepSigns(row.summary)}</p>` : '';
+      const sum = chalk.cell(row.margin ? 'sw-margin v4-sum' : 'es-note v4-sum', row.margin ? `<div><div class="sw-mnote">${note}</div>${row.margin}</div>` : note, PHONE.matches ? i + size : u, size);
       if (!PHONE.matches || (writes && settings.write)) sum.dataset.fade = '';
       return;
     }
@@ -252,6 +273,8 @@ function draw(writes = true) {
   if (PHONE.matches) for (const c of board.querySelectorAll('.v4-sum')) delete c.dataset.fade;
 }
 
+// The boxes in the margin, of one sheet or of them all.
+const workBoxes = (id = '') => [...board.querySelectorAll(`[data-work^="${id}"]`)];
 const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slot]')];
 /** Puts the cursor in the first box marked wrong, or else the first empty one. */
 function focusBox() {
@@ -285,6 +308,7 @@ const TRY_AGAIN = {
   common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {
+  if (openSheet(work)) return 'What do they make together?';
   const stage = stageOf(work);
   if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return `What\u2019s the opposite of ${termText(termAt(work, work.tap))}?`;
   return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
@@ -330,7 +354,7 @@ function updateControls() {
   const like = stageOf(work)?.kind === 'like' ? stageOf(work) : null;
   const tapping = needsTap(work) || Boolean(stageOf(work) && !like && !stageOf(work).vals && !(canType(stageOf(work)) && typed));
   $('submit').hidden = !typing || tapping || (like && !like.picked.length) || (phase === 'place' && !work.hidden && !typed);
-  $('submit').textContent = phase === 'result' && work.mode === 'step' && (!stageOf(work) || canType(stageOf(work))) ? 'Check this step' : 'Next';
+  $('submit').textContent = openSheet(work) ? 'Check this line' : phase === 'result' && work.mode === 'step' && (!stageOf(work) || canType(stageOf(work))) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
   $('undo').hidden = phase === 'review';
@@ -426,6 +450,8 @@ function finishIfSolved(why) {
 function submitWork() {
   if (!['place', 'result'].includes(work.phase)) return;
   forgetWipe();
+  const sheet = openSheet(work);
+  if (sheet) { checkSheet(sheet); return; }
   const line = current(work);
   const phase = work.phase;
   const finished = submitStep(work);
@@ -449,6 +475,96 @@ function submitWork() {
   refresh();
 }
 $('submit').addEventListener('click', submitWork);
+
+// ---- The work in the margin ----
+/** Scrolls the board so a box in the margin is in view: on a phone its work is under the step. */
+function showWork(box) {
+  if (!box?.dataset.work || !box.isConnected) return;
+  const [view, at] = [$('scroll'), box].map((el) => el.getBoundingClientRect());
+  $('scroll').scrollTop += Math.max(0, at.bottom + 28 - view.bottom) + Math.min(0, at.top - 12 - view.top);
+}
+// Delta's words can make a phone's board shorter, and it scrolls to its last line when that happens.
+const afterResize = (then) => requestAnimationFrame(() => requestAnimationFrame(then));
+function focusSheet(sheet) {
+  const [to] = workBoxes(sheet.id).filter((b) => !b.value.trim());
+  to?.focus({ preventScroll: true });
+}
+/** Checks a line of it. The last one says where its answer goes. */
+function checkSheet(sheet) {
+  forgetWipe();
+  const off = submitLine(work, sheet);
+  if (off) {
+    // It is there to try things out in, so a slip isn't counted as a wrong answer.
+    react('nod');
+    say(work.msg, 'You added two numbers', 'think', { kind: 'meh' });
+    for (const b of workBoxes(sheet.id)) b.toggleAttribute('aria-invalid', b.dataset.work.endsWith(off));
+    const box = board.querySelector(`[data-work="${sheet.id}:${off}"]`);
+    box?.focus({ preventScroll: true });
+    box?.select();
+    updateControls();
+    afterResize(() => showWork(box));
+    return;
+  }
+  hush();
+  refresh(false);
+  if (isDone(sheet)) {
+    react('cheer');
+    say(`That makes ${answerOf(sheet)}, and it\u2019s copied into its box in the step.`, 'You worked it out in the margin', 'happy', { fade: 8000 });
+    carryOver(sheet.id);
+  } else {
+    focusSheet(sheet);
+    afterResize(() => showWork(document.activeElement));
+  }
+}
+/** The answer travels from the margin to its box, which stays lit until the next thing is done. */
+function carryOver(id) {
+  const [from, to] = [board.querySelector(`[data-made="${id}"]`), $(`sw-${id}`)];
+  if (!from || !to) return;
+  to.classList.add('sw-copied');
+  if (CALM || !from.animate) return;
+  const [a, b] = [from, to].map((el) => el.getBoundingClientRect());
+  const copy = document.createElement('span');
+  copy.className = `sw-flying ${from.className}`;
+  copy.innerHTML = from.innerHTML;
+  copy.setAttribute('aria-hidden', 'true');
+  Object.assign(copy.style, { left: `${a.left}px`, top: `${a.top}px`, fontSize: getComputedStyle(from).fontSize });
+  document.body.append(copy);
+  const [x, y] = [b.left + b.width / 2 - a.left - a.width / 2, b.top + b.height / 2 - a.top - a.height / 2];
+  to.classList.add('sw-coming');
+  const land = () => { copy.remove(); to.classList.remove('sw-coming'); };
+  copy.animate([{ transform: 'none' }, { transform: 'scale(1.35)', offset: 0.25 }, { transform: `translate(${x}px, ${y}px) scale(1.1)` }], { duration: 1100, easing: 'ease-in-out' }).finished.then(land, land);
+}
+board.addEventListener('input', (e) => {
+  const [id, key] = e.target.dataset.work?.split(':') ?? [];
+  const sheet = id && sheetsOf(work).find((q) => q.id === id);
+  if (!sheet) return;
+  e.target.removeAttribute('aria-invalid');
+  sheet.cur[key] = e.target.value;
+  const on = Object.values(chosen(sheet, work));
+  board.querySelectorAll(`[data-num^="${id}:"]`).forEach((b, n) => b.setAttribute('aria-pressed', on.includes(n)));
+  updateControls();
+});
+board.addEventListener('click', (e) => {
+  const [id, n] = e.target.closest('[data-num]')?.dataset.num.split(':') ?? [];
+  const sheet = id && sheetsOf(work).find((q) => q.id === id);
+  if (!sheet) return;
+  forgetWipe();
+  tapNumber(sheet, Number(n), work);
+  refresh(false);
+  focusSheet(sheet);
+});
+board.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.dataset.work) return;
+  e.preventDefault();
+  nextWork(e.target);
+});
+/** Goes to the next empty box of the line, or checks it once it is full. */
+function nextWork(box) {
+  const sheet = sheetsOf(work).find((q) => box.dataset.work.startsWith(`${q.id}:`));
+  const next = workBoxes(sheet.id).find((b) => !b.value.trim());
+  if (next && next !== box) next.focus({ preventScroll: true });
+  else checkSheet(sheet);
+}
 
 $('review').addEventListener('click', () => {
   forgetWipe();
@@ -596,16 +712,17 @@ function nextBox() {
 const pad = $('pad');
 let padBox = null; // the box the pad types in
 board.addEventListener('focusin', (e) => {
-  if (!e.target.dataset.slot) return;
+  if (!e.target.dataset.slot && !e.target.dataset.work) return;
   padBox = e.target;
   // The longest lines are wider than a phone's board: bring the box into view.
   const [view, box] = [$('scroll'), e.target].map((el) => el.getBoundingClientRect());
   if (box.right > view.right - 12) $('scroll').scrollLeft += box.right - view.right + 12;
   else if (box.left < view.left + 24) $('scroll').scrollLeft -= view.left + 24 - box.left;
+  showWork(e.target);
 });
 function syncPad() {
   // With the pad on, a tablet's own keyboard stays away.
-  for (const s of slots()) s.inputMode = settings.pad ? 'none' : 'text';
+  for (const s of [...slots(), ...workBoxes()]) s.inputMode = settings.pad ? 'none' : 'text';
   if (!work) return;
   const literal = work.letters.length > 1;
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '−', '/', ...work.letters, ...(literal ? ['(', ')', '^'] : []), '⌫', '→'];
@@ -629,6 +746,7 @@ pad.addEventListener('click', (e) => {
   const to = padBox?.isConnected ? padBox : all[0];
   if (!to) return;
   if (key === '→' && stageOf(work)?.splitting) { to.focus({ preventScroll: true }); nextBox(); return; }
+  if (key === '→' && to.dataset.work) { nextWork(to); return; }
   if (key === '→') { all[(all.indexOf(to) + 1) % all.length].focus({ preventScroll: true }); return; }
   let [from, end] = [to.selectionStart, to.selectionEnd];
   if (key === '⌫' && from === end) from = Math.max(0, from - 1);

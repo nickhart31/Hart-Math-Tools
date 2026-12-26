@@ -64,11 +64,39 @@ button.sw-tile:not([aria-pressed='true']):hover { background: rgba(255, 255, 255
 .v4-res .sw-box { margin-top: 0.25em; }
 .v4-side .sw-tile, .v4-side .sw-box { white-space: nowrap; }
 .sw-own.v4-side { font-size: 0.85em; opacity: 1; }
+.sw-own.v4-side .es-expr { max-width: none; } /* three fractions stay inside their line */
 .v4-prodrow.es-eq.sw-res { padding-bottom: 2em; } /* as tall as the boxes under the products */
 .es-frac .sw-box { margin: 0.12em 0; }
 #choices[hidden] { display: none; }
 #moves [data-move='+'] .v4-key { width: auto; padding: 0 0.45rem; border-radius: 999px; white-space: nowrap; }
 .sw-slot[hidden] { display: none; }
+
+/* "Show your work": the arithmetic behind a step, in the margin beside it (js/margin.js). A problem that will need it has
+   room for it from the start (.sw-room), so the algebra never moves over. It takes no height: page.js makes room below. */
+@media screen and (min-width: 641px) {
+  .sw-room.es-board.es-no-notes { grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1.5fr) minmax(12.5rem, 35%); }
+  .sw-room.es-no-notes > .es-l { grid-column-start: 1; }
+  .es-board:not(.es-zoom-board) > .sw-margin { grid-column: 4; height: 0; padding-left: 1.2rem; }
+}
+@media screen { .es-no-notes .sw-mnote { display: none; } }
+.sw-margin { line-height: 1.3; }
+.sw-margin > div { border-left: 2px solid rgba(243, 241, 231, 0.3); padding-left: 0.8rem; }
+.sw-mnote { font-size: clamp(1rem, 1.2vw, 1.5rem); line-height: 1.4; color: var(--es-note); }
+.sw-mnote:not(:empty) { margin-bottom: 0.6rem; }
+.sw-mtitle { font-size: 0.7em; font-weight: 700; color: var(--es-note); }
+.sw-sheet + .sw-sheet { margin-top: 0.5em; padding-top: 0.3em; border-top: 2px dashed rgba(243, 241, 231, 0.3); }
+.sw-margin .sw-mrow { font-size: 0.85em; white-space: nowrap; margin: 0.25em 0; }
+.sw-mrow .sw-box { --box: 2.5em; }
+.sw-margin .sw-mask { font-size: 0.68em; color: var(--es-note); margin: 0.5em 0 0.6em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.sw-mtiles { display: inline-flex; flex-wrap: wrap; gap: 0.5em; font-size: 1.25em; color: var(--es-ink); }
+.sw-mtiles .sw-tile { margin: 0; padding: 0 0.35em; line-height: 1.5; }
+.sw-made { font-weight: 700; }
+.sw-made.v4-neg { color: var(--v4-neg); }
+.sw-made.v4-pos { color: var(--v4-pos); }
+/* Its answer on the way to its box, and the box it went in. */
+.sw-flying { --v4-neg: #ffa3a3; --v4-pos: #a9e8a0; position: fixed; z-index: 30; pointer-events: none; font-family: 'EsChalk', 'Segoe Print', cursive; line-height: 1.3; white-space: nowrap; }
+.sw-box.sw-copied { border: 2px solid var(--es-box); background: rgba(169, 232, 160, 0.25); }
+.sw-box.sw-coming { color: transparent; }
 
 /* The step to look at again, when the work is checked at the end. */
 .sw-bad .es-expr { background: rgba(255, 90, 90, 0.22); box-shadow: 0 0 0 0.25em rgba(255, 90, 90, 0.22); border-radius: 4px; }
@@ -89,6 +117,11 @@ button.sw-tile:not([aria-pressed='true']):hover { background: rgba(255, 255, 255
   /* What a step did goes under its work, so it doesn't push the work down when it is written. */
   .sw-app .es-board > * { order: calc(2 * var(--part)); }
   .sw-app .es-board > .v4-sum { order: calc(2 * var(--part) + 1); }
+  .sw-margin { grid-column: 1 / -1; font-size: 1.15em; }
+  .sw-app .es-zoom-board > .sw-margin { order: 1; }
+  .sw-margin > div { width: fit-content; margin: 0.2rem auto 0.5rem; }
+  .sw-margin .sw-mrow, .sw-mtiles { font-size: max(16px, 0.85em); }
+  .sw-margin .sw-mask, .sw-mtitle { font-size: 0.9rem; }
   .sw-pad { gap: 0.25rem; }
   .sw-pad button { min-height: 2.6rem; }
   .sw-app .es-dock .es-delta { height: 4.4rem; }

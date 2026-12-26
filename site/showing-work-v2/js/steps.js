@@ -7,8 +7,9 @@
 //
 // Once a line is right, a 0 that is left in it is dropped, as on the v4 board: x + 0 = 5 is written, then
 // x = 5. The line keeps what was written in `full`.
-import { MINUS, add, clean, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
+import { MINUS, add, clean, expand, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, submit, undo } from '../../showing-work/js/work.js';
+import { checkLine, answerOf, isDone, started, sumSheet, takeBack } from './margin.js';
 import { canClear, filled, pairText, sumBoxes, termAt } from './sums.js';
 import {
   allCut, allFound, allShared, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild,
@@ -69,7 +70,57 @@ function prompt(w) {
   const ask = { share: () => askShare(line, stage), like: () => askLike(stage), spread: () => askSpread(line), cut: () => (stage.pairs ? PROMPTS.cut : askCut(stage)) }[stage?.kind];
   const work = scratchWork(line);
   tell(w, ask ? ask() : stage ? PROMPTS[stage.kind] : work.length && work.every((q) => q.given) ? 'Nothing else to work out here.' : LEFT[line.op.move] ?? 'What is left?');
+  openMargin(w);
 }
+// ---- The work in the margin (margin.js) ----
+
+/** Where there are three or more like terms, there is a space to add them up a pair at a time. */
+const MANY = 3;
+function openMargin(w) {
+  const line = current(w);
+  if (w.phase !== 'result' || stageOf(w) || line.margin || line.op.move !== 'combine') return;
+  const common = line.build?.stages.find((q) => q.kind === 'common');
+  line.margin = line.op.groups.filter((g) => g.idx.length >= MANY).map(({ side: s, idx }) => {
+    const id = s + idx[0];
+    const terms = idx.map((i) => line[s][i]);
+    // Fractions that were written over the same bottom are added that way.
+    const texts = common?.work.some((q) => q.id === id) ? terms.map((t, n) => `${t.v.p < 0 ? MINUS : ''}${common.vals[`${id}${n}n`]}/${common.vals[`${id}${n}d`]}`) : [];
+    return sumSheet(id, terms, terms[0].k === 'n' ? texts : []);
+  });
+}
+export const sheetsOf = (w) => (w.phase === 'result' && !stageOf(w) ? current(w).margin ?? [] : []);
+/** The sheet with a line that is started, if its answer isn't in the step yet. */
+export const openSheet = (w) => sheetsOf(w).find((q) => started(q) && !String(w.vals[q.id] ?? '').trim());
+/** Whether a problem will have work in the margin, so there can be room for it from the start and nothing moves over. */
+export function wantsMargin(w) {
+  return w.lines.some((line) => SIDES.some((s) => {
+    const kinds = expand(line[s]).filter((t) => !isZero(t)).map((t) => t.k);
+    return kinds.some((k) => k !== 'g' && kinds.filter((q) => q === k).length >= MANY);
+  }));
+}
+/** Checks the open line of a sheet. Returns where it is wrong, or ''. The last answer goes in its box in the step. */
+export function submitLine(w, sheet) {
+  const { msg, key = '' } = checkLine(sheet, w);
+  w.slip = Boolean(msg);
+  if (msg) { tell(w, msg, 'err'); return key; }
+  sheet.rows.at(-1).n = Math.max(0, ...sheetsOf(w).flatMap((q) => q.rows.map((r) => r.n ?? 0))) + 1;
+  if (isDone(sheet)) {
+    w.vals[sheet.id] = answerOf(sheet);
+    w.bad = w.bad.filter((id) => id !== sheet.id);
+  }
+  tell(w, isDone(sheet) ? LEFT.combine : 'Now add what is left.');
+  return '';
+}
+// Takes back the last thing done in the margin. Returns false if there is nothing.
+function eraseLine(w) {
+  const sheets = sheetsOf(w);
+  const last = (q) => q.rows.at(-1)?.n ?? 0;
+  const sheet = sheets.find(started) ?? [...sheets].sort((a, b) => last(b) - last(a))[0];
+  if (!sheet) return false;
+  if (!started(sheet) && isDone(sheet) && w.vals[sheet.id] === answerOf(sheet)) delete w.vals[sheet.id];
+  return takeBack(sheet);
+}
+
 function startBuild(w) {
   const line = current(w);
   const build = makeBuild(line);
@@ -477,7 +528,9 @@ function unplace(w) {
 /** Goes back: one piece or part of the in-between work, to under both sides, to the moves, or to before the last step. */
 export function stepBack(w) {
   w.slip = false;
+  if (eraseLine(w)) { w.bad = []; prompt(w); return; }
   if (w.phase === 'result') {
+    delete current(w).margin;
     const { build } = current(w);
     const extra = Boolean((stageOf(w) ?? build?.stages.at(-1))?.extra);
     if (extra && !stageOf(w)) delete current(w).simple;
@@ -496,6 +549,8 @@ export function fixStep(w) {
   const line = current(w);
   Object.assign(w, { hidden: null, tap: '', zero: false, swap: false, praise: '', ...line.tapped });
   if (w.phase !== 'result') for (const key of ['build', 'tapped', 'zero']) delete line[key];
+  delete line.margin;
+  openMargin(w);
 }
 
 export { review, setMode };
