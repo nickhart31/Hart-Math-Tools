@@ -278,7 +278,9 @@ const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slo
 /** Puts the cursor in the first box marked wrong, or else the first empty one. */
 function focusBox() {
   const all = slots();
-  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick], [data-token], [data-sign]');
+  // The work in the margin comes first, for a box that is still empty.
+  const waiting = sheetsOf(work).find((q) => !isDone(q) && !String(work.vals[q.id] ?? '').trim());
+  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? (waiting && workBoxes(waiting.id).find((b) => !b.value)) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick], [data-token], [data-sign]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -361,6 +363,7 @@ function updateControls() {
   $('undo').textContent = typing && !canRetype(work) ? 'Different move' : 'Undo';
   $('hide').disabled = $('eraser').disabled = phase === 'pick' && work.lines.length === 1;
   $('hint').hidden = !settings.coach || done || phase === 'review';
+  showLink();
   $('hint').classList.toggle('v4-glow', tries > 1 && !hinted);
   $('new').classList.toggle('secondary', !done);
   $('pad').hidden = !settings.pad || !slots().length;
@@ -391,7 +394,14 @@ function goOn() {
 function refresh(writes = true) {
   draw(writes);
   updateControls();
-  if (focusBox()) return;
+  if (focusBox()) {
+    // Once the board has its new size, and again when it has stopped following the chalk.
+    const box = document.activeElement;
+    const show = () => { if (document.activeElement === box) showWork(box); };
+    afterResize(show);
+    if (box.dataset.work) setTimeout(show, chalk.writingFor + FOLLOWS);
+    return;
+  }
   const next = { pick: $('review').hidden ? $('moves').firstElementChild : $('review'), review: $('fix'), solved: $('new') }[work.phase];
   next?.focus({ preventScroll: true });
 }
@@ -483,7 +493,17 @@ function showWork(box) {
   $('scroll').scrollTop += Math.max(0, at.bottom + 28 - view.bottom) + Math.min(0, at.top - 12 - view.top);
 }
 // Delta's words can make a phone's board shorter, and it scrolls to its last line when that happens.
+const FOLLOWS = 900; // ms the board can still be moving after the last line
 const afterResize = (then) => requestAnimationFrame(() => requestAnimationFrame(then));
+/** Marks the box in the step that the work in the margin is for, while the student is on either one. */
+function showLink() {
+  const { slot, work: at } = board.contains(document.activeElement) ? document.activeElement.dataset : {};
+  const id = at?.split(':')[0] ?? slot;
+  const on = id && board.querySelector(`[data-sheet="${id}"]`) ? id : '';
+  for (const el of board.querySelectorAll('.sw-linked')) el.classList.remove('sw-linked');
+  if (on) for (const el of [$(`sw-${on}`), board.querySelector(`[data-sheet="${on}"]`)]) el?.classList.add('sw-linked');
+}
+board.addEventListener('focusin', showLink);
 function focusSheet(sheet) {
   const [to] = workBoxes(sheet.id).filter((b) => !b.value.trim());
   to?.focus({ preventScroll: true });

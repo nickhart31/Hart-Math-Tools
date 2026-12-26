@@ -9,15 +9,22 @@
 //   terms  what is added: { t, text } each, where text is how it is written on the board (3/6 stays 3/6)
 //   rows   the lines that are done: { a, b, c } of those, and n, which says what order they were done in
 //   cur    what is typed in the open line: { a, b, c } as text
+// With only two terms there is nothing to choose, so the line is written already and only what they make is typed.
 import { MINUS, add, clean, isZero, makeTerm, minusTerm, rat, readings, sameTerm, termText } from '../../js/lib/terms.js';
 
 const EMPTY = { a: '', b: '', c: '' };
 export const KEYS = Object.keys(EMPTY);
 /** A sheet to add up terms that are alike. texts: how each one is written, when that isn't how it is usually written. */
-export const sumSheet = (id, terms, texts = []) => ({ id, k: terms[0].k, terms: terms.map((t, i) => ({ t, text: texts[i] ?? termText(t) })), rows: [], cur: { ...EMPTY } });
+export function sumSheet(id, terms, texts = []) {
+  const sheet = { id, k: terms[0].k, terms: terms.map((t, i) => ({ t, text: texts[i] ?? termText(t) })), rows: [] };
+  sheet.cur = fresh(sheet);
+  return sheet;
+}
+export const isPair = (sheet) => sheet.terms.length === 2;
+const fresh = (sheet) => (isPair(sheet) ? { a: sheet.terms[0].text, b: sheet.terms[1].text, c: '' } : { ...EMPTY });
 
 const has = (text) => Boolean(String(text ?? '').trim());
-export const started = (sheet) => KEYS.some((key) => has(sheet.cur[key]));
+export const started = (sheet) => (isPair(sheet) ? !sheet.rows.length && has(sheet.cur.c) : KEYS.some((key) => has(sheet.cur[key])));
 const sum = (sheet, a, b) => makeTerm(sheet.k, add(a.v, b.v));
 
 /** What is still to be added: the numbers that no line has used, and what the lines made. */
@@ -65,7 +72,15 @@ export function tapNumber(sheet, n, w) {
 }
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
-const plus = (a, b) => `${a} + ${/^[-\u2212]/.test(b) ? `(${b})` : b}`;
+/**
+ * Two of the numbers as a sum: 13 + 2, or 15 + (\u221280). A pair is written as it is in the step, with 9x \u2212 7x when that is
+ * more than 0. write turns { t, text } into text or HTML.
+ */
+export function sumText(sheet, a, b, write = (q) => q.text) {
+  if (b.t.v.p >= 0) return `${write(a)} + ${write(b)}`;
+  if (!isPair(sheet) || add(a.t.v, b.t.v).p <= 0) return `${write(a)} + (${write(b)})`;
+  return `${write(a)} ${MINUS} ${write({ t: minusTerm(b.t), text: b.text.replace(/^[-\u2212]/, '') })}`;
+}
 
 /**
  * Checks the open line. Returns { msg: '' } and starts the next line if it works, or { msg, key }: what is wrong, and
@@ -91,7 +106,7 @@ export function checkLine(sheet, w) {
     return wrong(key, `${termText(t)} isn\u2019t one of the ${what} left. You still have ${list(pool.map((q) => q.text))} to add.`);
   }
   const [a, b] = [pool[got.a.at], pool[got.b.at]];
-  const says = plus(a.text, b.text);
+  const says = sumText(sheet, a, b);
   if (!has(cur.c)) return wrong('c', `What does ${says} make?`);
   const c = read(sheet, cur.c, w);
   if (!c) return wrong('c', `I can\u2019t read \u201c${cur.c.trim()}\u201d. Type what ${says} makes.`);
@@ -107,13 +122,13 @@ export function checkLine(sheet, w) {
   }
   const written = (t, text) => ({ t, text: /^[-\u2212]?\d+\/\d+$/.test(text.trim()) ? text.trim().replace('-', MINUS) : termText(t) });
   sheet.rows.push({ a, b, c: written(c.t, cur.c) });
-  sheet.cur = { ...EMPTY };
+  sheet.cur = fresh(sheet);
   return { msg: '' };
 }
 
 /** Takes back the open line, or opens the last line that was done again. Returns false if there is nothing to take back. */
 export function takeBack(sheet) {
-  if (started(sheet)) { sheet.cur = { ...EMPTY }; return true; }
+  if (started(sheet)) { sheet.cur = fresh(sheet); return true; }
   const row = sheet.rows.pop();
   if (!row) return false;
   sheet.cur = { a: row.a.text, b: row.b.text, c: row.c.text };

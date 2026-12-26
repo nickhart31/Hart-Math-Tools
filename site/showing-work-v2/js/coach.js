@@ -6,7 +6,7 @@ import { makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/step
 import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coach.js';
 import { gcd, lcdOf, leftOf, numberAt, scratchWork, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
-import { isDone, left, started } from './margin.js';
+import { isDone, isPair, left, started } from './margin.js';
 import { amountFor, amounts, needsTap, sheetsOf } from './steps.js';
 import { doneText, pairText, sumBoxes, termAt } from './sums.js';
 
@@ -189,7 +189,7 @@ export function hintsFor(w) {
     if (!c) return ['That made 0, and there is nothing else to work out.', 'Press Check this step.'];
     const { op } = line;
     const sheet = sheetsOf(w).find((q) => q.id === c.id && !isDone(q));
-    if (sheet) {
+    if (sheet && !isPair(sheet)) {
       const [a, b] = left(sheet);
       return ['There are a lot of numbers there, so add two of them at a time under Show your work. You can start with any two.',
         `Tap ${a.text} and ${b.text}. Together they make ${termText(makeTerm(sheet.k, add(a.t.v, b.t.v)))}.`];

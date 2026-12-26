@@ -694,15 +694,15 @@ test('the page has every part its script looks for', () => {
   for (const [, id] of readFileSync(new URL('js/page.js', dir), 'utf8').matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
 });
 
-test('three or more like terms are added up in the margin, two at a time in any order, and the answer goes in its box', () => {
+test('like terms are added up in the margin, two at a time in any order, and the answer goes in its box', () => {
   const eq = { left: [X(1), N(13), N(2), X(8), N(-80)], right: [N(7)] };
   const start = (mode) => { const w = newWork(eq, mode); startMove(w, 'combine'); build(w, () => boardRows(w)); return w; };
   const w = start();
   assert.ok(wantsMargin(w));
   assert.ok(wantsMargin(newWork({ left: [N(3), N(4), G(2, [X(1), N(5)])], right: [N(7)] }))); // once it is distributed
-  assert.ok(!wantsMargin(newWork({ left: [X(1), N(13), N(2), X(8)], right: [N(7)] })));
-  const [sheet, ...more] = sheetsOf(w);
-  assert.equal(more.length, 0); // x + 8x is one sum already
+  assert.ok(!wantsMargin(newWork({ left: [X(1), N(13)], right: [X(8), N(7)] })));
+  const [pair, sheet, ...more] = sheetsOf(w);
+  assert.deepEqual([pair.id, more.length], ['L0', 0]);
   const type = (a, b, c) => { Object.assign(sheet.cur, { a, b, c }); return submitLine(w, sheet); };
   const says = (a, b, c, key, re) => { assert.equal(type(a, b, c), key); assert.match(w.msg, re); assert.ok(w.slip); };
   says('', '', '', 'a', /Pick two numbers/);
@@ -739,9 +739,33 @@ test('three or more like terms are added up in the margin, two at a time in any 
   stepBack(w);
   assert.ok(fill(w, { L0: '9x', L1: '-65' }), w.msg);
   assert.equal(boardRows(w)[0].margin, '');
+  // Two terms are written already, the way they are in the step, and only what they make is typed.
+  const u = newWork({ left: [X(9), N(-7), X(-7), N(17)], right: [N(-12)] });
+  startMove(u, 'combine');
+  build(u, () => boardRows(u));
+  const [xs, ns] = sheetsOf(u);
+  assert.equal(openSheet(u), undefined);
+  assert.match(plain(boardRows(u)[0].margin), /9x \u2212 7x = .*\u22127 \+ 17 = /);
+  xs.cur.c = '16x';
+  assert.equal(openSheet(u), xs);
+  assert.equal(submitLine(u, xs), 'c');
+  assert.match(u.msg, /9x \u2212 7x doesn\u2019t make 16x/);
+  xs.cur.c = '2x';
+  assert.equal(submitLine(u, xs), '');
+  ns.cur.c = '10';
+  assert.equal(submitLine(u, ns), '');
+  assert.deepEqual(u.vals, { L0: '2x', L1: '10' });
+  stepBack(u);
+  assert.deepEqual([u.vals, ns.cur.c, xs.rows.length], [{ L0: '2x' }, '10', 1]);
+  stepBack(u);
+  assert.equal(ns.cur.c, '');
+  ns.cur.c = '10';
+  submitLine(u, ns);
+  assert.ok(submitStep(u), u.msg);
+  assert.equal(lineText(current(u)), '2x + 10 = \u221212');
   // Checked at the end, a wrong line isn't pointed out, and its answer still goes in.
   const v = start('end');
-  const [late] = sheetsOf(v);
+  const [, late] = sheetsOf(v);
   Object.assign(late.cur, { a: '13', b: '2', c: '16' });
   assert.equal(submitLine(v, late), '');
   Object.assign(late.cur, { a: '16', b: '-80', c: '-64' });

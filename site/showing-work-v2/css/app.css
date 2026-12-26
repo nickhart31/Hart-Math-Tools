@@ -85,6 +85,11 @@ button.sw-tile:not([aria-pressed='true']):hover { background: rgba(255, 255, 255
 .sw-mnote:not(:empty) { margin-bottom: 0.6rem; }
 .sw-mtitle { font-size: 0.7em; font-weight: 700; color: var(--es-note); }
 .sw-sheet + .sw-sheet { margin-top: 0.5em; padding-top: 0.3em; border-top: 2px dashed rgba(243, 241, 231, 0.3); }
+.sw-margin .sw-mfor { font-size: 0.68em; color: var(--es-note); margin: 0.2em 0; white-space: nowrap; }
+/* The work the student is on, and the box in the step that it is for. */
+.sw-sheet { position: relative; }
+.sw-sheet.sw-linked::before { content: ''; position: absolute; left: calc(-0.8rem - 3px); top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--es-note); }
+.sw-box.sw-linked { border: 2px solid var(--es-note); }
 .sw-margin .sw-mrow { font-size: 0.85em; white-space: nowrap; margin: 0.25em 0; }
 .sw-mrow .sw-box { --box: 2.5em; }
 .sw-margin .sw-mask { font-size: 0.68em; color: var(--es-note); margin: 0.5em 0 0.6em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
@@ -152,6 +157,7 @@ button.sw-tile:not([aria-pressed='true']):hover { background: rgba(255, 255, 255
   .sw-app .es-note { font-size: 0.9rem; }
   .sw-app .sw-box:not(.sw-set), .sw-app .sw-spot:not(.sw-full) { border-color: #777; outline: none; }
   .sw-app .sw-tile { background: none; box-shadow: none; outline: none; }
+  .sw-sheet.sw-linked::before { content: none; }
   .sw-app .es-box .es-expr { border-bottom: 4px double #000; }
   .v4-head, .v4-sum { border-color: #999; }
   .sw-paper { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; margin-bottom: 0.8rem; font-size: 1rem; color: #000; }
