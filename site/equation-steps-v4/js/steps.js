@@ -314,6 +314,14 @@ function combine(st, v) {
   };
 }
 
+/** Why the 0 on a side can go. A term with a letter isn't combined with it: they aren't like terms. */
+function addingZero(before, after) {
+  const why = `Adding 0 to anything leaves it the same, so ${sideHtml(before)} is just ${sideHtml(after)}.`;
+  if (after.length > 1 || after[0].k === 'n') return why;
+  const [a, b] = before.map((t, i) => (i === 0 ? signedFirst(t) : isNeg(t) ? signed(t) : body(t)));
+  return `${a} and ${b} aren't written as like terms, so we're not combining them. ${why}`;
+}
+
 /** Adds t to both sides. kind: 'x' (moving a variable term) or 'n' (moving the rest). */
 function addToBoth(st, v, t, why = '') {
   const verb = isNeg(t) ? 'Subtract' : 'Add';
@@ -372,7 +380,7 @@ function addToBoth(st, v, t, why = '') {
     id: isX ? 'add-x' : 'add',
     title: `${verb} ${amount} ${isNeg(t) ? 'from' : 'to'} both sides`,
     summary: why || `${verb} ${amount} ${isNeg(t) ? 'from' : 'to'} both sides.`,
-    details: [...words, ...(zero ? [`${zeros.map(([a, b]) => `${sideHtml(a)} is the same as ${sideHtml(b)}`).join(', and ')}, because adding 0 doesn't change the value.`] : [])],
+    details: [...words, ...zeros.map(([a, b]) => addingZero(a, b))],
     hint: { ask: '', tell: '' },
     label: `${verb} ${amount} ${isNeg(t) ? 'from' : 'to'} both sides`,
     term: t,
