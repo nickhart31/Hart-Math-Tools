@@ -6,7 +6,7 @@
 //   'pairs'   distributing: spots for (−10)(+x) + (−10)(−24)
 //   'one'     a minus in front of parentheses: the 1 that isn't written, −(x − 3) = −1(x − 3)
 //   'groups'  like terms: spots for (+8x + −3x) + (−5 + +12)
-//   'spread'  multiplying both sides: a spot in front of every term
+//   'spread'  multiplying or dividing both sides: a spot in front of every term, or under it
 //   'common'  fractions to add: each written over the same denominator
 //   'sign'    dividing: the sign of the answer
 //   'cut'     what cancels: crossed out, one on the top with one on the bottom, or two opposites
@@ -87,7 +87,9 @@ function divideCell(s, i, t, by) {
 }
 function divideStages(line, op) {
   const cells = SIDES.flatMap((s) => (op.cells[s][0] ? line[s].map((t, i) => (isZero(t) ? null : divideCell(s, i, t, op.cells[s][0].t))) : [])).filter(Boolean);
-  return [...(cells.some((c) => c.asksSign) ? [{ kind: 'sign', cells, vals: {} }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
+  const long = SIDES.some((s) => line[s].length > 1) && SIDES.every((s) => op.cells[s][0]);
+  const spread = long ? [{ kind: 'spread', tokens: Object.fromEntries(SIDES.map((s) => [`${s}by`, op.cells[s][0].t])), spots: {}, wants: SIDES.flatMap((s) => line[s].flatMap((t, i) => (isZero(t) && line[s].length > 1 ? [] : [s + i]))) }] : [];
+  return [...spread, ...(cells.some((c) => c.asksSign) ? [{ kind: 'sign', cells, vals: {} }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
 }
 
 function multiplyStages(line, op) {
