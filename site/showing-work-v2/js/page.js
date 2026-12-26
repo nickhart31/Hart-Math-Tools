@@ -13,7 +13,7 @@ import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
 import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
 import { conclude, current, isolated, newWork, setValue } from '../../showing-work/js/work.js';
-import { finishSplit, splitSoFar, stageOf } from './build.js';
+import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
 import { createDrag } from './drag.js';
 import {
   MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, flipSign, isSum, openSimplify, review, saySimple, setMode, simplifyChoices, split, startMove, stepBack, submitStep, swapsOf, takeOut, tally, tapSplits, typeInstead, whatsOf,
@@ -255,7 +255,7 @@ const TRY_AGAIN = {
 };
 function tryAgain() {
   const stage = stageOf(work);
-  return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[stage?.kind ?? work.phase];
+  return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
 }
 // What to add or subtract, and what to do instead of a sign that doesn't help.
 function drawChoices() {
@@ -297,9 +297,10 @@ function updateControls() {
   // Offered whenever the variable can cancel out, so the buttons don't give the answer away.
   for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
   // The in-between lines that are only dragged or crossed out go on by themselves.
-  const dragging = Boolean(stageOf(work) && !stageOf(work).vals);
-  $('submit').hidden = !typing || dragging || (phase === 'place' && !work.hidden && !Object.values(work.vals).some((v) => String(v).trim()));
-  $('submit').textContent = phase === 'result' && work.mode === 'step' && !stageOf(work) ? 'Check this step' : 'Next';
+  const typed = Object.values(work.vals).some((v) => String(v).trim());
+  const dragging = Boolean(stageOf(work) && !stageOf(work).vals && !(canType(stageOf(work)) && typed));
+  $('submit').hidden = !typing || dragging || (phase === 'place' && !work.hidden && !typed);
+  $('submit').textContent = phase === 'result' && work.mode === 'step' && (!stageOf(work) || canType(stageOf(work))) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
   $('undo').hidden = phase === 'review';
@@ -458,7 +459,7 @@ board.addEventListener('input', (e) => {
       updateControls();
     }
   } else setValue(work, slot, e.target.value);
-  if (work.phase === 'result' && !stage) drawChoices(); // a fraction can be simplified as soon as it is typed
+  if (work.phase === 'result' && (!stage || canType(stage))) updateControls(); // a fraction can be simplified as soon as it is typed
   if (work.phase === 'place' && !work.hidden) {
     // The other boxes for like terms go away, and come back when this one is emptied.
     if (isSum(work.move)) for (const { id, hidden } of allBoxes(work)) $(`sw-${id}`).closest('.sw-slot').hidden = hidden;

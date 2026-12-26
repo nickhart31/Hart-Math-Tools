@@ -11,7 +11,7 @@ import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode,
 import { canceled } from './cancels.js';
 import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
 import {
-  allCut, allPlaced, anyMatch, canReduce, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, nextStage, numberAt, openPair, openTyped, pairCell, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
+  allCut, allPlaced, anyMatch, canReduce, canType, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -49,6 +49,7 @@ function askCut(stage) {
     if (off || made === 1 || (made === n && numbers.length < 2)) return `What numbers multiply to make ${n}?`;
     return made === n ? `${numbers.join(' \u00b7 ')} makes ${n}.` : `${numbers.join(' \u00b7 ')} times what makes ${n}?`;
   }
+  if (canType(stage) && !stage.log.length) return stage.cells.some((c) => c.splits) ? 'Type what is left, or tap numbers to split them and cross out.' : 'Type what is left, or cross out what cancels.';
   if (!stage.cells.some((c) => c.splits)) return PROMPTS.cut;
   const open = stage.cells.some((c) => c.splits && [...c.tops, ...c.bottoms].some((f) => !f.label && f.to === undefined && !isPrime(f.n) && !matches(c, f)));
   if (anyMatch(stage)) return open ? 'Cross out numbers that match, or tap a number to split it.' : 'Something matches. Tap it on the top, then on the bottom, to cross it out.';
@@ -241,8 +242,8 @@ export function couldSplit(w, id) {
 export function simplifyChoices(w) {
   if (w.phase !== 'result') return [];
   const stage = stageOf(w);
-  if (stage) {
-    if (stage.kind !== 'cut' || stage.pairs?.length || stage.splitting) return [];
+  if (stage && !canType(stage)) {
+    if (!stage.extra || stage.splitting) return [];
     return [...(stage.typed ? [{ id: 'simple', label: 'It\u2019s already simplified', badge: '\u2713' }] : []), { id: 'type', label: 'Type what\u2019s left instead', badge: '\u270e' }];
   }
   const line = current(w);
@@ -257,7 +258,7 @@ export function simplifyChoices(w) {
 export function openSimplify(w, id) {
   const line = current(w);
   const f = readFraction(w.vals[id]);
-  if (f) openTyped(line, id, f); else openPair(line, id);
+  if (f) openTyped(line, id, { ...f, minus: f.minus || minusFor(line, id) }); else openPair(line, id);
   w.bad = [];
   prompt(w);
 }
@@ -278,12 +279,18 @@ export function typeInstead(w) {
   nextStage(w);
   prompt(w);
 }
+// What was typed, with the \u2212 that is written in front of a box. Typing it again is the same number.
+function signedVals(w) {
+  const line = current(w);
+  return Object.fromEntries(Object.entries(w.vals).map(([id, v]) => [id, String(v).trim() && minusFor(line, id) && !/^\s*[-\u2212]/.test(v) ? `\u2212${String(v).trim()}` : v]));
+}
 // A right answer that isn't simplified, such as 18/12, is offered the factor boxes once.
 function offerSimplify(w) {
   const line = current(w);
   if (w.mode !== 'step') return false;
   const cells = SIDES.flatMap((s) => resultCells(line, s)).filter((c) => c.ask);
-  const right = cells.every((c) => c.term && readings(w.vals[c.id] ?? '', w.letters, w.v).some((q) => sameTerm(q, c.term)));
+  const vals = signedVals(w);
+  const right = cells.every((c) => c.term && readings(vals[c.id] ?? '', w.letters, w.v).some((q) => sameTerm(q, c.term)));
   const c = right && cells.find(({ id }) => { const f = readFraction(w.vals[id]); return f && canReduce(f) && !line.simple?.[id]; });
   if (!c) return false;
   const f = readFraction(w.vals[c.id]);
@@ -390,7 +397,13 @@ function explainBy(w, typed) {
 export function submitStep(w) {
   w.slip = false;
   const stage = stageOf(w);
-  if (stage) { submitStage(w, stage); return false; }
+  const open = canType(stage);
+  if (stage && !open) { submitStage(w, stage); return false; }
+  if (open && !Object.values(w.vals).some((v) => String(v).trim())) {
+    w.slip = true;
+    tell(w, 'Type what is left in the boxes, or tap a number to split it.', 'err');
+    return false;
+  }
   if (w.phase === 'place' && w.hidden) {
     const text = String(w.vals[`h:${w.hidden}`] ?? '').trim().replace(/\u2212/g, '-');
     w.slip = !text;
@@ -414,7 +427,10 @@ export function submitStep(w) {
   const typed = { ...w.vals };
   const { move } = w;
   if (sum) signVals(w);
+  if (phase === 'result') w.vals = signedVals(w);
   submit(w);
+  if (phase === 'result' && w.phase === 'result') w.vals = typed;
+  if (w.tone === 'err' && open && /again, and watch/.test(w.msg)) w.msg = w.msg.replace(/\.$/, ', or tap a number to split it and cross out what matches.');
   if (sum) {
     if (w.phase === 'place') Object.assign(w, { move, vals: typed });
     else Object.assign(line, { vals: { ...line.vals, place: typed }, sums: { move, what: w.what, signs: { ...w.signs } } });
@@ -450,7 +466,8 @@ export function stepBack(w) {
     const { build } = current(w);
     const extra = Boolean((stageOf(w) ?? build?.stages.at(-1))?.extra);
     if (extra && !stageOf(w)) delete current(w).simple;
-    if (unbuild(w)) { Object.assign(w, { vals: extra ? w.vals : {}, bad: [] }); prompt(w); return; }
+    const was = stageOf(w);
+    if (unbuild(w)) { Object.assign(w, { vals: extra || (was?.kind === 'cut' && was === stageOf(w)) ? w.vals : {}, bad: [] }); prompt(w); return; }
   }
   if (w.phase === 'result' && current(w).vals?.place) { retype(w); return; }
   if (w.phase === 'place' && canRetype(w)) {

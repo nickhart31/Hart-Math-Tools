@@ -400,7 +400,8 @@ showing-work-v2/
 - **Adding and subtracting** starts with a choice of a constant, a variable term, or both, and only those terms get
   boxes (`sums.js`). Once one like term on a side has an amount under it, the others' boxes go away until it is taken
   out. With both, each amount has a sign of its own.
-- **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`): each term after dividing, a
+- **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`). The answer boxes are open
+  under the fractions the whole time (`canType` in `build.js`), with the minus of a negative fraction already written: each term after dividing, a
   number times a fraction when clearing or distributing, and any fraction typed as an answer, such as 18/12, all use
   the same factor boxes (`cutHtml` in `view.js`). A right answer that isn't simplified is offered them once.
 - **Adding and subtracting** writes what is under each term beside it, −14 − 2 = 2x + 2 − 2, before the student works it

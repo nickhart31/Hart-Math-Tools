@@ -319,7 +319,7 @@ export const canReduce = ({ n, d }) => gcd(n, d) > 1;
 /** Opens the factor boxes for one fraction, after the rest of the in-between work. */
 function openExtra(line, cell, typed) {
   line.build ??= { stages: [], at: 0 };
-  line.build.stages.push({ kind: 'cut', extra: true, typed, cells: [cell], log: [] });
+  line.build.stages.push({ kind: 'cut', extra: true, from: line.build.at, typed, cells: [cell], log: [] });
   line.build.at = line.build.stages.length - 1;
 }
 export function openTyped(line, id, { minus, n, d, letters }) {
@@ -335,6 +335,13 @@ export function pairCell(line, id) {
   return by.k !== 'n' || front.k !== 'n' || by.v.d || front.v.d || isZero(front) || (by.v.q === 1 && front.v.q === 1) ? null : timesCell(id, s, by, front, rest);
 }
 export const openPair = (line, id) => openExtra(line, pairCell(line, id), false);
+/** Whether what is left can be typed while there are fractions to split: always, except in the middle of a split. */
+export const canType = (stage) => Boolean(stage) && stage.kind === 'cut' && !stage.pairs?.length && !stage.extra && !stage.splitting;
+/** Whether the \u2212 of an answer is written in front of its box, since it is in front of the fraction above it. */
+export function minusFor(line, id) {
+  const c = line.build?.stages.find((q) => !q.extra && q.cells?.some((r) => r.id === id))?.cells.find((r) => r.id === id);
+  return Boolean(c) && (c.times ? (c.front.v.p < 0) !== (c.by.v.p < 0) : c.sign === '-');
+}
 /** What still cancels in a stage: { a, b }, two numbers something goes into, or null. */
 export function stillCancels(stage) {
   for (const c of stage.cells) for (const a of c.tops) for (const b of c.bottoms) if (cutOf(a, b) > 1) return { a: leftOf(a), b: leftOf(b) };
@@ -422,8 +429,7 @@ export function unbuild(w) {
   // A fraction the student chose to simplify closes again.
   const last = stage ?? b.stages.at(-1);
   if (last?.extra && !(stage && stage.log.length)) {
-    b.stages.pop();
-    b.at = b.stages.length;
+    b.at = b.stages.pop().from;
     return true;
   }
   if (stage?.log?.length) {
