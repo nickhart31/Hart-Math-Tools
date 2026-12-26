@@ -9,7 +9,7 @@ import { columns, conclude, current, lineText, newWork, resultCells, setValue, S
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, spotsOf, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, canRetype, chooseSign, chooseWhat, drop, flipSign, openSimplify, review, saySimple, simplifyChoices, split, tapSplits, typeInstead, startMove, stepBack, submitStep, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { MOVES, amounts, canRetype, chooseSign, chooseWhat, drop, flipSign, openSimplify, pickTerm, review, saySimple, simplifyChoices, split, tapSplits, typeInstead, startMove, stepBack, submitStep, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
@@ -30,6 +30,11 @@ function build(w, check = () => {}) {
     const stage = stageOf(w);
     check(w);
     if (stage.kind === 'one') { for (const { s, i } of stage.groups) stage.vals[s + i] = '1'; goOn(w); }
+    else if (stage.kind === 'like') {
+      const n = stage.groups.findIndex((_, k) => !stage.found.includes(k));
+      for (const i of stage.groups[n].idx) assert.equal(pickTerm(w, stage.groups[n].s + i), '');
+      goOn(w);
+    }
     else if (stage.kind === 'cut') {
       const pair = stage.pairs?.find((p) => !p.cut);
       if (pair) { assert.equal(drop(w, pair.b, pair.a), ''); continue; }
@@ -448,6 +453,42 @@ test('the small work under the amounts carries into the next line', () => {
   boardRows(u);
 });
 
+test('the student finds the like terms before they are circled', () => {
+  // 3x \u2212 2x + 4x \u2212 12 = 5x \u2212 2
+  const w = newWork({ left: [X(3), X(-2), X(4), N(-12)], right: [X(5), N(-2)] });
+  startMove(w, 'combine');
+  const html = () => JSON.stringify(boardRows(w));
+  const rings = () => (html().match(/data-ring|data-box/g) ?? []).length;
+  assert.equal(stageOf(w).kind, 'like');
+  assert.equal(rings(), 0);
+  assert.equal(boardRows(w).length, 2); // the heading and the equation
+  assert.ok(!goOn(w) && w.slip); // nothing picked yet
+  assert.equal(pickTerm(w, 'L0'), '');
+  assert.match(pickTerm(w, 'L3'), /3x has an x, and \u221212 doesn/);
+  assert.match(pickTerm(w, 'R0'), /opposite sides/);
+  assert.deepEqual(stageOf(w).picked, ['L0']);
+  goOn(w);
+  assert.match(w.msg, /What else on the left side is like 3x/);
+  pickTerm(w, 'L2');
+  goOn(w);
+  assert.match(w.msg, /one more term/);
+  assert.ok(!w.slip);
+  assert.equal(rings(), 0);
+  pickTerm(w, 'L1');
+  goOn(w);
+  assert.equal(stageOf(w).kind, 'groups');
+  assert.equal(rings(), 3); // the terms with nothing like them stay as they are
+  stepBack(w); // Undo opens the last group again, and then takes back one pick at a time
+  assert.deepEqual([stageOf(w).kind, stageOf(w).found], ['like', []]);
+  pickTerm(w, 'R1');
+  goOn(w);
+  assert.match(w.msg, /Nothing else on the right side/);
+  pickTerm(w, 'R1');
+  assert.deepEqual(stageOf(w).picked, []);
+  stepBack(w);
+  assert.equal(w.phase, 'pick');
+});
+
 test('boxes open only under the kind of term that was chosen', () => {
   const open = (w) => SIDES.flatMap((s) => sumBoxes(w, s).filter((b) => !b.hidden).map((b) => b.id));
   const w = newWork({ left: [X(3), N(5), N(24)], right: [X(1), N(-6)] });
@@ -496,6 +537,7 @@ test('a constant can be added while a variable term is subtracted', () => {
 test('like terms are written with every sign, then more simply', () => {
   const w = newWork({ left: [N(-5), X(8), X(-3), N(12)], right: [N(22)] });
   startMove(w, 'combine');
+  for (const ids of [['L0', 'L3'], ['L1', 'L2']]) { for (const id of ids) assert.equal(pickTerm(w, id), ''); goOn(w); }
   const [n, x] = stageOf(w).groups;
   assert.equal(drop(w, 'L1', `L${n.idx[0]}g0`), ''); // the groups can swap
   assert.match(drop(w, 'L0', `L${n.idx[0]}g1`), /not like terms/);

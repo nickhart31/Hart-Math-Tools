@@ -150,13 +150,16 @@ function startSide(w, line, s, n, state) {
     const text = termHtml(t, i === 0);
     if (state.placing) return col(i, bringHtml(w, line, s, i, i === 0));
     if (move === 'combine' && t.k !== 'g') {
-      const own = i ? signed(t) : text;
-      return col(i, ring(hasLetter(t.k, w.v) ? 'data-ring="x"' : 'data-box="n"', stage?.kind === 'groups' && !isZero(t) ? tile(id, own, termText(t)) : own));
+      // Ringed once the student has found its group.
+      const like = stage?.kind === 'like' ? stage : null;
+      const groups = like ? like.found.map((q) => like.groups[q]) : (op?.groups ?? []).map(({ side: at, idx }) => ({ s: at, idx }));
+      if (groups.some((g) => g.s === s && g.idx.includes(i))) return col(i, ring(hasLetter(t.k, w.v) ? 'data-ring="x"' : 'data-box="n"', stage?.kind === 'groups' ? tile(id, text, termText(t)) : text));
     }
+    if (stage?.kind === 'like' && !isZero(t)) return col(i, `<button type="button" class="sw-tile sw-pick" data-pick="${id}" aria-pressed="${stage.picked.includes(id)}" aria-label="${esc(termText(t))}, ${sideName(s)} side">${text}</button>`);
     if (isSum(op?.move)) return col(i, isZero(t) ? text : cutPair(line, s, i, 't', text, termText(t), Boolean(stage?.pairs)));
     return col(i, line.one === id ? `${MINUS}1${termHtml(size(t))}` : text);
   }).join('');
-  return side(`${n}${s}`, html);
+  return side(`${n}${s}`, html, move === 'combine' ? ' sw-roomy' : '');
 }
 
 function underSide(w, line, s, n, state) {
@@ -232,7 +235,7 @@ function sumsSide(w, line, s, after) {
   }))}</span>`;
 }
 // As on the v4 board, the line with every sign is left out when no + sign would go away.
-const everySign = (line) => line.build.stages[0].groups.some((g) => canDropSigns(g.idx.map((i) => line[g.s][i])));
+const everySign = (line) => line.build.stages.find((q) => q.kind === 'groups').groups.some((g) => canDropSigns(g.idx.map((i) => line[g.s][i])));
 
 // Every term over what both sides are divided by, or next to what they are multiplied by.
 function denSide(line, s, stage = null) {
@@ -367,6 +370,15 @@ function scratchSide(w, line, s, after, stage) {
   }).join('<br>')}</span>`;
 }
 
+// The next line, only for its width: the board makes room for it from the start of the step, so what is there
+// doesn't move over when it is written.
+function roomFor(w, line, stage) {
+  const next = { one: ['pairs', pairsSide], like: ['groups', groupsSide] }[stage?.kind];
+  if (!next) return null;
+  const still = (html) => html.replace(/ (id|data-spot|data-slot|aria-label)="[^"]*"/g, '');
+  return { l: still(next[1](w, line, 'L', next[0] === 'groups')), r: still(next[1](w, line, 'R', next[0] === 'groups')) };
+}
+
 // The rows between a move and what is left. Returns whether what is left is typed in one of them.
 function buildRows(w, line, stage, full, add) {
   const { build, op } = line;
@@ -377,6 +389,7 @@ function buildRows(w, line, stage, full, add) {
     add('prod', { kind: 'eq', prod: true, live: !done, ...both((s) => pairsSide(w, line, s, full?.[s])) });
     return true;
   }
+  if (stage?.kind === 'like') return true;
   if (has('groups')) {
     const live = stage?.kind === 'groups';
     if (live || everySign(line)) add(everySign(line) ? 'signs' : 'prod', { kind: 'eq', prod: true, live, ...both((s) => groupsSide(w, line, s, live)) });
@@ -444,7 +457,7 @@ export function boardRows(w, check = null) {
     if (whole && (state.placing || move === '*')) {
       const live = state.placing || spreading;
       add('whole', { kind: 'eq', prod: move === '*' && line.L.length + line.R.length > 3, live, bad: issue?.stage === 'place', l: wholeSide(w, line, 'L', state), r: wholeSide(w, line, 'R', state) });
-    } else if (!whole) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute', l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
+    } else if (!whole) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'like', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute', room: roomFor(w, line, stage), l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
     const full = next && (next.full ?? next);
     if (isSum(move) && (!state.placing || w.what)) {
       add('under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
