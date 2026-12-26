@@ -189,17 +189,17 @@ test('a hand writes with strokes up and down, lifts between them, and stays by t
   for (let i = 2; i < at.length - 1; i++) assert.ok(Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y) < 0.5, `at ${i}`);
 });
 
-test('the swing catches up, sways a little and settles, however slow the frames are', () => {
+test('the swing catches up and settles without a wobble, however slow the frames are', () => {
   for (const dt of [1 / 60, 0.1]) {
     let at = { x: 0, v: 0 };
     let furthest = 0;
     for (let t = 0; t < 3; t += dt) { at = roll(at, 400, dt); furthest = Math.max(furthest, at.x); }
-    assert.ok(furthest > 410 && furthest < 560, `swings past by ${furthest - 400}`);
+    assert.ok(furthest < 415, `swings past by ${furthest - 400}`);
     assert.ok(Math.abs(at.x - 400) < 1, 'and stops over the plank');
   }
   assert.equal(Math.abs(tilt(0, 200)), 0);
   assert.ok(tilt(60, 200) < 0 && tilt(-60, 200) > 0, 'leans in toward the pulley');
-  assert.ok(Math.abs(tilt(900, 10)) <= 5);
+  assert.ok(Math.abs(tilt(900, 10)) <= 2);
 });
 
 test('Beta writes a line in one glide at a steady speed, then swings back for the next', () => {
@@ -226,5 +226,5 @@ test('a swing back starts and ends at the speed of the writing, with no jolt', (
   assert.ok(Math.abs(x(0) - 400) < 1e-9 && Math.abs(x(1) - 150) < 1e-9);
   assert.ok(Math.abs((x(1e-5) - x(0)) / 0.5e-5 - 200) < 1, 'still going right at first');
   assert.ok(Math.abs((x(1) - x(1 - 1e-5)) / 0.5e-5 - 250) < 1, 'already going right at the end');
-  assert.ok(x(0.05) > 400 && x(0.95) < 150, 'curves around at both ends');
+  for (let f = 0; f <= 1; f += 0.01) assert.ok(x(f) < 417 && x(f) > 133, `only a little past the ends, at ${f}`);
 });

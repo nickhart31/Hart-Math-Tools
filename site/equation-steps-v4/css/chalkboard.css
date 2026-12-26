@@ -90,6 +90,20 @@
 .es-stick { width: 42px; height: 8px; border-radius: 3px; background: linear-gradient(#ffffff, #dedbd0); }
 .es-stick-short { width: 22px; background: linear-gradient(#fff1a8, #e2d27e); }
 .es-eraser { top: -11px; right: 16%; width: 64px; height: 14px; background: linear-gradient(#c49a6c 0 55%, #4a4a4a 55%); }
+/* Beta's speed, at the end of the ledge while Beta is on. */
+.es-pace { display: none; flex-direction: row; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+.es-ledge .es-pace {
+  position: absolute; right: 40px; bottom: -1px; height: 26px; padding: 0 9px 0 11px; box-sizing: border-box;
+  color: #fff8e6; background: #5e3819; border: 1.5px solid #c49a6c; border-radius: 999px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.es-with-beta .es-ledge .es-pace { display: flex; }
+.es-with-beta .es-eraser { right: 300px; }
+.es-pace input { min-width: 0; width: 88px; height: 34px; margin: -4px 0; padding: 0; accent-color: #f6e49a; cursor: pointer; }
+.es-pace output { min-width: 1.5em; text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 901px) and (max-width: 1000px) { .es-with-beta .es-notes-tab { width: 170px; } }
+@media (max-width: 1100px) { .es-ledge .es-pace-who { display: none; } .es-ledge .es-pace > span { text-transform: capitalize; } .es-with-beta .es-eraser { right: 246px; } }
+.es-pace-set { margin: 0 0 0.9rem 1.6rem; font-size: 1rem; }
+.es-pace-set input { flex: 1; height: 2.6rem; accent-color: #1f7a70; }
 @media (hover: hover) { .es-prop:not(:disabled):hover { filter: brightness(1.15); translate: 0 -2px; } }
 .es-board {
   display: grid; grid-template-columns: max-content max-content max-content minmax(10rem, 1fr);
@@ -318,6 +332,8 @@
   .es-thought { max-width: 5rem; padding: 0.4rem 0.6rem; font-size: 0.85rem; }
   .es-chalk { left: auto; right: 20%; }
   .es-eraser { right: 34%; }
+  .es-with-beta .es-chalk { right: 250px; }
+  .es-with-beta .es-eraser { right: 350px; }
   .es-margin .es-delta { flex: 1; align-items: flex-end; height: auto; }
   .es-margin .es-delta-fig { width: 128px; }
   .es-margin .es-bubble { max-height: 5.4rem; margin-bottom: 14px; } /* clear of the chalk and the eraser */
@@ -352,8 +368,10 @@
   .es-strip-tall { padding-left: 0.5rem; }
   .es-strip-tall .es-task { padding-left: 2.9rem; min-height: 2.8rem; box-sizing: border-box; }
   .es-beta { width: 64px; }
-  .es-chalk { left: 10px; right: auto; gap: 6px; }
-  .es-eraser { right: 12px; }
+  .es-chalk, .es-with-beta .es-chalk { left: 10px; right: auto; gap: 6px; }
+  .es-eraser, .es-with-beta .es-eraser { right: 12px; }
+  .es-with-beta .es-ledge .es-pace { display: none; }
+  .es-panel:has(.es-with-beta) .es-pace-set { display: flex; }
   .es-task { font-size: 0.95rem; margin-right: 0.4rem; }
   .es-scroll { padding: 0.5rem 0.5rem 0.8rem; }
   .es-ledge { height: 10px; margin: 0 -4px; border-radius: 0 0 5px 5px; }

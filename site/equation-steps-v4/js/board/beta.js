@@ -31,9 +31,9 @@ const PLANK = 118; // how wide her swing is, in her drawing's units
 /**
  * stage: the part of the page she moves in, around everything else here. frame: the board's frame. strip: the problem's strip.
  * view: the part of the board that shows the work. shelf: where she waits, halfway up the wall. isOn() says whether she is doing the
- * writing, and canMove() whether she waves, jumps and walks on. onThought() runs when her thought bubble is tapped, which shows while she waits.
+ * writing, canMove() whether she waves, jumps and walks on, and pace() how fast she goes, from 0.1 to 1. onThought() runs when her thought bubble is tapped, which shows while she waits.
  */
-export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn, canMove, onThought }) {
+export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn, canMove, pace = () => 1, onThought }) {
   const betaEl = document.createElement('div');
   betaEl.className = 'es-beta';
   betaEl.setAttribute('aria-hidden', 'true');
@@ -158,7 +158,7 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
   }
   function goHome(now) {
     route = [];
-    trip = [{ ...at, at: now, v: speed }, { ...home(), at: now + BACK * 1000 }];
+    trip = [{ ...at, at: now, v: speed }, { ...home(), at: now + (BACK / pace()) * 1000 }];
   }
   const ease = (f) => f * f * (3 - 2 * f);
   function move(now) {
@@ -218,8 +218,10 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
     lead() {
       if (!isOn() || route.length) return 0;
       if (!busy()) at = home(); // the board may have just changed size
-      return HOP;
+      return HOP / pace();
     },
+    /** How many times longer everything takes than at full speed. */
+    slow: () => 1 / pace(),
     /** Lines to write, each in one glide: [{ start, end, pieces: [{ start, end, c }] }], in performance.now() time. */
     write(lines) {
       if (!isOn() || !lines.length) return;

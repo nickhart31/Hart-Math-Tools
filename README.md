@@ -304,7 +304,7 @@ no wall. Delta stands there, on the ledge that holds the chalk and the eraser. D
 notes open from a tab in the middle of the board's bottom edge.
 Beta waits on a wooden shelf halfway up the wall at the left of the board (at the end of the problem's strip on
 phones), rides a small swing over to write with a chalk holder (its
-pulley rolls along the top of the frame), crosses each line in one steady glide, swings back for the next, and stays on the empty side of the line, so neither helper stands
+pulley rolls along the top of the frame), crosses each line in one steady glide, swings back for the next (a slider on the ledge sets Beta's speed from 0.1 to 1, in the settings on phones; going on finishes the line being written), and stays on the empty side of the line, so neither helper stands
 over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With **The helpers move** on (it starts off on devices set to reduce motion) both also wave for
 a new problem, jump for a good pick, nod to encourage after a wrong one, and celebrate with stars when it is solved
 (`js/board/moves.js`). Beta does hers after writing, so nothing waits for them. With it off, Beta still writes,

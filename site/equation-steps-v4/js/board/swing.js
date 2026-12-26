@@ -1,10 +1,10 @@
 // Beta's swing: a plank on two ropes, hung from a pulley that rolls along the top of the board's frame,
-// the way a window washer gets around. The pulley pulls Beta along, so the ropes slant and then sway
-// to a stop. Only the picture is here; beta.js says where Beta is.
+// the way a window washer gets around. The pulley pulls Beta along, so the ropes slant a little and
+// then hang straight again. Only the picture is here; beta.js says where Beta is.
 const NS = 'http://www.w3.org/2000/svg';
 const PULL = 70; // how hard the pulley and the plank pull on each other
-const DRAG = 10; // how soon the sway dies down
-const TILT = 5; // degrees the plank can lean
+const DRAG = 14; // how soon the sway dies down
+const TILT = 2; // degrees the plank can lean
 
 /** Moves a pulley at x with speed v on by dt seconds, toward the place it hangs over. */
 export function roll({ x, v }, over, dt) {
@@ -17,7 +17,7 @@ export function roll({ x, v }, over, dt) {
   return { x, v };
 }
 /** How far the plank leans, in degrees, when it hangs that far to the side of the pulley and that far down. */
-export const tilt = (side, down) => TILT * Math.tanh(((-Math.atan2(side, Math.max(down, 60)) * 180) / Math.PI) * 0.5 / TILT);
+export const tilt = (side, down) => TILT * Math.tanh(((-Math.atan2(side, Math.max(down, 60)) * 180) / Math.PI) * 0.2 / TILT);
 
 /** stage: the part of the page Beta moves in. frame: the board's frame, with the pulley on its top edge. */
 export function createSwing({ stage, frame }) {
