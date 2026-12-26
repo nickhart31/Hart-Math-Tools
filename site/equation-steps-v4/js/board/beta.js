@@ -10,7 +10,7 @@ import { contentRect } from './ink.js';
 import { createMoves } from './moves.js';
 import { strokeAt } from './strokes.js';
 import { createSwing } from './swing.js';
-import { along, glide, step, turn, walkTime } from './walk.js';
+import { along, ease, glide, step, turn, walkTime } from './walk.js';
 
 // In her drawing's units: its size, her feet, the shoulder of the arm she writes with, and the end
 // of the chalk when that arm is raised.
@@ -24,8 +24,8 @@ const TIP = (() => {
   return { x: SHOULDER.x + x * Math.cos(a) - y * Math.sin(a), y: SHOULDER.y + x * Math.sin(a) + y * Math.cos(a) };
 })();
 const ON_BOARD = 0.7; // how big she is at the board, next to on her shelf, so she covers less of the work
-const HOP = 0.6; // seconds to get from her shelf to the board
-const BACK = 1; // and back, when nothing waits for her
+const HOP = 0.9; // seconds to get from her shelf to the board
+const BACK = 1.3; // and back, when nothing waits for her
 const PLANK = 118; // how wide her swing is, in her drawing's units
 
 /**
@@ -45,7 +45,6 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
   thoughtEl.addEventListener('click', () => onThought());
   const swing = createSwing({ stage, frame: boardFrame });
   stage.append(betaEl, thoughtEl);
-  const inner = betaEl.querySelector('[data-part="inner"]');
 
   const moves = createMoves(betaEl, 'beta');
   let waiting = ''; // a move for when she is home
@@ -79,7 +78,7 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
   // stroke, and to rest between pieces, so it never jumps.
   function writeStroke(run, now, dt) {
     const piece = run.pieces.find((p) => now >= p.start && now < p.end);
-    let to = { x: 0, y: 0 };
+    let to = { x: 0, y: now < run.start ? -5 : 0 }; // the chalk is off the board between lines
     if (piece) {
       const { x, y, lift } = strokeAt(piece.c.textContent, (piece.end - piece.start) / 1000, (now - piece.start) / (piece.end - piece.start));
       const ink = contentRect(stage, piece.c);
@@ -93,32 +92,22 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
     turn(betaEl, 'arm-front', arm - (0.55 * down / 91) * deg);
     betaEl.querySelector('[data-part="hand-front"]').setAttribute('transform', `translate(0 ${-4 * x}) rotate(${-(0.45 * down / 52) * deg} 23 194)`);
   }
-  // On her swing she leans with it, and moves over a little so the end of the chalk stays where it was.
-  function ride(now) {
+  function ride() {
     if (!canMove()) return;
     const k = scale(at.s);
-    const lean = swing.carry({ x: at.x + 113 * k, y: at.y + FEET * k, wide: PLANK * k }, now);
-    inner.setAttribute('transform', `rotate(${lean} 113 ${FEET})`);
-    const a = (lean * Math.PI) / 180;
-    const [x, y] = [TIP.x - 113, TIP.y - FEET];
-    const moved = { x: x * Math.cos(a) - y * Math.sin(a) - x, y: x * Math.sin(a) + y * Math.cos(a) - y };
-    betaEl.style.transform = `translate(${at.x - moved.x * k}px, ${at.y - moved.y * k}px) scale(${at.s})`;
-  }
-  function getOff() {
-    swing.leave();
-    inner.removeAttribute('transform');
+    swing.carry({ x: at.x + 113 * k, y: at.y + FEET * k, wide: PLANK * k });
   }
   // How much of the way to go in dt seconds, to get most of the way there in that many seconds.
   const soon = (dt, seconds) => 1 - Math.exp(-dt / seconds);
   function place(reaching, writing, walking, now, dt = 1) {
     betaEl.style.transform = `translate(${at.x}px, ${at.y}px) scale(${at.s})`;
     betaEl.classList.toggle('writing', writing);
-    arm += ((reaching ? REACH : 0) - arm) * soon(dt, 0.09);
+    arm += ((reaching ? REACH : 0) - arm) * soon(dt, 0.25);
     turn(betaEl, 'arm-front', arm);
     betaEl.querySelector('[data-part="hand-front"]').removeAttribute('transform');
     step(betaEl, walking, now);
   }
-  function rest() { at = home(); trip = []; speed = last = arm = 0; hand = { x: 0, y: 0 }; getOff(); place(false, false, false, 0); showThought(); playWaiting(); }
+  function rest() { at = home(); trip = []; speed = last = arm = 0; hand = { x: 0, y: 0 }; swing.leave(); place(false, false, false, 0); showThought(); playWaiting(); }
   function playWaiting() {
     if (waiting && isOn() && canMove()) moves.play(waiting);
     waiting = '';
@@ -160,7 +149,6 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
     route = [];
     trip = [{ ...at, at: now, v: speed }, { ...home(), at: now + (BACK / pace()) * 1000 }];
   }
-  const ease = (f) => f * f * (3 - 2 * f);
   function move(now) {
     frame = 0;
     if (!isOn()) return;
@@ -176,14 +164,14 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
       at = along(trip, riding ? from.at + ease(f) * (to.at - from.at) : now);
       if (riding) at.x = glide(from.x, from.v ?? 0, to.x, 0, (to.at - from.at) / 1000, f);
       place(false, false, at.walking, now, dt);
-      if (riding) ride(now);
+      if (riding) ride();
     } else {
       const next = route.find((seg) => seg.end > now);
       if (!next) { if (route.length) { goHome(now); frame = requestAnimationFrame(move); } else last = 0; return; }
       if (now >= next.start) {
         at = writingAt(next, (now - next.start) / (next.end - next.start));
         place(true, true, false, now, dt);
-        ride(now);
+        ride();
       } else {
         // Swings over to the start of the next line, and is already moving along it when the writing starts.
         next.from ??= { ...at, at: was.at, v: speed };
@@ -195,7 +183,7 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
         const f = ease(part);
         at = { x: glide(from.x, from.v, to.x, pace, seconds, part), y: from.y + (to.y - from.y) * f, s: from.s + (to.s - from.s) * f };
         place(true, false, false, now, dt);
-        ride(now);
+        ride();
       }
       if (canMove()) writeStroke(next, now, dt);
     }
@@ -212,7 +200,7 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
       betaEl.hidden = !on;
       stage.classList.toggle('es-with-beta', on);
       route = [];
-      if (on) rest(); else { trip = []; moves.stop(); getOff(); showThought(); }
+      if (on) rest(); else { trip = []; moves.stop(); swing.leave(); showThought(); }
     },
     /** Seconds she needs to get to the board, before she can write. */
     lead() {
@@ -243,7 +231,7 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
       route = [];
       moves.stop();
       if (!canMove()) { rest(); return; } // already in her place
-      getOff();
+      swing.leave();
       const end = home();
       const now = performance.now();
       at = { ...end, x: -betaEl.offsetWidth };

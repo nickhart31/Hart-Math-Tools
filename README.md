@@ -272,7 +272,7 @@ equation-steps-v4/
     beta.js           Beta, taking the chalk along each line and writing it
     ink.js            unit tested: when each piece is written, and how long each line and swing back takes
     moves.js          unit tested: the helpers' waves, jumps, nods and celebration
-    swing.js          Beta's swing; how it rolls and leans is unit tested
+    swing.js          Beta's swing; how its ropes hang is unit tested
     strokes.js        unit tested: how Beta's hand moves while she writes
     walk.js           unit tested: the helpers' paths, and their legs while they walk
     delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board

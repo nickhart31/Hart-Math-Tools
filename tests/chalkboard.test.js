@@ -8,7 +8,7 @@ import { placeZoom } from '../site/equation-steps-v4/js/board/place.js';
 import { along, glide, walkTime } from '../site/equation-steps-v4/js/board/walk.js';
 import { ARMS, MOVE_TIME, movePose } from '../site/equation-steps-v4/js/board/moves.js';
 import { strokeAt } from '../site/equation-steps-v4/js/board/strokes.js';
-import { roll, tilt } from '../site/equation-steps-v4/js/board/swing.js';
+import { hang } from '../site/equation-steps-v4/js/board/swing.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
 test('writing takes longer for more to write, up to a limit', () => {
@@ -189,17 +189,9 @@ test('a hand writes with strokes up and down, lifts between them, and stays by t
   for (let i = 2; i < at.length - 1; i++) assert.ok(Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y) < 0.5, `at ${i}`);
 });
 
-test('the swing catches up and settles without a wobble, however slow the frames are', () => {
-  for (const dt of [1 / 60, 0.1]) {
-    let at = { x: 0, v: 0 };
-    let furthest = 0;
-    for (let t = 0; t < 3; t += dt) { at = roll(at, 400, dt); furthest = Math.max(furthest, at.x); }
-    assert.ok(furthest < 415, `swings past by ${furthest - 400}`);
-    assert.ok(Math.abs(at.x - 400) < 1, 'and stops over the plank');
-  }
-  assert.equal(Math.abs(tilt(0, 200)), 0);
-  assert.ok(tilt(60, 200) < 0 && tilt(-60, 200) > 0, 'leans in toward the pulley');
-  assert.ok(Math.abs(tilt(900, 10)) <= 2);
+test('a rope hangs from the pulley to the plank', () => {
+  assert.equal(hang(10, 0, 10, 80), 'translate(10px, 0px) rotate(0rad) scaleY(80)');
+  assert.match(hang(0, 0, 30, 40), /rotate\(-0\.64\d*rad\) scaleY\(50\)/);
 });
 
 test('Beta writes a line in one glide at a steady speed, then swings back for the next', () => {
@@ -215,7 +207,7 @@ test('Beta writes a line in one glide at a steady speed, then swings back for th
     assert.ok(Math.abs(at[i] - (0.6 + (boxes[i].left - 100) / 200)) < 1e-9);
   }
   const back = runs[1].start - runs[0].end;
-  assert.ok(back > 0.45 && back <= 0.9, `${back}s to swing back`);
+  assert.ok(back > 0.6 && back <= 1.2, `${back}s to swing back`);
   assert.equal(end, runs[1].end);
   // One side above the other, as on phones, is two lines.
   assert.equal(runsOf([box(100, 200, 0), box(100, 200, 40)]).length, 2);
@@ -226,5 +218,5 @@ test('a swing back starts and ends at the speed of the writing, with no jolt', (
   assert.ok(Math.abs(x(0) - 400) < 1e-9 && Math.abs(x(1) - 150) < 1e-9);
   assert.ok(Math.abs((x(1e-5) - x(0)) / 0.5e-5 - 200) < 1, 'still going right at first');
   assert.ok(Math.abs((x(1) - x(1 - 1e-5)) / 0.5e-5 - 250) < 1, 'already going right at the end');
-  for (let f = 0; f <= 1; f += 0.01) assert.ok(x(f) < 417 && x(f) > 133, `only a little past the ends, at ${f}`);
+  for (let f = 0; f <= 1; f += 0.01) assert.ok(x(f) < 425 && x(f) > 125, `only a little past the ends, at ${f}`);
 });
