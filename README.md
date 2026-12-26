@@ -434,6 +434,8 @@ showing-work-v2/
   share columns, which `alignColumns` in `page.js` sizes, so a term stays over what is typed under it.
 - The rings, arrows and slashes are v4's. A canceled pair is slashed only once its step is finished, and a leftover 0
   is written and then dropped (`dropZeros`).
+- **Step notes:** the sentences beside the finished steps are v4's column (`createColumn`), closed to start and remembered. Opening or
+  closing it sizes the step columns again. Prompts and what Delta says are elsewhere, so nothing needed is hidden.
 - Delta gives two hints for whatever the student is doing: picking a move, each of the lines in between, or
   working out one box. The second hint for a box says what goes in it.
 - When every step is checked, each heading says how it went: First try, Got it on try 2, or With a hint. When the work
