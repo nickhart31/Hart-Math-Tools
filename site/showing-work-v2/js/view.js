@@ -126,12 +126,13 @@ function startSide(w, line, s, n, state) {
 
 function underSide(w, line, s, n, state) {
   if (state.placing) {
-    const sign = w.unsigned ? '' : SIGN[w.move];
-    if (!isSum(w.move)) return side(`${n}${s}`, across(box(w, `${s}0`, `${w.unsigned ? 'Multiply or divide' : w.move === '*' ? 'Multiply' : 'Divide'} the ${sideName(s)} side by`, { prefix: sign, drop: true })), w.move === '/' && !w.unsigned ? ' sw-barred' : '');
+    if (!isSum(w.move)) return side(`${n}${s}`, across(box(w, `${s}0`, `${w.move === '*' ? 'Multiply' : 'Divide'} the ${sideName(s)} side by`, { prefix: SIGN[w.move], drop: true })), w.move === '/' ? ' sw-barred' : '');
     const boxes = sumBoxes(w, s);
     const crowded = SIDES.reduce((sum, q) => sum + sumBoxes(w, q).length, 0) > 4;
+    // With both kinds, each amount's sign can be switched.
+    const signOf = (kind, t) => (w.what === 'both' ? `<button type="button" class="sw-flip" data-flip="${kind}" aria-label="${w.signs[kind] === '+' ? 'Plus' : 'Minus'}, for the ${kind === 'x' ? 'variable term' : 'constant'}${t ? ` under ${termText(t)}` : ''}. Press to switch it">${SIGN[w.signs[kind]]}</button>` : SIGN[w.signs[kind]]);
     return side(`${n}${s}`, boxes.map(({ id, i, t, kind, hidden }) => (
-      col(i, box(w, id, `${t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: SIGN[w.signs[kind]] ?? '\u00b1', drop: true, hidden })))).join(''), crowded ? ' sw-crowded' : '');
+      col(i, box(w, id, `${t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: signOf(kind, t), drop: true, hidden })))).join(''), crowded ? ' sw-crowded' : '');
   }
   const { op } = line;
   if (!isSum(op.move)) return side(`${n}${s}`, op.cells[s].map(({ t }) => across(SIGN[op.move] + (state.stage?.kind === 'spread' ? tile(`${s}by`, termHtml(t), termText(t)) : termHtml(t)))).join(''), op.move === '/' ? ' sw-barred' : '');
@@ -339,7 +340,7 @@ function buildRows(w, line, stage, full, add) {
   return has('groups') || stage?.kind === 'one';
 }
 
-const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '+': 'Add to both sides', '-': 'Subtract from both sides', '*': 'Multiply both sides', '/': 'Divide both sides' };
+const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '+': 'Add to both sides', '-': 'Subtract from both sides', '*': 'Multiply both sides', '/': 'Divide both sides', '+-': 'Add and subtract on both sides' };
 
 // Both a constant and a variable term at once: "Add 24 and subtract x on both sides".
 function sumTitle({ op }) {
@@ -371,7 +372,7 @@ export function boardRows(w, check = null) {
     const own = active || line.issue ? null : v4Step(line, w.v); // the same step on the v4 board
     add(`head:${isSum(move) ? '+-' : move}`, {
       kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
-      title: own ? own.title : active || !line.op.cells ? ACTIVE[state.placing && isSum(move) ? '+-' : state.placing && w.unsigned ? '*/' : move] : sumTitle(line) ?? opNote(line.op),
+      title: own ? own.title : active || !line.op.cells ? ACTIVE[state.placing && w.what === 'both' && w.signs.n !== w.signs.x ? '+-' : move] : sumTitle(line) ?? opNote(line.op),
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
       summary: active ? '' : own?.summary ?? summaryFor(line),
     });

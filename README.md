@@ -394,9 +394,9 @@ showing-work-v2/
 - **The student builds the lines v4 writes**, in v4's order: the pairs of a distribution, like terms with every
   sign, the amount under both sides, the LCD in front of every term, a fraction split into numbers that multiply, and what cancels.
   When v4's lines change, change `build.js` and `view.js` to match.
-- **Signs:** a piece carries the sign to its left. Adding and subtracting are one move, and so are multiplying and
-  dividing: the student brings the amount down, then picks the sign. One that doesn't make 0 (or 1x) is explained
-  once and can still be done. The 1 in −(x − 3) and −x is left for the student to write.
+- **Signs:** a piece carries the sign to its left. Add, Subtract, Multiply and Divide are separate moves, and
+  the button's sign is written in. With both a constant and a variable term, either sign can be tapped to switch it.
+  A move that doesn't make 0 (or 1x) is explained once, with a button for the other one, and can still be done. The 1 in −(x − 3) and −x is left for the student to write.
 - **Adding and subtracting** starts with a choice of a constant, a variable term, or both, and only those terms get
   boxes (`sums.js`). Once one like term on a side has an amount under it, the others' boxes go away until it is taken
   out. With both, each amount has a sign of its own.

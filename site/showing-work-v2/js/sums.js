@@ -1,8 +1,8 @@
 // Adding and subtracting on both sides: what kind of term the student is working with, and which boxes that
 // opens. No DOM, unit tested.
 //
-// w.what is 'n' (a constant), 'x' (a term with the variable) or 'both'. w.signs has the sign chosen for each
-// kind, '+' or '-', so 24 can be added while x is subtracted.
+// w.what is 'n' (a constant), 'x' (a term with the variable) or 'both'. w.signs has the sign of each kind,
+// '+' or '-': the button's to start with, and with both, 24 can be added while x is subtracted.
 import { hasLetter, isZero } from '../../js/lib/terms.js';
 import { SIDES, columns, current } from '../../showing-work/js/work.js';
 
