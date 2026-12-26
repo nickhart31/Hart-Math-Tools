@@ -160,7 +160,6 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 /* Rings, boxes and arrows, drawn over the board. */
 .v4-marks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .v4-marks path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.es-board > .v4-marks path:not(.v4-ink) { filter: url(#es-chalk); }
 .v4-marks .v4-ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: v4-draw 0.45s ease-out both; }
 @keyframes v4-draw { to { stroke-dashoffset: 0; } }
 .v4-c { display: inline-block; }
@@ -238,7 +237,7 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
   flex: none; display: grid; place-items: center; width: 5rem; height: 2.7rem; border-radius: 6px; background: var(--es-board);
   color: var(--es-ink); font-family: 'EsChalk', 'Segoe Print', 'Comic Sans MS', cursive; font-size: 1.35rem; line-height: 1.25;
 }
-.v4-chip > span { position: relative; filter: url(#es-chalk); }
+.v4-chip > span { position: relative; }
 .v4-chip .es-var { font: inherit; font-size: 1.08em; padding: 0 0.02em; }
 
 /* A board with no room for the longest line: the right side of the products goes under the left. */
