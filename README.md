@@ -338,6 +338,8 @@ Dividing shows how the fraction simplifies: 252/28 is written (4 · 7 · 9)/(4 �
 out. It uses common facts first (up to 12 × 12), breaks a number down only as far as it helps, and takes out bigger
 primes when it must: 78/52 is (2 · 3 · 13)/(4 · 13), where the 13s cancel and the 2 over 4 becomes 1 over 2.
 In all the words, a sign stays on the same line as its number (`keepSigns` in `js/coach.js`).
+The notes beside the steps are a column that starts closed. "Step notes" on the board opens and closes it
+(`js/board/column.js`), and the setting is remembered. On phones the notes go under each step's heading.
 Finished steps are muted. When the student scrolls back, everything returns to full strength and the
 view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
 same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the

@@ -6,6 +6,7 @@ import { makeEquation, readChoices } from './make.js';
 import { equationForm } from './form.js';
 import { createBeta } from './board/beta.js';
 import { createChalkboard } from './board/chalkboard.js';
+import { createColumn } from './board/column.js';
 import { createDelta } from './board/delta.js';
 import { createTray, fullscreenButton, openWith } from './board/tray.js';
 import { createZoom, zoomButton } from './board/zoom.js';
@@ -42,6 +43,7 @@ function loadSettings() {
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
       coach: s.coach !== false,
+      notes: s.notes === true,
       move: typeof s.move === 'boolean' ? s.move : WRITE_DEFAULT,
       pace: PACES.includes(s.pace) ? s.pace : 0.5,
       support: SUPPORT.some((l) => l.id === s.support) ? s.support : 'a',
@@ -49,7 +51,7 @@ function loadSettings() {
       path: s.path === 'keep' ? 'keep' : 'clear',
     };
   } catch {
-    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, move: WRITE_DEFAULT, pace: 0.5, support: 'a', mode: 'pick', path: 'clear' };
+    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, notes: false, move: WRITE_DEFAULT, pace: 0.5, support: 'a', mode: 'pick', path: 'clear' };
   }
 }
 const settings = loadSettings();
@@ -163,6 +165,15 @@ const chalk = createChalkboard({
   back: $('back'),
   isDone: () => (settings.mode === 'read' ? units > 0 && chalk.shown === units : finished),
   onShow: updateControls,
+});
+// The notes beside the steps: closed until the student opens them, and remembered.
+createColumn({
+  board,
+  button: $('notes-toggle'),
+  chalk,
+  isOpen: () => settings.notes,
+  setOpen: (open) => { settings.notes = open; save(); },
+  onChange: () => { if (party) partyWhenWritten(party); },
 });
 const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
 openWith($('settings-open'), $('settings'));

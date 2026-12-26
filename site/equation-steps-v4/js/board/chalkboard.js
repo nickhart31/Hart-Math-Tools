@@ -170,6 +170,15 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
      */
     clear() { keptTop ??= scroller.scrollTop; api.finishWriting(); board.innerHTML = ''; strip.innerHTML = ''; },
     fit,
+    /** Makes a change to the board's layout, with the piece at the top of the view staying where it is. */
+    keepPlace(change) {
+      const top = () => scroller.getBoundingClientRect().top;
+      const at = pieces().find((c) => board.contains(c) && !('fade' in c.dataset) && c.getBoundingClientRect().bottom > top());
+      const was = at && at.getBoundingClientRect().top - top();
+      change();
+      fit();
+      if (at) scroller.scrollTop += at.getBoundingClientRect().top - top() - was;
+    },
     /** The pieces added after this belong to step n. Finished steps are muted. */
     startPart(n) { part = n; },
     /** Starts again: nothing showing, and the view back at the current step. */
