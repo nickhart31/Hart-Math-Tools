@@ -271,6 +271,14 @@ test('a plain x is multiplied as 1x, and −x as −1x', () => {
   assert.equal(plain(step(G(1, [X(1), N(2)])).lines.at(-1).l), 'x + 2', 'the 1 is only in the products');
 });
 
+test('clearing fractions multiplies a plain x as 1x too', () => {
+  const clear = (value) => solveSteps({ left: [X(value), N(1, 2)], right: [N(5)], solveFor: 'x' }, 'clear').find((s) => s.id === 'clear');
+  assert.match(plain(clear(1).lines[1].l), /^\(\+2\)\(\+1x\)/);
+  const minus = clear(-1);
+  for (const line of [1, 2]) assert.match(plain(minus.lines[line].l), /^\(\+2\)\(−1x\)/);
+  assert.equal(plain(minus.lines.at(-1).l), '−2x + 1');
+});
+
 test('like terms are written with every sign, then only the signs they need', () => {
   const cases = [
     [[8, 3], '+8x + +3x', '8x + 3x'],
