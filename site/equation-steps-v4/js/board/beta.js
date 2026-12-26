@@ -3,11 +3,12 @@
 // to write with her chalk holder. She holds it out to her left, so she stands over
 // the empty part of the board and never over what she has just written. She is drawn by the Meet the
 // Helpers page (characters.js). Her switch starts off, so whoever turns it on is asking to see her
-// write: she does, even on a device set to reduce motion. There she skips only her walk on for a new
-// problem.
+// write: she does, even with the helpers' moves switched off. Then she skips only her walk on for a new
+// problem, and her other moves (moves.js).
 import { CHALK_TIP, characterSvg, findCharacter } from '../../../characters/js/characters.js';
 import { contentRect } from './ink.js';
-import { along, calm, step, turn, walkTime } from './walk.js';
+import { createMoves } from './moves.js';
+import { along, step, turn, walkTime } from './walk.js';
 
 // In her drawing's units: its size, her feet, the shoulder of the arm she writes with, and the end
 // of the chalk when that arm is raised.
@@ -26,9 +27,9 @@ const HOP = 0.45; // seconds to get from one place to another through the air
 /**
  * stage: the part of the page she moves in, around everything else here. strip: the problem's strip.
  * view: the part of the board that shows the work. shelf: where she waits, halfway up the wall. isOn() says whether she is doing the
- * writing. onThought() runs when her thought bubble is tapped, which shows while she waits.
+ * writing, and canMove() whether she waves, jumps and walks on. onThought() runs when her thought bubble is tapped, which shows while she waits.
  */
-export function createBeta({ stage, strip, view, shelf, isOn, onThought }) {
+export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought }) {
   const betaEl = document.createElement('div');
   betaEl.className = 'es-beta';
   betaEl.setAttribute('aria-hidden', 'true');
@@ -40,6 +41,8 @@ export function createBeta({ stage, strip, view, shelf, isOn, onThought }) {
   thoughtEl.addEventListener('click', () => onThought());
   stage.append(betaEl, thoughtEl);
 
+  const moves = createMoves(betaEl, 'beta');
+  let waiting = ''; // a move for when she is home
   let thought = '';
   let at = null; // where the top left corner of her drawing is, and how big she is: { x, y, s }
   let route = []; // pieces she is writing: { start, end, c } in performance.now() time
@@ -67,7 +70,11 @@ export function createBeta({ stage, strip, view, shelf, isOn, onThought }) {
     turn(betaEl, 'arm-front', reaching ? REACH : 0);
     step(betaEl, walking, now);
   }
-  function rest() { at = home(); trip = []; place(false, false, false, 0); showThought(); }
+  function rest() { at = home(); trip = []; place(false, false, false, 0); showThought(); playWaiting(); }
+  function playWaiting() {
+    if (waiting && isOn() && canMove()) moves.play(waiting);
+    waiting = '';
+  }
 
   // Her thought bubble shows only while she waits: over her head on the shelf, and on
   // phones beside her head, above the problem.
@@ -136,7 +143,7 @@ export function createBeta({ stage, strip, view, shelf, isOn, onThought }) {
       betaEl.hidden = !on;
       stage.classList.toggle('es-with-beta', on);
       route = [];
-      if (on) rest(); else { trip = []; showThought(); }
+      if (on) rest(); else { trip = []; moves.stop(); showThought(); }
     },
     /** Seconds she needs to get to the board, before she can write. */
     lead() {
@@ -148,6 +155,7 @@ export function createBeta({ stage, strip, view, shelf, isOn, onThought }) {
     write(pieces) {
       if (!isOn() || !pieces.length) return;
       trip = [];
+      moves.stop();
       route.push(...pieces);
       showThought();
       run();
@@ -162,13 +170,19 @@ export function createBeta({ stage, strip, view, shelf, isOn, onThought }) {
     enter() {
       if (!isOn() || !hasShelf()) return;
       route = [];
-      if (calm()) { rest(); return; } // already in her place
+      moves.stop();
+      if (!canMove()) { rest(); return; } // already in her place
       const end = home();
       const now = performance.now();
       at = { ...end, x: -betaEl.offsetWidth };
       trip = [{ ...at, at: now }, { ...end, at: now + walkTime(end.x - at.x) * 1000 }];
       showThought();
       run();
+    },
+    /** Plays a move from moves.js, once she is back if she is writing. */
+    play(name) {
+      waiting = name;
+      if (!busy()) playWaiting();
     },
     /** What her thought bubble says while she waits, or '' for no bubble. */
     think(text) { thought = text; showThought(); },

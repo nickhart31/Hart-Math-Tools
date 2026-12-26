@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { solveSteps, choices, makeStep, fractionProblem, branchAfter, solvedState, factored } from '../site/equation-steps-v4/js/steps.js';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
 import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v4/js/make.js';
-import { hintsFor, greeting, answerPick, plain, keepSigns } from '../site/equation-steps-v4/js/coach.js';
+import { hintsFor, greeting, answerPick, praiseFor, solvedWords, plain, keepSigns } from '../site/equation-steps-v4/js/coach.js';
 import { sideText, term } from '../site/js/lib/terms.js';
 
 function seeded(seed) {
@@ -269,4 +269,20 @@ test('two notes say when the first term on a side needs a sign', () => {
   // Neither side starts with a negative, or with a positive: a simple example instead.
   assert.deepEqual(firsts({ left: [X(1), X(2)], right: [N(9)] }, 'combine'), pair('3x', '−6x'));
   assert.deepEqual(firsts({ left: [X(-1), X(-2)], right: [N(-9)] }, 'combine'), pair('6x', '−3x'));
+});
+
+test('Delta praises the math in every good move, and stays kind after a wrong pick', () => {
+  for (const eq of problems.slice(0, 60)) {
+    for (const step of solveSteps(eq, 'keep').filter((s) => !['flip', 'check', 'verdict'].includes(s.id))) assert.ok(praiseFor(step), step.id);
+  }
+  const step = solveSteps({ left: [G(-2, [X(1), N(1)])], right: [N(9)], solveFor: 'x' })[0];
+  const good = { kind: 'good', step };
+  assert.match(answerPick(good, [], {}), /You kept the negative sign/);
+  assert.match(answerPick(good, [], { tries: 1 }), /stuck with it|worked it out/);
+  assert.match(answerPick(good, [], { streak: 3 }), /3 in a row/);
+  const wrong = { kind: 'wrong', why: 'Both sides.' };
+  assert.doesNotMatch(answerPick(wrong, [], { tries: 1 }), /Hint/);
+  assert.match(answerPick(wrong, [], { tries: 2 }), /Pick again, or press Hint/);
+  assert.match(solvedWords({ check: true }, 0), /right the first time/);
+  assert.match(solvedWords({ check: true }, 2), /kept trying/);
 });

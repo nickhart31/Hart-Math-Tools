@@ -268,6 +268,7 @@ equation-steps-v4/
   js/board/           the board itself. It knows nothing about equations, so other tools can use it
     chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
     beta.js           Beta, taking the chalk to each piece and writing it
+    moves.js          unit tested: the helpers' waves, jumps, nods and celebration
     walk.js           unit tested: the helpers' paths, and their legs while they walk
     delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board
     notes.js          no DOM, unit tested: the notes for each problem, and going back to them
@@ -299,8 +300,12 @@ no wall. Delta stands there, on the ledge that holds the chalk and the eraser. D
 notes open from a tab in the middle of the board's bottom edge.
 Beta waits on a wooden shelf halfway up the wall at the left of the board (at the end of the problem's strip on
 phones), hops over to write with a chalk holder, and stands on the empty side of the line, so neither helper stands
-over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With reduced motion on they skip that walk and Delta stands still, but Beta still writes,
-because whoever turns that switch on is asking for it. The chalk writes the next line (or goes
+over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With **The helpers move** on (it starts off on devices set to reduce motion) both also wave for
+a new problem, jump for a good pick, nod to encourage after a wrong one, and celebrate with stars when it is solved
+(`js/board/moves.js`). Beta does hers after writing, so nothing waits for them. With it off, Beta still writes,
+because whoever turns that switch on is asking for it. Delta's praise names the math (`praiseFor` in `js/coach.js`),
+counts steps right in a row, says so when a student gets a step after a wrong try, and offers a hint after two
+wrong picks or a quiet minute. The chalk writes the next line (or goes
 to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the
 board brings the work back until the student goes on.
 In the work, a number multiplied into parentheses is ringed with the one sign in front of it. The sign

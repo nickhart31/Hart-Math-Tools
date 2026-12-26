@@ -52,12 +52,45 @@ export function greeting(eq, first, mode, fractions, rng = Math.random) {
   return `${pick(rng, ['New problem!', 'Here\'s a fresh one.', 'Let\'s try this one.'])} ${look} ${how}`;
 }
 
-/** What Delta says to a pick. choice: { kind, why }; others: the labels of other good moves. */
-export function answerPick(choice, others, rng = Math.random) {
-  if (choice.kind === 'wrong') return `Not quite. ${plain(choice.why)} Pick again.`;
+/** Praise that names the math a good move got right, or '' for a move that has none. */
+export function praiseFor(step) {
+  const words = plain(step?.label ?? '');
+  const negative = /[−]/.test(words);
+  switch (step?.id) {
+    case 'distribute': return negative ? 'You kept the negative sign and multiplied every term.' : 'You multiplied every term inside the parentheses.';
+    case 'clear': return 'You multiplied every term, not just the fractions.';
+    case 'combine': return 'You only combined like terms on the same side.';
+    case 'add-x':
+    case 'add': return 'You did the same thing to both sides, so they stay equal.';
+    case 'div': return negative ? 'You kept the negative sign when you divided both sides.' : 'Dividing undoes multiplying.';
+    case 'recip': return 'A number times its reciprocal is 1.';
+    default: return '';
+  }
+}
+
+/**
+ * What Delta says to a pick. choice: { kind, why, step }; others: the labels of other good moves.
+ * tries: how many picks on this step were wrong. streak: how many steps in a row were right first time.
+ */
+export function answerPick(choice, others, { tries = 0, streak = 0 } = {}, rng = Math.random) {
+  if (choice.kind === 'wrong') {
+    const start = tries > 1 ? ['That one\'s tricky, and you\'re still at it.', 'Keep going, each try teaches you something.'] : ['Not quite, but good try.', 'Good try!', 'Not this one, but you\'re thinking.'];
+    return `${pick(rng, start)} ${plain(choice.why)} ${tries > 1 ? 'Pick again, or press Hint and I\'ll help.' : 'Pick again, you can do it.'}`;
+  }
   if (choice.kind === 'meh') return `${plain(choice.why)} Press Undo to take it back, or keep going.`;
-  const yes = pick(rng, ['Good move!', 'Yes, that works.', 'Nice choice.', 'That\'s a good one.']);
-  return others.length ? `${yes} ${plain(others.join(' or '))} would work too.` : yes;
+  const yes = tries ? pick(rng, ['You stuck with it, and you got it!', 'You worked it out!'])
+    : streak >= 3 ? `That's ${streak} in a row!`
+      : pick(rng, ['Good move!', 'Yes, that works.', 'Nice choice.', 'That\'s a good one.']);
+  return [yes, praiseFor(choice.step), others.length ? `${plain(others.join(' or '))} would work too.` : ''].filter(Boolean).join(' ');
+}
+
+/** What Delta says after a long pause on a step. */
+export const STILL_THERE = 'Take your time. If you\'d like some help, press Hint.';
+
+/** What Delta says when the student has solved a problem. misses: how many picks were wrong. */
+export function solvedWords(step, misses, rng = Math.random) {
+  const how = misses ? 'You kept trying until you got it, and that\'s how people get good at math.' : 'Every pick was right the first time!';
+  return `${cheer(step, false, 0, rng)} ${how}`.trim();
 }
 
 /** Something to say once a step is written, or '' for nothing. */

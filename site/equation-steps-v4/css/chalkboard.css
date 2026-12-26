@@ -204,7 +204,7 @@
 .es-delta[hidden], .es-delta-fig[hidden] { display: none; }
 .es-delta-fig { width: 74px; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3)); }
 .es-delta-fig svg { display: block; width: 100%; height: auto; overflow: visible; } /* the waving hand reaches past the drawing */
-.es-delta-fig.talking svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.es-delta-fig.es-lively.talking svg { animation: es-bob 0.28s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes es-bob { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1deg); } }
 .es-bubble {
   position: relative; margin: 0; padding: 0.5rem 2.1rem 0.5rem 0.8rem;
@@ -261,7 +261,7 @@
 .es-why { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .es-entry p { margin: 0.1rem 0 0; font-size: 0.92rem; line-height: 1.4; }
 .es-hintbtn::before { content: 'Δ '; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .es-drawer[open], .es-bubble.es-pop, .es-delta-fig.talking svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .es-drawer[open], .es-bubble.es-pop { animation: none; } }
 
 /* Zoom: a small button in each step's heading opens the step large, in a plain font. */
 .es-zoombtn { position: relative; min-width: 0; width: 1.9rem; height: 1.9rem; margin: -0.3rem 0 -0.3rem 0.4rem; padding: 0.3rem; vertical-align: middle; color: inherit; background: transparent; border: none; border-radius: 8px; }
