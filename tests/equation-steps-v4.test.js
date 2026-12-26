@@ -288,7 +288,7 @@ test('Delta praises the math in every good move, and stays kind after a wrong pi
 });
 
 test('the note about a 0 uses the terms on the board', () => {
-  const zeros = (left, right) => solveSteps({ left, right, solveFor: 'x' }).flatMap((s) => s.details).map(plain).filter((d) => d.includes('Adding 0'));
-  assert.deepEqual(zeros([X(7), N(5)], [N(40)]), ['7x and 0 aren\'t written as like terms, so we\'re not combining them. Adding 0 to anything leaves it the same, so 7x + 0 is just 7x.']);
-  assert.deepEqual(zeros([X(-6), N(276)], [X(22)]), ['Adding 0 to anything leaves it the same, so 0 + 276 is just 276.']);
+  const zeros = (left, right) => solveSteps({ left, right, solveFor: 'x' }).flatMap((s) => s.details).map(plain).filter((d) => d.includes('adding 0'));
+  assert.deepEqual(zeros([X(7), N(5)], [N(40)]), ['7x + 0 is just 7x, because adding 0 to anything leaves it the same.']);
+  assert.deepEqual(zeros([X(-6), N(276)], [X(22)]), ['0 + 276 is just 276, because adding 0 to anything leaves it the same.']);
 });
