@@ -6,6 +6,7 @@ import { schedule, writeTime } from '../site/equation-steps-v4/js/board/ink.js';
 import { createReading } from '../site/equation-steps-v4/js/board/reading.js';
 import { placeZoom } from '../site/equation-steps-v4/js/board/place.js';
 import { along, walkTime } from '../site/equation-steps-v4/js/board/walk.js';
+import { ARMS, MOVE_TIME, movePose } from '../site/equation-steps-v4/js/board/moves.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
 test('writing takes longer for more to write, up to a limit', () => {
@@ -155,4 +156,21 @@ test('a helper walks through each point on time, and stops at the last', () => {
 test('the newest line can have more room left under it', () => {
   const line = { at: 0, view: 300, max: 1000, top: 400, bottom: 440 };
   assert.equal(followTop({ ...line, under: 100 }), 240);
+});
+
+test('the helpers\' moves are short, start and end standing still, and only celebrating has stars', () => {
+  for (const arms of Object.values(ARMS)) {
+    for (const name of ['wave', 'cheer', 'nod', 'party']) {
+      assert.ok(MOVE_TIME[name] < 2.5, name);
+      for (const t of [0, MOVE_TIME[name] - 1e-6]) {
+        const pose = movePose(name, t, arms);
+        assert.ok(Math.abs(pose.y) < 0.1 && Math.abs(pose.squash - 1) < 0.01 && Math.abs(pose.lean) < 0.1, `${name} at ${t}`);
+        for (const degrees of Object.values(pose.arms)) assert.ok(Math.abs(degrees) < 0.1, `${name} at ${t}`);
+      }
+      assert.equal(movePose(name, MOVE_TIME[name], arms), null);
+      assert.equal(movePose(name, 0.4, arms).stars > 0, name === 'party');
+    }
+    assert.ok(movePose('cheer', 0.37, arms).y > 25, 'off the ground');
+    assert.equal(movePose('nod', 0.3, arms).y, 0, 'no jump after a wrong pick');
+  }
 });

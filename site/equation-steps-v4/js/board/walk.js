@@ -29,6 +29,3 @@ export function step(fig, walking, now) {
   turn(fig, 'leg-front', leg);
   turn(fig, 'leg-back', -leg);
 }
-
-/** Whether the device asks for less motion: the helpers then stand still. */
-export const calm = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);

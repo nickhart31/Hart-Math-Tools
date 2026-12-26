@@ -2,17 +2,18 @@
 // Delta says also goes in the notes, with what prompted it. The notes are a drawer, opened from a tab
 // on the edge of the board. What to say is up to the page.
 import { characterSvg, findCharacter } from '../../../characters/js/characters.js';
+import { createMoves } from './moves.js';
 import { createNotes } from './notes.js';
 import { openWith } from './tray.js';
-import { along, calm, step, walkTime } from './walk.js';
+import { along, step, walkTime } from './walk.js';
 
 /**
  * margin: the strip of wall by the board, where Delta stands. dock: the row under the board, where
  * Delta's bubble goes (and Delta, on phones, which have no wall). transcript: the notes, a <dialog> with a data-notes part for each
  * of title, problem, prev, next, now and log, and a data-close button. tab: the button that opens it. isOn() says
- * whether Delta is coaching. onHint() gives the next hint: tapping the bubble asks for one.
+ * whether Delta is coaching, and canMove() whether Delta waves, jumps and walks on. onHint() gives the next hint: tapping the bubble asks for one.
  */
-export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
+export function createDelta({ margin, dock, transcript, tab, isOn, canMove, onHint }) {
   const part = Object.fromEntries([...transcript.querySelectorAll('[data-notes]')].map((el) => [el.dataset.notes, el]));
   const notes = createNotes();
   const deltaEl = document.createElement('div');
@@ -23,6 +24,7 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
       <button type="button" class="es-bubble-close" aria-label="Close what Delta says">×</button></div>`;
   const bubble = deltaEl.querySelector('.es-bubble');
   const deltaFig = deltaEl.querySelector('.es-delta-fig');
+  const moves = createMoves(deltaFig, 'delta');
   // The same widths as in chalkboard.css.
   const phone = window.matchMedia('(max-width: 640px)');
   const upright = window.matchMedia('(max-width: 900px)');
@@ -47,6 +49,8 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
 
   function showCoach() {
     deltaEl.hidden = deltaFig.hidden = tab.hidden = !isOn();
+    deltaFig.classList.toggle('es-lively', canMove());
+    if (!canMove()) moves.stop();
     if (!isOn()) { stopTalking(); transcript.close(); }
   }
   function face(expr) {
@@ -125,8 +129,10 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
   let entering = 0;
   function enter() {
     cancelAnimationFrame(entering);
+    moves.stop();
+    if (!canMove()) return;
     const { left, right, top } = deltaFig.getBoundingClientRect();
-    if (!right || calm()) return;
+    if (!right) return;
     // How far the figure starts to the left of its place, just out of the window.
     const start = performance.now();
     const from = -right;
@@ -136,6 +142,7 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
       deltaFig.style.transform = walking || x ? `translateX(${x}px)` : '';
       step(deltaFig, walking, now);
       if (now < trip[1].at) entering = requestAnimationFrame(walk);
+      else moves.play('wave');
     };
     walk(start);
   }
@@ -143,6 +150,8 @@ export function createDelta({ margin, dock, transcript, tab, isOn, onHint }) {
   return {
     /** Walks in from the edge of the window, for a new problem. */
     enter,
+    /** Plays a move from moves.js. */
+    play(name) { if (isOn() && canMove()) moves.play(name); },
     /** Shows or hides Delta and the notes, after the switch changes. */
     sync: showCoach,
     hideBubble,

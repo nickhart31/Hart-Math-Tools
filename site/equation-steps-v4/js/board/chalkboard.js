@@ -196,6 +196,8 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       board.append(d);
       return d;
     },
+    /** Milliseconds until the chalk is done writing. */
+    get writingFor() { return Math.max(0, chalkFreeAt - performance.now()); },
     /** Hides every line after n, without writing anything. */
     hideAfter(n) {
       shown = n;

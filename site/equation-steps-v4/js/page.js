@@ -12,7 +12,7 @@ import { createZoom, zoomButton } from './board/zoom.js';
 import { drawKey, drawMarks } from './marks.js';
 import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
 import {
-  hintsFor, taskFor, greeting, plain, keepSigns, answerPick, cheer, OUT_OF_HINTS, ALL_DONE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
+  hintsFor, taskFor, greeting, plain, keepSigns, answerPick, cheer, solvedWords, OUT_OF_HINTS, ALL_DONE, STILL_THERE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
 } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,7 +30,7 @@ const eraser = $('eraser');
 const unwipe = $('unwipe');
 
 const KEY = 'es4-settings';
-// Writing each line out in chalk starts on, unless the device asks for less motion.
+// Writing each line out in chalk and the helpers' moves start on, unless the device asks for less motion.
 const WRITE_DEFAULT = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function loadSettings() {
   try {
@@ -40,11 +40,12 @@ function loadSettings() {
       write: typeof s.write === 'boolean' ? s.write : WRITE_DEFAULT,
       beta: s.beta === true,
       coach: s.coach !== false,
+      move: typeof s.move === 'boolean' ? s.move : WRITE_DEFAULT,
       mode: s.mode === 'read' ? 'read' : 'pick',
       path: s.path === 'keep' ? 'keep' : 'clear',
     };
   } catch {
-    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, mode: 'pick', path: 'clear' };
+    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, move: WRITE_DEFAULT, mode: 'pick', path: 'clear' };
   }
 }
 const settings = loadSettings();
@@ -87,6 +88,14 @@ coachToggle.addEventListener('change', () => {
   showCoach();
   if (settings.coach && eq && delta.quiet) greet();
 });
+const moveToggle = $('move-toggle');
+moveToggle.checked = settings.move;
+moveToggle.addEventListener('change', () => {
+  settings.move = moveToggle.checked;
+  save();
+  delta.sync();
+  react('wave');
+});
 
 // ---- The board, and the helpers on it (board/) ----
 const beta = createBeta({
@@ -95,6 +104,7 @@ const beta = createBeta({
   view: $('scroll'),
   shelf: $('shelf'),
   isOn: () => settings.write && settings.beta,
+  canMove: () => settings.move,
   onThought: goOn,
 });
 const chalk = createChalkboard({
@@ -115,9 +125,19 @@ openWith($('settings-open'), $('settings'));
 openWith($('rules-open'), $('rules'), { onOpen: () => drawKey($('rules')) });
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
 createZoom({ board, dialog: $('zoom'), marks: drawMarks, leave: '.v4-more, .v4-switch', open: '.v4-details, .v4-why' });
-const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, onHint: giveHint });
+const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, canMove: () => settings.move, onHint: giveHint });
 const { hideBubble } = delta;
 const say = (text, why, ...how) => delta.say(keepSigns(text), keepSigns(why), ...how);
+// Both helpers do a move from board/moves.js. Beta finishes writing first.
+function react(name) {
+  delta.play(name);
+  beta.play(name);
+}
+let partyTimer = 0;
+function partyWhenWritten(name) {
+  clearTimeout(partyTimer);
+  partyTimer = setTimeout(() => react(name), chalk.writingFor);
+}
 function showCoach() {
   delta.sync();
   if (eq) updateControls(); // with Delta off, the answer to a pick shows under the choices
@@ -137,6 +157,9 @@ let units = 0; // the last line on the board (line 0 is the problem)
 let unitStep = []; // the step each line belongs to (-1 for the problem)
 let hint = { key: '', level: 0 }; // how many hints Delta has given for the step to come
 const hinted = new Set(); // steps a hint was given for
+let tries = 0; // wrong picks on this step
+let misses = 0; // wrong picks on this problem
+let streak = 0; // steps in a row picked right the first time, with no hint
 
 const reading = () => settings.mode === 'read';
 const pickState = () => (picked.length ? picked.at(-1).after : { L: eq.left, R: eq.right });
@@ -307,11 +330,20 @@ function choose(c) {
   const why = `You picked ${c.key}: ${plainText(c.label)}`;
   if (c.kind === 'wrong') {
     feedback = { text: `${plainText(c.label)}? Not quite. ${c.why} Pick again.`, kind: 'wrong' };
+    tries++;
+    misses++;
+    streak = 0;
     renderPick();
-    say(answerPick(c, []), why, 'think');
+    react('nod');
+    say(answerPick(c, [], { tries }), why, 'happy');
+    hintBtn.classList.toggle('v4-glow', tries > 1);
     return;
   }
   const others = options.filter((o) => o.kind === 'good' && o !== c).map((o) => o.label);
+  streak = c.kind === 'good' && !tries && !hinted.has(picked.length + 1) ? streak + 1 : 0;
+  const answer = answerPick(c, others, { tries, streak });
+  tries = 0;
+  hintBtn.classList.remove('v4-glow');
   picked.push({ ...c.step, picked: c.key, meh: c.kind === 'meh' });
   const before = chalk.shown;
   rebuild();
@@ -320,14 +352,34 @@ function choose(c) {
     : { text: `Good move.${others.length ? ` ${others.map(plainText).join(' or ')} would also work.` : ''}`, kind: 'good' };
   chalk.hideAfter(before);
   chalk.show(units);
-  const end = steps.at(-1);
-  if (finished) say(cheer(end, false, 0) || ALL_DONE, why, 'happy', { fade: 6000 });
-  else say(answerPick(c, others), why, c.kind === 'meh' ? 'think' : 'happy', { fade: c.kind === 'good' && !hinted.has(picked.length) ? 5000 : 0 });
+  react(c.kind === 'good' ? 'cheer' : 'nod');
+  if (finished) {
+    partyWhenWritten('party');
+    say(solvedWords(steps.at(-1), misses), why, 'happy');
+  } else say(answer, why, c.kind === 'meh' ? 'think' : 'happy', { fade: c.kind === 'good' && !hinted.has(picked.length) ? 8000 : 0 });
 }
+
+// After a long pause on a step, Delta offers a hint, once for each step.
+const PAUSE = 60000;
+let pauseTimer = 0;
+let offered = '';
+function waitForPause() {
+  clearTimeout(pauseTimer);
+  pauseTimer = setTimeout(() => {
+    const now = `${problemNo} ${picked.length}`;
+    if (reading() || finished || offered === now || hinted.has(picked.length + 1) || document.hidden || document.querySelector('dialog[open]')) return;
+    offered = now;
+    delta.play('wave');
+    say(STILL_THERE, 'A quiet minute', 'happy');
+  }, PAUSE);
+}
+for (const type of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(type, waitForPause, { passive: true });
 
 undoBtn.addEventListener('click', () => {
   if (!picked.length) return;
   picked.pop();
+  clearTimeout(partyTimer);
+  tries = 0;
   feedback = { text: '', kind: '' };
   chalk.finishWriting();
   rebuild();
@@ -403,6 +455,9 @@ function startProblem(enter) {
   feedback = { text: '', kind: '' };
   hint = { key: '', level: 0 };
   hinted.clear();
+  tries = misses = streak = 0;
+  hintBtn.classList.remove('v4-glow');
+  clearTimeout(partyTimer);
   pathBox.hidden = !fractions;
   if (reading()) { finished = false; readSolution(); } else rebuild();
   chalk.show(0, 'write');
@@ -414,7 +469,8 @@ function newEquation() {
   v = eq.solveFor ?? 'x';
   fractions = fractionProblem(eq);
   problemNo = delta.startNotes(keepSigns(eq.text));
-  startProblem(() => { beta.enter(); delta.enter(); });
+  startProblem(() => { beta.enter(); delta.enter(); beta.play('wave'); });
+  waitForPause();
   greet();
 }
 
@@ -427,6 +483,7 @@ nextBtn.addEventListener('click', () => {
     const text = cheer(steps[i], hinted.has(i + 1), i + 1);
     if (text) say(text, `You pressed Next step (step ${i + 1})`, 'happy', { fade: 4000 });
     else hideBubble();
+    if (chalk.shown === units) partyWhenWritten('cheer');
   }
 });
 allBtn.addEventListener('click', () => {

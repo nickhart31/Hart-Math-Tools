@@ -181,6 +181,8 @@ main.es-app { max-width: none; margin: 0; padding: 0; }
 }
 .v4-opt:hover { background: var(--accent-soft); }
 .v4-look .v4-opt { animation: v4-look 0.7s ease-out; }
+/* After two wrong picks on a step, the Hint button stands out. */
+.v4-small button.v4-glow { background: #ffd58a; color: #1d2b25; border-color: #e9a23b; font-weight: 700; }
 @keyframes v4-look { 30% { box-shadow: 0 0 0 5px var(--accent-soft), 0 0 0 7px var(--accent); } }
 @media (prefers-reduced-motion: reduce) { .v4-look .v4-opt { animation: none; } }
 .v4-key { flex: none; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
