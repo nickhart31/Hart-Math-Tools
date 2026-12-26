@@ -11,7 +11,7 @@ import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode,
 import { canceled } from './cancels.js';
 import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
 import {
-  allCut, allPlaced, anyMatch, canReduce, canType, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
+  allCut, allPlaced, anyMatch, canReduce, canType, carriedOver, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -39,7 +39,7 @@ const PROMPTS = {
 };
 const LEFT = {
   distribute: 'What does each pair make?', combine: 'What does each group make?',
-  '+': 'Work down each column. What is left?', '-': 'Work down each column. What is left?',
+  '+': 'Work out each one. What does it make?', '-': 'Work out each one. What does it make?',
 };
 // Dividing starts with plain numbers, and the student decides how far to break each one down.
 function askCut(stage) {
@@ -282,7 +282,7 @@ export function typeInstead(w) {
 // What was typed, with the \u2212 that is written in front of a box. Typing it again is the same number.
 function signedVals(w) {
   const line = current(w);
-  return Object.fromEntries(Object.entries(w.vals).map(([id, v]) => [id, String(v).trim() && minusFor(line, id) && !/^\s*[-\u2212]/.test(v) ? `\u2212${String(v).trim()}` : v]));
+  return Object.fromEntries(Object.entries({ ...w.vals, ...carriedOver(line) }).map(([id, v]) => [id, String(v).trim() && minusFor(line, id) && !/^\s*[-\u2212]/.test(v) ? `\u2212${String(v).trim()}` : v]));
 }
 // A right answer that isn't simplified, such as 18/12, is offered the factor boxes once.
 function offerSimplify(w) {

@@ -51,7 +51,7 @@ test('a 0 left in a right line is written, then dropped', () => {
   assert.equal(w.phase, 'result');
   assert.ok(fill(w, { L0: 'x', R0: '0' }));
   assert.equal(lineText(current(w)), 'x + 8 = 10');
-  assert.deepEqual(written(w), ['2x+8=x+10', '2x−x+8=x−x+10', 'x+8=0+10', 'x+8=10']);
+  assert.deepEqual(written(w), ['2x+8=x+10', '2x−x=+x=x−x=0', 'x+8=0+10', 'x+8=10']);
   down(w, '-');
   assert.deepEqual(columns(current(w).R, false).length, 2); // the number, and an empty column
   fill(w, { L1: '8', R0: '8' });
@@ -418,6 +418,26 @@ test('what is left can be typed without splitting, after the minus that is alrea
   v.vals.R0 = '3/2';
   assert.ok(submitStep(v), v.msg);
   assert.equal(v.phase, 'solved');
+});
+
+test('the small work under the amounts carries into the next line', () => {
+  const start = (left, right, move, vals) => { const w = newWork({ left, right }); startMove(w, move); if (!w.what) chooseWhat(w, 'both'); Object.assign(w.vals, vals); submitStep(w); build(w, () => boardRows(w)); return w; };
+  const boxes = (w) => JSON.stringify(boardRows(w)).match(/data-slot=\\"[LR]\d+/g).map((q) => q.slice(-2));
+  const w = start([N(-14)], [X(2), N(2)], '-', { L0: '2', R1: '2' });
+  assert.deepEqual(boxes(w), ['L0', 'R1']);
+  assert.match(plain(boardRows(w).at(-1).l), /^−14 − 2 = $/);
+  assert.ok(fill(w, { L0: '-16', R1: '0' }), w.msg);
+  assert.deepEqual(written(w), ['−14=2x+2', '−14−2=−16=2−2=0', '−16=2x+0', '−16=2x']);
+  // x has nothing above it on the left, so it is written there without being typed.
+  const v = start([N(10)], [X(2), N(4)], '-', { L1: '2x', R0: '2x' });
+  assert.deepEqual(boxes(v), ['R0']);
+  assert.ok(fill(v, { R0: '0' }), v.msg);
+  assert.equal(lineText(current(v)), '10 − 2x = 4');
+  // Unlike fractions go on from the same denominator.
+  const u = start([X(1), N(1, 2)], [N(5, 6)], '-', { L1: '1/2', R0: '1/2' });
+  assert.match(plain(boardRows(u).at(-1).r).replace(/\s/g, ''), /^56−12=1012−612=$/);
+  assert.ok(fill(u, { L1: '0', R0: '1/3' }), u.msg);
+  boardRows(u);
 });
 
 test('boxes open only under the kind of term that was chosen', () => {
