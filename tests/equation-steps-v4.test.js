@@ -364,3 +364,17 @@ test('the note about a 0 uses the terms on the board', () => {
   assert.deepEqual(zeros([X(7), N(5)], [N(40)]), ['7x + 0 is just 7x, because adding 0 to anything leaves it the same.']);
   assert.deepEqual(zeros([X(-6), N(276)], [X(22)]), ['0 + 276 is just 276, because adding 0 to anything leaves it the same.']);
 });
+
+test('with like terms to combine, the mistakes are worded like the right move', () => {
+  const st = { L: [X(1), N(-5)], R: [X(3), X(3), N(-60)] };
+  const seen = new Set();
+  for (const support of ['a', 'b']) {
+    for (let i = 0; i < 40; i++) {
+      for (const o of choices({ solveFor: 'x' }, st, support, { rng: seeded(i) })) {
+        if (o.type === 'unlike' && support === 'b') assert.match(said(o), /^Combine like terms: /);
+        if (o.type === 'unlike') seen.add(said(o));
+      }
+    }
+  }
+  assert.ok(seen.has('Combine like terms to get −54x') && seen.has('Combine like terms: 3x with −60'), [...seen].join(' | '));
+});

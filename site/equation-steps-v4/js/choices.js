@@ -104,7 +104,8 @@ function otherMoves(st, v, good) {
     return out;
   }
   // Doubling a term that is already there.
-  for (const t of [...st.L, ...st.R].filter((q) => !isZero(q))) {
+  const doubles = [st.L, st.R].flatMap((s) => s.filter((q) => !isZero(q) && s.find((t) => t.k === q.k) === q)); // the step adds to the first like term
+  for (const t of doubles) {
     if (known(t) || out.some((o) => o.does === both(t))) continue;
     const twice = { ...t, v: add(t.v, t.v) };
     out.push(mehMove(st, v, t, `That's allowed, and both sides still balance, but now there is ${signed(twice)} where there was ${signed(t)}: more to undo, not less.`));
@@ -193,12 +194,19 @@ function groupMistakes(st) {
 
 function termMistakes(st, v, good) {
   const out = [];
+  // When there are like terms to combine, the mistakes are worded the same way as the move that helps.
+  const combine = good.find((g) => g.move.id === 'combine');
+  const names = (t, u) => (combine ? `Combine like terms: ${signedFirst(t)} with ${signedFirst(u)}` : `Combine ${signedFirst(t)} and ${signedFirst(u)}`);
+  const combined = (side, terms) => (combine.terms ? { terms } : { state: clean({ ...combine.step.after, [side]: terms }) });
   // Unlike terms on one side.
   for (const side of ['L', 'R']) {
     for (const [t, u] of pairsOf(st[side], (a, b) => a.k !== b.k && !isZero(a) && !isZero(b)).slice(0, 3)) {
       const mixed = makeTerm(t.k === 'n' ? u.k : t.k, add(t.v, u.v));
       out.push({
-        type: 'unlike', does: `Combine ${signedFirst(t)} and ${signedFirst(u)}`, b: `Combine ${signedFirst(t)} and ${signedFirst(u)}`, terms: [mixed],
+        type: 'unlike', b: names(t, u),
+        ...(combine && (repeats(st[side]) || !combine.terms)
+          ? { does: 'Combine like terms', ...combined(side, collect(st[side].filter((q) => q !== t && q !== u).concat(mixed), v)) }
+          : { does: `Combine ${signedFirst(t)} and ${signedFirst(u)}`, terms: [mixed] }),
         why: `${signedFirst(t)} and ${signedFirst(u)} are not like terms, so they can't be combined.`,
       });
     }
@@ -208,7 +216,7 @@ function termMistakes(st, v, good) {
     const u = st.R.find((q) => q.k === t.k && !isZero(q));
     if (!u || isZero(t)) continue;
     out.push({
-      type: `across-${t.k === 'n' ? 'n' : 'x'}`, does: `Combine ${signedFirst(t)} and ${signedFirst(u)} across the =`, b: `Combine ${signedFirst(t)} and ${signedFirst(u)} across the =`,
+      type: `across-${t.k === 'n' ? 'n' : 'x'}`, does: `Combine ${signedFirst(t)} and ${signedFirst(u)} across the =`, b: `${names(t, u)} across the =`,
       terms: [makeTerm(t.k, add(t.v, u.v))],
       why: 'Like terms only combine on the same side of the =. To bring them together, add or subtract on both sides.',
     });
@@ -237,7 +245,6 @@ function termMistakes(st, v, good) {
     }
   }
   // The wrong sign when like terms are combined.
-  const combine = good.find((g) => g.move.id === 'combine');
   if (combine) {
     for (const side of ['L', 'R'].filter((s) => repeats(st[s]))) {
       const twin = st[side].find((t, i) => st[side].findIndex((q) => q.k === t.k) < i);
@@ -245,7 +252,7 @@ function termMistakes(st, v, good) {
       const slip = collect(st[side].map((t) => (t === twin ? minusTerm(t) : t)), v);
       const real = add(first.v, twin.v);
       out.push({
-        type: 'combine-sign', does: 'Combine like terms', ...(combine.terms ? { terms: slip } : { state: clean({ ...combine.step.after, [side]: slip }) }),
+        type: 'combine-sign', does: 'Combine like terms', ...combined(side, slip),
         why: `Watch the signs: ${signedFirst(first)} + (${signed(twin)}) = ${real.p ? signedFirst(makeTerm(twin.k, real)) : 0}.`,
       });
     }
