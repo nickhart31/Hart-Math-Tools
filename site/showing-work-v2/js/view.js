@@ -62,18 +62,23 @@ const slash = (html) => `<span class="v4-slash">${html}</span>`;
 const ring = (kind, html, extra = '') => `<span class="v4-c" ${kind}${extra}>${html}</span>`;
 
 // The number in front of parentheses, ringed with its sign, and arrows to each term it multiplies.
-// one: a box for a 1 that isn't written yet. drag: the number and each term can be picked up.
-function groupHtml(t, i, id, { one = '', drag = '' } = {}) {
+// one: a box for a 1 that isn't written yet. drag: the number and each term can be picked up. pick: what is still to be
+// tapped is a button, and only what is in done has its circle or arrow.
+const pickHtml = (id, html, label, on = false) => `<button type="button" class="sw-tile sw-pick" data-pick="${id}" aria-pressed="${on}" aria-label="${esc(label)}">${html}</button>`;
+function groupHtml(t, i, id, { one = '', drag = '', pick = '', done = null } = {}) {
   const f = factorOf(t);
   const sign = f.v.p < 0 ? MINUS : i ? '+' : '';
   const ids = t.items.map((u, j) => `${id}-${j}`);
   const inner = t.items.map((u, j) => {
     const text = termHtml(u, j === 0);
-    return `${j ? ' ' : ''}<span id="${ids[j]}">${drag ? tile(`${drag}_${j}`, text, termText(u)) : text}</span>`;
+    return `${j ? ' ' : ''}<span id="${ids[j]}">${drag ? tile(`${drag}_${j}`, text, termText(u)) : pick && !done.includes(`${pick}_${j}`) ? pickHtml(`${pick}_${j}`, text, `${termText(u)}, inside the parentheses`) : text}</span>`;
   }).join('');
   if (one) return `${sign}${one}(${inner})`;
-  const front = sign + (isOne(size(f)) ? '1' : termHtml(size(f)));
-  return `${ring('data-ring="m"', drag ? tile(`${drag}f`, front, `${termText(f)}, outside the parentheses`) : front, ` data-arrows="${ids.join(' ')}"`)}(${inner})`;
+  // A 1 is still hidden while the boxes for one are being filled in.
+  const front = sign + (isOne(size(f)) && (!done || pick) ? '1' : isOne(size(f)) ? '' : termHtml(size(f)));
+  if (done && !done.includes(`${pick}f`)) return `${pick ? pickHtml(`${pick}f`, front, `${termText(f)}, outside the parentheses`) : front}(${inner})`;
+  const reached = pick ? ids.filter((_, j) => done.includes(`${pick}_${j}`)) : ids;
+  return `${ring('data-ring="m"', drag ? tile(`${drag}f`, front, `${termText(f)}, outside the parentheses`) : front, ` data-arrows="${reached.join(' ')}"`)}(${inner})`;
 }
 
 // A term whose numbers can be brought down: the whole term to add or subtract it, or the number next to the variable.
@@ -145,9 +150,10 @@ function startSide(w, line, s, n, state) {
     if (move === 'distribute' && t.k === 'g') {
       const one = stage?.kind === 'one' && stage.groups.some((g) => g.s === s && g.i === i)
         ? box(w, `b:${id}`, 'The number in front of the parentheses', { required: true, cls: ' sw-small', from: stage.vals }) : '';
-      return col(i, groupHtml(t, i, `sw${n}${id}`, { one, drag: stage?.kind === 'pairs' ? id : '' }));
+      return col(i, groupHtml(t, i, `sw${n}${id}`, { one, drag: stage?.kind === 'pairs' ? id : '', pick: stage?.kind === 'share' ? id : '', done: stage?.kind === 'share' ? stage.done : stage?.kind === 'one' ? [] : null }));
     }
     const text = termHtml(t, i === 0);
+    if (stage?.kind === 'share' && !isZero(t)) return col(i, pickHtml(id, text, `${termText(t)}, ${sideName(s)} side`));
     if (state.placing) return col(i, bringHtml(w, line, s, i, i === 0));
     if (move === 'combine' && t.k !== 'g') {
       // Ringed once the student has found its group.
@@ -155,7 +161,7 @@ function startSide(w, line, s, n, state) {
       const groups = like ? like.found.map((q) => like.groups[q]) : (op?.groups ?? []).map(({ side: at, idx }) => ({ s: at, idx }));
       if (groups.some((g) => g.s === s && g.idx.includes(i))) return col(i, ring(hasLetter(t.k, w.v) ? 'data-ring="x"' : 'data-box="n"', stage?.kind === 'groups' ? tile(id, text, termText(t)) : text));
     }
-    if (stage?.kind === 'like' && !isZero(t)) return col(i, `<button type="button" class="sw-tile sw-pick" data-pick="${id}" aria-pressed="${stage.picked.includes(id)}" aria-label="${esc(termText(t))}, ${sideName(s)} side">${text}</button>`);
+    if (stage?.kind === 'like' && !isZero(t)) return col(i, pickHtml(id, text, `${termText(t)}, ${sideName(s)} side`, stage.picked.includes(id)));
     if (isSum(op?.move)) return col(i, isZero(t) ? text : cutPair(line, s, i, 't', text, termText(t), Boolean(stage?.pairs)));
     return col(i, line.one === id ? `${MINUS}1${termHtml(size(t))}` : text);
   }).join('');
@@ -373,7 +379,7 @@ function scratchSide(w, line, s, after, stage) {
 // The next line, only for its width: the board makes room for it from the start of the step, so what is there
 // doesn't move over when it is written.
 function roomFor(w, line, stage) {
-  const next = { one: ['pairs', pairsSide], like: ['groups', groupsSide] }[stage?.kind];
+  const next = { one: ['pairs', pairsSide], share: ['pairs', pairsSide], like: ['groups', groupsSide] }[stage?.kind];
   if (!next) return null;
   const still = (html) => html.replace(/ (id|data-spot|data-slot|aria-label)="[^"]*"/g, '');
   return { l: still(next[1](w, line, 'L', next[0] === 'groups')), r: still(next[1](w, line, 'R', next[0] === 'groups')) };
@@ -385,7 +391,7 @@ function buildRows(w, line, stage, full, add) {
   const both = (html) => ({ l: html('L'), r: html('R') });
   const has = (kind) => build?.stages.some((q) => q.kind === kind && !q.extra);
   const done = Boolean(full);
-  if (has('pairs') && stage?.kind !== 'one') {
+  if (has('pairs') && !['one', 'share'].includes(stage?.kind)) {
     add('prod', { kind: 'eq', prod: true, live: !done, ...both((s) => pairsSide(w, line, s, full?.[s])) });
     return true;
   }
@@ -414,7 +420,7 @@ function buildRows(w, line, stage, full, add) {
     return true;
   }
   if (has('common') && !stage?.pairs && stage?.kind !== 'groups') add('common', { kind: 'eq', side: true, live: Boolean(common), ...both((s) => commonSide(w, line, s, common)) });
-  return has('groups') || stage?.kind === 'one';
+  return has('groups') || ['one', 'share'].includes(stage?.kind);
 }
 
 const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '+': 'Add to both sides', '-': 'Subtract from both sides', '*': 'Multiply both sides', '/': 'Divide both sides', '+-': 'Add and subtract on both sides' };
@@ -457,7 +463,7 @@ export function boardRows(w, check = null) {
     if (whole && (state.placing || move === '*')) {
       const live = state.placing || spreading;
       add('whole', { kind: 'eq', prod: move === '*' && line.L.length + line.R.length > 3, live, bad: issue?.stage === 'place', l: wholeSide(w, line, 'L', state), r: wholeSide(w, line, 'R', state) });
-    } else if (!whole) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'like', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute', room: roomFor(w, line, stage), l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
+    } else if (!whole) add('start', { kind: 'eq', live: state.placing || ['one', 'share', 'pairs', 'like', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute', room: roomFor(w, line, stage), l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
     const full = next && (next.full ?? next);
     if (isSum(move) && (!state.placing || w.what)) {
       add('under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });

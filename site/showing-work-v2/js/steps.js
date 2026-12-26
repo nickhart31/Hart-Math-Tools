@@ -6,12 +6,12 @@
 //
 // Once a line is right, a 0 that is left in it is dropped, as on the v4 board: x + 0 = 5 is written, then
 // x = 5. The line keeps what was written in `full`.
-import { MINUS, hasLetter, isOne, isZero, overTerm, readings, sameTerm, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
+import { MINUS, factorOf, hasLetter, isOne, isZero, overTerm, readings, sameTerm, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, submit, undo } from '../../showing-work/js/work.js';
 import { canceled } from './cancels.js';
 import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
 import {
-  allCut, allFound, allPlaced, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, pick, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
+  allCut, allFound, allPlaced, allShared, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, pick, place, readFraction, share, sharing, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -59,10 +59,16 @@ function askLike({ picked, found }) {
   if (picked.length) return 'Tap every term that is like it, then press Next.';
   return found.length ? 'There are more like terms. Tap the next group.' : 'Tap the like terms on the same side.';
 }
+function askShare(line, stage) {
+  const now = sharing(stage);
+  if (!now) return stage.done.length ? 'Now tap the number in front of the other parentheses.' : 'Which number multiplies the parentheses? Tap it.';
+  const f = termText(factorOf(line[now.s][now.i]));
+  return stage.done.at(-1).endsWith('f') ? `Now tap each term that ${f} multiplies.` : `What else does ${f} multiply?`;
+}
 /** What to do now, in the in-between work or after it. */
 function prompt(w) {
   const stage = stageOf(w);
-  tell(w, stage?.kind === 'like' ? askLike(stage) : stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage?.kind === 'spread' && current(w).op.move === '/' ? 'Drag what you\u2019re dividing by under every term.' : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
+  tell(w, stage?.kind === 'share' ? askShare(current(w), stage) : stage?.kind === 'like' ? askLike(stage) : stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage?.kind === 'spread' && current(w).op.move === '/' ? 'Drag what you\u2019re dividing by under every term.' : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
 }
 function startBuild(w) {
   const line = current(w);
@@ -312,9 +318,11 @@ export function split(w, id) {
 /** Asks for what is still missing from a split, as it is typed. */
 export function askSplit(w) { prompt(w); }
 
-/** Picks a term as a like term, or lets go of it. Returns '' or why it isn't one. */
+/** Taps a term: what is distributed, or a like term. Returns '' or why it doesn't go. */
 export function pickTerm(w, id) {
-  const why = pick(current(w), stageOf(w), id);
+  const stage = stageOf(w);
+  const why = (stage.kind === 'share' ? share : pick)(current(w), stage, id);
+  if (stage.kind === 'share' && allShared(stage)) nextStage(w);
   if (!why) prompt(w);
   return why;
 }
@@ -325,7 +333,7 @@ export function takeOut(w, spot) {
   if (stage?.spots) takeBack(stage, spot);
 }
 
-const NOT_YET = { pairs: 'Fill in every spot first.', groups: 'Fill in every spot first.', spread: 'Fill in every spot first.', cut: 'Something still cancels. Tap a number on the top, then its match on the bottom.' };
+const NOT_YET = { share: 'Tap the number in front, and then each term it multiplies.', pairs: 'Fill in every spot first.', groups: 'Fill in every spot first.', spread: 'Fill in every spot first.', cut: 'Something still cancels. Tap a number on the top, then its match on the bottom.' };
 // Checks the in-between work.
 function submitStage(w, stage) {
   if (stage.kind === 'like') {
@@ -466,7 +474,7 @@ export function submitStep(w) {
 
 /** Whether going back takes back part of a step, not all of it. */
 export const canRetype = (w) => (w.phase === 'place' && Boolean(lastPut(w) || (w.what && kindsOn(w).length > 1)))
-  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || stageOf(w)?.log?.length || stageOf(w)?.splitting || stageOf(w)?.picked?.length || stageOf(w)?.found?.length || Object.keys(stageOf(w)?.spots ?? {}).length));
+  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || stageOf(w)?.log?.length || stageOf(w)?.splitting || stageOf(w)?.picked?.length || stageOf(w)?.found?.length || stageOf(w)?.done?.length || Object.keys(stageOf(w)?.spots ?? {}).length));
 const lastPut = (w) => Object.keys(w.vals).filter((id) => !id.includes(':') && filled(w, id)).at(-1);
 
 // Back to what was typed under both sides.

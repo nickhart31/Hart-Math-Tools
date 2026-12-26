@@ -24,12 +24,17 @@ function goOn(w, step = submitStep) {
 const fill = (w, vals) => { if (stageOf(w)) build(w); for (const [id, v] of Object.entries(vals)) setValue(w, id, v); return goOn(w); };
 /** Starts to add, subtract, multiply or divide, with the sign already chosen. */
 const down = (w, sign) => { startMove(w, sign); if (w.phase === 'place' && (sign === '+' || sign === '-') && !w.what) chooseWhat(w, 'both'); };
+/** Taps everything that is distributed, for the circles and arrows. */
+function tapAll(w) {
+  for (const { s, i, n } of stageOf(w).groups) for (const id of [`${s}${i}f`, ...Array.from({ length: n }, (_, j) => `${s}${i}_${j}`)]) assert.equal(goOn(w, () => pickTerm(w, id)), '');
+}
 /** Does the in-between work the way the board asks for it, a piece at a time. */
 function build(w, check = () => {}) {
   for (let guard = 0; guard < 60 && stageOf(w); guard++) {
     const stage = stageOf(w);
     check(w);
     if (stage.kind === 'one') { for (const { s, i } of stage.groups) stage.vals[s + i] = '1'; goOn(w); }
+    else if (stage.kind === 'share') tapAll(w);
     else if (stage.kind === 'like') {
       const n = stage.groups.findIndex((_, k) => !stage.found.includes(k));
       for (const i of stage.groups[n].idx) assert.equal(pickTerm(w, stage.groups[n].s + i), '');
@@ -236,6 +241,7 @@ test('a split opens one box at a time until the numbers make it', () => {
 test('pairs go in any order, with their signs, and a wrong one says why', () => {
   const w = newWork({ left: [G(-10, [X(1), N(-24)])], right: [N(5)] });
   startMove(w, 'distribute');
+  tapAll(w);
   assert.equal(drop(w, 'L0_1', 'L0p0a'), '');
   assert.match(drop(w, 'L0_0', 'L0p0b'), /Each pair/);
   assert.equal(drop(w, 'L0f', 'L0p0b'), '');
@@ -251,7 +257,7 @@ test('pairs go in any order, with their signs, and a wrong one says why', () => 
 });
 
 test('x lands as +1x when a number multiplies it, and as +x beside a letter', () => {
-  const token = (m) => { const w = newWork({ left: [{ ...G(2, [X(1), N(2)]), ...(m && { m }) }], right: [N(5)], solveFor: 'x' }); startMove(w, 'distribute'); return termText(stageOf(w).tokens.L0_0); };
+  const token = (m) => { const w = newWork({ left: [{ ...G(2, [X(1), N(2)]), ...(m && { m }) }], right: [N(5)], solveFor: 'x' }); startMove(w, 'distribute'); tapAll(w); return termText(stageOf(w).tokens.L0_0); };
   assert.equal(token(), '1x');
   assert.equal(token('a'), 'x');
 });
@@ -265,6 +271,8 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
   assert.match(w.msg, /same size/);
   stageOf(w).vals.L0 = '-1';
   submitStep(w);
+  assert.equal(stageOf(w).kind, 'share');
+  tapAll(w);
   assert.equal(stageOf(w).kind, 'pairs');
   const x = newWork({ left: [X(-1)], right: [N(5)] });
   startMove(x, '/');
@@ -451,6 +459,46 @@ test('the small work under the amounts carries into the next line', () => {
   assert.match(plain(boardRows(u).at(-1).r).replace(/\s/g, ''), /^56−12=1012−612=$/);
   assert.ok(fill(u, { L1: '0', R0: '1/3' }), u.msg);
   boardRows(u);
+});
+
+test('the circle and arrows appear as the student taps what is distributed', () => {
+  const w = newWork({ left: [N(-13), G(3, [X(1), N(18)])], right: [N(5)] });
+  startMove(w, 'distribute');
+  const drawn = () => { const h = boardRows(w)[1].l; return [(h.match(/data-ring/g) ?? []).length, (/data-arrows="([^"]*)"/.exec(h)?.[1] ?? '').split(' ').filter(Boolean).length]; };
+  assert.equal(boardRows(w).length, 2);
+  assert.deepEqual(drawn(), [0, 0]);
+  assert.match(pickTerm(w, 'L0'), /\u221213 isn\u2019t right in front/);
+  assert.match(pickTerm(w, 'R0'), /no parentheses on the right/);
+  assert.match(pickTerm(w, 'L1_0'), /Start with the number/);
+  assert.equal(pickTerm(w, 'L1f'), '');
+  assert.deepEqual(drawn(), [1, 0]);
+  assert.match(pickTerm(w, 'L0'), /outside the parentheses/);
+  pickTerm(w, 'L1_1'); // in any order
+  assert.deepEqual(drawn(), [1, 1]);
+  assert.equal(w.msg, 'What else does 3 multiply?');
+  assert.match(hintsFor(w)[1], /^Tap x\./);
+  stepBack(w);
+  assert.deepEqual(drawn(), [1, 0]);
+  pickTerm(w, 'L1_1');
+  pickTerm(w, 'L1_0');
+  assert.equal(stageOf(w).kind, 'pairs');
+  assert.deepEqual(drawn(), [1, 2]);
+  stepBack(w); // Undo takes back the last arrow
+  assert.deepEqual([stageOf(w).kind, stageOf(w).done], ['share', ['L1f', 'L1_1']]);
+  stepBack(w);
+  stepBack(w);
+  stepBack(w);
+  assert.equal(w.phase, 'pick');
+
+  // One set of parentheses at a time.
+  const v = newWork({ left: [G(-2, [X(1), N(6)])], right: [G(4, [X(1), N(-1)])] });
+  startMove(v, 'distribute');
+  pickTerm(v, 'L0f');
+  assert.match(pickTerm(v, 'R0f'), /Finish \(x \+ 6\) first/);
+  pickTerm(v, 'L0_0');
+  pickTerm(v, 'L0_1');
+  assert.match(v.msg, /other parentheses/);
+  build(v, () => boardRows(v));
 });
 
 test('the student finds the like terms before they are circled', () => {

@@ -410,6 +410,8 @@ showing-work-v2/
 - **Adding and subtracting** starts with a choice of a constant, a variable term, or both, and only those terms get
   boxes (`sums.js`). Once one like term on a side has an amount under it, the others' boxes go away until it is taken
   out. With both, each amount has a sign of its own.
+- **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
+  draws the circle and one arrow at a time. After the last arrow, the pairs open under it to drag the terms into.
 - **Combining** opens with the plain equation. The student taps a group of like terms and presses Next (`pick` and `checkPicked` in `build.js`), and
   only then is it circled or boxed. Once every group is found, the ( + ) line opens under it. A term that doesn't go with the others isn't picked, and Delta says why.
 - **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`). The answer boxes are open

@@ -4,6 +4,7 @@
 //
 // A build is { stages, at }: stages are done in order, and `at` is the one being worked on. A stage has a kind:
 //   'pairs'   distributing: spots for (−10)(+x) + (−10)(−24)
+//   'share'   distributing: the number outside and each term it multiplies, tapped to draw the circle and arrows
 //   'one'     a minus in front of parentheses: the 1 that isn't written, −(x − 3) = −1(x − 3)
 //   'like'    combining: which terms are like terms, tapped a group at a time
 //   'groups'  like terms: spots for (+8x + −3x) + (−5 + +12)
@@ -151,7 +152,10 @@ export function makeBuild(line) {
   const { op } = line;
   if (line.issue) return null; // found when the work is checked at the end
   let stages = [];
-  if (op.move === 'distribute') stages = [...oneStage(line), pairStage(line)];
+  if (op.move === 'distribute') {
+    const pairs = pairStage(line);
+    stages = [...oneStage(line), { kind: 'share', groups: pairs.groups, done: [] }, pairs];
+  }
   else if (op.move === 'combine') {
     const groups = op.groups.map(({ side, idx }) => ({ s: side, idx }));
     const tokens = Object.fromEntries(SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' || isZero(t) ? [] : [[s + i, t]]))));
@@ -251,6 +255,35 @@ export function place(stage, spot, token) {
   return why;
 }
 export function takeBack(stage, spot) { delete stage.spots[spot]; }
+
+// ---- Picking what is distributed ----
+
+// done has what was tapped, in order: the number outside (L1f), and then the terms inside its parentheses (L1_0).
+const partsOf = ({ s, i, n }) => [`${s}${i}f`, ...Array.from({ length: n }, (_, j) => `${s}${i}_${j}`)];
+export const allShared = (stage) => stage.groups.every((g) => partsOf(g).every((id) => stage.done.includes(id)));
+/** The group whose number is circled and still has terms to reach, or undefined. */
+export const sharing = (stage) => stage.groups.find((g) => { const [f, ...terms] = partsOf(g); return stage.done.includes(f) && terms.some((id) => !stage.done.includes(id)); });
+/** Taps the number outside or a term it multiplies. Returns '' or why it isn't part of the distributing. */
+export function share(line, stage, id) {
+  const { done, groups } = stage;
+  if (done.includes(id)) return '';
+  const [, s, i, part] = /^([LR])(\d+)(.*)$/.exec(id);
+  const inside = (g) => `(${sideText(line[g.s][g.i].items)})`;
+  const outside = (g) => signedText(factorOf(line[g.s][g.i]));
+  const now = sharing(stage);
+  if (!part) {
+    const t = signedText(line[s][i]);
+    if (now) return `${t} is outside the parentheses. ${outside(now)} only multiplies what is inside ${inside(now)}.`;
+    const near = groups.find((g) => g.s === s);
+    return near ? `${t} isn\u2019t right in front of the parentheses, so it doesn\u2019t multiply them. Which number is touching ${inside(near)}?`
+      : `There are no parentheses on the ${s === 'L' ? 'left' : 'right'} side. Look for a number right in front of parentheses.`;
+  }
+  const own = groups.find((g) => g.s === s && g.i === Number(i));
+  if (now && now !== own) return `${outside(now)} still has a term to multiply. Finish ${inside(now)} first.`;
+  if (part !== 'f' && !now) return `Start with the number that multiplies ${inside(own)}. It\u2019s right in front of the parentheses.`;
+  done.push(id);
+  return '';
+}
 
 // ---- Picking the like terms ----
 
@@ -490,6 +523,7 @@ export function unbuild(w) {
     b.at = b.stages.pop().from;
     return true;
   }
+  if (stage?.kind === 'share' && stage.done.pop()) return true;
   if (stage?.kind === 'like') {
     if (stage.picked.length) stage.picked.pop(); else if (stage.found.length) stage.found.pop(); else return false;
     return true;
@@ -513,6 +547,7 @@ const started = (stage) => Object.keys(stage.spots ?? {}).length > 0 || Object.v
   || (stage.pairs ?? []).some((p) => p.cut) || (stage.cells ?? []).some((c) => stage.kind === 'sign' && c.sign);
 function empty(stage) {
   stage.found?.pop(); // the last group of like terms
+  stage.done?.pop(); // the last arrow
   if (stage.spots) stage.spots = {};
   if (stage.vals) stage.vals = {};
   for (const p of stage.pairs ?? []) p.cut = false;
