@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { atLine, followTop } from '../site/equation-steps-v4/js/board/follow.js';
-import { schedule, writeTime } from '../site/equation-steps-v4/js/board/ink.js';
+import { runsOf, schedule, sweep, writeTime } from '../site/equation-steps-v4/js/board/ink.js';
 import { createReading } from '../site/equation-steps-v4/js/board/reading.js';
 import { placeZoom } from '../site/equation-steps-v4/js/board/place.js';
-import { along, walkTime } from '../site/equation-steps-v4/js/board/walk.js';
+import { along, glide, walkTime } from '../site/equation-steps-v4/js/board/walk.js';
 import { ARMS, MOVE_TIME, movePose } from '../site/equation-steps-v4/js/board/moves.js';
 import { strokeAt } from '../site/equation-steps-v4/js/board/strokes.js';
 import { roll, tilt } from '../site/equation-steps-v4/js/board/swing.js';
@@ -182,7 +182,7 @@ test('a hand writes with strokes up and down, lifts between them, and stays by t
   assert.ok(at.every(({ x, y, lift }) => Math.abs(x) <= 1 && Math.abs(y) <= 1 && lift >= 0 && lift <= 1));
   assert.ok(Math.min(...at.map((p) => p.y)) < -0.7 && Math.max(...at.map((p) => p.y)) > 0.7);
   const lifts = at.filter((p, i) => p.lift > 0 && !(at[i - 1]?.lift > 0)).length;
-  assert.equal(lifts, 4); // one for each stroke, about six a second
+  assert.equal(lifts, 3); // one for each stroke, about four a second
   for (const f of [0, 1]) assert.deepEqual(strokeAt('7x', 0.3, f), { x: 0, y: 0, lift: 0 });
   assert.deepEqual(strokeAt('', 0.3, 0.5), { x: 0, y: 0, lift: 0 });
   // It never jumps: nothing moves far between two moments.
@@ -200,4 +200,31 @@ test('the swing catches up, sways a little and settles, however slow the frames 
   assert.equal(Math.abs(tilt(0, 200)), 0);
   assert.ok(tilt(60, 200) < 0 && tilt(-60, 200) > 0, 'leans in toward the pulley');
   assert.ok(Math.abs(tilt(900, 10)) <= 5);
+});
+
+test('Beta writes a line in one glide at a steady speed, then swings back for the next', () => {
+  const box = (left, right, top, bottom = top + 30) => ({ left, right, top, bottom });
+  // Two sides with an = between them, one of them a tall fraction, then a line under it.
+  const boxes = [box(100, 200, 0), box(220, 240, 0), box(260, 400, -20, 50), box(150, 400, 90)];
+  assert.deepEqual(runsOf(boxes).map((r) => [r.items, r.left, r.right]), [[[0, 1, 2], 100, 400], [[3], 150, 400]]);
+  const { runs, at, lasts, end } = sweep(boxes, [0.5, 0.2, 0.8, 1], 0.6);
+  assert.equal(runs[0].start, 0.6);
+  assert.ok(Math.abs(runs[0].end - 2.1) < 1e-9, 'a line takes as long as its pieces');
+  for (const i of [0, 1, 2]) {
+    assert.ok(Math.abs((boxes[i].right - boxes[i].left) / lasts[i] - 200) < 1e-6, 'the same speed all the way');
+    assert.ok(Math.abs(at[i] - (0.6 + (boxes[i].left - 100) / 200)) < 1e-9);
+  }
+  const back = runs[1].start - runs[0].end;
+  assert.ok(back > 0.45 && back <= 0.9, `${back}s to swing back`);
+  assert.equal(end, runs[1].end);
+  // One side above the other, as on phones, is two lines.
+  assert.equal(runsOf([box(100, 200, 0), box(100, 200, 40)]).length, 2);
+});
+
+test('a swing back starts and ends at the speed of the writing, with no jolt', () => {
+  const x = (f) => glide(400, 200, 150, 250, 0.5, f);
+  assert.ok(Math.abs(x(0) - 400) < 1e-9 && Math.abs(x(1) - 150) < 1e-9);
+  assert.ok(Math.abs((x(1e-5) - x(0)) / 0.5e-5 - 200) < 1, 'still going right at first');
+  assert.ok(Math.abs((x(1) - x(1 - 1e-5)) / 0.5e-5 - 250) < 1, 'already going right at the end');
+  assert.ok(x(0.05) > 400 && x(0.95) < 150, 'curves around at both ends');
 });

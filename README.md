@@ -268,7 +268,8 @@ equation-steps-v4/
   js/choices.js       unit tested: the moves to pick from, at each level of support
   js/board/           the board itself. It knows nothing about equations, so other tools can use it
     chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
-    beta.js           Beta, taking the chalk to each piece and writing it
+    beta.js           Beta, taking the chalk along each line and writing it
+    ink.js            unit tested: when each piece is written, and how long each line and swing back takes
     moves.js          unit tested: the helpers' waves, jumps, nods and celebration
     swing.js          Beta's swing; how it rolls and leans is unit tested
     strokes.js        unit tested: how Beta's hand moves while she writes
@@ -303,7 +304,7 @@ no wall. Delta stands there, on the ledge that holds the chalk and the eraser. D
 notes open from a tab in the middle of the board's bottom edge.
 Beta waits on a wooden shelf halfway up the wall at the left of the board (at the end of the problem's strip on
 phones), rides a small swing over to write with a chalk holder (its
-pulley rolls along the top of the frame), and stays on the empty side of the line, so neither helper stands
+pulley rolls along the top of the frame), crosses each line in one steady glide, swings back for the next, and stays on the empty side of the line, so neither helper stands
 over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With **The helpers move** on (it starts off on devices set to reduce motion) both also wave for
 a new problem, jump for a good pick, nod to encourage after a wrong one, and celebrate with stars when it is solved
 (`js/board/moves.js`). Beta does hers after writing, so nothing waits for them. With it off, Beta still writes,

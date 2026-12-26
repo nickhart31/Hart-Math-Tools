@@ -158,13 +158,14 @@
 .es-done-note { color: var(--es-box); font-weight: 700; }
 
 /* Writing: each new piece is wiped in from left to right, one after another, like chalk on the
-   board. The page sets --dur and --delay on each piece. */
+   board. The page sets --dur and --delay on each piece, and --from and --to: where its ink starts and ends. */
 .es-new { animation: es-fade 0.3s ease-out both; }
 .es-write { animation: es-write var(--dur, 0.5s) linear var(--delay, 0s) both; }
 @keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes es-write {
   from { clip-path: inset(-20% calc(100% - var(--from, 0%)) -20% 0); opacity: 0; }
   3% { opacity: 1; }
+  99.9% { clip-path: inset(-20% calc(100% - var(--to, 100%)) -20% 0); opacity: 1; }
   to { clip-path: inset(-20% 0 -20% 0); opacity: 1; }
 }
 
