@@ -330,6 +330,14 @@ test('dividing shows the factors that cancel, and keeps the sign', () => {
   assert.doesNotMatch(div(3, 7).lines[1].r, /v4-cancel/, '7/3 stays as it is');
 });
 
+test('dividing by −1 writes −x as −1x first', () => {
+  const step = solveSteps({ left: [X(-1)], right: [N(7)], solveFor: 'x' }).find((s) => s.id === 'div');
+  assert.match(plain(step.lines[0].l), /^\(−1x\)\/\(−1\)/);
+  assert.match(step.details.map(plain).join(' '), /^−x is the same as −1x, so x is multiplied by −1\./);
+  const other = solveSteps({ left: [N(7)], right: [X(-1)], solveFor: 'x' }).find((s) => s.id === 'div');
+  assert.match(plain(other.lines[0].r), /^\(−1x\)\/\(−1\)/);
+});
+
 test('dividing says what cancels, whatever the two numbers are', () => {
   const said = (a, b) => solveSteps({ left: [X(a)], right: [N(b)], solveFor: 'x' }).find((s) => s.id === 'div').details.map(plain).join(' ');
   assert.match(said(144, 24), /Write 24 as 12 · 2 and 144 as 12 · 12\. The 12s cancel, and 2\/12 is 1\/6\. What is left is 1\/6\./);
