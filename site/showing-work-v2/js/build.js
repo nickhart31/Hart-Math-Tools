@@ -1,19 +1,16 @@
-// The in-between work of a step, the same lines v4 Equation Steps writes, for the student to build:
-// drag each pair together to distribute, put like terms in one group, split 30/6 into 5 · 6 over 6 and
-// cross out the 6s. No DOM here, so the tests can run it in Node. view.js draws it and drag.js moves the terms.
+// The in-between work of a step, the same lines v4 Equation Steps writes. The student taps what a line is about, and
+// types what it makes: tap what is distributed, tap like terms, split 30/6 into 5 · 6 over 6 and cross out the 6s.
+// No DOM here, so the tests can run it in Node. view.js draws it.
 //
 // A build is { stages, at }: stages are done in order, and `at` is the one being worked on. A stage has a kind:
-//   'pairs'   distributing: spots for (−10)(+x) + (−10)(−24)
-//   'share'   distributing: the number outside and each term it multiplies, tapped to draw the circle and arrows
 //   'one'     a minus in front of parentheses: the 1 that isn't written, −(x − 3) = −1(x − 3)
+//   'share'   distributing: the number outside and each term it multiplies, tapped to draw the circle and arrows
 //   'like'    combining: which terms are like terms, tapped a group at a time
-//   'groups'  like terms: spots for (+8x + −3x) + (−5 + +12)
-//   'spread'  multiplying or dividing both sides: a spot in front of every term, or under it
+//   'spread'  multiplying or dividing both sides: a box in front of every term, or under it
 //   'common'  fractions to add: each written over the same denominator
 //   'sign'    dividing: the sign of the answer
 //   'cut'     what cancels: crossed out, one on the top with one on the bottom, or two opposites
-// tokens are the terms that can be dragged, { id: term }, and spots what was put where, { id: token id }.
-import { factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
+import { add, factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, readings, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current, resultCells } from '../../showing-work/js/work.js';
 import { canceled } from './cancels.js';
 
@@ -34,17 +31,7 @@ function oneStage(line) {
 }
 /** x and −x with the 1 written, 1x and −1x, for a number f to multiply. With a letter in front, as in a(x + 2), v4 leaves them. */
 export const withOne = (t, f) => (f.k === 'n' && t.k !== 'n' && t.k !== 'g' && t.v.q === 1 && Math.abs(t.v.p) === 1 ? { ...t, one: true } : t);
-function pairStage(line) {
-  const tokens = {};
-  const groups = SIDES.flatMap((s) => line[s].flatMap((t, i) => {
-    if (t.k !== 'g') return [];
-    tokens[`${s}${i}f`] = factorOf(t);
-    // x goes in its spot as +1x, so there is a number to multiply.
-    t.items.forEach((u, j) => { tokens[`${s}${i}_${j}`] = withOne(u, factorOf(t)); });
-    return [{ s, i, n: t.items.length }];
-  }));
-  return { kind: 'pairs', tokens, spots: {}, groups };
-}
+const shareStage = (line) => ({ kind: 'share', groups: SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' ? [{ s, i, n: t.items.length }] : []))), done: [] });
 
 /** Like terms to put together: { s, k, idx } for each kind of term that a side has more than one of, in order. */
 export function likeGroups(line) {
@@ -57,20 +44,22 @@ export function likeGroups(line) {
 
 /**
  * The small work under what is added to or subtracted from both sides, \u221214 \u2212 2 = [ ] and 2 \u2212 2 = [ ]: each term with
- * what was put under it, as { id, s, terms }. What goes in these boxes carries into the next line.
+ * what was put under it, as { id, s, terms, given }. What goes in these boxes carries into the next line. given: the
+ * student has shown already that a term and its opposite make 0.
  */
 export function scratchWork(line) {
   if (!isSum(line.op.move) || line.issue?.stage === 'place') return [];
   return SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask).flatMap(({ id, i }) => {
     const t = columns(line[s], line.literal)[i];
-    return t && !isZero(t) ? [{ id, s, terms: [t, ...line.op.cells[s].filter((c) => c.i === i).map((c) => c.t)] }] : [];
+    const by = line.op.cells[s].find((c) => c.i === i)?.t;
+    return t && !isZero(t) ? [{ id, s, terms: [t, by], given: Boolean(line.zero) && isZero(t.k === by.k ? makeTerm(t.k, add(t.v, by.v)) : t) }] : [];
   }));
 }
-/** What needs no work, since nothing was above it, and is written on the end of the next line: { id: text }. */
+/** What needs no work: a 0 that was shown already, and an amount with nothing above it, written on the end of the next line: { id: text }. */
 export function carriedOver(line) {
   const work = scratchWork(line);
   if (!work.length) return {};
-  return Object.fromEntries(SIDES.flatMap((s) => resultCells(line, s)).filter((c) => c.ask && c.term && !work.some((q) => q.id === c.id)).map((c) => [c.id, termText(c.term)]));
+  return Object.fromEntries(SIDES.flatMap((s) => resultCells(line, s)).filter((c) => c.ask && c.term && !work.some((q) => q.id === c.id && !q.given)).map((c) => [c.id, termText(c.term)]));
 }
 
 // Fractions to add that don't have the same denominator: they need writing over one.
@@ -115,10 +104,12 @@ function divideCell(s, i, t, by) {
     splits: true, tops: [{ n: top }], bottoms: [{ n: bottom }],
   };
 }
+// What both sides are multiplied or divided by goes to every term: { id: what to type there }.
+const spreadStage = (line, op) => ({ kind: 'spread', vals: {}, wants: Object.fromEntries(SIDES.flatMap((s) => line[s].flatMap((t, i) => (isZero(t) && line[s].length > 1 ? [] : [[s + i, op.cells[s][0].t]])))) });
 function divideStages(line, op) {
   const cells = SIDES.flatMap((s) => (op.cells[s][0] ? line[s].map((t, i) => (isZero(t) ? null : divideCell(s, i, t, op.cells[s][0].t))) : [])).filter(Boolean);
   const long = SIDES.some((s) => line[s].length > 1) && SIDES.every((s) => op.cells[s][0]);
-  const spread = long ? [{ kind: 'spread', tokens: Object.fromEntries(SIDES.map((s) => [`${s}by`, op.cells[s][0].t])), spots: {}, wants: SIDES.flatMap((s) => line[s].flatMap((t, i) => (isZero(t) && line[s].length > 1 ? [] : [s + i]))) }] : [];
+  const spread = long ? [spreadStage(line, op)] : [];
   return [...spread, ...(cells.some((c) => c.asksSign) ? [{ kind: 'sign', cells, vals: {} }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
 }
 
@@ -129,22 +120,18 @@ const timesCell = (id, s, by, front, rest) => ({
 });
 function multiplyStages(line, op) {
   if (SIDES.some((s) => !op.cells[s][0])) return [];
-  const tokens = {};
   const cells = [];
-  const spots = [];
   for (const s of SIDES) {
     const by = op.cells[s][0].t;
-    tokens[`${s}by`] = by;
     line[s].forEach((t, i) => {
       if (isZero(t) && line[s].length > 1) return;
-      spots.push(s + i);
       const { front, rest } = splitTerm(t);
       if (front.k !== 'n' || by.k !== 'n' || front.v.d || by.v.d || (front.v.q === 1 && by.v.q === 1)) return;
       cells.push(timesCell(s + i, s, by, front, rest));
     });
   }
   // With one term on each side, what they are multiplied by goes in front without being shared out.
-  return [...(SIDES.some((s) => line[s].length > 1) ? [{ kind: 'spread', tokens, spots: {}, wants: spots }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
+  return [...(SIDES.some((s) => line[s].length > 1) ? [spreadStage(line, op)] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
 }
 
 /** The in-between work for the move that was just made on a line, or null if there is none. */
@@ -152,14 +139,10 @@ export function makeBuild(line) {
   const { op } = line;
   if (line.issue) return null; // found when the work is checked at the end
   let stages = [];
-  if (op.move === 'distribute') {
-    const pairs = pairStage(line);
-    stages = [...oneStage(line), { kind: 'share', groups: pairs.groups, done: [] }, pairs];
-  }
+  if (op.move === 'distribute') stages = [...oneStage(line), shareStage(line)];
   else if (op.move === 'combine') {
     const groups = op.groups.map(({ side, idx }) => ({ s: side, idx }));
-    const tokens = Object.fromEntries(SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' || isZero(t) ? [] : [[s + i, t]]))));
-    stages = [{ kind: 'like', groups, picked: [], found: [] }, { kind: 'groups', tokens, spots: {}, groups }, ...commonStage(groups.map(({ s, idx }) => ({ id: s + idx[0], s, terms: idx.map((i) => line[s][i]) })))];
+    stages = [{ kind: 'like', groups, picked: [], found: [] }, ...commonStage(groups.map(({ s, idx }) => ({ id: s + idx[0], s, terms: idx.map((i) => line[s][i]) })))];
   } else if (isSum(op.move)) {
     const pairs = canceled(line).map(({ side, i }) => ({ a: `${side}${i}t`, b: `${side}${i}u`, s: side, i, cut: false }));
     const sums = SIDES.flatMap((s) => op.cells[s].filter(({ i, t }) => line[s][i]?.k === t.k && !isZero(line[s][i]) && !pairs.some((p) => p.s === s && p.i === i))
@@ -178,83 +161,6 @@ export function stageOf(w) {
 }
 /** Goes on to the next stage. */
 export function nextStage(w) { current(w).build.at++; }
-
-const pairSpots = ({ s, i, n }) => Array.from({ length: n }, (_, p) => [`${s}${i}p${p}a`, `${s}${i}p${p}b`]);
-const groupSpots = ({ s, idx }) => idx.map((_, p) => `${s}${idx[0]}g${p}`);
-/** Every spot of a stage, in the order they are written. */
-export const spotsOf = (stage) => (stage.kind === 'pairs' ? stage.groups.flatMap(pairSpots).flat()
-  : stage.kind === 'groups' ? stage.groups.flatMap(groupSpots) : stage.wants ?? []);
-export const allPlaced = (stage) => spotsOf(stage).every((id) => stage.spots[id]);
-
-const same = (a, b) => a.k === b.k && (a.k === 'g' ? termText(a) === termText(b) : sameTerm(a, b));
-// Each way to match the pairs of a group with the terms inside its parentheses.
-function* orders(n, used = []) {
-  if (used.length === n) { yield used; return; }
-  for (let j = 0; j < n; j++) if (!used.includes(j)) yield* orders(n, [...used, j]);
-}
-/**
- * Which term inside the parentheses each pair is for, or null if what is in the spots can't be finished. The
- * pairs, and the two parts of a pair, can go in any order.
- */
-export function pairOrder(stage, group, spots = stage.spots) {
-  const { s, i, n } = group;
-  const f = stage.tokens[`${s}${i}f`];
-  const ok = ([a, b], u) => {
-    const [x, y] = [a, b].map((id) => stage.tokens[spots[id]]);
-    const fits = (p, q) => (!x || same(x, p)) && (!y || same(y, q));
-    return fits(f, u) || fits(u, f);
-  };
-  const pairs = pairSpots(group);
-  // In the order they are written, unless the student did it another way.
-  for (const order of orders(n)) if (order.every((j, p) => ok(pairs[p], stage.tokens[`${s}${i}_${j}`]))) return order;
-  return null;
-}
-/** Which like terms each group of spots is for: a list as long as stage.groups, or null. */
-export function groupOrder(stage, spots = stage.spots) {
-  for (const order of orders(stage.groups.length)) {
-    const fits = order.every((g, p) => {
-      const [at, want] = [stage.groups[p], stage.groups[g]];
-      return at.s === want.s && at.idx.length === want.idx.length
-        && groupSpots(at).every((id) => !spots[id] || want.idx.some((i) => at.s + i === spots[id]));
-    });
-    if (fits) return order;
-  }
-  return null;
-}
-
-/** Puts a token in a spot. Returns '' if it goes there, or why it doesn't. */
-export function place(stage, spot, token) {
-  const t = stage.tokens[token];
-  if (!t || !spotsOf(stage).includes(spot)) return 'That doesn\u2019t go there.';
-  const spots = { ...stage.spots };
-  // A like term is used once, so it moves. The number being multiplied in is used again and again.
-  if (stage.kind === 'groups') for (const id of Object.keys(spots)) if (spots[id] === token) delete spots[id];
-  spots[spot] = token;
-  let why = '';
-  if (stage.kind === 'pairs') {
-    const group = stage.groups.find((g) => pairSpots(g).flat().includes(spot));
-    if (!pairOrder(stage, group, spots)) {
-      const f = termText(stage.tokens[`${group.s}${group.i}f`]);
-      why = token.slice(0, 2) !== `${group.s}${group.i}` ? 'That comes from other parentheses.'
-        : token.endsWith('f') ? `Each pair needs ${f} once, with one term from inside the parentheses.`
-          : Object.entries(spots).some(([id, q]) => id !== spot && q === token) ? `${termText(t)} already has a pair. Which term still needs to be multiplied by ${f}?`
-            : `Each pair is ${f} and one term from inside the parentheses.`;
-    }
-  } else if (stage.kind === 'groups') {
-    const group = stage.groups.find((g) => groupSpots(g).includes(spot));
-    if (!groupOrder(stage, spots)) {
-      const others = groupSpots(group).filter((id) => id !== spot && spots[id]).map((id) => stage.tokens[spots[id]]);
-      const like = Object.entries(stage.tokens).filter(([id, q]) => id[0] === token[0] && q.k === t.k).length;
-      why = token[0] !== group.s ? 'Like terms stay on their own side of the equals sign.'
-        : others.length && others[0].k !== t.k ? `${termText(others[0])} and ${termText(t)} are not like terms, so they can\u2019t go in the same group.`
-          : like < 2 ? `${termText(t)} has no like term on this side, so it stays as it is.`
-            : `There are ${like} terms like ${termText(t)} on this side. Find the group with ${like} spots.`;
-    }
-  }
-  if (!why) stage.spots = spots;
-  return why;
-}
-export function takeBack(stage, spot) { delete stage.spots[spot]; }
 
 // ---- Picking what is distributed ----
 
@@ -331,8 +237,8 @@ export function readProduct(text) {
 }
 const product = (list) => list.reduce((a, b) => a * b, 1);
 
-/** Checks what was typed or chosen in a 'one', 'common' or 'sign' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
-export function checkTyped(stage) {
+/** Checks what was typed or chosen in a 'one', 'spread', 'common' or 'sign' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
+export function checkTyped(stage, w) {
   const { vals } = stage;
   const wrong = (id, msg, slip = false) => ({ msg, ids: [id], slip });
   if (stage.kind === 'one') {
@@ -342,6 +248,17 @@ export function checkTyped(stage) {
       if (!text) return wrong(s + i, `What number is hiding in front of (${inside})? Fill in every box.`, true);
       // The sign is already there, but typing it again is the same number.
       if (text !== '1' && !(text === '-1' && t.v.p < 0)) return wrong(s + i, `Nothing is written there, but something is still multiplying (${inside}). What number can multiply a term and leave it the same size?`);
+    }
+    return { msg: '' };
+  }
+  if (stage.kind === 'spread') {
+    const line = current(w);
+    const over = line.op.move === '/';
+    for (const [id, by] of Object.entries(stage.wants)) {
+      const text = String(vals[id] ?? '').trim();
+      const what = termText(line[id[0]][Number(id.slice(1))]);
+      if (!text) return wrong(id, `${what} has to be ${over ? 'divided' : 'multiplied'} too. Fill in every box.`, true);
+      if (!readings(text, w.letters, w.v).some((t) => sameTerm(t, by))) return wrong(id, `You\u2019re ${over ? 'dividing' : 'multiplying'} both sides by ${termText(by)}, so ${what} has to be ${over ? 'divided' : 'multiplied'} by ${termText(by)} too.`);
     }
     return { msg: '' };
   }
@@ -534,8 +451,7 @@ export function unbuild(w) {
     return true;
   }
   if (stage && started(stage)) {
-    const last = Object.keys(stage.spots ?? {}).at(-1);
-    if (last) delete stage.spots[last]; else empty(stage);
+    empty(stage);
     return true;
   }
   if (b.at === 0) return false;
@@ -543,12 +459,11 @@ export function unbuild(w) {
   empty(b.stages[b.at]);
   return true;
 }
-const started = (stage) => Object.keys(stage.spots ?? {}).length > 0 || Object.values(stage.vals ?? {}).some(Boolean)
+const started = (stage) => Object.values(stage.vals ?? {}).some(Boolean)
   || (stage.pairs ?? []).some((p) => p.cut) || (stage.cells ?? []).some((c) => stage.kind === 'sign' && c.sign);
 function empty(stage) {
   stage.found?.pop(); // the last group of like terms
   stage.done?.pop(); // the last arrow
-  if (stage.spots) stage.spots = {};
   if (stage.vals) stage.vals = {};
   for (const p of stage.pairs ?? []) p.cut = false;
   if (stage.kind === 'sign') for (const c of stage.cells) c.sign = '';
@@ -560,4 +475,4 @@ function empty(stage) {
 
 /** The common denominator that keeps the numbers smallest. */
 export const lcdOf = (terms) => terms.reduce((m, t) => lcm(m, t.v.q), 1);
-export { pairSpots, groupSpots, size };
+export { size };

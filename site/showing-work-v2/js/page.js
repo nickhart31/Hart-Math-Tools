@@ -15,15 +15,16 @@ import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
 import { conclude, current, isolated, newWork, setValue } from '../../showing-work/js/work.js';
 import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
-import { createDrag } from './drag.js';
+import { createCross } from './cross.js';
 import {
-  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, flipSign, isSum, openSimplify, pickTerm, review, saySimple, setMode, simplifyChoices, split, startMove, stepBack, submitStep, swapsOf, takeOut, tally, tapSplits, typeInstead, whatsOf,
+  MOVES, askPlace, askSplit, canRetype, couldSplit, cross, fixStep, isSum, needsTap, openSimplify, pickTerm, review, saySimple, setMode, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, typeInstead,
 } from './steps.js';
-import { allBoxes } from './sums.js';
+import { allBoxes, termAt } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
 import {
   ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
 } from './coach.js';
+import { termText } from '../../js/lib/terms.js';
 
 const $ = (id) => document.getElementById(id);
 const board = $('board');
@@ -166,7 +167,8 @@ function alignColumns() {
   for (const sides of groups.values()) {
     const wide = [];
     for (const s of sides) {
-      s.style.gridTemplateColumns = '';
+      s.style.gridTemplateColumns = s.style.paddingLeft = s.style.paddingRight = '';
+      if (s.classList.contains('sw-hang')) continue;
       const em = parseFloat(getComputedStyle(s).fontSize);
       for (const c of s.querySelectorAll('[data-col]')) {
         c.style.justifySelf = 'start';
@@ -175,7 +177,15 @@ function alignColumns() {
       }
     }
     const template = Array.from(wide, (w) => `minmax(max-content, ${(w ?? 0).toFixed(3)}em)`).join(' ');
-    for (const s of sides) s.style.gridTemplateColumns = template;
+    for (const s of sides) {
+      s.style.gridTemplateColumns = template;
+      if (!s.classList.contains('sw-hang')) continue;
+      // What is added can be wider than the terms from there to the end of the side: make room there.
+      const [own, ...cells] = [s, ...s.children].map((el) => el.getBoundingClientRect());
+      const left = s.classList.contains('sw-hang-l');
+      const over = Math.max(0, ...cells.map((c) => (left ? own.left - c.left : c.right - own.right)));
+      if (over) s.style[left ? 'paddingLeft' : 'paddingRight'] = `${(over / parseFloat(getComputedStyle(s).fontSize)).toFixed(3)}em`;
+    }
   }
   board.classList.remove('es-measure');
 }
@@ -196,7 +206,7 @@ const PHONE = window.matchMedia('(max-width: 640px)');
 function draw(writes = true) {
   const before = rows;
   rows = boardRows(work, check);
-  drag.drop();
+  crossing.drop();
   chalk.clear();
   chalk.startPart(0);
   chalk.pin('es-task v4-task', `<span class="v4-no">${problemNo}</span><span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
@@ -245,12 +255,8 @@ function draw(writes = true) {
 const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slot]')];
 /** Puts the cursor in the first box marked wrong, or else the first empty one. */
 function focusBox() {
-  if (work.phase === 'place' && !work.hidden && isSum(work.move) && !work.what && !$('choices').hidden) {
-    $('choices').firstElementChild.focus({ preventScroll: true });
-    return true;
-  }
   const all = slots();
-  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-token], [data-sign], [data-pick]');
+  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick], [data-token], [data-sign]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -275,26 +281,25 @@ for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id ===
 
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
-  one: 'What number is hiding there?', share: 'What is being multiplied?', pairs: 'Fill in each pair.', like: 'Which terms are alike?', groups: 'Put the like terms together.', spread: 'Every term needs it.',
+  one: 'What number is hiding there?', share: 'What is being multiplied?', like: 'Which terms are alike?', spread: 'Every term needs it.',
   common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {
   const stage = stageOf(work);
+  if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return `What\u2019s the opposite of ${termText(termAt(work, work.tap))}?`;
   return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
 }
-// What to add or subtract, and what to do instead of a sign that doesn't help.
+// What to do instead of multiplying or dividing when that doesn't help, and the ways to work out a fraction.
 function drawChoices() {
-  const whats = work.phase === 'place' && isSum(work.move) && !work.what ? whatsOf(work) : [];
   // A number picked up to cross out can be split instead.
-  const n = drag?.held ? couldSplit(work, drag.held) : 0;
-  const list = whats.length ? whats : n ? [{ kind: drag.held, id: 'split', label: `Split ${n} instead`, badge: '\u00b7' }] : [...swapsOf(work), ...simplifyChoices(work)];
+  const n = crossing?.held ? couldSplit(work, crossing.held) : 0;
+  const list = n ? [{ kind: crossing.held, id: 'split', label: `Split ${n} instead`, badge: '\u00b7' }] : [...swapsOf(work), ...simplifyChoices(work)];
   $('choices').hidden = !list.length;
   $('choices').replaceChildren(...list.map(({ id, kind = '', label, badge }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'v4-opt';
-    if (whats.length) b.dataset.what = id;
-    else Object.assign(b.dataset, { sign: id, kind });
+    Object.assign(b.dataset, { sign: id, kind });
     const key = document.createElement('span');
     key.className = 'v4-key';
     key.setAttribute('aria-hidden', 'true');
@@ -304,7 +309,6 @@ function drawChoices() {
     b.append(key, words);
     return b;
   }));
-  $('choices').classList.toggle('sw-three', whats.length > 2);
 }
 const stepNo = () => work.lines.filter((q) => q.op).length + 1;
 let finishTimer = 0; // until there is nothing left to finish
@@ -321,11 +325,11 @@ function updateControls() {
   $('moves').hidden = phase !== 'pick' || ready;
   // Offered whenever the variable can cancel out, so the buttons don't give the answer away.
   for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
-  // The in-between lines that are only dragged or crossed out go on by themselves.
+  // The in-between lines that are only tapped or crossed out go on by themselves.
   const typed = Object.values(work.vals).some((v) => String(v).trim());
   const like = stageOf(work)?.kind === 'like' ? stageOf(work) : null;
-  const dragging = Boolean(stageOf(work) && !like && !stageOf(work).vals && !(canType(stageOf(work)) && typed));
-  $('submit').hidden = !typing || dragging || (like && !like.picked.length) || (phase === 'place' && !work.hidden && !typed);
+  const tapping = needsTap(work) || Boolean(stageOf(work) && !like && !stageOf(work).vals && !(canType(stageOf(work)) && typed));
+  $('submit').hidden = !typing || tapping || (like && !like.picked.length) || (phase === 'place' && !work.hidden && !typed);
   $('submit').textContent = phase === 'result' && work.mode === 'step' && (!stageOf(work) || canType(stageOf(work))) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
@@ -348,7 +352,7 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? ({ cut: 'What cancels?', share: 'Tap it' }[stageOf(work).kind] ?? 'Drag') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : 'Pick a move');
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : tapping ? (stageOf(work)?.kind === 'cut' ? 'What cancels?' : 'Tap it') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : 'Pick a move');
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
@@ -426,7 +430,11 @@ function submitWork() {
   const phase = work.phase;
   const finished = submitStep(work);
   if (work.tone === 'err') { wrong(`Step ${work.lines.length}`); return; }
-  if (!finished) { hush(); refresh(); return; }
+  if (!finished) {
+    if (work.praise) say(work.praise, 'You found the opposite'); else hush();
+    refresh();
+    return;
+  }
   Object.assign(line, { tries, hinted });
   const why = `You finished step ${work.lines.indexOf(line) + 1}`;
   if (work.mode === 'step') {
@@ -488,12 +496,12 @@ board.addEventListener('input', (e) => {
   if (work.phase === 'result' && (!stage || canType(stage))) updateControls(); // a fraction can be simplified as soon as it is typed
   if (work.phase === 'place' && !work.hidden) {
     // The other boxes for like terms go away, and come back when this one is emptied.
-    if (isSum(work.move)) for (const { id, hidden } of allBoxes(work)) $(`sw-${id}`).closest('.sw-slot').hidden = hidden;
+    if (isSum(work.move)) for (const { id, hidden } of allBoxes(work)) $(`sw-${id}`)?.closest('.sw-slot').toggleAttribute('hidden', hidden);
     askPlace(work);
     updateControls();
   }
 });
-const drag = createDrag({ board, onDrop: putIn, onHold: drawChoices, onTap: (id) => tapSplits(work, id) && splitUp(id), isCalm: () => CALM });
+const crossing = createCross({ board, onPair: crossOff, onHold: drawChoices, onTap: (id) => tapSplits(work, id) && splitUp(id) });
 /** Opens the boxes to split a number, or says why it can't be. */
 function splitUp(id) {
   forgetWipe();
@@ -502,22 +510,20 @@ function splitUp(id) {
   else { hush(); refresh(false); }
   return true;
 }
-/** Puts a piece in a spot. Returns whether it went there. */
-function putIn(token, spot) {
-  if (!['place', 'result'].includes(work.phase)) return false;
+/** Crosses out two numbers, or says why they don't cancel. */
+function crossOff(one, two) {
+  if (work.phase !== 'result') return;
   forgetWipe();
-  const cutting = stageOf(work)?.kind === 'cut';
-  const why = drop(work, token, spot);
+  const why = cross(work, one, two);
   if (why) {
-    // Trying a spot is how you find out, so it isn't counted as a wrong answer.
+    // Trying two is how you find out, so it isn't counted as a wrong answer.
     react('nod');
-    say(why, cutting ? 'You crossed out two things' : 'You put a piece on the board', 'think', { kind: 'meh' });
+    say(why, 'You crossed out two things', 'think', { kind: 'meh' });
     updateControls();
-    return false;
+    return;
   }
   hush();
   refresh();
-  return true;
 }
 board.addEventListener('click', (e) => {
   if (e.target.closest('.es-zoom')) return;
@@ -528,15 +534,6 @@ board.addEventListener('click', (e) => {
     signs.setAttribute('aria-expanded', String(open));
     signs.nextElementSibling.hidden = !open;
     chalk.drawMarks();
-    return;
-  }
-  const flip = e.target.closest('[data-flip]');
-  if (flip) {
-    const at = [...board.querySelectorAll('[data-flip]')].indexOf(flip);
-    flipSign(work, flip.dataset.flip);
-    hush();
-    refresh(false);
-    board.querySelectorAll('[data-flip]')[at]?.focus({ preventScroll: true });
     return;
   }
   const term = e.target.closest('[data-pick]')?.dataset.pick;
@@ -552,7 +549,6 @@ board.addEventListener('click', (e) => {
     return;
   }
   const sign = e.target.closest('[data-sign]');
-  const spot = e.target.closest('.sw-full');
   if (sign) {
     const c = stageOf(work).cells.find((q) => q.id === sign.dataset.sign);
     c.sign = c.sign === '-' ? '+' : '-';
@@ -560,13 +556,10 @@ board.addEventListener('click', (e) => {
     sign.textContent = c.sign === '-' ? '−' : '+';
     sign.removeAttribute('aria-invalid');
     sign.setAttribute('aria-label', `The sign: ${c.sign === '-' ? 'minus' : 'plus'}. Press to change it`);
-  } else if (spot) {
-    takeOut(work, spot.dataset.spot);
-    refresh();
   }
 });
 $('choices').addEventListener('click', (e) => {
-  const { what, sign, kind } = e.target.closest('button')?.dataset ?? {};
+  const { sign, kind } = e.target.closest('button')?.dataset ?? {};
   if (sign === 'split') { splitUp(kind); return; }
   if (sign === 'simple') {
     const why = saySimple(work);
@@ -574,7 +567,8 @@ $('choices').addEventListener('click', (e) => {
   } else if (sign === 'type') typeInstead(work);
   else if (sign === 'open') openSimplify(work, kind);
   if (['simple', 'type', 'open'].includes(sign)) { hush(); refresh(false); return; }
-  if (what) chooseWhat(work, what); else if (sign) chooseSign(work, sign, kind); else return;
+  if (!sign) return;
+  swapMove(work, sign);
   hush();
   refresh();
 });

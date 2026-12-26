@@ -1,44 +1,39 @@
-// Adding and subtracting on both sides: what kind of term the student is working with, and which boxes that
-// opens. No DOM, unit tested.
+// Adding the opposite to both sides: which box is open, and what the opposite makes. No DOM, unit tested.
 //
-// w.what is 'n' (a constant), 'x' (a term with the variable) or 'both'. w.signs has the sign of each kind,
-// '+' or '-': the button's to start with, and with both, 24 can be added while x is subtracted.
-import { hasLetter, isZero } from '../../js/lib/terms.js';
+// w.tap is the term the student tapped to turn into 0, such as R1, and w.zero whether its opposite is under it, so
+// that the other side has its turn.
+import { isZero, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current } from '../../showing-work/js/work.js';
 
 export const filled = (w, id) => Boolean(String(w.vals[id] ?? '').trim());
-const kindOf = (w, t) => (hasLetter(t.k, w.v) ? 'x' : 'n');
 const real = (t) => Boolean(t) && t.k !== 'g' && !isZero(t);
+const sideOf = (w, s) => columns(current(w)[s], w.literal);
 
-/** The kinds of term there are to add or subtract: 'n' and 'x'. */
-export const kindsOn = (w) => ['n', 'x'].filter((kind) => SIDES.some((s) => current(w)[s].some((t) => real(t) && kindOf(w, t) === kind)));
-export const chosen = (w) => (w.what === 'both' ? kindsOn(w) : w.what ? [w.what] : []);
+/** The terms of the line that can be turned into 0, as ids: L0, R1. */
+export const canClear = (w) => SIDES.flatMap((s) => sideOf(w, s).flatMap((t, i) => (real(t) ? [s + i] : [])));
+/** The term with an id, or undefined. */
+export const termAt = (w, id) => sideOf(w, id[0])[Number(id.slice(1))];
 
 /**
- * The boxes under a side: { id, i, t, kind, hidden }. There is one under every term of the kind chosen, and one at
- * the end (t is null) when the side has none of that kind. Once a term has something under it, the boxes under its
- * like terms are hidden, since an amount goes in once on each side.
+ * What is added, with its sign: + 65, or + (\u22126) for a negative one. html writes the term as HTML.
+ */
+export const addText = (t, write = termText) => (t.v.p < 0 ? `+ (${write(t)})` : `+ ${write(t)}`);
+/** A term and what is added to it: \u221265 + 65, or 6 + (\u22126). */
+export const pairText = ([t, by], write = termText) => `${write(t)} ${addText(by, write)}`;
+
+/**
+ * The boxes under a side: { id, i, t, hidden }. The first one is under the term that was tapped. Once its opposite is
+ * there, the other side has a box under each like term, or at the end (t is null) when it has none. After one of
+ * them has something in it, the rest are hidden, since it goes in once.
  */
 export function sumBoxes(w, s) {
-  const line = current(w);
-  const kinds = chosen(w);
-  const cols = columns(line[s], w.literal);
-  const missing = kinds.filter((kind) => !cols.some((t) => real(t) && kindOf(w, t) === kind));
-  const boxes = cols.flatMap((t, i) => {
-    if (t?.k === 'g') return [];
-    if (real(t)) return kinds.includes(kindOf(w, t)) ? [{ id: s + i, i, t, kind: kindOf(w, t) }] : [];
-    // The empty column. In a literal equation there can be constants of another kind, such as + b beside + c.
-    const kind = missing[0] ?? (w.literal && kinds.includes('n') ? 'n' : '');
-    return kind ? [{ id: s + i, i, t: null, kind }] : [];
-  });
-  return boxes.map((b) => ({ ...b, hidden: !filled(w, b.id) && boxes.some((q) => q.id !== b.id && b.t && q.t?.k === b.t.k && filled(w, q.id)) }));
+  if (!w.tap) return [];
+  const t = termAt(w, w.tap);
+  if (w.tap[0] === s) return [{ id: w.tap, i: Number(w.tap.slice(1)), t, hidden: false }];
+  if (!w.zero) return [];
+  const cols = sideOf(w, s);
+  const like = cols.flatMap((q, i) => (real(q) && q.k === t.k ? [{ id: s + i, i, t: q }] : []));
+  const boxes = like.length ? like : cols.flatMap((q, i) => (!q || isZero(q) ? [{ id: s + i, i, t: null }] : [])).slice(0, 1);
+  return boxes.map((b) => ({ ...b, hidden: !filled(w, b.id) && boxes.some((q) => q.id !== b.id && filled(w, q.id)) }));
 }
 export const allBoxes = (w) => SIDES.flatMap((s) => sumBoxes(w, s).map((b) => ({ ...b, s })));
-/** What is under both sides so far, for each kind: { kind, amount, sign, L, R }. L and R say which sides have it. */
-export function sumsSoFar(w) {
-  const boxes = allBoxes(w).filter((b) => filled(w, b.id));
-  return chosen(w).flatMap((kind) => {
-    const own = boxes.filter((b) => b.kind === kind);
-    return own.length ? [{ kind, amount: w.vals[own[0].id], sign: w.signs[kind] ?? '', L: own.some((b) => b.s === 'L'), R: own.some((b) => b.s === 'R') }] : [];
-  });
-}
