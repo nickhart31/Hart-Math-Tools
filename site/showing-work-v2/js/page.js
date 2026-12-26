@@ -12,8 +12,12 @@ import { createChalkboard } from '../../equation-steps-v4/js/board/chalkboard.js
 import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
 import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
-import { MOVES, chooseMove, conclude, current, fix, isolated, newWork, setValue, togglePick } from '../../showing-work/js/work.js';
-import { canRetype, isSlip, review, setMode, stepBack, submitStep, tally } from './steps.js';
+import { conclude, current, isolated, newWork, setValue } from '../../showing-work/js/work.js';
+import { stageOf } from './build.js';
+import { createDrag } from './drag.js';
+import {
+  MOVES, canRetype, chooseSign, drop, fixStep, review, setMode, signsOf, startMove, stepBack, submitStep, takeOut, tally,
+} from './steps.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
 import {
   ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
@@ -110,12 +114,13 @@ const chalk = createChalkboard({
   marks: drawMarks,
   back: $('back'),
   isDone: () => work?.phase === 'solved',
+  ink: '.es-expr, .v4-wide',
 });
 const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
 openWith($('settings-open'), $('settings'));
 openWith($('rules-open'), $('rules'), { onOpen: () => drawKey($('rules')) });
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
-createZoom({ board, dialog: $('zoom'), marks: drawMarks });
+createZoom({ board, dialog: $('zoom'), marks: drawMarks, open: '.v4-why' });
 const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, canMove: () => settings.move, onHint: giveHint });
 
 function say(text, why, expr = 'happy', how = {}) {
@@ -178,6 +183,7 @@ function headHtml(row) {
 function draw(writes = true) {
   const before = rows;
   rows = boardRows(work, check);
+  drag.drop();
   chalk.clear();
   chalk.startPart(0);
   chalk.pin('es-task v4-task', `<span class="v4-no">${problemNo}</span><span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
@@ -195,9 +201,10 @@ function draw(writes = true) {
       return;
     }
     if (row.kind === 'verdict') { chalk.cell('es-verdict', `<span>${row.html}</span>`, u); return; }
-    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}`;
+    if (row.kind === 'wide') { chalk.cell('v4-side v4-wide', keepSigns(row.html), u); return; }
+    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.side ? ' v4-side' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}`;
     const l = chalk.cell(`es-l${cls}`, row.l, u);
-    chalk.cell(`es-eq${cls}`, row.kind === 'op' ? '' : '=', u);
+    chalk.cell(`es-eq${cls}`, row.kind === 'op' || row.side ? '' : '=', u);
     const r = chalk.cell(`es-r${cls}`, row.r + (row.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
     if (row.live) l.dataset.fade = r.dataset.fade = ''; // boxes to type in appear at once
   });
@@ -212,8 +219,9 @@ function draw(writes = true) {
 const slots = () => [...board.querySelectorAll('[data-slot]')];
 /** Puts the cursor in the first box marked wrong, or else the first empty one. */
 function focusBox() {
+  if (work.phase === 'place' && work.unsigned && !$('signs').hidden) { $('signs').firstElementChild.focus({ preventScroll: true }); return true; }
   const all = slots();
-  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick]');
+  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-token], [data-sign]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -224,7 +232,6 @@ function markWrong() {
 }
 
 // ---- The controls ----
-const BADGE = { distribute: '( )', combine: '≡', '+': '+', '-': '−', '*': '×', '/': '÷' };
 function moveButton(id, label, badge, onPick, cls = '') {
   const b = document.createElement('button');
   b.type = 'button';
@@ -234,25 +241,55 @@ function moveButton(id, label, badge, onPick, cls = '') {
   b.addEventListener('click', onPick);
   $('moves').append(b);
 }
-for (const m of MOVES) moveButton(m.id, m.label.replace(/^[+−×÷] /, ''), BADGE[m.id], () => pickMove(m.id));
+for (const m of MOVES) moveButton(m.id, m.label, m.badge, () => pickMove(m.id));
 for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id === 'all' ? '∞' : '∅', () => pickVerdict(id), ' sw-verdict');
 
+// What the line under the board says after a wrong try, while Delta says what was wrong.
+const TRY_AGAIN = {
+  one: 'What number is hiding there?', pairs: 'Fill in each pair.', groups: 'Put the like terms together.', spread: 'It goes in front of every term.',
+  common: 'Make the bottoms match.', write: 'Write it as a product.', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
+};
+// The signs to choose from for what was brought down.
+function drawSigns(show) {
+  const amount = Object.values(work.vals).find((v) => String(v).trim()) ?? '';
+  $('signs').hidden = !show || !amount;
+  if ($('signs').hidden) return;
+  $('signs').replaceChildren(...signsOf(work).map(([id, label, badge]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'v4-opt';
+    b.dataset.sign = id;
+    b.setAttribute('aria-pressed', String(!work.unsigned && work.move === id));
+    const key = document.createElement('span');
+    key.className = 'v4-key';
+    key.setAttribute('aria-hidden', 'true');
+    key.textContent = badge;
+    const words = document.createElement('span');
+    words.textContent = `${label} ${amount}`;
+    b.append(key, words);
+    return b;
+  }));
+  $('signs').classList.toggle('sw-ask', work.unsigned);
+}
 const stepNo = () => work.lines.filter((q) => q.op).length + 1;
 let finishTimer = 0; // until there is nothing left to finish
 function updateControls() {
   const { phase } = work;
-  const typing = ['combine', 'place', 'result'].includes(phase);
+  const typing = ['place', 'result'].includes(phase);
   const done = phase === 'solved';
   const ready = work.mode === 'end' && phase === 'pick' && Boolean(current(work).verdict || isolated(current(work), work.v));
-  const count = phase === 'place' ? work.msg : typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? { combine: 'click the like terms.', result: current(work).op?.move === 'distribute' ? 'multiply each term inside.' : 'what is left?' }[phase] : work.msg}`
+  const count = typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? TRY_AGAIN[stageOf(work)?.kind ?? phase] : work.msg}`
     : phase === 'review' ? 'One step needs another look.' : done ? (current(work).verdict ? 'Solved.' : 'Solved and checked.')
       : ready ? 'Ready to check your work?' : `Step ${stepNo()}: what would you do next?`;
-  $('count').textContent = phase === 'place' && work.tone === 'err' ? `Step ${work.lines.length}: type it on both sides.` : keepSigns(count);
+  $('count').textContent = keepSigns(count);
+  drawSigns(phase === 'place' && !work.hidden);
   $('moves').hidden = phase !== 'pick' || ready;
   // Offered whenever the variable can cancel out, so the buttons don't give the answer away.
   for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
-  $('submit').hidden = !typing;
-  $('submit').textContent = phase === 'result' && work.mode === 'step' ? 'Check this step' : 'Next';
+  // The in-between lines that are only dragged or crossed out go on by themselves.
+  const dragging = Boolean(stageOf(work) && !stageOf(work).vals);
+  $('submit').hidden = !typing || dragging || (phase === 'place' && work.unsigned && !work.hidden);
+  $('submit').textContent = phase === 'result' && work.mode === 'step' && !stageOf(work) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
   $('undo').hidden = phase === 'review';
@@ -262,7 +299,7 @@ function updateControls() {
   $('hint').hidden = !settings.coach || done || phase === 'review';
   $('hint').classList.toggle('v4-glow', tries > 1 && !hinted);
   $('new').classList.toggle('secondary', !done);
-  $('pad').hidden = !settings.pad || !['place', 'result'].includes(phase);
+  $('pad').hidden = !settings.pad || !slots().length;
   $('feedback').hidden = settings.coach || !feedback.text;
   $('feedback').textContent = keepSigns(feedback.text);
   $('feedback').className = `v4-fb v4-fb-${feedback.kind}`;
@@ -274,12 +311,13 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : phase === 'review' ? 'Fix it' : ready || typing ? 'Check' : 'Pick a move');
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? (stageOf(work).kind === 'cut' ? 'Cross out' : 'Drag') : ready || typing ? 'Check' : 'Pick a move');
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
   const main = ['submit', 'review', 'fix'].map($).find((b) => !b.hidden);
   if (main) { main.click(); return; }
+  if (work.phase === 'result') { submitWork(); return; }
   $('moves').classList.remove('v4-look');
   void $('moves').offsetWidth;
   $('moves').classList.add('v4-look');
@@ -301,8 +339,8 @@ function pickMove(id) {
   if (work.phase !== 'pick') return;
   tray.tuck();
   forgetWipe();
-  const label = MOVES.find((m) => m.id === id).label.replace(/^[+−×÷] /, '');
-  chooseMove(work, id);
+  const { label } = MOVES.find((m) => m.id === id);
+  startMove(work, id);
   if (work.tone === 'err') {
     react('nod');
     say(`${work.msg} Pick another move.`, `You picked ${label}`, 'think', { kind: 'meh' });
@@ -323,7 +361,7 @@ function pickVerdict(id) {
   refresh();
 }
 function wrong(why) {
-  if (isSlip(work.msg)) say(work.msg, why, 'think', { kind: 'meh' });
+  if (work.slip) say(work.msg, why, 'think', { kind: 'meh' });
   else {
     tries++;
     misses++;
@@ -345,7 +383,7 @@ function finishIfSolved(why) {
   return true;
 }
 function submitWork() {
-  if (!['combine', 'place', 'result'].includes(work.phase)) return;
+  if (!['place', 'result'].includes(work.phase)) return;
   forgetWipe();
   const line = current(work);
   const phase = work.phase;
@@ -375,14 +413,14 @@ $('review').addEventListener('click', () => {
   refresh();
 });
 $('fix').addEventListener('click', () => {
-  fix(work);
+  fixStep(work);
   newStep();
   tries = 1; // checked once already
   say(work.msg, 'You went back to fix a step', 'think', { kind: 'wrong' });
   refresh();
 });
 $('undo').addEventListener('click', () => {
-  const typing = ['combine', 'place', 'result'].includes(work.phase);
+  const typing = ['place', 'result'].includes(work.phase);
   clearTimeout(partyTimer);
   party = '';
   stepBack(work);
@@ -392,17 +430,67 @@ $('undo').addEventListener('click', () => {
   refresh(false);
 });
 
+// Boxes in the in-between work keep what is typed with it (b:); the rest is the first version's.
 board.addEventListener('input', (e) => {
   const { slot } = e.target.dataset;
   if (!slot) return;
   e.target.removeAttribute('aria-invalid');
-  setValue(work, slot, e.target.value);
+  const stage = stageOf(work);
+  if (slot.startsWith('b:') && stage) {
+    stage.vals[slot.slice(2)] = e.target.value;
+    work.bad = work.bad.filter((id) => id !== slot);
+  } else setValue(work, slot, e.target.value);
+  if (work.phase === 'place') drawSigns(!work.hidden);
 });
+const drag = createDrag({ board, onDrop: putIn, isCalm: () => CALM });
+/** Puts a piece in a spot. Returns whether it went there. */
+function putIn(token, spot) {
+  if (!['place', 'result'].includes(work.phase)) return false;
+  forgetWipe();
+  const cutting = stageOf(work)?.kind === 'cut';
+  const why = drop(work, token, spot);
+  if (why) {
+    // Trying a spot is how you find out, so it isn't counted as a wrong answer.
+    react('nod');
+    say(why, cutting ? 'You crossed out two things' : 'You put a piece on the board', 'think', { kind: 'meh' });
+    updateControls();
+    return false;
+  }
+  hush();
+  refresh();
+  return true;
+}
 board.addEventListener('click', (e) => {
-  const pick = e.target.closest('[data-pick]');
-  if (!pick || pick.closest('.es-zoom')) return;
-  togglePick(work, pick.dataset.pick);
-  pick.setAttribute('aria-pressed', String(work.picked.includes(pick.dataset.pick)));
+  if (e.target.closest('.es-zoom')) return;
+  // As on the v4 board: tapping a signed answer in the side work shows the sign rule it used.
+  const signs = e.target.closest('.v4-signs');
+  if (signs) {
+    const open = signs.getAttribute('aria-expanded') !== 'true';
+    signs.setAttribute('aria-expanded', String(open));
+    signs.nextElementSibling.hidden = !open;
+    chalk.drawMarks();
+    return;
+  }
+  const sign = e.target.closest('[data-sign]');
+  const spot = e.target.closest('.sw-full');
+  if (sign) {
+    const c = stageOf(work).cells.find((q) => q.id === sign.dataset.sign);
+    c.sign = c.sign === '-' ? '+' : '-';
+    work.bad = [];
+    sign.textContent = c.sign === '-' ? '−' : '+';
+    sign.removeAttribute('aria-invalid');
+    sign.setAttribute('aria-label', `The sign: ${c.sign === '-' ? 'minus' : 'plus'}. Press to change it`);
+  } else if (spot) {
+    takeOut(work, spot.dataset.spot);
+    refresh();
+  }
+});
+$('signs').addEventListener('click', (e) => {
+  const sign = e.target.closest('button')?.dataset.sign;
+  if (!sign) return;
+  chooseSign(work, sign);
+  hush();
+  refresh();
 });
 // Enter goes to the next box that has to be filled, then checks.
 board.addEventListener('keydown', (e) => {

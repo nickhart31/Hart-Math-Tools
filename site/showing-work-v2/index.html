@@ -36,16 +36,6 @@
       </div>
       <p class="v4-tip" id="tray-tip" hidden>This row tucks away when you start. <span aria-hidden="true">☰</span><span class="v4-hide">The menu button</span> on the board brings it back.</p>
     </header>
-    <!-- Grainy chalk: a little wobble on the edges, and a few specks where the chalk skipped. -->
-    <svg class="es-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <filter id="es-chalk" x="-10%" y="-20%" width="120%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="wobble"/>
-        <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/>
-        <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="8" result="grain"/>
-        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.75" result="specks"/>
-        <feComposite in="drawn" in2="specks" operator="in"/>
-      </filter>
-    </svg>
     <div class="es-boardcol" id="boardcol">
       <!-- The board: the problem stays at the top, and the work scrolls under it. -->
       <div class="es-board-wrap" id="frame">
@@ -93,6 +83,8 @@
         </div>
         <p class="v4-fb" id="feedback" role="status" hidden></p>
         <div class="v4-opts v4-opts-many" id="moves" role="group" aria-label="Moves"></div>
+        <!-- What to do with the amount that was brought down: add or subtract it, multiply or divide by it. -->
+        <div class="v4-opts" id="signs" role="group" aria-label="What to do with it" hidden></div>
         <!-- Types in the boxes on the board, so a tablet's keyboard doesn't cover it. -->
         <div class="sw-pad" id="pad" role="group" aria-label="Number pad" hidden></div>
         <button type="button" class="v4-next" id="submit" hidden>Check this step</button>
@@ -161,6 +153,8 @@
                 <li><span class="v4-chip" aria-hidden="true"><span class="v4-c" data-ring="x">−12<i class="es-var">x</i></span></span> <span>Variable terms, circled</span></li>
                 <li><span class="v4-chip" aria-hidden="true"><span class="v4-c" data-box="n">+36</span></span> <span>Constants, boxed</span></li>
                 <li><span class="v4-chip" aria-hidden="true"><span class="v4-slash">+3</span></span> <span>The pair that cancels to 0, slashed</span></li>
+                <li><span class="v4-chip" aria-hidden="true"><span class="v4-cancel" data-one="1">6</span></span> <span>A number that divides out, crossed out, with what is left of it</span></li>
+                <li><span class="v4-chip" aria-hidden="true"><span class="sw-tile">−3<i class="es-var">x</i></span></span> <span>A piece to drag, with the sign in front of it. You can also tap it, then tap where it goes.</span></li>
               </ul>
             </section>
           </div>

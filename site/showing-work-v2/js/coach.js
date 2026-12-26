@@ -2,9 +2,10 @@
 // it in Node. The rules' own messages (work.js) say what is wrong with a step; Delta adds the encouragement.
 import { factorOf, hasLetter, isZero, sideText, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current, isolated, resultCells } from '../../showing-work/js/work.js';
-import { makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/steps.js';
+import { factored, makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/steps.js';
 import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coach.js';
-import { canceled } from './steps.js';
+import { gcd, lcdOf, leftOf, size, spotsOf, stageOf } from './build.js';
+import { canceled } from './cancels.js';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 const list = (words) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
@@ -42,6 +43,67 @@ export function verdictSummary(w) {
 
 export const OUT_OF_HINTS = 'That\'s all my hints for this part. Give it a try!';
 
+// Hints for the in-between work: what the lines v4 writes there are for, then what goes where.
+function stageHints(w, stage) {
+  const line = current(w);
+  switch (stage.kind) {
+    case 'one': {
+      const { t } = stage.groups.find(({ s, i }) => !String(stage.vals[s + i] ?? '').trim()) ?? stage.groups[0];
+      return [`Something is multiplying (${sideText(t.items)}), even with no number written. What number times a term leaves the same size?`,
+        `Type 1. ${termText(t)} is the same as ${t.v.p < 0 ? '\u2212' : ''}1(${sideText(t.items)}).`];
+    }
+    case 'pairs': {
+      const g = stage.groups.find(({ s, i, n }) => Array.from({ length: n }, (_, p) => `${s}${i}p${p}`).some((p) => !stage.spots[`${p}a`] || !stage.spots[`${p}b`])) ?? stage.groups[0];
+      const [f, items] = [stage.tokens[`${g.s}${g.i}f`], line[g.s][g.i].items];
+      return [`Follow the arrows: ${termText(f)} multiplies every term inside. A term\u2019s sign is the one to its left, and it comes along.`,
+        `Make ${list(items.map((u) => `(${signed(f)})(${signed(u)})`))}.`];
+    }
+    case 'groups': {
+      const g = stage.groups.find(({ s, idx }) => idx.some((_, p) => !stage.spots[`${s}${idx[0]}g${p}`])) ?? stage.groups[0];
+      return ['Like terms are on the same side of the = sign and have the same letters. Numbers with no letter go together too. Each one brings the sign to its left.',
+        `On the ${sideName(g.s)} side, ${list(g.idx.map((i) => signed(line[g.s][i])))} go in one group.`];
+    }
+    case 'spread': {
+      const id = spotsOf(stage).find((q) => !stage.spots[q]) ?? spotsOf(stage)[0];
+      return ['Every term on both sides gets multiplied, even the ones with no fraction, or the sides stop being equal.',
+        `Drag ${termText(stage.tokens[`${id[0]}by`])} in front of ${termText(line[id[0]][Number(id.slice(1))])}.`];
+    }
+    case 'common': {
+      const { terms } = stage.work[0];
+      const n = lcdOf(terms);
+      return ['Fractions can be added when the bottoms match. What number do both bottoms go into?',
+        `Use ${n} for the bottoms: ${list(terms.map((t) => `${termText(size({ k: 'n', v: t.v }))} is ${Math.abs(t.v.p) * (n / t.v.q)}/${n}`))}.`];
+    }
+    case 'write': {
+      const c = stage.cells.find((q) => (q.asksTop && !stage.vals[`${q.id}t`]) || (q.asksBottom && !stage.vals[`${q.id}b`])) ?? stage.cells.find((q) => q.asksSign && !q.sign);
+      if (!c) return ['Look at each box again.', 'Press Next, and I\u2019ll check them.'];
+      if (!(c.asksTop || c.asksBottom)) return [`Look at the signs: ${signed(c.front)} divided by ${signed(c.by)}.`, `${c.negative ? 'Different signs make a negative' : 'Same signs make a positive'}. Tap the sign until it shows ${c.negative ? '\u2212' : '+'}.`];
+      const parts = factored(c.top, c.bottom);
+      const show = (q) => q.map((f) => f.n).join(' \u00b7 ');
+      return [`What number goes into both ${c.top} and ${c.bottom}? Write it as part of the product.`,
+        `${list([c.asksTop && `${c.top} is ${show(parts.top)}`, c.asksBottom && `${c.bottom} is ${show(parts.bottom)}`].filter(Boolean))}.${c.asksSign ? ` ${c.negative ? 'Different signs make a negative' : 'Same signs make a positive'}.` : ''}`];
+    }
+    default: {
+      const pair = stage.pairs?.find((p) => !p.cut);
+      if (pair) {
+        const t = columns(line[pair.s], line.literal)[pair.i];
+        const under = line.op.cells[pair.s].find((c) => c.i === pair.i).t;
+        return ['A number and its opposite add to 0. Do you see a pair like that, one above the other?', `Tap ${termText(t)}, then ${signed(under)} under it.`];
+      }
+      for (const c of stage.cells) {
+        for (const a of c.tops) {
+          const b = c.bottoms.find((q) => (a.label ? a.to === undefined : gcd(leftOf(a), leftOf(q)) > 1));
+          if (b) {
+            const [x, y] = a.label ? [termText(a.label), termText(b.label)] : [leftOf(a), leftOf(b)];
+            return ['A number on the top cancels with one on the bottom of the same fraction when something goes into both.', `Tap ${x} on the top, then ${y} on the bottom.`];
+          }
+        }
+      }
+      return [];
+    }
+  }
+}
+
 /** Two hints for what the student is doing now: one that points the way, then one that says what to do. */
 export function hintsFor(w) {
   const line = current(w);
@@ -55,29 +117,27 @@ export function hintsFor(w) {
     const move = nextMove(st, w.v, 'clear');
     return stepHints(move && makeStep(st, w.v, move));
   }
-  if (w.phase === 'combine') {
-    const like = SIDES.map((s) => [s, line[s].filter((t, i) => t.k !== 'g' && !isZero(t) && line[s].some((q, j) => j !== i && q.k === t.k && !isZero(q)))]).find(([, ts]) => ts.length);
-    if (!like) return [];
-    const [s, ts] = like;
-    const same = ts.filter((t) => t.k === ts[0].k);
-    return ['Like terms are on the same side of the = sign and have the same letters. Numbers with no letter go together too.',
-      `On the ${sideName(s)} side, ${list(same.map((t) => termText(t)))} are like terms. Click them, then press Next.`];
-  }
   if (w.phase === 'place') {
+    if (w.hidden) return [`Something is multiplying ${w.v}, even with no number written. What number times ${w.v} is still ${w.v}?`, `Type 1. \u2212${w.v} is the same as \u22121${w.v}.`];
     const sum = w.move === '+' || w.move === '-';
+    const amount = Object.values(w.vals).find((q) => String(q).trim());
     if (!sum) {
-      const x = SIDES.flatMap((s) => line[s]).find((t) => hasLetter(t.k, w.v));
-      return [`Pick a number that leaves ${w.v} with no number in front, or gets rid of a fraction.`,
-        w.move === '/' && x ? `The ${w.v} term is ${termText(x)}. Divide both sides by the number multiplying ${w.v}, and keep its sign.` : 'Use a number every bottom number divides into. Type the same one on both sides.'];
+      const st = solvedState({ L: line.L, R: line.R }, w.v) ? null : nextMove({ L: line.L, R: line.R }, w.v, 'clear');
+      const move = st && ['div', 'clear'].includes(st.id) ? makeStep({ L: line.L, R: line.R }, w.v, st) : null;
+      if (!move) return [`Multiplying or dividing works best when ${w.v} is by itself on one side with a number.`, 'Press Different move, and see what else you could do first.'];
+      return stepHints(move);
     }
+    if (w.unsigned && amount) return [`You want the pair to make 0. Would adding ${amount} or subtracting ${amount} do that?`, 'Pick the sign that is the opposite of the one the term already has.'];
     const terms = SIDES.flatMap((s) => (line[s].length > 1 ? line[s].map((t) => ({ s, t })) : [])).filter(({ t }) => t.k !== 'g' && !isZero(t));
-    const fits = terms.find(({ t }) => (w.move === '+' ? t.v.p < 0 : t.v.p > 0));
-    const size = fits && termText({ ...fits.t, v: { ...fits.t.v, p: Math.abs(fits.t.v.p) } });
-    return [`Which term do you want to turn into 0? ${w.move === '+' ? 'Adding' : 'Subtracting'} the same amount makes it cancel.`,
-      fits ? `${w.move === '+' ? 'Add' : 'Subtract'} ${size}: type ${size} under ${termText(fits.t)}, and under its like term (or in the empty box) on the other side.`
-        : `Nothing here cancels when you ${w.move === '+' ? 'add' : 'subtract'}. Press Different move and try the opposite.`];
+    const { t } = terms.find((q) => q.t.k === 'n' || !hasLetter(q.t.k, w.v)) ?? terms[0] ?? {};
+    if (!t) return ['Is there a term you could turn into 0?', 'Press Different move, and see what else you could do.'];
+    const what = termText(size(t));
+    return ['Which term do you want to turn into 0? Adding its opposite makes it cancel.',
+      `Drag ${termText(t)} down under itself and choose ${t.v.p < 0 ? 'add' : 'subtract'}. Then put ${what} under its like term, or in the empty box, on the other side.`];
   }
   if (w.phase === 'result') {
+    const stage = stageOf(w);
+    if (stage) return stageHints(w, stage);
     const asks = SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && c.term).map((c) => ({ ...c, s })));
     const c = asks.find((q) => w.bad.includes(q.id)) ?? asks.find((q) => !String(w.vals[q.id] ?? '').trim()) ?? asks[0];
     if (!c) return [];
@@ -101,7 +161,7 @@ export function greeting(eq, rng = Math.random) {
   const all = [...eq.left, ...eq.right];
   const look = all.some((t) => t.k === 'g') ? 'I see parentheses.'
     : SIDES.every((s) => eq[s === 'L' ? 'left' : 'right'].some((t) => hasLetter(t.k, x))) ? `${x} is on both sides.` : `The goal is to get ${x} by itself.`;
-  return `${pick(rng, ['New problem!', 'Here\'s a fresh one.', 'Let\'s try this one.'])} ${look} Pick a move, then type your work on the board.`;
+  return `${pick(rng, ['New problem!', 'Here\'s a fresh one.', 'Let\'s try this one.'])} ${look} Pick a move, then build each line on the board.`;
 }
 
 /** What Delta says when a step is right. tries: how many wrong tries it took. streak: steps right first time in a row. */
