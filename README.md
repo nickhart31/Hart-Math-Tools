@@ -403,6 +403,8 @@ showing-work-v2/
 - **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`): each term after dividing, a
   number times a fraction when clearing or distributing, and any fraction typed as an answer, such as 18/12, all use
   the same factor boxes (`cutHtml` in `view.js`). A right answer that isn't simplified is offered them once.
+- **Adding and subtracting** writes what is under each term beside it, −14 − 2 = 2x + 2 − 2, before the student works it
+  out. v4 goes straight from the stacked amounts to the answer.
 - **Multiplying and dividing** go around the whole side first: a box in front of each side in parentheses, or under one
   fraction line for each side. Any number can be dragged or typed, except 0. With more than one term on a side, the
   student then gives it to every term.

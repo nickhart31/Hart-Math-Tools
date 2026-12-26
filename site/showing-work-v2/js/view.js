@@ -343,6 +343,12 @@ function resultSide(w, line, s, n, after) {
   return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '), list.length > 1 ? ' sw-many' : '')).join(''));
 }
 
+// −14 − 2 = 2x + 2 − 2: what was put under each term, written on the line beside it.
+function besideTerms(line, s) {
+  const cells = line.op.cells[s];
+  return columns(line[s], line.literal).flatMap((t, i) => [...(t && !isZero(t) ? [t] : []), ...cells.filter((c) => c.i === i).map((c) => c.t)]);
+}
+
 // The rows between a move and what is left. Returns whether what is left is typed in one of them.
 function buildRows(w, line, stage, full, add) {
   const { build, op } = line;
@@ -372,6 +378,10 @@ function buildRows(w, line, stage, full, add) {
     const live = Boolean(stage && !stage.extra);
     const skipped = !live && !has('sign') && build?.stages.every((q) => q.extra || q.kind !== 'cut' || !q.log.length);
     if ((has('cut') || has('sign')) && !spread && !skipped) add(live ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live, ...both((s) => workSide(w, line, s, stage)) });
+  }
+  if (isSum(op.move) && !stage?.pairs && !line.issue) {
+    const [l, r] = SIDES.map((s) => besideTerms(line, s));
+    add('beside', { kind: 'eq', prod: l.length + r.length > 5, l: plainSide(l), r: plainSide(r) });
   }
   if (has('common') && !stage?.pairs && stage?.kind !== 'groups') {
     const live = stage?.kind === 'common';
