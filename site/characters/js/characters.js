@@ -60,6 +60,19 @@ function glove(kind, x, y, angle = 0, { line = '#333', scale = 1, mirror = false
   </g>`;
 }
 
+// A cowboy hat, tipped a little to one side, for the point of Delta's triangle at (100, 20).
+function cowboyHat(band) {
+  const edge = '#4a2c14';
+  return `<g transform="translate(0 -2) rotate(-6 100 40)">
+          <path d="M72,40 C73,24 77,8 85,4 C92,1 96,8 101,9 C106,8 110,1 117,4 C125,8 129,24 130,40 Z" fill="#a9713c" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M101,10 Q99,17 101,24 M88,12 Q86,18 87,24 M114,12 Q116,18 115,24" fill="none" stroke="${edge}" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+          <path d="M80,22 Q81,13 86,9" fill="none" stroke="#dcae78" stroke-width="3" stroke-linecap="round"/>
+          <path d="M73.4,28 Q101,35 128.6,28 L130,40 Q101,45 72,40 Z" fill="#2fb3a3" stroke="${band}" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M45,25 C52,38 76,37 101,40 C126,37 150,38 157,25 C163,41 134,52 101,52 C68,52 39,41 45,25 Z" fill="#b87d45" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M53,37 C64,43 80,44 96,45" fill="none" stroke="#dcae78" stroke-width="2.6" stroke-linecap="round"/>
+        </g>`;
+}
+
 // Glove fingers drawn as thick round strokes: an outline pass, then white on top.
 function fingerStrokes(list, line) {
   const seg = ([x1, y1, x2, y2, w = 7], width) => `<path d="M${x1},${y1} L${x2},${y2}" stroke-width="${width}" stroke-linecap="round"/>`;
@@ -236,7 +249,7 @@ const delta = {
   waveArm: 'arm-front',
   waveLift: 0,
   waveHand: 'open',
-  // look 'coach' (v4 Equation Steps): the clipboard is held in front on a longer arm, and the other
+  // look 'coach' (the chalkboard pages): a cowboy hat, the clipboard held in front on a longer arm, and the other
   // hand is open, ready to wave.
   build(look) {
     const c = { color: '#2a9d8f', line: '#164a44', shoe: '#2a9d8f' };
@@ -258,6 +271,15 @@ const delta = {
         <g transform="rotate(6 180 150)">${board}
         </g>
         ${glove('grip', 170, 158, 180 + 12, { line: L })}`);
+    const cap = `<!-- cap, tipped a little to one side -->
+        <g transform="translate(0 -6) rotate(-7 100 40)">
+        <path d="M74,40 Q74,6 101,6 Q128,6 128,40 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M101,6 L101,40 M88,10 Q83,25 85,40 M114,10 Q119,25 117,40" fill="none" stroke="${L}" stroke-width="1.6" opacity="0.5"/>
+        <path d="M82,16 Q88,10 96,10" fill="none" stroke="#c6fbf3" stroke-width="3" stroke-linecap="round"/>
+        <path d="M120,35 Q146,28 158,40 Q142,50 118,43 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M72,40 H128" stroke="${L}" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="101" cy="6" r="4.2" fill="#2fb3a3" stroke="${L}" stroke-width="2.5"/>
+        </g>`;
     return `
       <defs>${gradient('cs-delta-body', '#5fd1c2', '#2a9d8f', '#1d7a6f')}${gradient('cs-delta-cap', '#6fdccd', '#2fb3a3', '#22897c')}
         <linearGradient id="cs-delta-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef6f3"/></linearGradient>
@@ -290,15 +312,7 @@ const delta = {
           cx: 92, eyeY: 133, gap: 28, eye: { rx: 10, ry: 12.5, iris: '#2b5a54' }, browY: 113,
           mouthY: 150, mouthW: 32, line: L, cheeks: [[64, 153], [120, 153]], drop: [124, 100],
         })}
-        <!-- cap, tipped a little to one side -->
-        <g transform="translate(0 -6) rotate(-7 100 40)">
-        <path d="M74,40 Q74,6 101,6 Q128,6 128,40 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M101,6 L101,40 M88,10 Q83,25 85,40 M114,10 Q119,25 117,40" fill="none" stroke="${L}" stroke-width="1.6" opacity="0.5"/>
-        <path d="M82,16 Q88,10 96,10" fill="none" stroke="#c6fbf3" stroke-width="3" stroke-linecap="round"/>
-        <path d="M120,35 Q146,28 158,40 Q142,50 118,43 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M72,40 H128" stroke="${L}" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="101" cy="6" r="4.2" fill="#2fb3a3" stroke="${L}" stroke-width="2.5"/>
-        </g>
+        ${coach ? cowboyHat(L) : cap}
       </g>
       ${coach
         ? arm('arm-front', 50, 122, 14, 112, c, glove('wide', 12, 110, -8, { line: L, mirror: true }), { elbow: [30, 140] })
