@@ -16,7 +16,7 @@ import { conclude, current, isolated, newWork, setValue } from '../../showing-wo
 import { finishSplit, splitSoFar, stageOf } from './build.js';
 import { createDrag } from './drag.js';
 import {
-  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, isSum, needsSign, review, setMode, signsOf, split, startMove, stepBack, submitStep, takeOut, tally, tapSplits, whatsOf,
+  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, flipSign, isSum, review, setMode, split, startMove, stepBack, submitStep, swapsOf, takeOut, tally, tapSplits, whatsOf,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
@@ -220,8 +220,8 @@ function draw(writes = true) {
 const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slot]')];
 /** Puts the cursor in the first box marked wrong, or else the first empty one. */
 function focusBox() {
-  if (work.phase === 'place' && !work.hidden && (needsSign(work) || (isSum(work.move) && !work.what)) && !$('choices').hidden) {
-    ($('choices').querySelector('[aria-pressed="false"]') ?? $('choices').firstElementChild).focus({ preventScroll: true });
+  if (work.phase === 'place' && !work.hidden && isSum(work.move) && !work.what && !$('choices').hidden) {
+    $('choices').firstElementChild.focus({ preventScroll: true });
     return true;
   }
   const all = slots();
@@ -257,22 +257,19 @@ function tryAgain() {
   const stage = stageOf(work);
   return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[stage?.kind ?? work.phase];
 }
-// What to add or subtract, and then the signs to choose from for what was brought down.
+// What to add or subtract, and what to do instead of a sign that doesn't help.
 function drawChoices() {
   const whats = work.phase === 'place' && isSum(work.move) && !work.what ? whatsOf(work) : [];
   // A number picked up to cross out can be split instead.
   const n = drag?.held ? couldSplit(work, drag.held) : 0;
-  const list = whats.length ? whats : n ? [{ kind: drag.held, id: 'split', label: `Split ${n} instead`, badge: '\u00b7', on: false }] : signsOf(work);
+  const list = whats.length ? whats : n ? [{ kind: drag.held, id: 'split', label: `Split ${n} instead`, badge: '\u00b7' }] : swapsOf(work);
   $('choices').hidden = !list.length;
-  $('choices').replaceChildren(...list.map(({ id, kind = '', label, badge, on }) => {
+  $('choices').replaceChildren(...list.map(({ id, kind = '', label, badge }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'v4-opt';
     if (whats.length) b.dataset.what = id;
-    else {
-      Object.assign(b.dataset, { sign: id, kind });
-      b.setAttribute('aria-pressed', String(on));
-    }
+    else Object.assign(b.dataset, { sign: id, kind });
     const key = document.createElement('span');
     key.className = 'v4-key';
     key.setAttribute('aria-hidden', 'true');
@@ -283,7 +280,6 @@ function drawChoices() {
     return b;
   }));
   $('choices').classList.toggle('sw-three', whats.length > 2);
-  $('choices').classList.toggle('sw-ask', !whats.length && needsSign(work));
 }
 const stepNo = () => work.lines.filter((q) => q.op).length + 1;
 let finishTimer = 0; // until there is nothing left to finish
@@ -302,7 +298,7 @@ function updateControls() {
   for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
   // The in-between lines that are only dragged or crossed out go on by themselves.
   const dragging = Boolean(stageOf(work) && !stageOf(work).vals);
-  $('submit').hidden = !typing || dragging || (phase === 'place' && !work.hidden && (needsSign(work) || !Object.values(work.vals).some((v) => String(v).trim())));
+  $('submit').hidden = !typing || dragging || (phase === 'place' && !work.hidden && !Object.values(work.vals).some((v) => String(v).trim()));
   $('submit').textContent = phase === 'result' && work.mode === 'step' && !stageOf(work) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
@@ -504,6 +500,15 @@ board.addEventListener('click', (e) => {
     signs.setAttribute('aria-expanded', String(open));
     signs.nextElementSibling.hidden = !open;
     chalk.drawMarks();
+    return;
+  }
+  const flip = e.target.closest('[data-flip]');
+  if (flip) {
+    const at = [...board.querySelectorAll('[data-flip]')].indexOf(flip);
+    flipSign(work, flip.dataset.flip);
+    hush();
+    refresh(false);
+    board.querySelectorAll('[data-flip]')[at]?.focus({ preventScroll: true });
     return;
   }
   const sign = e.target.closest('[data-sign]');

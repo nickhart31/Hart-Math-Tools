@@ -9,13 +9,13 @@ import { columns, conclude, current, lineText, newWork, resultCells, setValue, S
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, spotsOf, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { amounts, canRetype, chooseSign, chooseWhat, drop, review, signsOf, split, tapSplits, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
+import { MOVES, amounts, canRetype, chooseSign, chooseWhat, drop, flipSign, review, split, tapSplits, startMove, stepBack, submitStep, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
 const fill = (w, vals) => { if (stageOf(w)) build(w); for (const [id, v] of Object.entries(vals)) setValue(w, id, v); return submitStep(w); };
 /** Starts to add, subtract, multiply or divide, with the sign already chosen. */
-const down = (w, sign) => { startMove(w, sign === '+' || sign === '-' ? '+-' : '*/'); if (w.phase !== 'place' || w.hidden) return; if (sign === '+' || sign === '-') { if (!w.what) chooseWhat(w, 'both'); for (const kind of ['n', 'x']) chooseSign(w, sign, kind); } else chooseSign(w, sign); };
+const down = (w, sign) => { startMove(w, sign); if (w.phase === 'place' && (sign === '+' || sign === '-') && !w.what) chooseWhat(w, 'both'); };
 /** Does the in-between work the way the board asks for it, a piece at a time. */
 function build(w, check = () => {}) {
   for (let guard = 0; guard < 60 && stageOf(w); guard++) {
@@ -84,7 +84,7 @@ test('going back from what is left opens the boxes under both sides again', () =
   stepBack(w); // then one amount at a time, then the choice of what to subtract, then the move
   assert.deepEqual(w.vals, { L1: '8' });
   stepBack(w);
-  assert.deepEqual(signsOf(w), []);
+  assert.deepEqual(w.vals, {});
   stepBack(w);
   assert.equal(w.what, '');
   stepBack(w);
@@ -151,10 +151,9 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
   assert.deepEqual(readProduct('5 · 6'), [5, 6]);
   assert.equal(readProduct('5.'), null);
   const w = newWork({ left: [X(6)], right: [N(30)] });
-  startMove(w, '*/');
+  startMove(w, '/');
   assert.equal(drop(w, 'L0', 'L0'), '');
   assert.equal(w.vals.L0, '6');
-  chooseSign(w, '/');
   drop(w, 'L0', 'R0');
   submitStep(w);
   const stage = stageOf(w);
@@ -179,7 +178,7 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
 });
 
 test('a fraction can be split as far as the student likes, and one split at a time taken back', () => {
-  const start = () => { const w = newWork({ left: [X(6)], right: [N(30)] }); startMove(w, '*/'); drop(w, 'L0', 'L0'); chooseSign(w, '/'); drop(w, 'L0', 'R0'); submitStep(w); drop(w, 'L0t0', 'L0b0'); return w; };
+  const start = () => { const w = newWork({ left: [X(6)], right: [N(30)] }); startMove(w, '/'); drop(w, 'L0', 'L0'); drop(w, 'L0', 'R0'); submitStep(w); drop(w, 'L0t0', 'L0b0'); return w; };
   const cut = (w, id, ...ns) => { assert.equal(split(w, id), ''); ns.forEach((n, i) => { stageOf(w).vals[`f${i}`] = String(n); }); submitStep(w); assert.notEqual(w.tone, 'err', w.msg); };
   const right = (w) => stageOf(w).cells.find((c) => c.id === 'R0');
   const nums = (w) => [right(w).tops, right(w).bottoms].map((l) => l.map((f) => f.n));
@@ -205,7 +204,7 @@ test('a fraction can be split as far as the student likes, and one split at a ti
 
 test('a split opens one box at a time until the numbers make it', () => {
   const w = newWork({ left: [X(3)], right: [N(24)] });
-  startMove(w, '*/'); drop(w, 'L0', 'L0'); chooseSign(w, '/'); drop(w, 'L0', 'R0'); submitStep(w);
+  startMove(w, '/'); drop(w, 'L0', 'L0'); drop(w, 'L0', 'R0'); submitStep(w);
   const go = (...ns) => { if (stageOf(w).splitting) stepBack(w); assert.equal(split(w, 'R0t0'), ''); ns.forEach((n, i) => { stageOf(w).vals[`f${i}`] = String(n); }); return splitSoFar(stageOf(w)).open; };
   assert.deepEqual([go(), go(8), go(8, 3), go(2), go(2, 2), go(2, 2, 2), go(2, 2, 2, 3)], [1, 2, 2, 2, 3, 4, 4]);
   assert.deepEqual([go(1), go(5), go(24), go(8, 5), go(12, '', 2), go('8.3'), go('2.2')], [1, 1, 1, 2, 3, 1, 2]);
@@ -255,7 +254,7 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
   submitStep(w);
   assert.equal(stageOf(w).kind, 'pairs');
   const x = newWork({ left: [X(-1)], right: [N(5)] });
-  startMove(x, '*/');
+  startMove(x, '/');
   assert.equal(x.hidden, 'L0');
   assert.deepEqual(amounts(x, 'L', 0), {});
   setValue(x, 'h:L0', '1');
@@ -264,28 +263,30 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
   assert.equal(x.vals.L0, '−1');
 });
 
-test('the sign of a dragged term is chosen, and one that makes no 0 is explained once', () => {
+test('the button sets the sign, and one that makes no 0 is explained once, with the other one offered', () => {
+  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add', 'Subtract', 'Multiply', 'Divide']);
   const w = newWork({ left: [X(2), N(24)], right: [N(10)] });
-  startMove(w, '+-');
-  chooseWhat(w, 'both');
+  startMove(w, '+');
+  chooseWhat(w, 'n');
   assert.match(drop(w, 'L1', 'L0'), /not like terms/);
   drop(w, 'L1', 'L1');
-  assert.match(w.msg, /add 24 or subtract/);
-  chooseSign(w, '+', 'n');
   drop(w, 'L1', 'R0');
+  assert.deepEqual(swapsOf(w), []);
   submitStep(w);
   assert.equal(w.phase, 'place');
   assert.match(w.msg, /24 \+ 24 doesn.t make 0/);
+  assert.deepEqual(swapsOf(w).map((q) => q.label), ['Subtract 24 instead']);
   chooseSign(w, '-', 'n');
+  assert.deepEqual([swapsOf(w), boardRows(w)[0].title], [[], 'Subtract from both sides']);
   submitStep(w);
   assert.equal(stageOf(w).kind, 'cut');
   const v = newWork({ left: [X(6)], right: [N(30)] });
-  startMove(v, '*/');
+  startMove(v, '*');
   drop(v, 'L0', 'L0');
   drop(v, 'L0', 'R0');
-  chooseSign(v, '*');
   submitStep(v);
   assert.match(v.msg, /6x times 6 is 36x/);
+  assert.deepEqual(swapsOf(v).map((q) => q.label), ['Divide by 6 instead']);
   submitStep(v); // and can still be done
   assert.equal(v.phase, 'result');
 });
@@ -293,7 +294,7 @@ test('the sign of a dragged term is chosen, and one that makes no 0 is explained
 test('boxes open only under the kind of term that was chosen', () => {
   const open = (w) => SIDES.flatMap((s) => sumBoxes(w, s).filter((b) => !b.hidden).map((b) => b.id));
   const w = newWork({ left: [X(3), N(5), N(24)], right: [X(1), N(-6)] });
-  startMove(w, '+-');
+  startMove(w, '-');
   assert.deepEqual(open(w), []);
   chooseWhat(w, 'x');
   assert.deepEqual(open(w), ['L0', 'R0']);
@@ -306,24 +307,25 @@ test('boxes open only under the kind of term that was chosen', () => {
   setValue(w, 'L2', ' '); // taken out again
   assert.deepEqual(open(w), ['L1', 'L2', 'R1']);
   const v = newWork({ left: [X(3), N(24)], right: [X(1)] });
-  startMove(v, '+-');
+  startMove(v, '-');
   chooseWhat(v, 'n');
   assert.deepEqual(open(v), ['L1', 'R1']); // one at the end of a side with no constant
 });
 
 test('a constant can be added while a variable term is subtracted', () => {
   const w = newWork({ left: [X(3), N(-24)], right: [X(1), N(6)] });
-  startMove(w, '+-');
+  startMove(w, '+');
   chooseWhat(w, 'both');
   drop(w, 'L1', 'L1');
-  chooseSign(w, '+', 'n');
   drop(w, 'L1', 'R1');
   assert.match(w.msg, /Now, which variable term/);
   drop(w, 'R0', 'R0');
-  submitStep(w);
-  assert.ok(w.slip); // x has no sign yet
-  chooseSign(w, '-', 'x');
   drop(w, 'R0', 'L0');
+  submitStep(w);
+  assert.deepEqual(swapsOf(w).map((q) => q.label), ['Subtract x instead']);
+  flipSign(w, 'x');
+  assert.equal(w.signs.n, '+');
+  assert.equal(boardRows(w)[0].title, 'Add and subtract on both sides');
   submitStep(w);
   assert.equal(w.phase, 'result', w.msg);
   stepBack(w); // everything is still there
@@ -378,10 +380,9 @@ function solveAll(eq) {
     if (solvedState({ L: line.L, R: line.R }, w.v) === 'gone') { conclude(w, eq.solution); break; }
     const move = nextMove({ L: line.L, R: line.R }, w.v, 'clear');
     const both = (sign, text) => {
-      startMove(w, '*/');
+      startMove(w, sign);
       hint(w);
       if (w.hidden) { setValue(w, `h:${w.hidden}`, '1'); submitStep(w); }
-      chooseSign(w, sign);
       fill(w, { L0: text, R0: text });
     };
     if (move.id === 'distribute' || move.id === 'combine') startMove(w, move.id);
@@ -395,17 +396,14 @@ function solveAll(eq) {
       const other = from === 'L' ? 'R' : 'L';
       const i = line[from].findIndex((t) => t.v.p && (move.id === 'add-x') === t.k.includes(w.v));
       const t = line[from][i];
-      startMove(w, '+-');
+      startMove(w, t.v.p > 0 ? '-' : '+');
       hint(w);
       const kind = move.id === 'add-x' ? 'x' : 'n';
       if (!w.what) chooseWhat(w, kind);
       hint(w);
-      // Dragged under itself, then the sign, then dragged to the other side.
+      // Dragged under itself, then dragged to the other side.
       assert.equal(drop(w, from + i, from + i), '');
       hint(w);
-      submitStep(w);
-      assert.ok(w.slip, 'asks for the sign');
-      chooseSign(w, t.v.p > 0 ? '-' : '+', kind);
       const cols = columns(line[other], line.literal);
       const j = cols.findIndex((q) => q && q.k === t.k);
       assert.equal(drop(w, from + i, other + (j < 0 ? cols.indexOf(null) : j)), '');

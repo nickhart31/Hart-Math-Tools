@@ -132,22 +132,31 @@ export function hintsFor(w) {
   if (w.phase === 'place') {
     if (w.hidden) return [`Something is multiplying ${w.v}, even with no number written. What number times ${w.v} is still ${w.v}?`, `Type 1. \u2212${w.v} is the same as \u22121${w.v}.`];
     const sum = w.move === '+' || w.move === '-';
-    const amount = sum ? sumsSoFar(w).find((q) => !q.sign)?.amount : '';
     if (!sum) {
       const st = solvedState({ L: line.L, R: line.R }, w.v) ? null : nextMove({ L: line.L, R: line.R }, w.v, 'clear');
       const move = st && ['div', 'clear'].includes(st.id) ? makeStep({ L: line.L, R: line.R }, w.v, st) : null;
       if (!move) return [`Multiplying or dividing works best when ${w.v} is by itself on one side with a number.`, 'Press Different move, and see what else you could do first.'];
+      // Multiplying or dividing by −1 both turn −x into x.
+      const other = st.id === 'div' ? '/' : '*';
+      const minusOne = SIDES.some((s) => line[s].some((t) => t.k === w.v && t.v.p === -1 && t.v.q === 1));
+      if (w.move !== other && !minusOne) return [`What would undo what is next to ${w.v}? Dividing undoes multiplying, and multiplying undoes dividing.`, `Go back, and pick ${other === '/' ? 'Divide' : 'Multiply'}.`];
       return stepHints(move);
     }
     if (sum && !w.what) return [`Look for what is keeping ${w.v} from being by itself. Is it a constant, or ${w.v} terms on both sides?`,
       `If ${w.v} is on both sides, start with the ${w.v} term. If it is on one side, choose the constant beside it.`];
-    if (amount) return [`You want the pair to make 0. Would adding ${amount} or subtracting ${amount} do that?`, 'Pick the sign that is the opposite of the one the term already has.'];
     const terms = SIDES.flatMap((s) => (line[s].length > 1 ? line[s].map((t) => ({ s, t })) : [])).filter(({ t }) => t.k !== 'g' && !isZero(t) && chosen(w).includes(hasLetter(t.k, w.v) ? 'x' : 'n'));
-    const { t } = terms.find((q) => q.t.k === 'n' || !hasLetter(q.t.k, w.v)) ?? terms[0] ?? {};
+    // One that the sign on the board turns into 0, if there is one.
+    const fits = ({ t }) => (t.v.p < 0 ? '+' : '-') === w.signs[hasLetter(t.k, w.v) ? 'x' : 'n'];
+    const order = [...terms.filter(fits), ...terms.filter((q) => !fits(q))];
+    const { t } = order.find((q) => fits(q) === fits(order[0]) && !hasLetter(q.t.k, w.v)) ?? order[0] ?? {};
     if (!t) return ['Is there a term you could turn into 0?', 'Press Different move, and see what else you could do.'];
     const what = termText(size(t));
+    const word = t.v.p < 0 ? 'add' : 'subtract';
+    if (!fits({ t }) && w.what !== 'both') {
+      return [`What would turn ${termText(t)} into 0, adding ${what} or subtracting it?`, `Go back, and pick ${t.v.p < 0 ? 'Add' : 'Subtract'}.`];
+    }
     return ['Which term do you want to turn into 0? Adding its opposite makes it cancel.',
-      `Drag ${termText(t)} down under itself and choose ${t.v.p < 0 ? 'add' : 'subtract'}. Then put ${what} under its like term, or in the box at the end, on the other side.`];
+      `Drag ${termText(t)} down under itself${fits({ t }) ? '' : `, and tap the sign in front of it to ${word} it`}. Then put ${what} under its like term, or in the box at the end, on the other side.`];
   }
   if (w.phase === 'result') {
     const stage = stageOf(w);
