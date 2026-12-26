@@ -264,7 +264,7 @@ for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id ===
 
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
-  one: 'What number is hiding there?', pairs: 'Fill in each pair.', like: 'Which terms are alike?', groups: 'Put the like terms together.', spread: 'Every term needs it.',
+  one: 'What number is hiding there?', share: 'What is being multiplied?', pairs: 'Fill in each pair.', like: 'Which terms are alike?', groups: 'Put the like terms together.', spread: 'Every term needs it.',
   common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {
@@ -337,7 +337,7 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? (stageOf(work).kind === 'cut' ? 'What cancels?' : 'Drag') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : 'Pick a move');
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? ({ cut: 'What cancels?', share: 'Tap it' }[stageOf(work).kind] ?? 'Drag') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : 'Pick a move');
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
