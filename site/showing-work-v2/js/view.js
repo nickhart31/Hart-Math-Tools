@@ -8,7 +8,7 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { allPlaced, groupSpots, isPrime, matches, leftOf, mostBoxes, pairOrder, pairSpots, size, splitSoFar, stageOf, withOne } from './build.js';
+import { allPlaced, canType, groupSpots, isPrime, matches, minusFor, leftOf, mostBoxes, pairOrder, pairSpots, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { MOVES, amounts, isSum } from './steps.js';
@@ -27,8 +27,8 @@ export const sideHtml = (terms) => sideText(terms, HTML);
 // number can go in it too. from: where what was typed is kept.
 function box(w, id, label, { prefix = '', suffix = '', required = false, drop = false, hidden = false, from = w.vals, cls = '' } = {}) {
   const bad = w.bad.includes(id);
-  // The answer boxes wait while a fraction is being simplified.
-  if (!id.includes(':') && w.phase === 'result' && stageOf(w)?.extra) return `<span class="sw-slot"><span class="sw-box sw-still${cls}">${esc(from[id])}</span>${suffix && `<span>${suffix}</span>`}</span>`;
+  // The answer boxes wait while a number is being split.
+  if (!id.includes(':') && w.phase === 'result' && (stageOf(w)?.extra || stageOf(w)?.splitting)) return `<span class="sw-slot">${prefix && `<span class="sw-sign">${prefix}</span>`}<span class="sw-box sw-still${cls}">${esc(from[id])}</span>${suffix && `<span>${suffix}</span>`}</span>`;
   return `<span class="sw-slot"${hidden ? ' hidden' : ''}>${prefix && `<span class="sw-sign">${prefix}</span>`}`
     + `<input class="sw-box${cls}" type="text" id="sw-${id}" data-slot="${id}"${drop ? ` data-spot="${id}"` : ''} value="${esc(from[id.replace(/^\w:/, '')])}" aria-label="${esc(label)}"${bad ? ' aria-invalid="true"' : ''}`
     + `${required ? ' data-required' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">${suffix && `<span>${suffix}</span>`}</span>`;
@@ -336,7 +336,7 @@ function resultSide(w, line, s, n, after) {
     else if (!c.ask) html = termHtml(c.term, j === 0);
     else {
       const from = c.factor ? 'What is in front of the parentheses' : `What is left${line[s][c.i] && line[s][c.i].k !== 'g' ? ` of ${termText(line[s][c.i])}` : ''}`;
-      html = box(w, c.id, `${from}, ${sideName(s)} side`, { required: true, suffix: c.factor ? `(${sideHtml(c.factor.items)})` : '' });
+      html = box(w, c.id, `${from}, ${sideName(s)} side${minusFor(line, c.id) ? ', after the minus' : ''}`, { required: true, prefix: minusFor(line, c.id) ? MINUS : '', suffix: c.factor ? `(${sideHtml(c.factor.items)})` : '' });
     }
     (at[c.i] ??= []).push(`<span>${html}</span>`);
   });
@@ -448,7 +448,7 @@ export function boardRows(w, check = null) {
     });
     const typedAbove = !state.placing && buildRows(w, line, stage, next?.raw ?? full, add);
     if (typedAbove || next) extras();
-    if (active && w.phase === 'result' && (!stage || stage.extra) && !typedAbove) add('result-live', { kind: 'eq', live: true, l: resultSide(w, line, 'L', n), r: resultSide(w, line, 'R', n) });
+    if (active && w.phase === 'result' && (!stage || stage.extra || canType(stage) || (stage.kind === 'cut' && stage.splitting)) && !typedAbove) add('result-live', { kind: 'eq', live: true, l: resultSide(w, line, 'L', n), r: resultSide(w, line, 'R', n) });
     if (!typedAbove && !next) extras();
     if (own?.id !== 'clear') addWork();
     if (next) {

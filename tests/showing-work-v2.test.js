@@ -324,7 +324,7 @@ test('any fraction can be worked out with the factor boxes, and never has to be'
   const shown = (w) => assert.ok(!/undefined|NaN|\[object/.test(JSON.stringify(boardRows(w))));
   // A typed answer that isn't simplified is right, and gets the boxes once.
   const w = begin({ left: [X(12)], right: [N(18)] }, '/', '12');
-  assert.deepEqual(labels(w), ['Type what\u2019s left instead']);
+  assert.deepEqual(labels(w), []);
   typeInstead(w);
   Object.assign(w.vals, { L0: 'x', R0: '18/12' });
   assert.deepEqual(labels(w), ['Simplify 18/12']);
@@ -389,6 +389,35 @@ test('any fraction can be worked out with the factor boxes, and never has to be'
   cutAll(c);
   fill(c, { L0: '3x', L1: '4', R0: '84' });
   assert.equal(lineText(current(c)), '3x + 4 = 84');
+});
+
+test('what is left can be typed without splitting, after the minus that is already written', () => {
+  const start = (left, right, by) => { const w = newWork({ left, right }); startMove(w, '/'); Object.assign(w.vals, { L0: by, R0: by }); submitStep(w); if (stageOf(w).kind === 'sign') { for (const c of stageOf(w).cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; submitStep(w); } return w; };
+  for (const eight of ['8', '-8', '\u22128']) {
+    const w = start([N(-16)], [X(2)], '2');
+    assert.equal(stageOf(w).kind, 'cut');
+    assert.match(w.msg, /Type what is left/);
+    assert.match(boardRows(w).at(-1).l, /sw-sign">\u2212/);
+    submitStep(w);
+    assert.ok(w.slip); // nothing typed yet
+    Object.assign(w.vals, { L0: '7', R0: 'x' });
+    submitStep(w);
+    assert.match(w.msg, /or tap a number to split it/);
+    assert.deepEqual([w.bad, w.vals.L0, stageOf(w).kind], [['L0'], '7', 'cut']);
+    w.vals.L0 = eight;
+    assert.ok(submitStep(w), w.msg);
+    assert.equal(lineText(current(w)), 'x = \u22128');
+  }
+  // What was typed is still there after a split is opened and closed, and 3/2 is right for 18/12.
+  const v = start([X(12)], [N(18)], '12');
+  v.vals.L0 = 'x';
+  split(v, 'R0t0');
+  boardRows(v);
+  stepBack(v);
+  assert.equal(v.vals.L0, 'x');
+  v.vals.R0 = '3/2';
+  assert.ok(submitStep(v), v.msg);
+  assert.equal(v.phase, 'solved');
 });
 
 test('boxes open only under the kind of term that was chosen', () => {
