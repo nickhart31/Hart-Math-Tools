@@ -112,7 +112,7 @@ function stageHints(w, stage) {
           }
         }
       }
-      return [];
+      return stage.typed ? ['Is there a number bigger than 1 that goes into both the top and the bottom?', 'There isn\u2019t one, so press It\u2019s already simplified.'] : [];
     }
   }
 }

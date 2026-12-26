@@ -16,7 +16,7 @@ import { conclude, current, isolated, newWork, setValue } from '../../showing-wo
 import { finishSplit, splitSoFar, stageOf } from './build.js';
 import { createDrag } from './drag.js';
 import {
-  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, flipSign, isSum, review, setMode, split, startMove, stepBack, submitStep, swapsOf, takeOut, tally, tapSplits, whatsOf,
+  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, flipSign, isSum, openSimplify, review, saySimple, setMode, simplifyChoices, split, startMove, stepBack, submitStep, swapsOf, takeOut, tally, tapSplits, typeInstead, whatsOf,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
@@ -262,7 +262,7 @@ function drawChoices() {
   const whats = work.phase === 'place' && isSum(work.move) && !work.what ? whatsOf(work) : [];
   // A number picked up to cross out can be split instead.
   const n = drag?.held ? couldSplit(work, drag.held) : 0;
-  const list = whats.length ? whats : n ? [{ kind: drag.held, id: 'split', label: `Split ${n} instead`, badge: '\u00b7' }] : swapsOf(work);
+  const list = whats.length ? whats : n ? [{ kind: drag.held, id: 'split', label: `Split ${n} instead`, badge: '\u00b7' }] : [...swapsOf(work), ...simplifyChoices(work)];
   $('choices').hidden = !list.length;
   $('choices').replaceChildren(...list.map(({ id, kind = '', label, badge }) => {
     const b = document.createElement('button');
@@ -458,6 +458,7 @@ board.addEventListener('input', (e) => {
       updateControls();
     }
   } else setValue(work, slot, e.target.value);
+  if (work.phase === 'result' && !stage) drawChoices(); // a fraction can be simplified as soon as it is typed
   if (work.phase === 'place' && !work.hidden) {
     // The other boxes for like terms go away, and come back when this one is emptied.
     if (isSum(work.move)) for (const { id, hidden } of allBoxes(work)) $(`sw-${id}`).closest('.sw-slot').hidden = hidden;
@@ -528,6 +529,12 @@ board.addEventListener('click', (e) => {
 $('choices').addEventListener('click', (e) => {
   const { what, sign, kind } = e.target.closest('button')?.dataset ?? {};
   if (sign === 'split') { splitUp(kind); return; }
+  if (sign === 'simple') {
+    const why = saySimple(work);
+    if (why) { say(why, 'You said it is simplified', 'think', { kind: 'meh' }); return; }
+  } else if (sign === 'type') typeInstead(work);
+  else if (sign === 'open') openSimplify(work, kind);
+  if (['simple', 'type', 'open'].includes(sign)) { hush(); refresh(false); return; }
   if (what) chooseWhat(work, what); else if (sign) chooseSign(work, sign, kind); else return;
   hush();
   refresh();

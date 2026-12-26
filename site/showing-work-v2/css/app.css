@@ -50,6 +50,7 @@ button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
 .sw-ghost { position: fixed; z-index: 50; pointer-events: none; padding: 0 0.22em; line-height: 1.35; white-space: nowrap; color: #23352c; background: #ffe082; border-radius: 8px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); will-change: transform; }
 .sw-back { transition: transform 0.24s ease-out; }
 .sw-part, .sw-together { white-space: nowrap; }
+.sw-still { display: inline-flex; align-items: center; justify-content: center; opacity: 0.75; } /* waiting while a fraction is simplified */
 .sw-small { width: 1.7em; }
 .v4-res .sw-box { margin-top: 0.25em; }
 .v4-side .sw-tile, .v4-side .sw-box { white-space: nowrap; }
