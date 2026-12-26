@@ -8,13 +8,14 @@ import { termText } from '../site/js/lib/terms.js';
 import { columns, conclude, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, spotsOf, stageOf } from '../site/showing-work-v2/js/build.js';
-import { amounts, canRetype, chooseSign, drop, review, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
+import { sumBoxes } from '../site/showing-work-v2/js/sums.js';
+import { amounts, canRetype, chooseSign, chooseWhat, drop, review, signsOf, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
 const fill = (w, vals) => { if (stageOf(w)) build(w); for (const [id, v] of Object.entries(vals)) setValue(w, id, v); return submitStep(w); };
 /** Starts to add, subtract, multiply or divide, with the sign already chosen. */
-const down = (w, sign) => { startMove(w, sign === '+' || sign === '-' ? '+-' : '*/'); if (w.phase === 'place' && !w.hidden) chooseSign(w, sign); };
+const down = (w, sign) => { startMove(w, sign === '+' || sign === '-' ? '+-' : '*/'); if (w.phase !== 'place' || w.hidden) return; if (sign === '+' || sign === '-') { if (!w.what) chooseWhat(w, 'both'); for (const kind of ['n', 'x']) chooseSign(w, sign, kind); } else chooseSign(w, sign); };
 /** Does the in-between work the way the board asks for it, a piece at a time. */
 function build(w, check = () => {}) {
   for (let guard = 0; guard < 60 && stageOf(w); guard++) {
@@ -89,6 +90,12 @@ test('going back from what is left opens the boxes under both sides again', () =
   stepBack(w);
   assert.equal(w.phase, 'place');
   assert.deepEqual(w.vals, { L1: '8', R0: '8' });
+  stepBack(w); // then one amount at a time, then the choice of what to subtract, then the move
+  assert.deepEqual(w.vals, { L1: '8' });
+  stepBack(w);
+  assert.deepEqual(signsOf(w), []);
+  stepBack(w);
+  assert.equal(w.what, '');
   stepBack(w);
   assert.equal(w.phase, 'pick');
   assert.equal(w.lines.length, 1);
@@ -192,7 +199,7 @@ test('pairs go in any order, with their signs, and a wrong one says why', () => 
   assert.equal(drop(w, 'L0_0', 'L0p1b'), '');
   assert.equal(stageOf(w), null);
   fill(w, { L0_0: '-10x', L0_1: '240' });
-  assert.deepEqual(written(w), ['−10(x−24)=5', '(−24)(−10)+240+(−10)(+x)−10x=5', '−10x+240=5']);
+  assert.deepEqual(written(w), ['−10(x−24)=5', '(−24)(−10)+240+(−10)(+1x)−10x=5', '−10x+240=5']);
 });
 
 test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
@@ -218,15 +225,16 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
 test('the sign of a dragged term is chosen, and one that makes no 0 is explained once', () => {
   const w = newWork({ left: [X(2), N(24)], right: [N(10)] });
   startMove(w, '+-');
+  chooseWhat(w, 'both');
   assert.match(drop(w, 'L1', 'L0'), /not like terms/);
   drop(w, 'L1', 'L1');
   assert.match(w.msg, /add 24 or subtract/);
-  chooseSign(w, '+');
+  chooseSign(w, '+', 'n');
   drop(w, 'L1', 'R0');
   submitStep(w);
   assert.equal(w.phase, 'place');
   assert.match(w.msg, /24 \+ 24 doesn.t make 0/);
-  chooseSign(w, '-');
+  chooseSign(w, '-', 'n');
   submitStep(w);
   assert.equal(stageOf(w).kind, 'cut');
   const v = newWork({ left: [X(6)], right: [N(30)] });
@@ -238,6 +246,50 @@ test('the sign of a dragged term is chosen, and one that makes no 0 is explained
   assert.match(v.msg, /6x times 6 is 36x/);
   submitStep(v); // and can still be done
   assert.equal(v.phase, 'result');
+});
+
+test('boxes open only under the kind of term that was chosen', () => {
+  const open = (w) => SIDES.flatMap((s) => sumBoxes(w, s).filter((b) => !b.hidden).map((b) => b.id));
+  const w = newWork({ left: [X(3), N(5), N(24)], right: [X(1), N(-6)] });
+  startMove(w, '+-');
+  assert.deepEqual(open(w), []);
+  chooseWhat(w, 'x');
+  assert.deepEqual(open(w), ['L0', 'R0']);
+  chooseWhat(w, 'both');
+  assert.deepEqual(open(w), ['L0', 'L1', 'L2', 'R0', 'R1']);
+  chooseWhat(w, 'n');
+  assert.deepEqual(open(w), ['L1', 'L2', 'R1']);
+  drop(w, 'L2', 'L2'); // 24 goes in once on each side
+  assert.deepEqual(open(w), ['L2', 'R1']);
+  setValue(w, 'L2', ' '); // taken out again
+  assert.deepEqual(open(w), ['L1', 'L2', 'R1']);
+  const v = newWork({ left: [X(3), N(24)], right: [X(1)] });
+  startMove(v, '+-');
+  chooseWhat(v, 'n');
+  assert.deepEqual(open(v), ['L1', 'R1']); // one at the end of a side with no constant
+});
+
+test('a constant can be added while a variable term is subtracted', () => {
+  const w = newWork({ left: [X(3), N(-24)], right: [X(1), N(6)] });
+  startMove(w, '+-');
+  chooseWhat(w, 'both');
+  drop(w, 'L1', 'L1');
+  chooseSign(w, '+', 'n');
+  drop(w, 'L1', 'R1');
+  assert.match(w.msg, /Now, which variable term/);
+  drop(w, 'R0', 'R0');
+  submitStep(w);
+  assert.ok(w.slip); // x has no sign yet
+  chooseSign(w, '-', 'x');
+  drop(w, 'R0', 'L0');
+  submitStep(w);
+  assert.equal(w.phase, 'result', w.msg);
+  stepBack(w); // everything is still there
+  assert.deepEqual([w.vals, w.signs], [{ L1: '24', R1: '24', R0: 'x', L0: 'x' }, { n: '+', x: '-' }]);
+  submitStep(w);
+  fill(w, { L0: '2x', L1: '0', R0: '0', R1: '30' });
+  assert.equal(lineText(current(w)), '2x = 30');
+  assert.equal(boardRows(w)[0].title, 'Subtract x and add 24 on both sides');
 });
 
 test('like terms are written with every sign, then more simply', () => {
@@ -303,12 +355,15 @@ function solveAll(eq) {
       const t = line[from][i];
       startMove(w, '+-');
       hint(w);
+      const kind = move.id === 'add-x' ? 'x' : 'n';
+      if (!w.what) chooseWhat(w, kind);
+      hint(w);
       // Dragged under itself, then the sign, then dragged to the other side.
       assert.equal(drop(w, from + i, from + i), '');
       hint(w);
       submitStep(w);
       assert.ok(w.slip, 'asks for the sign');
-      chooseSign(w, t.v.p > 0 ? '-' : '+');
+      chooseSign(w, t.v.p > 0 ? '-' : '+', kind);
       const cols = columns(line[other], line.literal);
       const j = cols.findIndex((q) => q && q.k === t.k);
       assert.equal(drop(w, from + i, other + (j < 0 ? cols.indexOf(null) : j)), '');

@@ -30,12 +30,15 @@ function oneStage(line) {
   const groups = SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' && isOne(size(factorOf(t))) ? [{ s, i, t }] : [])));
   return groups.length ? [{ kind: 'one', groups, vals: {} }] : [];
 }
+/** x and −x with the 1 written: 1x and −1x. */
+export const withOne = (t) => (t.k !== 'n' && t.k !== 'g' && t.v.q === 1 && Math.abs(t.v.p) === 1 ? { ...t, one: true } : t);
 function pairStage(line) {
   const tokens = {};
   const groups = SIDES.flatMap((s) => line[s].flatMap((t, i) => {
     if (t.k !== 'g') return [];
     tokens[`${s}${i}f`] = factorOf(t);
-    t.items.forEach((u, j) => { tokens[`${s}${i}_${j}`] = u; });
+    // x goes in its spot as +1x, so there is a number to multiply.
+    t.items.forEach((u, j) => { tokens[`${s}${i}_${j}`] = withOne(u); });
     return [{ s, i, n: t.items.length }];
   }));
   return { kind: 'pairs', tokens, spots: {}, groups };

@@ -16,8 +16,9 @@ import { conclude, current, isolated, newWork, setValue } from '../../showing-wo
 import { stageOf } from './build.js';
 import { createDrag } from './drag.js';
 import {
-  MOVES, canRetype, chooseSign, drop, fixStep, review, setMode, signsOf, startMove, stepBack, submitStep, takeOut, tally,
+  MOVES, askPlace, canRetype, chooseSign, chooseWhat, drop, fixStep, isSum, needsSign, review, setMode, signsOf, startMove, stepBack, submitStep, takeOut, tally, whatsOf,
 } from './steps.js';
+import { allBoxes } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
 import {
   ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
@@ -216,10 +217,13 @@ function draw(writes = true) {
   chalk.show(rows.length, writes ? 'write' : false);
 }
 
-const slots = () => [...board.querySelectorAll('[data-slot]')];
+const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slot]')];
 /** Puts the cursor in the first box marked wrong, or else the first empty one. */
 function focusBox() {
-  if (work.phase === 'place' && work.unsigned && !$('signs').hidden) { $('signs').firstElementChild.focus({ preventScroll: true }); return true; }
+  if (work.phase === 'place' && !work.hidden && (needsSign(work) || (isSum(work.move) && !work.what)) && !$('choices').hidden) {
+    ($('choices').querySelector('[aria-pressed="false"]') ?? $('choices').firstElementChild).focus({ preventScroll: true });
+    return true;
+  }
   const all = slots();
   const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-token], [data-sign]');
   to?.focus({ preventScroll: true });
@@ -249,27 +253,31 @@ const TRY_AGAIN = {
   one: 'What number is hiding there?', pairs: 'Fill in each pair.', groups: 'Put the like terms together.', spread: 'It goes in front of every term.',
   common: 'Make the bottoms match.', write: 'Write it as a product.', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
-// The signs to choose from for what was brought down.
-function drawSigns(show) {
-  const amount = Object.values(work.vals).find((v) => String(v).trim()) ?? '';
-  $('signs').hidden = !show || !amount;
-  if ($('signs').hidden) return;
-  $('signs').replaceChildren(...signsOf(work).map(([id, label, badge]) => {
+// What to add or subtract, and then the signs to choose from for what was brought down.
+function drawChoices() {
+  const whats = work.phase === 'place' && isSum(work.move) && !work.what ? whatsOf(work) : [];
+  const list = whats.length ? whats : signsOf(work);
+  $('choices').hidden = !list.length;
+  $('choices').replaceChildren(...list.map(({ id, kind = '', label, badge, on }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'v4-opt';
-    b.dataset.sign = id;
-    b.setAttribute('aria-pressed', String(!work.unsigned && work.move === id));
+    if (whats.length) b.dataset.what = id;
+    else {
+      Object.assign(b.dataset, { sign: id, kind });
+      b.setAttribute('aria-pressed', String(on));
+    }
     const key = document.createElement('span');
     key.className = 'v4-key';
     key.setAttribute('aria-hidden', 'true');
     key.textContent = badge;
     const words = document.createElement('span');
-    words.textContent = `${label} ${amount}`;
+    words.textContent = label;
     b.append(key, words);
     return b;
   }));
-  $('signs').classList.toggle('sw-ask', work.unsigned);
+  $('choices').classList.toggle('sw-three', whats.length > 2);
+  $('choices').classList.toggle('sw-ask', !whats.length && needsSign(work));
 }
 const stepNo = () => work.lines.filter((q) => q.op).length + 1;
 let finishTimer = 0; // until there is nothing left to finish
@@ -282,13 +290,13 @@ function updateControls() {
     : phase === 'review' ? 'One step needs another look.' : done ? (current(work).verdict ? 'Solved.' : 'Solved and checked.')
       : ready ? 'Ready to check your work?' : `Step ${stepNo()}: what would you do next?`;
   $('count').textContent = keepSigns(count);
-  drawSigns(phase === 'place' && !work.hidden);
+  drawChoices();
   $('moves').hidden = phase !== 'pick' || ready;
   // Offered whenever the variable can cancel out, so the buttons don't give the answer away.
   for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
   // The in-between lines that are only dragged or crossed out go on by themselves.
   const dragging = Boolean(stageOf(work) && !stageOf(work).vals);
-  $('submit').hidden = !typing || dragging || (phase === 'place' && work.unsigned && !work.hidden);
+  $('submit').hidden = !typing || dragging || (phase === 'place' && !work.hidden && (needsSign(work) || !Object.values(work.vals).some((v) => String(v).trim())));
   $('submit').textContent = phase === 'result' && work.mode === 'step' && !stageOf(work) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
@@ -440,7 +448,12 @@ board.addEventListener('input', (e) => {
     stage.vals[slot.slice(2)] = e.target.value;
     work.bad = work.bad.filter((id) => id !== slot);
   } else setValue(work, slot, e.target.value);
-  if (work.phase === 'place') drawSigns(!work.hidden);
+  if (work.phase === 'place' && !work.hidden) {
+    // The other boxes for like terms go away, and come back when this one is emptied.
+    if (isSum(work.move)) for (const { id, hidden } of allBoxes(work)) $(`sw-${id}`).closest('.sw-slot').hidden = hidden;
+    askPlace(work);
+    updateControls();
+  }
 });
 const drag = createDrag({ board, onDrop: putIn, isCalm: () => CALM });
 /** Puts a piece in a spot. Returns whether it went there. */
@@ -485,10 +498,9 @@ board.addEventListener('click', (e) => {
     refresh();
   }
 });
-$('signs').addEventListener('click', (e) => {
-  const sign = e.target.closest('button')?.dataset.sign;
-  if (!sign) return;
-  chooseSign(work, sign);
+$('choices').addEventListener('click', (e) => {
+  const { what, sign, kind } = e.target.closest('button')?.dataset ?? {};
+  if (what) chooseWhat(work, what); else if (sign) chooseSign(work, sign, kind); else return;
   hush();
   refresh();
 });
