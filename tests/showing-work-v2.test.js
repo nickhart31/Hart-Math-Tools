@@ -607,9 +607,20 @@ test('like terms are written with every sign, then more simply', () => {
   startMove(w, 'combine');
   for (const ids of [['L0', 'L3'], ['L1', 'L2']]) { for (const id of ids) assert.equal(pickTerm(w, id), ''); goOn(w); }
   assert.equal(stageOf(w), null); // the lines are written as soon as the groups are found
+  // Each group has a box in the next line, in its own color.
+  const last = () => boardRows(w).at(-1).l;
+  assert.match(last(), /sw-L1".*data-join="L0">\+.*sw-L0"/);
+  assert.match(last(), /sw-of-x.*sw-of-n/);
+  setValue(w, 'L0', '-7');
+  assert.match(last(), /data-join="L0" class="sw-later"/); // 5x \u22127, not 5x + \u22127
   fill(w, { L0: '7', L1: '5x' });
   assert.equal(lineText(current(w)), '5x + 7 = 22');
-  assert.deepEqual(written(w).slice(1, 3), ['(+8x+−3x)+(−5++12)=22', '(8x−3x)+5x+(−5+12)+7=22']);
+  assert.deepEqual(written(w).slice(1), ['(+8x+\u22123x)+(\u22125++12)=22', '(8x\u22123x)+(\u22125+12)=22', '5x+7=22']);
+  // A negative one is taken away, and a 0 is written before it is dropped.
+  const v = newWork({ left: [X(9), N(-7), X(-7), N(3)], right: [X(4), X(-4), N(2)] });
+  startMove(v, 'combine');
+  fill(v, { L0: '2x', L1: '-4', R0: '0' });
+  assert.deepEqual(written(v).slice(-2), ['2x\u22124=0+2', '2x\u22124=2']);
 });
 
 test('parentheses can be multiplied or divided on both sides without opening them', () => {

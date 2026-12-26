@@ -65,6 +65,13 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-small { --box: 1.7em; }
 .sw-box.sw-each, .v4-mult .sw-box.sw-each { --box: 1.5em; color: inherit; }
 .v4-res .sw-box { margin-top: 0.25em; }
+.es-stack .v4-prodrow .es-expr.sw-under { display: inline-block; } /* after its own = sign */
+.es-stack .v4-prodrow .sw-under > .sw-col + .sw-col { margin-left: 0.35em; }
+/* A group of like terms, its box and its work in the margin. */
+.sw-of-x { --own: var(--v4-x); }
+.sw-of-n { --own: var(--v4-n); }
+.v4-prod.sw-of-x, .v4-prod.sw-of-n, .sw-set :is(.sw-of-x, .sw-of-n), .sw-box:is(.sw-of-x, .sw-of-n) { color: var(--own); }
+.sw-box:is(.sw-of-x, .sw-of-n):not([aria-invalid]) { border-color: var(--own); }
 .v4-side .sw-tile, .v4-side .sw-box { white-space: nowrap; }
 .sw-own.v4-side { font-size: 0.85em; opacity: 1; }
 .sw-own.v4-side .es-expr { max-width: none; } /* three fractions stay inside their line */
@@ -91,19 +98,17 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-margin .sw-mfor { font-size: 0.68em; color: var(--es-note); margin: 0.2em 0; white-space: nowrap; }
 /* The work the student is on, and the box in the step that it is for. */
 .sw-sheet { position: relative; }
-.sw-sheet.sw-linked::before { content: ''; position: absolute; left: calc(-0.8rem - 3px); top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--es-note); }
-.sw-box.sw-linked { border: 2px solid var(--es-note); }
+.sw-sheet.sw-linked::before { content: ''; position: absolute; left: calc(-0.8rem - 3px); top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--own); }
+.sw-box.sw-linked:not([aria-invalid]) { border: 2px solid var(--own); }
 .sw-margin .sw-mrow { font-size: 0.85em; white-space: nowrap; margin: 0.25em 0; }
 .sw-mrow .sw-box { --box: 2.5em; }
 .sw-margin .sw-mask { font-size: 0.68em; color: var(--es-note); margin: 0.5em 0 0.6em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .sw-mtiles { display: inline-flex; flex-wrap: wrap; gap: 0.5em; font-size: 1.25em; color: var(--es-ink); }
 .sw-mtiles .sw-tile { margin: 0; padding: 0 0.35em; line-height: 1.5; }
-.sw-made { font-weight: 700; }
-.sw-made.v4-neg { color: var(--v4-neg); }
-.sw-made.v4-pos { color: var(--v4-pos); }
+.sw-made { font-weight: 700; color: var(--own); }
 /* Its answer on the way to its box, and the box it went in. */
-.sw-flying { --v4-neg: #ffa3a3; --v4-pos: #a9e8a0; position: fixed; z-index: 30; pointer-events: none; font-family: 'EsChalk', 'Segoe Print', cursive; line-height: 1.3; white-space: nowrap; }
-.sw-box.sw-copied { border: 2px solid var(--es-box); background: rgba(169, 232, 160, 0.25); }
+.sw-flying { --v4-x: #a8d8ff; --v4-n: #ffc98a; position: fixed; z-index: 30; pointer-events: none; font-family: 'EsChalk', 'Segoe Print', cursive; line-height: 1.3; white-space: nowrap; }
+.sw-box.sw-copied { border: 2px solid var(--own); background: rgba(255, 255, 255, 0.28); }
 .sw-box.sw-coming { color: transparent; }
 
 /* The step to look at again, when the work is checked at the end. */
@@ -131,6 +136,8 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
   /* What a step did goes under its work, so it doesn't push the work down when it is written. */
   .sw-app .es-board > * { order: calc(2 * var(--part)); }
   .sw-app .es-board > .v4-sum { order: calc(2 * var(--part) + 1); }
+  .v4-prodrow .es-expr.sw-under { display: inline-block; }
+  .v4-prodrow .sw-under > .sw-col + .sw-col { margin-left: 0.35em; }
   .sw-margin { grid-column: 1 / -1; font-size: 1.15em; }
   .sw-app .es-zoom-board > .sw-margin { order: 1; }
   .sw-margin > div { width: fit-content; margin: 0.2rem auto 0.5rem; }
@@ -152,6 +159,8 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
   .v4-bar, .es-menu, .es-fade, .es-back, .es-margin, .es-shelf, .es-ledge, .es-notes-tab, .es-dock, .es-beta, .es-swing, .es-thought, .es-zoombtn, .sw-app .v4-marks, .es-boxdraw { display: none !important; }
   .es-app, .es-boardcol, .es-board-wrap, .es-view, .es-scroll { display: block; position: static; height: auto; min-height: 0; overflow: visible; padding: 0; margin: 0; border: none; box-shadow: none; background: none; }
   .sw-app, .sw-app .es-board > * { --es-ink: #000; --es-note: #333; --es-op: #a11; --es-box: #000; --v4-m: #a11; --v4-pos: #060; --v4-neg: #a11; --v4-n: #333; --v4-branch: #333; }
+  .sw-app .sw-of-x { --own: #0b4f8a; }
+  .sw-app .sw-of-n { --own: #8a4b00; }
   .sw-app .es-strip { padding: 0 0 0.4rem; color: #000; border-color: #000; filter: none; font-size: 1.5rem; overflow: visible; }
   .sw-app .es-board { --es-size: 1.15rem; --es-fit: 1 !important; color: #000; text-shadow: none; filter: none; grid-template-columns: max-content max-content max-content minmax(0, 1fr); }
   .sw-app .es-board > * { filter: none; animation: none; clip-path: none; break-inside: avoid; }

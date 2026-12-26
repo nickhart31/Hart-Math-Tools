@@ -21,7 +21,7 @@ import {
   MOVES, askPlace, askSplit, askZero, canRetype, couldSplit, cross, fixStep, isSum, needsTap, openSheet, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitLine, submitStep, swapMove, swapsOf, tally, tapSplits, typeInstead, wantsMargin,
 } from './steps.js';
 import { allBoxes } from './sums.js';
-import { boardRows, sameRows, sideHtml } from './view.js';
+import { boardRows, isMinus, sameRows, sideHtml } from './view.js';
 import {
   ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
 } from './coach.js';
@@ -161,8 +161,11 @@ function partyWhenWritten(name) {
 // Makes the columns of a step as wide in every row, so each term stays over what is written under it.
 // In em, so they still fit when the board makes its writing smaller.
 function alignColumns() {
-  const groups = Map.groupBy ? Map.groupBy(board.querySelectorAll('.sw-side'), (s) => s.dataset.cols)
-    : [...board.querySelectorAll('.sw-side')].reduce((m, s) => m.set(s.dataset.cols, [...(m.get(s.dataset.cols) ?? []), s]), new Map());
+  // A box goes under its group, unless each side of the groups has a line of its own.
+  const apart = PHONE.matches || board.classList.contains('es-stack');
+  const all = [...board.querySelectorAll('.sw-side')];
+  if (apart) for (const s of all) if (s.classList.contains('sw-under')) s.style.gridTemplateColumns = '';
+  const groups = all.filter((s) => !(apart && s.classList.contains('sw-under'))).reduce((m, s) => m.set(s.dataset.cols, [...(m.get(s.dataset.cols) ?? []), s]), new Map());
   board.classList.add('es-measure'); // hidden lines have a size while this is on
   for (const sides of groups.values()) {
     const wide = [];
@@ -267,6 +270,7 @@ function draw(writes = true) {
   const same = sameRows(before, rows);
   chalk.hideAfter(writes ? same : rows.length);
   chalk.fit();
+  if (board.classList.contains('es-stack')) { alignColumns(); chalk.fit(); }
   chalk.show(rows.length, writes ? 'write' : false);
   // On a phone the board also scrolls far enough to show what is under the last line.
   if (PHONE.matches) for (const c of board.querySelectorAll('.v4-sum')) delete c.dataset.fade;
@@ -628,6 +632,7 @@ board.addEventListener('input', (e) => {
       updateControls();
     }
   } else setValue(work, slot, e.target.value);
+  board.querySelector(`[data-join="${slot}"]`)?.classList.toggle('sw-later', isMinus(e.target.value));
   if (work.phase === 'result' && (!stage || canType(stage))) updateControls(); // a fraction can be simplified as soon as it is typed
   if (work.phase === 'place' && !work.hidden) {
     // The other boxes for like terms go away, and come back when this one is emptied.
