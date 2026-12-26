@@ -12,7 +12,7 @@
 //   'cut'     what cancels: crossed out, one on the top with one on the bottom, or two opposites
 // tokens are the terms that can be dragged, { id: term }, and spots what was put where, { id: token id }.
 import { factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
-import { SIDES, current } from '../../showing-work/js/work.js';
+import { SIDES, columns, current, resultCells } from '../../showing-work/js/work.js';
 import { canceled } from './cancels.js';
 
 export const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
@@ -51,6 +51,24 @@ export function likeGroups(line) {
     return kinds.map((k) => ({ s, k, idx: line[s].flatMap((t, i) => (t.k === k && !isZero(t) ? [i] : [])) }))
       .filter((g) => g.idx.length > 1);
   });
+}
+
+/**
+ * The small work under what is added to or subtracted from both sides, \u221214 \u2212 2 = [ ] and 2 \u2212 2 = [ ]: each term with
+ * what was put under it, as { id, s, terms }. What goes in these boxes carries into the next line.
+ */
+export function scratchWork(line) {
+  if (!isSum(line.op.move) || line.issue) return [];
+  return SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask).flatMap(({ id, i }) => {
+    const t = columns(line[s], line.literal)[i];
+    return t && !isZero(t) ? [{ id, s, terms: [t, ...line.op.cells[s].filter((c) => c.i === i).map((c) => c.t)] }] : [];
+  }));
+}
+/** What needs no work, since nothing was above it, and is written on the end of the next line: { id: text }. */
+export function carriedOver(line) {
+  const work = scratchWork(line);
+  if (!work.length) return {};
+  return Object.fromEntries(SIDES.flatMap((s) => resultCells(line, s)).filter((c) => c.ask && c.term && !work.some((q) => q.id === c.id)).map((c) => [c.id, termText(c.term)]));
 }
 
 // Fractions to add that don't have the same denominator: they need writing over one.

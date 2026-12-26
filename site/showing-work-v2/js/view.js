@@ -8,7 +8,7 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { allPlaced, canType, groupSpots, isPrime, matches, minusFor, leftOf, mostBoxes, pairOrder, pairSpots, size, splitSoFar, stageOf, withOne } from './build.js';
+import { allPlaced, canType, groupSpots, isPrime, matches, minusFor, leftOf, mostBoxes, pairOrder, pairSpots, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { MOVES, amounts, isSum } from './steps.js';
@@ -343,10 +343,15 @@ function resultSide(w, line, s, n, after) {
   return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '), list.length > 1 ? ' sw-many' : '')).join(''));
 }
 
-// −14 − 2 = 2x + 2 − 2: what was put under each term, written on the line beside it.
-function besideTerms(line, s) {
-  const cells = line.op.cells[s];
-  return columns(line[s], line.literal).flatMap((t, i) => [...(t && !isZero(t) ? [t] : []), ...cells.filter((c) => c.i === i).map((c) => c.t)]);
+// −14 − 2 = −16, small, as v4 writes its side work: a term with what was put under it, and what they make. Fractions
+// that were written over the same denominator show that too.
+function scratchSide(w, line, s, after) {
+  const common = line.build?.stages.find((q) => q.kind === 'common');
+  return `<span class="es-expr">${scratchWork(line).filter((q) => q.s === s).map(({ id, terms }) => {
+    const over = common?.work.find((q) => q.id === id) ? ` = ${terms.map((t, p) => `${p ? (t.v.p < 0 ? ` ${MINUS} ` : ' + ') : t.v.p < 0 ? MINUS : ''}${FR(esc(common.vals[`${id}${p}n`]), esc(common.vals[`${id}${p}d`]))}${t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)))}`).join('')}` : '';
+    const answer = answerHtml(w, line, s, id, after, `What ${sideText(terms)} makes, ${sideName(s)} side`);
+    return `<span class="sw-together">${sideHtml(terms)}${over} = ${answer}</span>`;
+  }).join('<br>')}</span>`;
 }
 
 // The rows between a move and what is left. Returns whether what is left is typed in one of them.
@@ -379,9 +384,9 @@ function buildRows(w, line, stage, full, add) {
     const skipped = !live && !has('sign') && build?.stages.every((q) => q.extra || q.kind !== 'cut' || !q.log.length);
     if ((has('cut') || has('sign')) && !spread && !skipped) add(live ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live, ...both((s) => workSide(w, line, s, stage)) });
   }
-  if (isSum(op.move) && !stage?.pairs && !line.issue) {
-    const [l, r] = SIDES.map((s) => besideTerms(line, s));
-    add('beside', { kind: 'eq', prod: l.length + r.length > 5, l: plainSide(l), r: plainSide(r) });
+  if (isSum(op.move) && !stage?.pairs && stage?.kind !== 'common' && scratchWork(line).length) {
+    add(done ? 'scratch' : 'scratch-live', { kind: 'eq', side: true, live: !done, ...both((s) => scratchSide(w, line, s, full?.[s])) });
+    return true;
   }
   if (has('common') && !stage?.pairs && stage?.kind !== 'groups') {
     const live = stage?.kind === 'common';
@@ -437,7 +442,7 @@ export function boardRows(w, check = null) {
     }
     // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.
     const work = sideWork(own);
-    const addWork = () => work && !line.build?.stages.some((q) => q.kind === 'common')
+    const addWork = () => work && !(line.op && scratchWork(line).length) && !line.build?.stages.some((q) => q.kind === 'common')
       && add('side', work.wide ? { kind: 'wide', html: work.wide } : { kind: 'eq', side: true, l: `<span class="es-expr">${work.l}</span>`, r: `<span class="es-expr">${work.r}</span>` });
     if (own?.id === 'clear') addWork();
     const extras = () => line.build?.stages.forEach((q, k) => {
