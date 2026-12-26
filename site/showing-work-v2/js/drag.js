@@ -6,8 +6,8 @@
 const FAR = 6; // px a pointer moves before it is a drag and not a tap
 const NEAR = 34; // px from a spot that still counts as on it
 
-/** onDrop(token, spot) puts a piece in a spot and returns whether it went. onHold(token) runs when a piece is picked up, or put down (''). */
-export function createDrag({ board, onDrop, onHold = () => {}, isCalm = () => false }) {
+/** onTap(token) may use a tap on a piece for something else, and returns whether it did. onDrop(token, spot) puts a piece in a spot and returns whether it went. onHold(token) runs when a piece is picked up, or put down (''). */
+export function createDrag({ board, onDrop, onHold = () => {}, onTap = () => false, isCalm = () => false }) {
   let held = ''; // the piece picked up with a tap
   let drag = null; // { token, el, x, y, ghost, left, top }
   let swallow = false; // the click that comes after a drag
@@ -105,7 +105,8 @@ export function createDrag({ board, onDrop, onHold = () => {}, isCalm = () => fa
       const token = held;
       hold('');
       onDrop(token, spot.dataset.spot);
-    } else if (piece) hold(held === piece.dataset.token ? '' : piece.dataset.token);
+    } else if (piece && !held && onTap(piece.dataset.token)) e.preventDefault();
+    else if (piece) hold(held === piece.dataset.token ? '' : piece.dataset.token);
   }, true);
   board.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) hold(''); });
 

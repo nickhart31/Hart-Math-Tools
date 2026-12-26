@@ -1,5 +1,5 @@
 // The in-between work of a step, the same lines v4 Equation Steps writes, for the student to build:
-// drag each pair together to distribute, put like terms in one group, write 30/6 as 5 · 6 over 6 and
+// drag each pair together to distribute, put like terms in one group, split 30/6 into 5 · 6 over 6 and
 // cross out the 6s. No DOM here, so the tests can run it in Node. view.js draws it and drag.js moves the terms.
 //
 // A build is { stages, at }: stages are done in order, and `at` is the one being worked on. A stage has a kind:
@@ -8,7 +8,7 @@
 //   'groups'  like terms: spots for (+8x + −3x) + (−5 + +12)
 //   'spread'  multiplying both sides: a spot in front of every term
 //   'common'  fractions to add: each written over the same denominator
-//   'write'   dividing: the number on top written as a product, and the sign of the answer
+//   'sign'    dividing: the sign of the answer
 //   'cut'     what cancels: crossed out, one on the top with one on the bottom, or two opposites
 // tokens are the terms that can be dragged, { id: term }, and spots what was put where, { id: token id }.
 import { factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
@@ -30,15 +30,15 @@ function oneStage(line) {
   const groups = SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' && isOne(size(factorOf(t))) ? [{ s, i, t }] : [])));
   return groups.length ? [{ kind: 'one', groups, vals: {} }] : [];
 }
-/** x and −x with the 1 written: 1x and −1x. */
-export const withOne = (t) => (t.k !== 'n' && t.k !== 'g' && t.v.q === 1 && Math.abs(t.v.p) === 1 ? { ...t, one: true } : t);
+/** x and −x with the 1 written, 1x and −1x, for a number f to multiply. With a letter in front, as in a(x + 2), v4 leaves them. */
+export const withOne = (t, f) => (f.k === 'n' && t.k !== 'n' && t.k !== 'g' && t.v.q === 1 && Math.abs(t.v.p) === 1 ? { ...t, one: true } : t);
 function pairStage(line) {
   const tokens = {};
   const groups = SIDES.flatMap((s) => line[s].flatMap((t, i) => {
     if (t.k !== 'g') return [];
     tokens[`${s}${i}f`] = factorOf(t);
     // x goes in its spot as +1x, so there is a number to multiply.
-    t.items.forEach((u, j) => { tokens[`${s}${i}_${j}`] = withOne(u); });
+    t.items.forEach((u, j) => { tokens[`${s}${i}_${j}`] = withOne(u, factorOf(t)); });
     return [{ s, i, n: t.items.length }];
   }));
   return { kind: 'pairs', tokens, spots: {}, groups };
@@ -79,21 +79,15 @@ function divideCell(s, i, t, by) {
   if (by.k !== 'n' || front.k !== 'n' || !whole(front) || !whole(by) || isZero(front)) return null;
   const [top, bottom] = [Math.abs(front.v.p), Math.abs(by.v.p)];
   const minus = front.v.p < 0 || by.v.p < 0;
-  const shares = gcd(top, bottom) > 1;
-  if (!shares && !minus) return null;
+  if (gcd(top, bottom) === 1 && !minus) return null;
   return {
     ...cell, top, bottom, front, by, sign: '', asksSign: minus, negative: (front.v.p < 0) !== (by.v.p < 0),
-    // A number that goes into the other one is left whole: 6 over 30 needs only the 30 written as a product.
-    asksTop: shares && bottom > 1 && bottom % top !== 0,
-    asksBottom: shares && top % bottom !== 0,
-    tops: [{ n: top }], bottoms: [{ n: bottom }],
+    splits: true, tops: [{ n: top }], bottoms: [{ n: bottom }],
   };
 }
 function divideStages(line, op) {
   const cells = SIDES.flatMap((s) => (op.cells[s][0] ? line[s].map((t, i) => (isZero(t) ? null : divideCell(s, i, t, op.cells[s][0].t))) : [])).filter(Boolean);
-  if (!cells.length) return [];
-  const asks = cells.some((c) => c.asksSign || c.asksTop || c.asksBottom);
-  return [...(asks ? [{ kind: 'write', cells, vals: {} }] : []), { kind: 'cut', cells }];
+  return [...(cells.some((c) => c.asksSign) ? [{ kind: 'sign', cells, vals: {} }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
 }
 
 function multiplyStages(line, op) {
@@ -113,7 +107,7 @@ function multiplyStages(line, op) {
     });
   }
   // With one term on each side, what they are multiplied by goes in front without being shared out.
-  return [...(SIDES.some((s) => line[s].length > 1) ? [{ kind: 'spread', tokens, spots: {}, wants: spots }] : []), ...(cells.some((c) => canCut(c)) ? [{ kind: 'cut', cells }] : [])];
+  return [...(SIDES.some((s) => line[s].length > 1) ? [{ kind: 'spread', tokens, spots: {}, wants: spots }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
 }
 
 /** The in-between work for the move that was just made on a line, or null if there is none. */
@@ -229,7 +223,7 @@ export function readProduct(text) {
 }
 const product = (list) => list.reduce((a, b) => a * b, 1);
 
-/** Checks what was typed in a 'write' or 'common' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
+/** Checks what was typed or chosen in a 'one', 'common' or 'sign' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
 export function checkTyped(stage) {
   const { vals } = stage;
   const wrong = (id, msg, slip = false) => ({ msg, ids: [id], slip });
@@ -256,27 +250,10 @@ export function checkTyped(stage) {
     }
     return { msg: '' };
   }
-  for (const c of stage.cells) {
-    if (c.whole) continue;
-    if (c.asksSign && !c.sign) return wrong(`${c.id}s`, 'Fill in every box. Tap the sign to choose + or \u2212.', true);
-    const lists = {};
-    for (const [asks, at, n] of [[c.asksTop, 'tops', c.top], [c.asksBottom, 'bottoms', c.bottom]]) {
-      if (!asks) continue;
-      const box = `${c.id}${at[0]}`;
-      const list = readProduct(vals[box]);
-      if (!list) return wrong(box, String(vals[box] ?? '').trim() ? `I can\u2019t read \u201c${vals[box]}\u201d. Type a product, such as 5 \u00b7 6.` : 'Fill in every box.', true);
-      if (product(list) !== n) return wrong(box, `${list.join(' \u00b7 ')} is ${product(list)}, not ${n}.`);
-      const parts = list.filter((q) => q > 1);
-      if (at === 'tops' && parts.length < 2) return wrong(box, `Write ${n} as two numbers multiplied together.`);
-      lists[at] = parts.length ? parts : [n];
-    }
-    const tops = lists.tops ?? [c.top];
-    const bottoms = lists.bottoms ?? [c.bottom];
-    if (lists.tops && !tops.some((a) => bottoms.some((b) => gcd(a, b) > 1))) return wrong(`${c.id}t`, 'None of those match anything on the bottom.');
-    if (c.asksSign && (c.sign === '-') !== c.negative) return wrong(`${c.id}s`, `Look at the signs: ${signedText(c.front)} divided by ${signedText(c.by)}. ${(c.front.v.p < 0) === (c.by.v.p < 0) ? 'Same signs make a positive.' : 'Different signs make a negative.'}`);
-    c.next = { tops: tops.map((n) => ({ n })), bottoms: bottoms.map((n) => ({ n })) };
+  for (const c of stage.cells.filter((q) => q.asksSign)) {
+    if (!c.sign) return wrong(`${c.id}s`, 'Tap the \u00b1 to choose the sign of the answer.', true);
+    if ((c.sign === '-') !== c.negative) return wrong(`${c.id}s`, `Look at the signs: ${signedText(c.front)} divided by ${signedText(c.by)}. ${c.negative ? 'Different signs make a negative.' : 'Same signs make a positive.'}`);
   }
-  for (const c of stage.cells) if (c.next) { Object.assign(c, c.next); delete c.next; }
   return { msg: '' };
 }
 const signedText = (t) => (t.v.p < 0 ? '' : '+') + termText(t);
@@ -307,8 +284,59 @@ export function crossOut(stage, one, two) {
   if (a.top === b.top) return `Those are both on the ${a.top ? 'top' : 'bottom'}. Cross out one on the top with one on the bottom.`;
   const by = cutOf(a.f, b.f);
   if (by <= 1) return `Nothing goes into both ${leftOf(a.f)} and ${leftOf(b.f)}. Look for a match.`;
+  remember(stage);
   for (const { f } of [a, b]) f.to = f.label ? 1 : leftOf(f) / by;
   return '';
+}
+
+
+// ---- Splitting a number into numbers that multiply ----
+
+const remember = (stage) => stage.log.push(structuredClone(stage.cells.map(({ tops, bottoms }) => ({ tops, bottoms }))));
+/** A number on a piece, or null: { c, top, f }. */
+export const numberAt = (stage, id) => (stage?.kind === 'cut' && !stage.pairs ? findNumber(stage, id) : null);
+/** Whether the same number is on the top and the bottom, so the two can be crossed out as they are. */
+export function matches(c, f) {
+  const [here, there] = c.tops.includes(f) ? [c.tops, c.bottoms] : [c.bottoms, c.tops];
+  return here.includes(f) && there.some((q) => (f.label ? Boolean(q.label) && f.to === undefined : leftOf(f) > 1 && leftOf(q) === leftOf(f)));
+}
+export const anyMatch = (stage) => stage.cells.some((c) => c.tops.some((f) => matches(c, f)));
+export const isPrime = (n) => { for (let p = 2; p * p <= n; p++) if (n % p === 0) return false; return true; };
+
+/** Opens boxes to write a number as a product: two to start with. Returns '' or why it can't be split. */
+export function startSplit(stage, id) {
+  const { f } = numberAt(stage, id) ?? {};
+  if (!f || f.label || f.to !== undefined) return 'That one can\u2019t be split.';
+  if (isPrime(f.n)) return `${f.n} is only 1 \u00b7 ${f.n}, so it doesn\u2019t split any further. Try another number.`;
+  Object.assign(stage, { splitting: { id, n: f.n, count: 2 }, vals: {} });
+  return '';
+}
+export function moreBoxes(stage) { stage.splitting.count = Math.min(6, stage.splitting.count + 1); }
+export function stopSplit(stage) { delete stage.splitting; delete stage.vals; }
+/** Checks a split and puts its numbers in place. Any numbers that multiply back will do. */
+export function finishSplit(stage) {
+  const { id, n, count } = stage.splitting;
+  const ids = Array.from({ length: count }, (_, k) => `f${k}`);
+  const wrong = (at, msg, slip = false) => ({ msg, ids: [at], slip });
+  const typed = ids.map((k) => [k, String(stage.vals[k] ?? '').trim()]);
+  const numbers = [];
+  for (const [k, text] of typed.filter(([, t]) => t)) {
+    const list = readProduct(text);
+    if (!list) return wrong(k, `I can\u2019t read \u201c${text}\u201d. Type a whole number.`, true);
+    numbers.push(...list);
+  }
+  const empty = typed.find(([, t]) => !t);
+  // 5.6 in one box is both numbers. A third box left empty isn't needed when the others make it.
+  const inOne = typed.some(([, t]) => (readProduct(t) ?? []).length > 1);
+  if (empty && !inOne && (numbers.length < 2 || product(numbers) !== n)) return wrong(empty[0], 'Fill in every box.', true);
+  if (product(numbers) !== n) return wrong(ids[0], `${numbers.join(' \u00b7 ')} is ${product(numbers)}, not ${n}. What else multiplies to ${n}?`);
+  const parts = numbers.filter((q) => q > 1);
+  if (parts.length < 2) return wrong(ids[0], `That\u2019s true, but ${n} is still there. Try two numbers that aren\u2019t 1.`, true);
+  remember(stage);
+  const { c, top, f } = numberAt(stage, id);
+  c[top ? 'tops' : 'bottoms'].splice(c[top ? 'tops' : 'bottoms'].indexOf(f), 1, ...parts.map((q) => ({ n: q })));
+  stopSplit(stage);
+  return { msg: '' };
 }
 
 /** Takes back the work of the stage, or goes back to the stage before. Returns false at the very start. */
@@ -316,6 +344,12 @@ export function unbuild(w) {
   const b = current(w).build;
   if (!b) return false;
   const stage = b.stages[b.at];
+  if (stage?.splitting) { stopSplit(stage); return true; }
+  if (stage?.log?.length) {
+    const was = stage.log.pop();
+    stage.cells.forEach((c, i) => Object.assign(c, was[i]));
+    return true;
+  }
   if (stage && started(stage)) {
     const last = Object.keys(stage.spots ?? {}).at(-1);
     if (last) delete stage.spots[last]; else empty(stage);
@@ -327,14 +361,15 @@ export function unbuild(w) {
   return true;
 }
 const started = (stage) => Object.keys(stage.spots ?? {}).length > 0 || Object.values(stage.vals ?? {}).some(Boolean)
-  || (stage.pairs ?? []).some((p) => p.cut) || (stage.cells ?? []).some((c) => c.sign || (stage.kind === 'cut' && [...c.tops, ...c.bottoms].some((f) => f.to !== undefined)));
+  || (stage.pairs ?? []).some((p) => p.cut) || (stage.cells ?? []).some((c) => stage.kind === 'sign' && c.sign);
 function empty(stage) {
   if (stage.spots) stage.spots = {};
   if (stage.vals) stage.vals = {};
   for (const p of stage.pairs ?? []) p.cut = false;
-  for (const c of stage.cells ?? []) {
-    if (stage.kind === 'write' && !c.whole) Object.assign(c, { sign: '', tops: [{ n: c.top }], bottoms: [{ n: c.bottom }] });
-    for (const f of [...c.tops, ...c.bottoms]) delete f.to;
+  if (stage.kind === 'sign') for (const c of stage.cells) c.sign = '';
+  if (stage.log?.length) {
+    stage.cells.forEach((c, i) => Object.assign(c, stage.log[0][i]));
+    stage.log = [];
   }
 }
 

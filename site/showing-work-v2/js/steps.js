@@ -11,7 +11,9 @@ import { MINUS, hasLetter, isOne, isZero, overTerm, termText, timesTerm, topAndB
 import { SIDES, chooseMove, columns, current, fix, review, setMode, submit, undo } from '../../showing-work/js/work.js';
 import { canceled } from './cancels.js';
 import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
-import { allCut, allPlaced, checkTyped, crossOut, likeGroups, makeBuild, nextStage, place, size, stageOf, takeBack, unbuild } from './build.js';
+import {
+  allCut, allPlaced, anyMatch, checkTyped, crossOut, finishSplit, likeGroups, makeBuild, matches, moreBoxes, nextStage, numberAt, place, size, stageOf, startSplit, takeBack, unbuild,
+} from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
 export function live(terms) {
@@ -33,17 +35,25 @@ const PROMPTS = {
   groups: 'Drag the like terms together, each with its sign.',
   spread: 'Drag what you\u2019re multiplying by in front of every term.',
   common: 'Write the fractions with the same bottom number.',
-  write: 'Write the number as a product, so something cancels.',
+  sign: 'Is the answer positive or negative? Tap the \u00b1.',
   cut: 'Cross out what cancels: tap one, then its match.',
 };
 const LEFT = {
   distribute: 'What does each pair make?', combine: 'What does each group make?',
   '+': 'Work down each column. What is left?', '-': 'Work down each column. What is left?',
 };
+// Dividing starts with plain numbers, and the student decides how far to break each one down.
+function askCut(stage) {
+  if (stage.splitting) return `What numbers multiply to make ${stage.splitting.n}? Use two or more.`;
+  if (!stage.cells.some((c) => c.splits)) return PROMPTS.cut;
+  const open = stage.cells.some((c) => c.splits && c.tops.length + c.bottoms.length < 3);
+  if (anyMatch(stage)) return open ? 'Cross out numbers that match, or tap a number to split it.' : 'Something matches. Tap it on the top, then on the bottom, to cross it out.';
+  return stage.log.length ? 'Nothing matches yet. Tap a number to split it.' : 'Tap a number to split it into numbers that multiply.';
+}
 /** What to do now, in the in-between work or after it. */
 function prompt(w) {
   const stage = stageOf(w);
-  tell(w, stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
+  tell(w, stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
 }
 function startBuild(w) {
   const line = current(w);
@@ -205,6 +215,24 @@ export function drop(w, token, spot) {
   if (!why) prompt(w);
   return why;
 }
+/** Whether tapping a number splits it. One that matches is picked up to cross out, and can be split from there. */
+export function tapSplits(w, id) {
+  const at = numberAt(stageOf(w), id);
+  return Boolean(at && at.c.splits && !at.f.label && at.f.to === undefined && !matches(at.c, at.f));
+}
+/** Whether a number that was picked up could be split instead: the number, or 0. */
+export function couldSplit(w, id) {
+  const { f } = numberAt(stageOf(w), id) ?? {};
+  return f && !f.label && f.to === undefined && f.n > 3 ? f.n : 0;
+}
+/** Opens the boxes to split a number. Returns '' or why not. */
+export function split(w, id) {
+  const why = startSplit(stageOf(w), id);
+  if (!why) { w.bad = []; prompt(w); }
+  return why;
+}
+export function addBox(w) { moreBoxes(stageOf(w)); }
+
 /** Takes a piece out of a spot. */
 export function takeOut(w, spot) {
   const stage = stageOf(w);
@@ -218,11 +246,12 @@ function submitStage(w, stage) {
     w.slip = true;
     return tell(w, stage.pairs?.length ? 'A pair still cancels. Tap one, then the one above or below it.' : NOT_YET[stage.kind], 'err');
   }
-  const { msg, ids = [], slip = false } = checkTyped(stage);
+  const { splitting } = stage;
+  const { msg, ids = [], slip = false } = splitting ? finishSplit(stage) : checkTyped(stage);
   w.slip = slip;
   w.bad = ids.map((id) => `b:${id}`);
   if (msg) return tell(w, msg, 'err');
-  nextStage(w);
+  if (!splitting) nextStage(w);
   return prompt(w);
 }
 
@@ -316,7 +345,7 @@ export function submitStep(w) {
 
 /** Whether going back takes back part of a step, not all of it. */
 export const canRetype = (w) => (w.phase === 'place' && Boolean(lastPut(w) || (w.what && kindsOn(w).length > 1)))
-  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || Object.keys(stageOf(w)?.spots ?? {}).length));
+  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || stageOf(w)?.log?.length || stageOf(w)?.splitting || Object.keys(stageOf(w)?.spots ?? {}).length));
 const lastPut = (w) => Object.keys(w.vals).filter((id) => !id.includes(':') && filled(w, id)).at(-1);
 
 // Back to what was typed under both sides.

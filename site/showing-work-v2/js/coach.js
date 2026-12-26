@@ -2,9 +2,9 @@
 // it in Node. The rules' own messages (work.js) say what is wrong with a step; Delta adds the encouragement.
 import { factorOf, hasLetter, isZero, sideText, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current, isolated, resultCells } from '../../showing-work/js/work.js';
-import { factored, makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/steps.js';
+import { makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/steps.js';
 import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coach.js';
-import { gcd, lcdOf, leftOf, size, spotsOf, stageOf, withOne } from './build.js';
+import { gcd, lcdOf, leftOf, numberAt, size, spotsOf, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { chosen, sumsSoFar } from './sums.js';
 
@@ -44,6 +44,8 @@ export function verdictSummary(w) {
 
 export const OUT_OF_HINTS = 'That\'s all my hints for this part. Give it a try!';
 
+const splitOf = (n) => { let d = Math.floor(Math.sqrt(n)); while (n % d) d--; return [n / d, d]; };
+
 // Hints for the in-between work: what the lines v4 writes there are for, then what goes where.
 function stageHints(w, stage) {
   const line = current(w);
@@ -57,7 +59,7 @@ function stageHints(w, stage) {
       const g = stage.groups.find(({ s, i, n }) => Array.from({ length: n }, (_, p) => `${s}${i}p${p}`).some((p) => !stage.spots[`${p}a`] || !stage.spots[`${p}b`])) ?? stage.groups[0];
       const [f, items] = [stage.tokens[`${g.s}${g.i}f`], line[g.s][g.i].items];
       return [`Follow the arrows: ${termText(f)} multiplies every term inside. A term\u2019s sign is the one to its left, and it comes along.`,
-        `Make ${list(items.map((u) => `(${signed(f)})(${signed(withOne(u))})`))}.`];
+        `Make ${list(items.map((u) => `(${signed(f)})(${signed(withOne(u, f))})`))}.`];
     }
     case 'groups': {
       const g = stage.groups.find(({ s, idx }) => idx.some((_, p) => !stage.spots[`${s}${idx[0]}g${p}`])) ?? stage.groups[0];
@@ -75,14 +77,9 @@ function stageHints(w, stage) {
       return ['Fractions can be added when the bottoms match. What number do both bottoms go into?',
         `Use ${n} for the bottoms: ${list(terms.map((t) => `${termText(size({ k: 'n', v: t.v }))} is ${Math.abs(t.v.p) * (n / t.v.q)}/${n}`))}.`];
     }
-    case 'write': {
-      const c = stage.cells.find((q) => (q.asksTop && !stage.vals[`${q.id}t`]) || (q.asksBottom && !stage.vals[`${q.id}b`])) ?? stage.cells.find((q) => q.asksSign && !q.sign);
-      if (!c) return ['Look at each box again.', 'Press Next, and I\u2019ll check them.'];
-      if (!(c.asksTop || c.asksBottom)) return [`Look at the signs: ${signed(c.front)} divided by ${signed(c.by)}.`, `${c.negative ? 'Different signs make a negative' : 'Same signs make a positive'}. Tap the sign until it shows ${c.negative ? '\u2212' : '+'}.`];
-      const parts = factored(c.top, c.bottom);
-      const show = (q) => q.map((f) => f.n).join(' \u00b7 ');
-      return [`What number goes into both ${c.top} and ${c.bottom}? Write it as part of the product.`,
-        `${list([c.asksTop && `${c.top} is ${show(parts.top)}`, c.asksBottom && `${c.bottom} is ${show(parts.bottom)}`].filter(Boolean))}.${c.asksSign ? ` ${c.negative ? 'Different signs make a negative' : 'Same signs make a positive'}.` : ''}`];
+    case 'sign': {
+      const c = stage.cells.find((q) => q.asksSign && !q.sign) ?? stage.cells.find((q) => q.asksSign);
+      return [`Look at the signs: ${signed(c.front)} divided by ${signed(c.by)}.`, `${c.negative ? 'Different signs make a negative' : 'Same signs make a positive'}. Tap the sign until it shows ${c.negative ? '\u2212' : '+'}.`];
     }
     default: {
       const pair = stage.pairs?.find((p) => !p.cut);
@@ -91,10 +88,24 @@ function stageHints(w, stage) {
         const under = line.op.cells[pair.s].find((c) => c.i === pair.i).t;
         return ['A number and its opposite add to 0. Do you see a pair like that, one above the other?', `Tap ${termText(t)}, then ${signed(under)} under it.`];
       }
+      if (stage.splitting) {
+        const { id, n } = stage.splitting;
+        const { c, top } = numberAt(stage, id);
+        const shared = Math.max(...c[top ? 'bottoms' : 'tops'].map((f) => gcd(leftOf(f), n)));
+        const [a, b] = shared > 1 && shared < n ? [n / shared, shared] : splitOf(n);
+        return [`Any numbers that multiply to ${n} will do. One that is also ${top ? 'on the bottom' : 'on the top'} helps most. Press + for one more number.`, `${a} \u00b7 ${b} is ${n}, so type ${a} and ${b}.`];
+      }
       for (const c of stage.cells) {
         for (const a of c.tops) {
           const b = c.bottoms.find((q) => (a.label ? a.to === undefined : gcd(leftOf(a), leftOf(q)) > 1));
           if (b) {
+            // Nothing the same yet: split the one that isn't what they share.
+            const [m, n] = [leftOf(a), leftOf(b)];
+            const by = gcd(m, n);
+            if (c.splits && !a.label && m !== n) {
+              const which = m !== by && a.to === undefined ? m : n;
+              if ((which === m ? a : b).to === undefined) return [`What number goes into both ${m} and ${n}? Split a number so it shows.`, `Tap ${which} and write it as ${which / by} \u00b7 ${by}.`];
+            }
             const [x, y] = a.label ? [termText(a.label), termText(b.label)] : [leftOf(a), leftOf(b)];
             return ['A number on the top cancels with one on the bottom of the same fraction when something goes into both.', `Tap ${x} on the top, then ${y} on the bottom.`];
           }

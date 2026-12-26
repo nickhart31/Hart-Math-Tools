@@ -28,6 +28,10 @@ button.sw-tile::after { content: ''; position: absolute; inset: -0.35rem -0.2rem
 .sw-tile .es-frac { pointer-events: none; }
 button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
 .sw-tile[aria-pressed='true'] { color: #23352c; background: var(--es-note); }
+.sw-tile[data-match]:not([aria-pressed='true']) { box-shadow: 0 0 0 2px var(--es-note); background: rgba(255, 224, 130, 0.22); } /* the same on the top and the bottom */
+.sw-tile[data-split] { box-shadow: none; outline: 2px dashed rgba(255, 255, 255, 0.6); cursor: pointer; } /* tap to split */
+.sw-split { display: inline-flex; align-items: center; gap: 0.15em; }
+.sw-more { min-width: 0; min-height: 0; width: 1.3em; height: 1.3em; margin-left: 0.15em; padding: 0; font: inherit; line-height: 1; color: inherit; background: none; border: 2px dashed rgba(255, 255, 255, 0.5); border-radius: 50%; }
 .sw-lifted { opacity: 0.35; }
 .sw-spot { min-width: 2em; min-height: 1.45em; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.65); }
 .sw-spot:empty::before { content: '\00a0'; } /* so an empty spot sits on the line like a full one */
@@ -93,7 +97,8 @@ button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
   .sw-app .v4-head, .sw-app .v4-sum { margin-top: 0.4rem; padding-top: 0.25rem; }
   .sw-app .es-note { font-size: 0.9rem; }
   .sw-app .sw-box, .sw-app .sw-spot:not(.sw-full) { border-color: #777; outline: none; }
-  .sw-app .sw-tile { background: none; box-shadow: none; }
+  .sw-app .sw-tile { background: none; box-shadow: none; outline: none; }
+  .sw-app .sw-more { display: none; }
   .sw-app .es-box .es-expr { border-bottom: 4px double #000; }
   .v4-head, .v4-sum { border-color: #999; }
   .sw-paper { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; margin-bottom: 0.8rem; font-size: 1rem; color: #000; }
