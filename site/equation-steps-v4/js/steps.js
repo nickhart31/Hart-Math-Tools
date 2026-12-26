@@ -362,7 +362,9 @@ function addToBoth(st, v, t, why = '') {
   ];
   if (work.some((w) => w.length)) lines.push({ kind: 'side', l: work[0].join('<br>'), r: work[1].join('<br>') });
   lines.push(eqLine(raw[0], raw[1]));
-  const zero = sideText(raw[0]) !== sideText(L) || sideText(raw[1]) !== sideText(R);
+  // The sides with a 0 to drop, such as 7x + 0.
+  const zeros = [[raw[0], L], [raw[1], R]].filter(([a, b]) => sideText(a) !== sideText(b));
+  const zero = zeros.length > 0;
   if (zero) lines.push(eqLine(L, R));
   void marked;
   const isX = hasLetter(t.k, v);
@@ -370,7 +372,7 @@ function addToBoth(st, v, t, why = '') {
     id: isX ? 'add-x' : 'add',
     title: `${verb} ${amount} ${isNeg(t) ? 'from' : 'to'} both sides`,
     summary: why || `${verb} ${amount} ${isNeg(t) ? 'from' : 'to'} both sides.`,
-    details: [...words, ...(zero ? ['The next line shows the 0, then drops it: adding 0 changes nothing.'] : [])],
+    details: [...words, ...(zero ? [`${zeros.map(([a, b]) => `${sideHtml(a)} is the same as ${sideHtml(b)}`).join(', and ')}, because adding 0 doesn't change the value.`] : [])],
     hint: { ask: '', tell: '' },
     label: `${verb} ${amount} ${isNeg(t) ? 'from' : 'to'} both sides`,
     term: t,

@@ -286,3 +286,9 @@ test('Delta praises the math in every good move, and stays kind after a wrong pi
   assert.match(solvedWords({ check: true }, 0), /right the first time/);
   assert.match(solvedWords({ check: true }, 2), /kept trying/);
 });
+
+test('the note about a 0 uses the terms on the board', () => {
+  const zeros = (left, right) => solveSteps({ left, right, solveFor: 'x' }).flatMap((s) => s.details).map(plain).filter((d) => d.includes('adding 0'));
+  assert.deepEqual(zeros([X(7), N(5)], [N(40)]), ['7x + 0 is the same as 7x, because adding 0 doesn\'t change the value.']);
+  assert.deepEqual(zeros([X(-6), N(276)], [X(22)]), ['0 + 276 is the same as 276, because adding 0 doesn\'t change the value.']);
+});
