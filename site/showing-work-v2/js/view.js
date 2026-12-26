@@ -11,7 +11,8 @@ import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { canType, isPrime, matches, minusFor, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
-import { MOVES, amounts, isSum, needsTap, opposite } from './steps.js';
+import { KEYS, chosen, isDone, left } from './margin.js';
+import { MOVES, amounts, isSum, needsTap, opposite, sheetsOf } from './steps.js';
 import { addText, canClear, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
 
@@ -376,6 +377,33 @@ function scratchSide(w, line, s, after, stage, early = false) {
 // −65 + 65 = 0: the opposite worked.
 const zeroHtml = (terms) => `<span class="sw-together sw-zero">${pairText(terms, (q) => termHtml(q))} = 0 <span class="es-tick" aria-label="yes">✓</span></span>`;
 
+// ---- In the margin ----
+
+const madeHtml = ({ t, text }) => {
+  const [, sign, n, d] = /^(\u2212?)(\d+)\/(\d+)$/.exec(text) ?? [];
+  return d ? sign + FR(n, d) : termHtml(t);
+};
+const plusHtml = (a, b) => `${madeHtml(a)} + ${b.t.v.p < 0 ? `(${madeHtml(b)})` : madeHtml(b)}`;
+const BOXES = { a: 'First number', b: 'Second number', c: 'What they make' };
+/** The work in the margin beside a step: the lines that are done, the numbers left to tap, and the open line. */
+function marginHtml(w, line, active) {
+  const open = active ? sheetsOf(w) : [];
+  const sheets = (active ? open : line.margin ?? []).filter((q) => active || q.rows.length);
+  if (!sheets.length) return '';
+  return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${sheets.map((q) => {
+    const done = isDone(q);
+    const rows = q.rows.map((r, i) => {
+      const last = done && i === q.rows.length - 1;
+      return `<p class="sw-mrow">${plusHtml(r.a, r.b)} = <span${last ? ` class="sw-made ${r.c.t.v.p < 0 ? 'v4-neg' : 'v4-pos'}" data-made="${q.id}"` : ''}>${madeHtml(r.c)}</span></p>`;
+    }).join('');
+    if (!active || done) return `<div class="sw-sheet">${rows}</div>`;
+    const on = Object.values(chosen(q, w));
+    const tiles = left(q).map((n, i) => `<button type="button" class="sw-tile" data-num="${q.id}:${i}" aria-pressed="${on.includes(i)}" aria-label="${esc(n.text)}">${madeHtml(n)}</button>`).join('');
+    const [a, b, c] = KEYS.map((key) => `<input class="sw-box" type="text" data-work="${q.id}:${key}" value="${esc(q.cur[key])}" aria-label="${BOXES[key]}" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`);
+    return `<div class="sw-sheet">${rows}<p class="sw-mask">${q.rows.length ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${a} + ${b} = ${c}</p></div>`;
+  }).join('')}`;
+}
+
 // The next line, only for its width: the board makes room for it from the start of the step, so what is there
 // doesn't move over when it is written.
 function roomFor(w, line, stage) {
@@ -447,6 +475,7 @@ export function boardRows(w, check = null) {
       kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
       title: active || !line.op.cells ? own?.title ?? ACTIVE[move] : own && !isSum(move) ? own.title : opNote(line.op),
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
+      margin: marginHtml(w, line, active),
       summary: active ? '' : (!isSum(move) && own?.summary) || summaryFor(line),
     });
     const whole = ['*', '/'].includes(move) && !(active && w.hidden);

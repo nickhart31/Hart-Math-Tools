@@ -9,7 +9,8 @@ import { columns, conclude, current, lineText, newWork, resultCells, setValue, S
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { canClear, sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, canRetype, cross, needsTap, openSimplify, pickTerm, review, saySimple, simplifyChoices, split, tapSplits, typeInstead, startMove, stepBack, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { MOVES, amounts, canRetype, cross, needsTap, openSheet, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeInstead, startMove, stepBack, submitLine, submitStep, wantsMargin, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { answerOf, chosen, isDone, left, tapNumber as tapLeft } from '../site/showing-work-v2/js/margin.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
@@ -691,4 +692,80 @@ test('the page has every part its script looks for', () => {
   const dir = new URL('../site/showing-work-v2/', import.meta.url);
   const html = readFileSync(new URL('index.html', dir), 'utf8');
   for (const [, id] of readFileSync(new URL('js/page.js', dir), 'utf8').matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('three or more like terms are added up in the margin, two at a time in any order, and the answer goes in its box', () => {
+  const eq = { left: [X(1), N(13), N(2), X(8), N(-80)], right: [N(7)] };
+  const start = (mode) => { const w = newWork(eq, mode); startMove(w, 'combine'); build(w, () => boardRows(w)); return w; };
+  const w = start();
+  assert.ok(wantsMargin(w));
+  assert.ok(wantsMargin(newWork({ left: [N(3), N(4), G(2, [X(1), N(5)])], right: [N(7)] }))); // once it is distributed
+  assert.ok(!wantsMargin(newWork({ left: [X(1), N(13), N(2), X(8)], right: [N(7)] })));
+  const [sheet, ...more] = sheetsOf(w);
+  assert.equal(more.length, 0); // x + 8x is one sum already
+  const type = (a, b, c) => { Object.assign(sheet.cur, { a, b, c }); return submitLine(w, sheet); };
+  const says = (a, b, c, key, re) => { assert.equal(type(a, b, c), key); assert.match(w.msg, re); assert.ok(w.slip); };
+  says('', '', '', 'a', /Pick two numbers/);
+  says('13', '', '', 'b', /adding to it/);
+  says('13', '2', '', 'c', /What does 13 \+ 2 make/);
+  says('13', '13', '26', 'b', /only one 13/);
+  says('13', '80', '93', 'b', /that one is \u221280, not 80/);
+  says('14', '2', '16', 'a', /14 isn\u2019t one of the numbers left\. You still have 13, 2 and \u221280/);
+  says('??', '2', '', 'a', /can\u2019t read/);
+  says('13', '2', '16', 'c', /13 \+ 2 doesn\u2019t make 16\. Both have the same sign/);
+  says('13', '-80', '67', 'c', /13 \+ \(\u221280\) doesn\u2019t make 67\. They have different signs/);
+  assert.equal(openSheet(w), sheet);
+  sheet.cur = { a: '', b: '', c: '' };
+  tapLeft(sheet, 2, w);
+  tapLeft(sheet, 0, w);
+  assert.deepEqual([sheet.cur.a, sheet.cur.b, chosen(sheet, w)], ['\u221280', '13', { a: 2, b: 0 }]);
+  tapLeft(sheet, 0, w); // and back out again
+  assert.equal(sheet.cur.b, '');
+  assert.equal(type('2', '-80', '-78'), '');
+  assert.deepEqual(left(sheet).map((q) => q.text), ['13', '\u221278']);
+  assert.match(hintsFor(w)[1], /Tap 13 and \u221278\. Together they make \u221265/);
+  assert.ok(!w.vals.L1);
+  assert.equal(type('-78', '13', '-65'), '');
+  assert.ok(isDone(sheet));
+  assert.equal(w.vals.L1, '\u221265');
+  assert.match(boardRows(w)[0].margin, /data-made="L1"/);
+  // Undo opens the last line again, and takes its answer out of the step.
+  stepBack(w);
+  assert.deepEqual([w.vals.L1, sheet.cur.c, sheet.rows.length], [undefined, '\u221265', 1]);
+  stepBack(w);
+  stepBack(w);
+  assert.equal(sheet.rows.length, 0);
+  // It is optional: the answer can be typed straight into the step, and nothing is left in the margin.
+  stepBack(w);
+  assert.ok(fill(w, { L0: '9x', L1: '-65' }), w.msg);
+  assert.equal(boardRows(w)[0].margin, '');
+  // Checked at the end, a wrong line isn't pointed out, and its answer still goes in.
+  const v = start('end');
+  const [late] = sheetsOf(v);
+  Object.assign(late.cur, { a: '13', b: '2', c: '16' });
+  assert.equal(submitLine(v, late), '');
+  Object.assign(late.cur, { a: '16', b: '-80', c: '-64' });
+  submitLine(v, late);
+  assert.equal(v.vals.L1, '\u221264');
+});
+
+test('x terms and fractions are added in the margin the way they are written on the board', () => {
+  const w = newWork({ left: [X(2), X(4), X(-1), N(1)], right: [N(7)] });
+  startMove(w, 'combine');
+  build(w, () => boardRows(w));
+  const [sheet] = sheetsOf(w);
+  const type = (q, on, a, b, c) => { Object.assign(q.cur, { a, b, c }); return submitLine(on, q); };
+  assert.equal(type(sheet, w, '2x', '4x', '6'), 'c');
+  assert.match(w.msg, /still made of x terms, so x goes with the 6 too/);
+  assert.equal(type(sheet, w, '2', '4', '6'), ''); // only the numbers in front
+  assert.equal(type(sheet, w, '6x', '-x', '5x'), '');
+  assert.deepEqual([answerOf(sheet), w.vals.L0], ['5x', '5x']);
+  const v = newWork({ left: [X(2), N(1, 2), N(-1, 3), N(5, 6)], right: [N(10)] });
+  startMove(v, 'combine');
+  build(v, () => boardRows(v));
+  const [parts] = sheetsOf(v);
+  assert.equal(left(parts).length, 3);
+  assert.ok(left(parts).every((q) => /^\u2212?\d+\/\d+$/.test(q.text)));
+  assert.equal(type(parts, v, '3/6', '5/6', '8/6'), '');
+  assert.equal(left(parts)[0].text, '8/6');
 });
