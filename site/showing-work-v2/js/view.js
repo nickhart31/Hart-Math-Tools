@@ -8,7 +8,7 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { allPlaced, groupSpots, isPrime, matches, leftOf, pairOrder, pairSpots, size, stageOf } from './build.js';
+import { allPlaced, groupSpots, isPrime, matches, leftOf, pairOrder, pairSpots, size, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { MOVES, amounts, isSum } from './steps.js';
@@ -215,7 +215,7 @@ function denSide(line, s, stage = null) {
     const front = stage ? spot(stage, id, `in front of ${termText(t)}`) : `<span class="v4-mult">${dotted ? termHtml(by) : `(${by.v.q > 1 ? termHtml(by) : signed(by)})`}</span>`;
     const letters = t.k === 'n' || t.k === 'g' ? '' : termHtml(makeTerm(t.k, rat(1)));
     if (dotted) return `<span class="sw-part">${i ? ` ${t.v.p < 0 ? MINUS : '+'} ` : t.v.p < 0 ? MINUS : ''}${front}\u00b7${FR(Math.abs(t.v.p), t.v.q)}${letters}</span>`;
-    return `<span class="sw-part">${i ? ' + ' : ''}${stage ? `(${front})` : front}(${line.one === id ? `${MINUS}1${termHtml(size(t))}` : t.k === 'g' ? termHtml(t) : signed(t)})</span>`;
+    return `<span class="sw-part">${i ? ' + ' : ''}${stage ? `(${front})` : front}(${line.one === id ? `${MINUS}1${termHtml(size(t))}` : t.k === 'g' ? termHtml(t) : signed(withOne(t, by))})</span>`;
   }).join('')}</span>`;
 }
 
