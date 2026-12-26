@@ -4,8 +4,9 @@ import { factorOf, hasLetter, isZero, sideText, termText } from '../../js/lib/te
 import { SIDES, columns, current, isolated, resultCells } from '../../showing-work/js/work.js';
 import { factored, makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/steps.js';
 import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coach.js';
-import { gcd, lcdOf, leftOf, size, spotsOf, stageOf } from './build.js';
+import { gcd, lcdOf, leftOf, size, spotsOf, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
+import { chosen, sumsSoFar } from './sums.js';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 const list = (words) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
@@ -56,7 +57,7 @@ function stageHints(w, stage) {
       const g = stage.groups.find(({ s, i, n }) => Array.from({ length: n }, (_, p) => `${s}${i}p${p}`).some((p) => !stage.spots[`${p}a`] || !stage.spots[`${p}b`])) ?? stage.groups[0];
       const [f, items] = [stage.tokens[`${g.s}${g.i}f`], line[g.s][g.i].items];
       return [`Follow the arrows: ${termText(f)} multiplies every term inside. A term\u2019s sign is the one to its left, and it comes along.`,
-        `Make ${list(items.map((u) => `(${signed(f)})(${signed(u)})`))}.`];
+        `Make ${list(items.map((u) => `(${signed(f)})(${signed(withOne(u))})`))}.`];
     }
     case 'groups': {
       const g = stage.groups.find(({ s, idx }) => idx.some((_, p) => !stage.spots[`${s}${idx[0]}g${p}`])) ?? stage.groups[0];
@@ -120,20 +121,22 @@ export function hintsFor(w) {
   if (w.phase === 'place') {
     if (w.hidden) return [`Something is multiplying ${w.v}, even with no number written. What number times ${w.v} is still ${w.v}?`, `Type 1. \u2212${w.v} is the same as \u22121${w.v}.`];
     const sum = w.move === '+' || w.move === '-';
-    const amount = Object.values(w.vals).find((q) => String(q).trim());
+    const amount = sum ? sumsSoFar(w).find((q) => !q.sign)?.amount : '';
     if (!sum) {
       const st = solvedState({ L: line.L, R: line.R }, w.v) ? null : nextMove({ L: line.L, R: line.R }, w.v, 'clear');
       const move = st && ['div', 'clear'].includes(st.id) ? makeStep({ L: line.L, R: line.R }, w.v, st) : null;
       if (!move) return [`Multiplying or dividing works best when ${w.v} is by itself on one side with a number.`, 'Press Different move, and see what else you could do first.'];
       return stepHints(move);
     }
-    if (w.unsigned && amount) return [`You want the pair to make 0. Would adding ${amount} or subtracting ${amount} do that?`, 'Pick the sign that is the opposite of the one the term already has.'];
-    const terms = SIDES.flatMap((s) => (line[s].length > 1 ? line[s].map((t) => ({ s, t })) : [])).filter(({ t }) => t.k !== 'g' && !isZero(t));
+    if (sum && !w.what) return [`Look for what is keeping ${w.v} from being by itself. Is it a constant, or ${w.v} terms on both sides?`,
+      `If ${w.v} is on both sides, start with the ${w.v} term. If it is on one side, choose the constant beside it.`];
+    if (amount) return [`You want the pair to make 0. Would adding ${amount} or subtracting ${amount} do that?`, 'Pick the sign that is the opposite of the one the term already has.'];
+    const terms = SIDES.flatMap((s) => (line[s].length > 1 ? line[s].map((t) => ({ s, t })) : [])).filter(({ t }) => t.k !== 'g' && !isZero(t) && chosen(w).includes(hasLetter(t.k, w.v) ? 'x' : 'n'));
     const { t } = terms.find((q) => q.t.k === 'n' || !hasLetter(q.t.k, w.v)) ?? terms[0] ?? {};
     if (!t) return ['Is there a term you could turn into 0?', 'Press Different move, and see what else you could do.'];
     const what = termText(size(t));
     return ['Which term do you want to turn into 0? Adding its opposite makes it cancel.',
-      `Drag ${termText(t)} down under itself and choose ${t.v.p < 0 ? 'add' : 'subtract'}. Then put ${what} under its like term, or in the empty box, on the other side.`];
+      `Drag ${termText(t)} down under itself and choose ${t.v.p < 0 ? 'add' : 'subtract'}. Then put ${what} under its like term, or in the box at the end, on the other side.`];
   }
   if (w.phase === 'result') {
     const stage = stageOf(w);

@@ -28,7 +28,7 @@ export function createDrag({ board, onDrop, onHold = () => {}, isCalm = () => fa
     let best = null;
     let far = NEAR;
     for (const el of spots()) {
-      if (el.dataset.token === token) continue; // itself
+      if (el.dataset.token === token || !el.getClientRects().length) continue; // itself, or a hidden one
       const r = el.getBoundingClientRect();
       const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
       if (d < far) { best = el; far = d; }

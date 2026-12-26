@@ -10,6 +10,7 @@
 import { MINUS, hasLetter, isOne, isZero, overTerm, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { SIDES, chooseMove, columns, current, fix, review, setMode, submit, undo } from '../../showing-work/js/work.js';
 import { canceled } from './cancels.js';
+import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
 import { allCut, allPlaced, checkTyped, crossOut, likeGroups, makeBuild, nextStage, place, size, stageOf, takeBack, unbuild } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -70,8 +71,24 @@ export const MOVES = [
   { id: '*/', label: 'Multiply or divide', badge: '\u00d7\u00f7' },
 ];
 export const isSum = (m) => m === '+' || m === '-';
-/** The signs to choose from, with what each is called. */
-export const signsOf = (w) => (isSum(w.move) ? [['+', 'Add', '+'], ['-', 'Subtract', MINUS]] : [['*', 'Multiply by', '\u00d7'], ['/', 'Divide by', '\u00f7']]);
+/** What there is to add or subtract, as buttons: { id, label, badge }. */
+export const whatsOf = (w) => {
+  const kinds = kindsOn(w);
+  return [{ id: 'n', label: 'A constant', badge: '5' }, { id: 'x', label: 'A variable term', badge: w.v }, { id: 'both', label: 'Both', badge: `${w.v} 5` }]
+    .filter((q) => (q.id === 'both' ? kinds.length > 1 : kinds.includes(q.id)));
+};
+/** The signs to choose from for what was brought down, as buttons: { kind, id, label, badge, on }. */
+export function signsOf(w) {
+  if (w.phase !== 'place' || w.hidden) return [];
+  if (isSum(w.move)) {
+    return sumsSoFar(w).flatMap(({ kind, amount, sign }) => [['+', 'Add', '+'], ['-', 'Subtract', MINUS]]
+      .map(([id, label, badge]) => ({ kind, id, badge, label: `${label} ${amount}`, on: sign === id })));
+  }
+  const amount = typedIn(w, 'L') ?? typedIn(w, 'R');
+  return amount ? [['*', 'Multiply by', '\u00d7'], ['/', 'Divide by', '\u00f7']].map(([id, label, badge]) => ({ kind: '', id, badge, label: `${label} ${amount}`, on: !w.unsigned && w.move === id })) : [];
+}
+/** Whether something was brought down and still needs its sign. */
+export const needsSign = (w) => w.phase === 'place' && !w.hidden && (isSum(w.move) ? sumsSoFar(w).some((q) => !q.sign) : w.unsigned);
 
 /** Picks a move for the current line. */
 export function startMove(w, move) {
@@ -80,7 +97,7 @@ export function startMove(w, move) {
   w.slip = w.warned = false;
   w.unsigned = move.length === 2;
   chooseMove(w, w.unsigned ? move[0] : move);
-  w.hidden = null;
+  Object.assign(w, { hidden: null, what: '', signs: {} });
   if (w.tone === 'err') return;
   if (move === '*/') {
     // −x = 5: the student writes in the 1 first, and then has something to divide by.
@@ -88,7 +105,12 @@ export function startMove(w, move) {
     const s = SIDES.find((q) => line[q].length === 1 && line[q][0].k === w.v && line[q][0].v.p === -1 && line[q][0].v.q === 1);
     if (s) w.hidden = `${s}0`;
   }
-  if (w.unsigned) askPlace(w);
+  if (w.unsigned && isSum(w.move)) {
+    w.unsigned = false; // each amount has a sign of its own
+    const kinds = kindsOn(w);
+    if (kinds.length === 1) [w.what] = kinds;
+  }
+  if (w.phase === 'place') askPlace(w);
   if (move === 'combine') {
     w.picked = likeGroups(current(w)).flatMap(({ s, idx }) => idx.map((i) => s + i));
     submit(w);
@@ -96,21 +118,43 @@ export function startMove(w, move) {
   if (w.phase === 'result') startBuild(w);
 }
 
-/** Chooses the sign of what is under both sides. */
-export function chooseSign(w, sign) {
+/** Chooses what to add or subtract: a constant ('n'), a term with the variable ('x') or 'both'. */
+export function chooseWhat(w, what) {
+  if (w.phase !== 'place' || !isSum(w.move)) return;
+  Object.assign(w, { what, vals: {}, bad: [], signs: {}, warned: false });
+  askPlace(w);
+}
+/** Chooses the sign of what is under both sides. kind: which amount it is for, when adding or subtracting. */
+export function chooseSign(w, sign, kind) {
   if (w.phase !== 'place') return;
-  Object.assign(w, { move: sign, unsigned: false, warned: false });
+  if (isSum(w.move)) w.signs[kind] = sign; else Object.assign(w, { move: sign, unsigned: false });
+  Object.assign(w, { warned: false, bad: [] });
   askPlace(w);
 }
 const typedIn = (w, s) => Object.entries(w.vals).find(([id, v]) => id[0] === s && !id.includes(':') && String(v).trim())?.[1];
-function askPlace(w) {
+/** Says what to do next, after something under the sides changed. */
+export function askPlace(w) {
+  if (isSum(w.move)) { askSum(w); return; }
   const [l, r] = SIDES.map((s) => typedIn(w, s));
   const amount = l ?? r;
   if (w.hidden) tell(w, `What number is hiding in front of ${w.v}?`);
-  else if (!amount) tell(w, isSum(w.move) ? 'Which term should become 0? Drag it down under itself.' : `What is next to ${w.v}? Drag that number down.`);
-  else if (w.unsigned) tell(w, isSum(w.move) ? `Do you want to add ${amount} or subtract it?` : `Do you want to multiply by ${amount} or divide by it?`);
+  else if (!amount) tell(w, `What is next to ${w.v}? Drag that number down.`);
+  else if (w.unsigned) tell(w, `Do you want to multiply by ${amount} or divide by it?`);
   else if (l && r) tell(w, 'Both sides have it. Press Next.');
   else tell(w, `Now do the same thing to the ${l ? 'right' : 'left'} side.`);
+}
+
+const KIND = { n: 'constant', x: 'variable term' };
+function askSum(w) {
+  if (!w.what) { tell(w, 'What do you want to add or subtract?'); return; }
+  const sums = sumsSoFar(w);
+  const open = sums.find((q) => !q.sign);
+  const half = sums.find((q) => !(q.L && q.R));
+  const next = chosen(w).find((kind) => !sums.some((q) => q.kind === kind));
+  if (open) tell(w, `Do you want to add ${open.amount} or subtract it?`);
+  else if (half) tell(w, `Now ${half.sign === '-' ? 'subtract' : 'add'} ${half.amount} on the ${half.L ? 'right' : 'left'} side too.`);
+  else if (next) tell(w, `${sums.length ? 'Now, which' : 'Which'} ${w.what === 'both' && !sums.length ? 'term' : KIND[next]} should become 0? Drag it down under itself.`);
+  else tell(w, 'Both sides match. Press Next.');
 }
 
 /**
@@ -121,7 +165,7 @@ function askPlace(w) {
 export function amounts(w, s, i) {
   const t = columns(current(w)[s], w.literal)[i];
   if (!t || t.k === 'g' || isZero(t) || w.hidden) return {};
-  if (isSum(w.move)) return { [s + i]: size(t) };
+  if (isSum(w.move)) return chosen(w).includes(hasLetter(t.k, w.v) ? 'x' : 'n') ? { [s + i]: size(t) } : {};
   const out = {};
   const [top, bottom] = topAndBottom(t);
   if (top.k.includes(w.v)) {
@@ -148,6 +192,7 @@ export function drop(w, token, spot) {
       if (at && !isZero(at) && at.k !== t.k) return `${termText(t)} and ${termText(at)} are not like terms. ${like ? `Put ${termText(t)} under its like term.` : 'Use the empty box on that side.'}`;
       if ((!at || isZero(at)) && like) return `That side has a like term. Put ${termText(t)} under it.`;
     }
+    delete w.vals[spot]; // so Undo takes back the last one put down
     w.vals[spot] = termText(t);
     w.bad = [];
     askPlace(w);
@@ -187,8 +232,12 @@ function missed(w) {
   const line = current(w);
   const { op } = line;
   if (isSum(op.move)) {
-    if (canceled(line).length) return '';
-    const flip = SIDES.flatMap((s) => op.cells[s].map(({ i, t }) => ({ at: columns(line[s], line.literal)[i], t })))
+    // With both kinds at once, each one has to make a 0.
+    const cells = SIDES.flatMap((s) => op.cells[s].map(({ i, t }) => ({ at: columns(line[s], line.literal)[i], t, kind: hasLetter(t.k, w.v) })));
+    const zeros = canceled(line).map(({ side, i }) => hasLetter(line[side][i].k, w.v));
+    const left = cells.filter((c) => !zeros.includes(c.kind));
+    if (!left.length) return '';
+    const flip = left
       .find(({ at, t }) => at?.k === t.k && at.v.p * t.v.q === t.v.p * at.v.q);
     return flip ? `${termText(flip.at)} ${termText(flip.t, false)} doesn\u2019t make 0, so that term wouldn\u2019t go away. Which sign would make 0?`
       : 'No pair makes 0, so no term would go away.';
@@ -213,6 +262,17 @@ function warn(w) {
   return true;
 }
 
+// Writes the signs into what is under both sides, the way the rules read them: one sign for all of it, or
+// + with a minus on the amounts that are subtracted.
+function signVals(w) {
+  const used = sumsSoFar(w).map((q) => q.sign);
+  w.move = used.every((q) => q === '-') ? '-' : '+';
+  if (new Set(used).size < 2) return;
+  for (const s of SIDES) {
+    for (const { id, kind } of sumBoxes(w, s)) if (filled(w, id) && w.signs[kind] === '-') w.vals[id] = `-${String(w.vals[id]).trim().replace(/^[-\u2212]/, '')}`;
+  }
+}
+
 /** Checks what is being worked on. Returns whether a step was finished. */
 export function submitStep(w) {
   w.slip = false;
@@ -228,15 +288,22 @@ export function submitStep(w) {
     askPlace(w);
     return false;
   }
-  if (w.phase === 'place' && w.unsigned) {
+  const sum = w.phase === 'place' && isSum(w.move);
+  if (w.phase === 'place' && (w.unsigned || needsSign(w) || (sum && !sumsSoFar(w).length))) {
     w.slip = true;
-    tell(w, Object.values(w.vals).some((v) => String(v).trim()) ? `Choose ${isSum(w.move) ? 'add or subtract' : 'multiply or divide'} first.` : `Drag a ${isSum(w.move) ? 'term down under itself' : 'number down'} first.`, 'err');
+    tell(w, signsOf(w).length ? `Choose ${sum ? 'add or subtract' : 'multiply or divide'} first.` : `${sum && !w.what ? 'Choose what to add or subtract' : `Drag a ${sum ? 'term down under itself' : 'number down'}`} first.`, 'err');
     return false;
   }
   const before = w.lines.length;
   const line = current(w);
   const { phase } = w;
+  const typed = { ...w.vals };
+  if (sum) signVals(w);
   submit(w);
+  if (sum) {
+    if (w.phase === 'place') w.vals = typed;
+    else Object.assign(line, { vals: { ...line.vals, place: typed }, sums: { what: w.what, signs: { ...w.signs } } });
+  }
   if (w.tone === 'err') { w.slip = /^(Type what you want|Fill in every box|I can\u2019t read|Click at least)/.test(w.msg); return false; }
   if (phase !== 'result' && w.phase === 'result') {
     if (current(w).op.cells && warn(w)) return false;
@@ -248,14 +315,16 @@ export function submitStep(w) {
 }
 
 /** Whether going back takes back part of a step, not all of it. */
-export const canRetype = (w) => w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || Object.keys(stageOf(w)?.spots ?? {}).length);
+export const canRetype = (w) => (w.phase === 'place' && Boolean(lastPut(w) || (w.what && kindsOn(w).length > 1)))
+  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || Object.keys(stageOf(w)?.spots ?? {}).length));
+const lastPut = (w) => Object.keys(w.vals).filter((id) => !id.includes(':') && filled(w, id)).at(-1);
 
 // Back to what was typed under both sides.
 function retype(w) {
   const line = current(w);
-  Object.assign(w, { move: line.op.move, vals: { ...line.vals.place }, bad: [], phase: 'place', tone: '' });
+  Object.assign(w, { move: line.op.move, vals: { ...line.vals.place }, bad: [], phase: 'place', tone: '', unsigned: false, ...structuredClone(line.sums) });
   w.msg = 'Change what you put there, then go on.';
-  for (const key of ['op', 'vals', 'issue', 'build']) delete line[key];
+  for (const key of ['op', 'vals', 'issue', 'build', 'sums']) delete line[key];
 }
 
 /** Goes back: one piece or part of the in-between work, to under both sides, to the moves, or to before the last step. */
@@ -263,16 +332,28 @@ export function stepBack(w) {
   w.slip = false;
   if (w.phase === 'result' && unbuild(w)) { Object.assign(w, { vals: {}, bad: [] }); prompt(w); return; }
   if (w.phase === 'result' && current(w).vals?.place) { retype(w); return; }
+  if (w.phase === 'place' && canRetype(w)) {
+    const last = lastPut(w);
+    if (!last) { chooseWhat(w, ''); return; }
+    delete w.vals[last];
+    Object.assign(w, { bad: [], warned: false });
+    // The sign goes with the last of its amount.
+    if (isSum(w.move)) { for (const kind of ['n', 'x']) if (!sumsSoFar(w).some((q) => q.kind === kind)) delete w.signs[kind]; } else if (!lastPut(w)) w.unsigned = true;
+    askPlace(w);
+    return;
+  }
   undo(w);
   delete current(w).build;
+  delete current(w).sums;
   delete current(w).one;
 }
 
 /** Goes back to the step marked wrong. */
 export function fixStep(w) {
   fix(w);
-  Object.assign(w, { unsigned: false, hidden: null });
-  if (w.phase !== 'result') delete current(w).build;
+  const line = current(w);
+  Object.assign(w, { unsigned: false, hidden: null, ...structuredClone(line.sums) });
+  if (w.phase !== 'result') { delete line.build; delete line.sums; }
 }
 
 export { review, setMode };

@@ -11,7 +11,8 @@ import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { allPlaced, groupSpots, leftOf, pairOrder, pairSpots, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
-import { MOVES, amounts, isSum, signsOf } from './steps.js';
+import { MOVES, amounts, isSum } from './steps.js';
+import { sumBoxes } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
 
 const SIGN = { '+': '+', '-': MINUS, '*': '\u00d7', '/': '' }; // a division is written as a fraction, so its bar says it
@@ -24,9 +25,9 @@ export const sideHtml = (terms) => sideText(terms, HTML);
 
 // The boxes to type in. prefix is a sign that is already there; suffix is what comes after. drop: a dragged
 // number can go in it too. from: where what was typed is kept.
-function box(w, id, label, { prefix = '', suffix = '', required = false, drop = false, from = w.vals, cls = '' } = {}) {
+function box(w, id, label, { prefix = '', suffix = '', required = false, drop = false, hidden = false, from = w.vals, cls = '' } = {}) {
   const bad = w.bad.includes(id);
-  return `<span class="sw-slot">${prefix && `<span class="sw-sign">${prefix}</span>`}`
+  return `<span class="sw-slot"${hidden ? ' hidden' : ''}>${prefix && `<span class="sw-sign">${prefix}</span>`}`
     + `<input class="sw-box${cls}" type="text" id="sw-${id}" data-slot="${id}"${drop ? ` data-spot="${id}"` : ''} value="${esc(from[id.replace(/^\w:/, '')])}" aria-label="${esc(label)}"${bad ? ' aria-invalid="true"' : ''}`
     + `${required ? ' data-required' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">${suffix && `<span>${suffix}</span>`}</span>`;
 }
@@ -125,11 +126,12 @@ function startSide(w, line, s, n, state) {
 
 function underSide(w, line, s, n, state) {
   if (state.placing) {
-    const sign = w.unsigned ? (isSum(w.move) ? '\u00b1' : '') : SIGN[w.move];
-    if (!isSum(w.move)) return side(`${n}${s}`, across(box(w, `${s}0`, `${w.unsigned ? 'Multiply or divide' : signsOf(w).find(([m]) => m === w.move)[1].split(' ')[0]} the ${sideName(s)} side by`, { prefix: sign, drop: true })), w.move === '/' && !w.unsigned ? ' sw-barred' : '');
-    const crowded = SIDES.reduce((sum, q) => sum + columns(line[q], line.literal).length, 0) > 4;
-    return side(`${n}${s}`, columns(line[s], line.literal).map((t, i) => (
-      col(i, box(w, s + i, `${t ? `Under ${termText(t)}` : 'Empty column'}, ${sideName(s)} side`, { prefix: sign, drop: true })))).join(''), crowded ? ' sw-crowded' : '');
+    const sign = w.unsigned ? '' : SIGN[w.move];
+    if (!isSum(w.move)) return side(`${n}${s}`, across(box(w, `${s}0`, `${w.unsigned ? 'Multiply or divide' : w.move === '*' ? 'Multiply' : 'Divide'} the ${sideName(s)} side by`, { prefix: sign, drop: true })), w.move === '/' && !w.unsigned ? ' sw-barred' : '');
+    const boxes = sumBoxes(w, s);
+    const crowded = SIDES.reduce((sum, q) => sum + sumBoxes(w, q).length, 0) > 4;
+    return side(`${n}${s}`, boxes.map(({ id, i, t, kind, hidden }) => (
+      col(i, box(w, id, `${t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: SIGN[w.signs[kind]] ?? '\u00b1', drop: true, hidden })))).join(''), crowded ? ' sw-crowded' : '');
   }
   const { op } = line;
   if (!isSum(op.move)) return side(`${n}${s}`, op.cells[s].map(({ t }) => across(SIGN[op.move] + (state.stage?.kind === 'spread' ? tile(`${s}by`, termHtml(t), termText(t)) : termHtml(t)))).join(''), op.move === '/' ? ' sw-barred' : '');
@@ -329,6 +331,14 @@ function buildRows(w, line, stage, full, add) {
 
 const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '+': 'Add to both sides', '-': 'Subtract from both sides', '*': 'Multiply both sides', '/': 'Divide both sides' };
 
+// Both a constant and a variable term at once: "Add 24 and subtract x on both sides".
+function sumTitle({ op }) {
+  const [l, r] = SIDES.map((s) => [...op.cells[s]].sort((a, b) => a.i - b.i).map(({ t }) => t));
+  if (!isSum(op.move) || l.length !== 2 || r.length !== 2 || op.cells.L.some(({ t }) => !r.some((q) => termText(q) === termText(t)))) return null;
+  const words = l.map((t) => `${t.v.p < 0 ? 'subtract' : 'add'} ${termText(size(t))}`).join(' and ');
+  return `${words[0].toUpperCase()}${words.slice(1)} on both sides`;
+}
+
 /**
  * Every row of the board. check: the lines that put the answer back in the problem, from the v4 solver,
  * shown once it is solved.
@@ -349,15 +359,15 @@ export function boardRows(w, check = null) {
     const next = w.lines[n + 1];
     const spreading = stage?.kind === 'spread';
     const own = active || line.issue ? null : v4Step(line, w.v); // the same step on the v4 board
-    add(`head:${move}`, {
+    add(`head:${isSum(move) ? '+-' : move}`, {
       kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
-      title: own ? own.title : active || !line.op.cells ? ACTIVE[state.placing && w.unsigned ? { '+': '+-', '*': '*/' }[move] : move] : opNote(line.op),
+      title: own ? own.title : active || !line.op.cells ? ACTIVE[state.placing && isSum(move) ? '+-' : state.placing && w.unsigned ? '*/' : move] : sumTitle(line) ?? opNote(line.op),
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
       summary: active ? '' : own?.summary ?? summaryFor(line),
     });
     if (state.placing || spreading || !['*', '/'].includes(move)) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute' && stage?.kind !== 'one', l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
     const full = next && (next.full ?? next);
-    if (state.placing ? !w.hidden : isSum(line.op.move) || spreading) {
+    if (state.placing ? !w.hidden && (!isSum(w.move) || w.what) : isSum(line.op.move) || spreading) {
       add(state.placing ? 'under-live' : 'under', { kind: 'op', live: state.placing || spreading || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
     }
     // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.
