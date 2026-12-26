@@ -253,12 +253,22 @@ test('distributing and combining are worked out in a full line, with a + between
   const [first, second] = solveSteps({ left: [G(-10, [X(1), N(-24)]), X(-12), N(36)], right: [X(6), N(24)], solveFor: 'x' });
   assert.deepEqual(first.lines.map((l) => l.kind), ['eq', 'prod', 'eq']);
   assert.deepEqual(second.lines.map((l) => l.kind), ['eq', 'prod', 'prod', 'eq']);
-  assert.match(plain(first.lines[1].l), /^\(−10\)\(\+x\)/);
+  assert.match(plain(first.lines[1].l), /^\(−10\)\(\+1x\)/, 'x is written with its 1');
   assert.equal(plain(first.lines[1].r), '6x + 24', 'the side with nothing to multiply is written too');
   assert.match(plain(second.lines[1].l), /^\(−10x \+ −12x\) \+ \(\+240 \+ \+36\)$/, 'every sign first, with no answers yet');
   assert.match(plain(second.lines[2].l), /^\(−10x \+ \(−12x\)\)/);
   assert.match(plain(second.lines[2].l), /\(240 \+ 36\)/);
   for (const line of [1, 2]) assert.equal(plain(second.lines[line].r), '6x + 24');
+});
+
+test('a plain x is multiplied as 1x, and −x as −1x', () => {
+  const step = (g) => solveSteps({ left: [g], right: [N(5)], solveFor: 'x' })[0];
+  const [plus, minus] = [step(G(-10, [X(1), N(-24)])), step(G(3, [N(4), X(-1)]))];
+  assert.match(plain(plus.lines[1].l), /\(−10\)\(\+1x\).*\(−10\)\(−24\)/);
+  assert.match(plain(minus.lines[1].l), /\(\+3\)\(\+4\).*\(\+3\)\(−1x\)/);
+  assert.match(plus.details.map(plain).join(' '), /\(−10\)\(\+1x\) = −10x/, 'the notes match the board');
+  assert.equal(plain(plus.lines.at(-1).l), '−10x + 240');
+  assert.equal(plain(step(G(1, [X(1), N(2)])).lines.at(-1).l), 'x + 2', 'the 1 is only in the products');
 });
 
 test('like terms are written with every sign, then only the signs they need', () => {

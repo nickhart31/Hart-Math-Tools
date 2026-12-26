@@ -37,6 +37,8 @@ const isNeg = (t) => t.v.p < 0;
 /** +3x, −12x, +2/3: a term with its sign, always. */
 const signed = (t) => (isNeg(t) ? MINUS : '+') + body(abs(t));
 const signedText = (t) => (isNeg(t) ? MINUS : '+') + plainBody(abs(t));
+/** What a number is multiplied by, with its 1 written: +1x for x, and −1x for −x. */
+const withOne = (t) => (Math.abs(t.v.p) === 1 && t.v.q === 1 && !/^[ng]$|\//.test(t.k) ? { ...t, one: true } : t);
 /** A term as it is written in a line: −3x first, or " − 3x" after another term. */
 const joined = (t, first, inner = body(abs(t))) => (first ? (isNeg(t) ? MINUS : '') : isNeg(t) ? ` ${MINUS} ` : ' + ') + inner;
 
@@ -117,7 +119,7 @@ function distribute(st, v) {
     if (t.k !== 'g') return same(joined(t, i === 0));
     const f = factorOf(t);
     return (i === 0 ? '' : ' + ') + expand([t]).map((r, j) => {
-      const u = t.items[j];
+      const u = f.k === 'n' ? withOne(t.items[j]) : t.items[j];
       products.push({ f, u, r });
       if (f.v.q > 1 && !f.v.d && u.k === 'n' && u.v.q === 1) {
         const w = abs(u);
