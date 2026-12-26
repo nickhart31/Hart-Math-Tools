@@ -411,8 +411,9 @@ showing-work-v2/
   Delta says it is the same as subtracting 6. Subtracting −65 is written − (−65), the same as adding 65. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
 - **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
   draws the circle and one arrow at a time. After the last arrow, the pairs are written under it, with a box under each one.
-- **Combining** opens with the plain equation. The student taps a group of like terms and presses Next (`pick` and `checkPicked` in `build.js`), and
-  only then is it circled or boxed. Once every group is found, the ( + ) line is written under it, with a box under each group. A term that doesn't go with the others isn't picked, and Delta says why.
+- **Combining** opens with the plain equation, with nothing around its terms. Tapping a term circles it (x terms) or boxes it (numbers), and tapping it
+  again lets go (`pick` in `build.js`). Next checks the group (`checkPicked`): terms that aren't alike can be picked together, and Delta then says why
+  they don't go together. It asks for the next group until there are none left. Then the ( + ) line is written under it, with a box under each group.
 - **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`). The answer boxes are open
   under the fractions the whole time (`canType` in `build.js`), with the minus of a negative fraction already written: each term after dividing, a
   number times a fraction when clearing or distributing, and any fraction typed as an answer, such as 18/12, all use
