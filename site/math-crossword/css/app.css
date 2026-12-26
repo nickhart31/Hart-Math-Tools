@@ -1,7 +1,7 @@
 /* Math Crossword (on top of ../css/style.css). */
-.mc-panel { --mc-block: #c9c9c6; --mc-right: #2e9d4f; --mc-used: #ececea; text-align: center; }
+.mc-panel { --mc-right: #2e9d4f; text-align: center; }
 @media (prefers-color-scheme: dark) {
-  .mc-panel { --mc-block: #3a3a40; --mc-right: #4cc073; --mc-used: #26262b; }
+  .mc-panel { --mc-right: #4cc073; }
 }
 
 .mc-settings { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
@@ -11,58 +11,94 @@
   background: var(--bg); color: var(--text);
 }
 
-/* The number bank: one tile per blank. A tile grays out once its number is in a box. */
-.mc-bank-title { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 0.5rem; }
-.mc-bank {
-  display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem;
-  margin: 0 auto 1.25rem; max-width: 34rem;
+/* Wood: the board's frame, the rack, the squares and the tiles. The wood looks the same in light
+   and dark mode, like a real board on the table. */
+.mc-panel {
+  --wood-dark: #6e4320; --wood: #94612f; --wood-light: #b07a42;
+  --square: #ead6ad; --square-line: rgb(92 55 22 / 0.45); --ink: #3e240d;
+  --tile-top: #f8e8c4; --tile-bottom: #e6c890; --tile-edge: #b98a4e; --placed-ink: #1d4d8f;
+  --block: #5b3618;
 }
-.mc-tile {
-  min-width: 3rem; padding: 0.45rem 0.6rem; border-radius: 10px;
-  background: var(--surface); color: var(--text); border: 2px solid var(--text);
-  font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2;
-  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
-}
-.mc-tile:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
-.mc-tile:disabled {
-  opacity: 1; cursor: default; background: var(--mc-used); color: var(--muted);
-  border-color: var(--border); text-decoration: line-through;
-}
-.mc-tile.dragging { opacity: 0.35; }
-.mc-ghost {
-  position: fixed; z-index: 10; pointer-events: none; transform: translate(-50%, -50%) scale(1.1);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); border-color: var(--accent); color: var(--accent);
+.mc-grain {
+  background-color: var(--wood);
+  background-image:
+    repeating-linear-gradient(92deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(87deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 27px),
+    repeating-linear-gradient(94deg, rgb(60 30 5 / 0.08) 0 6px, transparent 6px 41px),
+    linear-gradient(180deg, var(--wood-light), var(--wood) 45%, var(--wood-dark));
 }
 
-/* The 7×7 grid: numbers and signs in white boxes, gray boxes where nothing goes. */
+.mc-bank-title { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 0.5rem; }
+
+/* The rack: a wooden bar the tiles stand on. A tile leaves the rack once it is on the board. */
+.mc-rack {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: fit-content; max-width: 100%; min-width: min(22rem, 100%); min-height: 4.6rem;
+  margin: 0 auto 1.4rem; padding: 0.55rem 1rem 0.95rem; border-radius: 10px 10px 6px 6px;
+  box-shadow: inset 0 -0.45rem 0 rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.25), 0 3px 8px rgb(0 0 0 / 0.3);
+}
+.mc-rack.drop-target { outline: 3px solid var(--accent); outline-offset: 3px; }
+.mc-bank { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; }
+.mc-rack-empty { display: none; margin: 0; color: #fbeed3; font-weight: 600; font-size: 0.95rem; }
+.mc-rack.empty .mc-rack-empty { display: block; }
+
+/* A wooden tile, in the rack, being dragged, or on the board. */
+.mc-tile, .mc-cell.placed, .mc-cell.num {
+  background: linear-gradient(150deg, var(--tile-top), var(--tile-bottom));
+  box-shadow: inset 0 -3px 0 rgb(120 72 25 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 3px rgb(40 20 5 / 0.45);
+}
+.mc-tile {
+  min-width: 3rem; height: 3rem; padding: 0 0.45rem; border-radius: 6px; border: 1px solid var(--tile-edge);
+  color: var(--ink); font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.mc-tile:hover { filter: brightness(1.04); }
+.mc-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mc-tile.selected { transform: translateY(-5px); outline: 3px solid var(--accent); outline-offset: 2px; }
+.mc-tile.used { display: none; }
+.mc-tile.dragging { opacity: 0.3; }
+.mc-ghost {
+  position: fixed; z-index: 10; pointer-events: none; transform: translate(-50%, -50%) rotate(-4deg) scale(1.12);
+  box-shadow: inset 0 -3px 0 rgb(120 72 25 / 0.4), 0 10px 20px rgb(0 0 0 / 0.4);
+}
+
+/* The board: a wooden frame around the 7×7 squares. */
+.mc-board {
+  width: fit-content; margin: 0 auto; padding: calc(var(--cell) * 0.22); border-radius: 14px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.25), inset 0 -3px 0 rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.35);
+}
+/* The board fits the screen: 7 squares, plus its frame (0.22 of a square each side) and the gaps. */
+.mc-board, .mc-grid { --cell: min(3.9rem, calc((100vw - 5rem - 34px) / 7.44)); }
 .mc-grid {
-  --cell: min(4rem, calc((100vw - 4.5rem) / 7));
-  display: grid;
+  display: grid; gap: 3px; padding: 3px; border-radius: 4px; background: var(--wood-dark);
   grid-template-columns: repeat(7, var(--cell));
   grid-template-rows: repeat(7, var(--cell));
-  justify-content: center;
-  margin: 0 auto;
 }
 .mc-cell {
-  display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--text); margin: -0.5px; background: var(--surface);
-  font-size: calc(var(--cell) * 0.4); font-weight: 600; font-variant-numeric: tabular-nums;
+  position: relative; display: flex; align-items: center; justify-content: center; border-radius: 3px;
+  background: var(--square); color: var(--ink); box-shadow: inset 0 0 0 1px var(--square-line);
+  font-size: calc(var(--cell) * 0.42); font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.mc-cell.num { font-weight: 700; }
-.mc-cell.op { font-weight: 500; }
-.mc-cell.block { background: var(--mc-block); }
+.mc-cell.op { font-weight: 700; color: #6b3d14; }
+.mc-cell.block {
+  background: linear-gradient(150deg, #6a4220, var(--block));
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45);
+}
+.mc-cell.num, .mc-cell.placed { border-radius: 5px; transform: scale(0.94); font-weight: 800; }
+.mc-cell.blank:not(.placed) { background: #dcc293; box-shadow: inset 0 2px 5px rgb(80 45 15 / 0.45); }
 .mc-cell input {
-  width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 0;
-  background: transparent; color: var(--accent); text-align: center;
-  font: inherit; font-size: calc(var(--cell) * 0.4); font-weight: 700;
+  width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: inherit;
+  background: transparent; color: var(--placed-ink); text-align: center; caret-color: var(--placed-ink);
+  font: inherit; font-size: calc(var(--cell) * 0.42); font-weight: 800;
 }
-.mc-cell.blank { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
-.mc-cell input:focus { outline: 3px solid var(--accent); outline-offset: -3px; background: var(--accent-soft); }
-.mc-cell.drop-target { box-shadow: inset 0 0 0 3px var(--accent); background: var(--accent-soft); }
-.mc-cell.right { background: color-mix(in srgb, var(--mc-right) 18%, var(--surface)); }
-.mc-cell.right input { color: var(--mc-right); }
-.mc-cell.wrong { background: color-mix(in srgb, var(--error) 15%, var(--surface)); }
-.mc-cell.wrong input { color: var(--error); text-decoration: line-through; }
+.mc-cell.placed input { touch-action: none; cursor: grab; }
+.mc-cell input:focus { outline: 3px solid var(--accent); outline-offset: -1px; }
+.mc-cell.drop-target { outline: 3px solid var(--accent); outline-offset: -1px; }
+.mc-panel.picking .mc-cell.blank { cursor: pointer; }
+.mc-cell.right { background: linear-gradient(150deg, #dff3d6, #b9e0a8); }
+.mc-cell.right input { color: #1f6b2c; }
+.mc-cell.wrong { background: linear-gradient(150deg, #f8d9d2, #eeb1a5); }
+.mc-cell.wrong input { color: #a3221a; text-decoration: line-through; }
 
 .mc-feedback { min-height: 1.6rem; font-size: 1.15rem; font-weight: 600; margin: 1.25rem 0 0.75rem; }
 .mc-feedback.correct { color: var(--mc-right); }
@@ -74,3 +110,4 @@
   .site-header, .site-footer, .mc-settings, .mc-actions, .lede { display: none; }
   .mc-panel { border: 0; }
 }
+.mc-cell.placed.dragging { opacity: 0.35; }

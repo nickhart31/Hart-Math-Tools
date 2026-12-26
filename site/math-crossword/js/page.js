@@ -1,5 +1,5 @@
-// The Math Crossword page: draws a puzzle and its number bank, fills the boxes by typing, tapping
-// or dragging, and checks the answers.
+// The Math Crossword page: draws the board and the tile rack, places tiles by dragging, tapping or
+// typing, and checks the answers.
 import { LEVELS, DEFAULT_SETTINGS, SYMBOLS, makeNewPuzzle, puzzleKey, parseAnswer } from './crossword.js';
 
 const SETTINGS_KEY = 'mc-settings';
@@ -11,6 +11,8 @@ const grid = $('grid');
 const bank = $('bank');
 const feedback = $('feedback');
 const levelSelect = $('level');
+const rack = $('rack');
+const panel = document.querySelector('.mc-panel');
 
 function load(key, fallback) {
   try {
@@ -34,7 +36,9 @@ let puzzle = null;
 let inputs = []; // the blank boxes, row by row (the Tab order)
 let answers = []; // the hidden answer of each blank, used only by check()
 let tiles = [];
-let active = 0; // the box a tapped bank number goes into
+let selected = null; // the picked tile's number, waiting for a square
+let squareBeforeTap = null;
+let lastPointer = 'mouse';
 
 for (const [value, { label }] of Object.entries(LEVELS)) levelSelect.add(new Option(label, value));
 levelSelect.value = String(settings.level);
@@ -67,21 +71,34 @@ function draw() {
       input.type = 'text';
       input.inputMode = 'numeric';
       input.maxLength = 2;
-      input.setAttribute('aria-label', `Empty box, row ${row}, column ${col}`);
+      input.setAttribute('aria-label', `Empty square, row ${row}, column ${col}`);
       const index = inputs.length;
-      input.addEventListener('focus', () => { active = index; });
       input.addEventListener('input', () => {
         input.value = input.value.replace(/\D/g, '');
-        clearMarks();
-        updateBank();
+        refresh();
       });
       input.addEventListener('keydown', (e) => {
+        if (selected !== null && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          place(input, selected);
+          return;
+        }
+        if (e.key === 'Escape') select(null);
         if (e.key !== 'Enter') return;
         const next = inputs[index + 1];
         if (next) {
           e.preventDefault();
           next.focus();
         }
+      });
+      input.addEventListener('pointerdown', (e) => {
+        if (selected !== null) {
+          // A tile was picked first: this square takes it, without opening the keyboard.
+          e.preventDefault();
+          place(input, selected);
+          return;
+        }
+        if (input.value !== '') startDrag(e, { from: input, value: input.value, handle: input });
       });
       inputs.push(input);
       answers.push(cell.answer);
@@ -104,76 +121,116 @@ function draw() {
     tile.className = 'mc-tile';
     tile.textContent = String(value);
     tile.dataset.value = String(value);
-    tile.addEventListener('pointerdown', (e) => startDrag(e, tile));
+    tile.setAttribute('aria-label', `Tile ${value}`);
+    tile.addEventListener('pointerdown', (e) => {
+      // A square that had the focus just before this tap is where the tile goes.
+      const before = document.activeElement;
+      squareBeforeTap = inputs.includes(before) ? before : null;
+      lastPointer = e.pointerType;
+      startDrag(e, { tile, value: String(value), handle: tile });
+    });
     tile.addEventListener('click', () => {
       if (tile.dataset.dragged) {
         delete tile.dataset.dragged;
         return;
       }
-      tapTile(value);
+      tapTile(tile, squareBeforeTap);
+      squareBeforeTap = null;
     });
     bank.append(tile);
     return tile;
   });
-  active = 0;
-  clearMarks();
-  updateBank();
+  select(null);
+  refresh();
 }
 
-/** Grays out every bank number that is already in a box. */
-function updateBank() {
+/**
+ * After any change: a filled square shows as a tile, every tile whose number is on the board
+ * leaves the rack (and comes back once its square is cleared), and the old marks go.
+ */
+function refresh() {
   const used = new Set(inputs.map((input) => parseAnswer(input.value)));
-  for (const tile of tiles) {
-    const isUsed = used.has(Number(tile.dataset.value));
-    tile.disabled = isUsed;
-    tile.setAttribute('aria-label', `${tile.dataset.value}${isUsed ? ', used' : ''}`);
-  }
+  inputs.forEach((input) => input.parentElement.classList.toggle('placed', input.value !== ''));
+  for (const tile of tiles) tile.classList.toggle('used', used.has(Number(tile.dataset.value)));
+  if (selected !== null && used.has(Number(selected))) select(null);
+  rack.classList.toggle('empty', tiles.every((tile) => tile.classList.contains('used')));
+  clearMarks();
 }
 
 function place(input, value) {
   input.value = String(value);
-  clearMarks();
-  updateBank();
+  select(null);
+  refresh();
 }
 
-/** A tapped (or clicked) bank number goes into the selected box, then the next empty box is selected. */
-function tapTile(value) {
-  let target = inputs[active];
-  if (!target || target.value !== '') target = inputs.find((input) => input.value === '') ?? target;
-  if (!target) return;
-  place(target, value);
-  const after = inputs.slice(inputs.indexOf(target) + 1).concat(inputs).find((input) => input.value === '');
-  active = inputs.indexOf(after ?? target);
+/** Picks a tile (or none), so the next square tapped takes it. */
+function select(value) {
+  selected = value;
+  tiles.forEach((tile) => tile.classList.toggle('selected', tile.dataset.value === value));
+  panel.classList.toggle('picking', value !== null);
 }
 
-// Dragging a bank number with a mouse, finger or pen. A press that hardly moves is a tap.
+/**
+ * A tapped tile goes into the square that had the focus, if there was one, and the focus moves
+ * on to the next empty square. Otherwise the tile is picked, and the next square tapped takes it.
+ */
+function tapTile(tile, square) {
+  const value = tile.dataset.value;
+  if (square) {
+    place(square, value);
+    const index = inputs.indexOf(square);
+    const next = inputs.slice(index + 1).concat(inputs.slice(0, index)).find((input) => input.value === '');
+    // A finger tap would bring up the keyboard on a phone or tablet, so only move the focus for a mouse or keys.
+    if (lastPointer !== 'touch') (next ?? square).focus();
+    return;
+  }
+  select(selected === value ? null : value);
+}
+
+// Dragging a tile with a mouse, finger or pen: from the rack to a square, from a square to another
+// square (the two swap), or from a square back to the rack. A press that hardly moves is a tap.
 let drag = null;
 
-function startDrag(e, tile) {
-  if (tile.disabled || e.button > 0) return;
-  drag = { tile, x: e.clientX, y: e.clientY, ghost: null, over: null, id: e.pointerId };
-  tile.setPointerCapture(e.pointerId);
+function startDrag(e, source) {
+  if (e.button > 0) return;
+  drag = { ...source, x: e.clientX, y: e.clientY, ghost: null, over: null, id: e.pointerId };
 }
 
-function boxAt(x, y) {
+function dropAt(x, y) {
   const el = document.elementFromPoint(x, y);
   const box = el?.closest('.mc-cell.blank');
-  return box && grid.contains(box) ? box : null;
+  if (box && grid.contains(box)) return box;
+  if (drag.from && el?.closest('#rack')) return rack;
+  return null;
 }
 
 function moveDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   if (!drag.ghost) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
-    drag.ghost = drag.tile.cloneNode(true);
-    drag.ghost.classList.add('mc-ghost');
-    drag.ghost.removeAttribute('aria-label');
+    drag.ghost = document.createElement('div');
+    drag.ghost.className = 'mc-tile mc-ghost';
+    drag.ghost.textContent = drag.value;
+    drag.ghost.style.display = 'flex';
+    drag.ghost.style.alignItems = 'center';
+    drag.ghost.style.justifyContent = 'center';
     document.body.append(drag.ghost);
-    drag.tile.classList.add('dragging');
+    try {
+      drag.handle.setPointerCapture(drag.id);
+    } catch {
+      // The pointer is already gone.
+    }
+    if (drag.from) {
+      drag.from.blur();
+      window.getSelection()?.removeAllRanges();
+      drag.from.parentElement.classList.add('dragging');
+    }
+    drag.tile?.classList.add('dragging');
   }
+  e.preventDefault();
   drag.ghost.style.left = `${e.clientX}px`;
   drag.ghost.style.top = `${e.clientY}px`;
-  const over = boxAt(e.clientX, e.clientY);
+  const over = dropAt(e.clientX, e.clientY);
   if (over !== drag.over) {
     drag.over?.classList.remove('drop-target');
     over?.classList.add('drop-target');
@@ -183,24 +240,35 @@ function moveDrag(e) {
 
 function endDrag(e, dropped) {
   if (!drag || e.pointerId !== drag.id) return;
-  const { tile, ghost, over } = drag;
+  const { tile, from, value, ghost, over } = drag;
   drag = null;
-  if (!ghost) return; // a tap: the click handler fills the box
-  tile.dataset.dragged = '1'; // so the click that follows a drag does nothing
-  setTimeout(() => delete tile.dataset.dragged, 0);
-  ghost.remove();
-  tile.classList.remove('dragging');
-  over?.classList.remove('drop-target');
-  if (dropped && over) {
-    const input = over.querySelector('input');
-    place(input, tile.dataset.value);
-    active = inputs.indexOf(input);
+  if (!ghost) return; // a tap: the click handler does the rest
+  if (tile) {
+    tile.dataset.dragged = '1'; // so the click that follows a drag does nothing
+    setTimeout(() => delete tile.dataset.dragged, 0);
+    tile.classList.remove('dragging');
   }
+  from?.parentElement.classList.remove('dragging');
+  ghost.remove();
+  over?.classList.remove('drop-target');
+  if (!dropped || !over) return;
+  if (over === rack) {
+    from.value = '';
+    refresh();
+    return;
+  }
+  const input = over.querySelector('input');
+  if (input === from) return;
+  if (from) from.value = input.value; // swap with what was there (or empty it)
+  place(input, value);
 }
 
-document.addEventListener('pointermove', moveDrag);
+document.addEventListener('pointermove', moveDrag, { passive: false });
 document.addEventListener('pointerup', (e) => endDrag(e, true));
 document.addEventListener('pointercancel', (e) => endDrag(e, false));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') select(null);
+});
 
 // The hidden answers are only used here, to mark each box right or wrong.
 function check() {
@@ -219,7 +287,7 @@ function check() {
   });
   const total = inputs.length;
   if (right === total) {
-    feedback.textContent = `You solved it! All ${total} boxes are right.`;
+    feedback.textContent = `You solved it! All ${total} squares are right.`;
     feedback.className = 'mc-feedback correct';
     return;
   }
