@@ -8,7 +8,7 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { allPlaced, groupSpots, leftOf, pairOrder, pairSpots, size, stageOf } from './build.js';
+import { allPlaced, groupSpots, isPrime, matches, leftOf, pairOrder, pairSpots, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { MOVES, amounts, isSum } from './steps.js';
@@ -225,14 +225,24 @@ function factorHtml(c, f, id, live, down) {
   const words = f.label ? termText(f.label) : `${leftOf(f)}, on the ${down ? 'bottom' : 'top'}`;
   const sign = f.label && f.label.v.p < 0 ? MINUS : '';
   const html = f.to === undefined ? sign + text : `<span class="v4-cancel${down ? ' v4-down' : ''}" data-one="${f.to}">${sign}${text}</span>`;
-  return live && !(f.to === 1 || (f.n === 1 && !f.label)) ? cutTile(id, html, words) : html;
+  if (!live || f.to === 1 || (f.n === 1 && !f.label)) return html;
+  const match = matches(c, f);
+  const splits = c.splits && !match && f.to === undefined && !isPrime(f.n);
+  const how = splits ? `${words}. Press to split it` : `${words}${match ? ', matches one across the line' : ''}`;
+  return tile(id, html, how, ` data-spot="${id}"${match ? ' data-match' : splits ? ' data-split' : ''}`);
 }
-// 30/6 as 5 · 6 over 6: the boxes for the product, or the numbers to cross out.
+// The boxes for a number being split, and a button for one more.
+function splitHtml(w, stage) {
+  const { n, count } = stage.splitting;
+  const boxes = Array.from({ length: count }, (_, k) => box(w, `b:f${k}`, `Number ${k + 1} that multiplies to ${n}`, { required: true, from: stage.vals, cls: ' sw-small' }));
+  return `<span class="sw-split">${boxes.join('<span>\u00b7</span>')}${count < 6 ? `<button type="button" class="sw-more" data-more aria-label="Split ${n} into one more number">+</button>` : ''}</span>`;
+}
+// 30/6 as 5 · 6 over 6: the numbers to split and to cross out.
 function workSide(w, line, s, stage) {
   const { op } = line;
   const by = op.cells[s][0].t;
-  const cells = line.build.stages.find((q) => q.kind === 'cut').cells;
-  const writing = stage?.kind === 'write';
+  const { cells } = line.build.stages.find((q) => q.kind === 'cut' || q.kind === 'sign');
+  const writing = stage?.kind === 'sign';
   const cutting = stage?.kind === 'cut';
   return `<span class="es-expr">${line[s].map((t, i) => {
     if (isZero(t) && line[s].length > 1) return '';
@@ -243,17 +253,17 @@ function workSide(w, line, s, stage) {
       const made = op.move === '/' ? `${t.v.p < 0 ? MINUS : ''}${BIG(termBody(size(t), HTML), termHtml(by))}` : `<span class="v4-mult">(${signed(by)})</span>(${t.k === 'g' ? termHtml(t) : signed(t)})`;
       return `<span class="sw-part">${i ? ' + ' : ''}${made}</span>`;
     }
-    const list = (at) => c[at].map((f, q) => factorHtml(c, f, `${id}${at[0]}${q}`, cutting, at === 'bottoms'));
+    // One number is split at a time, and nothing is crossed out until it is.
+    const one = (at, f, q) => (stage?.splitting?.id === `${id}${at[0]}${q}` ? splitHtml(w, stage) : factorHtml(c, f, `${id}${at[0]}${q}`, cutting && !stage.splitting, at === 'bottoms'));
+    const list = (at) => c[at].map((f, q) => one(at, f, q));
     if (op.move === '*') {
-      const [a, b] = c.tops.map((f, q) => factorHtml(c, f, `${id}t${q}`, cutting, false));
-      const [p, q] = c.bottoms.map((f, k) => (f.n === 1 && !(k && c.by.v.q > 1) ? '' : factorHtml(c, f, `${id}b${k}`, cutting, true)));
+      const [a, b] = c.tops.map((f, q) => one('tops', f, q));
+      const [p, q] = c.bottoms.map((f, k) => (f.n === 1 && !(k && c.by.v.q > 1) ? '' : one('bottoms', f, k)));
       const minus = (c.front.v.p < 0) !== (c.by.v.p < 0);
       const second = (q ? FR(b, q) : b) + letters;
       return `<span class="sw-part">${i ? (minus ? ` ${MINUS} ` : ' + ') : minus ? MINUS : ''}${p ? FR(a, p) : a}\u00b7${second}</span>`;
     }
-    const ask = (at, asks, n, label) => (writing && asks ? box(w, `b:${id}${at}`, label, { required: true, from: stage.vals }) : null);
-    const top = ask('t', c.asksTop, c.top, `${c.top} as a product`) ?? (writing && !c.whole ? String(c.top) : list('tops').join(' \u00b7 '));
-    const bottom = ask('b', c.asksBottom, c.bottom, `${c.bottom} as a product`) ?? (writing && !c.whole ? String(c.bottom) : list('bottoms').join(' \u00b7 '));
+    const [top, bottom] = ['tops', 'bottoms'].map((at) => list(at).join(' \u00b7 '));
     let sign = '';
     if (c.asksSign) {
       const bad = w.bad.includes(`b:${id}s`);
@@ -320,7 +330,7 @@ function buildRows(w, line, stage, full, add) {
     // A long line goes on two rows on a phone.
     const prod = op.move === '*' && line.L.length + line.R.length > 3;
     add(spread ? 'den-live' : 'den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(line, s, spread)) });
-    if (has('cut') && !spread) add(stage ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live: Boolean(stage), ...both((s) => workSide(w, line, s, stage)) });
+    if ((has('cut') || has('sign')) && !spread) add(stage ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live: Boolean(stage), ...both((s) => workSide(w, line, s, stage)) });
   }
   if (has('common') && !stage?.pairs && stage?.kind !== 'groups') {
     const live = stage?.kind === 'common';

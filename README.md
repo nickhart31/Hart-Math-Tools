@@ -392,7 +392,7 @@ showing-work-v2/
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
 - **The student builds the lines v4 writes**, in v4's order: the pairs of a distribution, like terms with every
-  sign, the amount under both sides, the LCD in front of every term, a number as a product, and what cancels.
+  sign, the amount under both sides, the LCD in front of every term, a fraction split into numbers that multiply, and what cancels.
   When v4's lines change, change `build.js` and `view.js` to match.
 - **Signs:** a piece carries the sign to its left. Adding and subtracting are one move, and so are multiplying and
   dividing: the student brings the amount down, then picks the sign. One that doesn't make 0 (or 1x) is explained
@@ -400,6 +400,9 @@ showing-work-v2/
 - **Adding and subtracting** starts with a choice of a constant, a variable term, or both, and only those terms get
   boxes (`sums.js`). Once one like term on a side has an amount under it, the others' boxes go away until it is taken
   out. With both, each amount has a sign of its own.
+- **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into two or more numbers
+  that multiply, as many times as the student likes. Numbers that match light up. Dragging one number onto another
+  they share a factor with works too. No way is shown as the right one.
 - **Dragging:** only a copy of the piece moves, with a transform, and the board is drawn again once it is dropped.
   Tapping a piece and then its spot does the same.
 - Each step has a heading, the line it starts from, what is written under both sides, and what is left. The boxes

@@ -9,7 +9,7 @@ import { columns, conclude, current, lineText, newWork, resultCells, setValue, S
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, spotsOf, stageOf } from '../site/showing-work-v2/js/build.js';
 import { sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { amounts, canRetype, chooseSign, chooseWhat, drop, review, signsOf, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
+import { amounts, canRetype, chooseSign, chooseWhat, drop, review, signsOf, addBox, split, tapSplits, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
@@ -36,16 +36,7 @@ function build(w, check = () => {}) {
         terms.forEach((t, p) => { stage.vals[`${id}${p}n`] = String(Math.abs(t.v.p) * (n / t.v.q)); stage.vals[`${id}${p}d`] = String(n); });
       }
       submitStep(w);
-    } else {
-      for (const c of stage.cells) {
-        let g = c.top;
-        for (let b = c.bottom; b; [g, b] = [b, g % b]);
-        if (c.asksSign) c.sign = c.negative ? '-' : '+';
-        if (c.asksTop) stage.vals[`${c.id}t`] = `${c.top / g}.${g}`;
-        if (c.asksBottom) stage.vals[`${c.id}b`] = `${g}*${c.bottom / g}`;
-      }
-      submitStep(w);
-    }
+    } else { for (const c of stage.cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; submitStep(w); }
     assert.notEqual(w.tone, 'err', `${stage.kind}: ${w.msg}`);
   }
   assert.equal(stageOf(w), null);
@@ -167,13 +158,15 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
   drop(w, 'L0', 'R0');
   submitStep(w);
   const stage = stageOf(w);
-  assert.equal(stage.kind, 'write');
-  stage.vals.R0t = '5.7';
+  assert.equal(stage.kind, 'cut');
+  assert.ok(tapSplits(w, 'R0t0') && !tapSplits(w, 'L0t0')); // the 6s of 6x/6 match already
+  assert.equal(split(w, 'R0t0'), '');
+  stage.vals.f0 = '5.7';
   submitStep(w);
   assert.match(w.msg, /35, not 30/);
-  stage.vals.R0t = '10.3';
+  Object.assign(stage.vals, { f0: '10', f1: '3' });
   submitStep(w);
-  assert.equal(stageOf(w).kind, 'cut');
+  assert.match(w.msg, /matches/);
   assert.match(drop(w, 'R0t0', 'L0b0'), /different fractions/);
   assert.match(drop(w, 'R0t0', 'R0t1'), /both on the top/);
   assert.equal(drop(w, 'R0t0', 'R0b0'), ''); // 10 and 6: 5 and 3 are left
@@ -183,6 +176,31 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
   fill(w, { L0: 'x', R0: '5' });
   assert.equal(w.phase, 'solved');
   assert.deepEqual(written(w), ['6x6=306', '6x6=10·36', '1x=5', 'x=5']);
+});
+
+test('a fraction can be split as far as the student likes, and one split at a time taken back', () => {
+  const start = () => { const w = newWork({ left: [X(6)], right: [N(30)] }); startMove(w, '*/'); drop(w, 'L0', 'L0'); chooseSign(w, '/'); drop(w, 'L0', 'R0'); submitStep(w); drop(w, 'L0t0', 'L0b0'); return w; };
+  const cut = (w, id, ...ns) => { assert.equal(split(w, id), ''); ns.slice(2).forEach(() => addBox(w)); ns.forEach((n, i) => { stageOf(w).vals[`f${i}`] = String(n); }); submitStep(w); assert.notEqual(w.tone, 'err', w.msg); };
+  const right = (w) => stageOf(w).cells.find((c) => c.id === 'R0');
+  const nums = (w) => [right(w).tops, right(w).bottoms].map((l) => l.map((f) => f.n));
+  const w = start();
+  cut(w, 'R0t0', 2, 3, 5);
+  cut(w, 'R0b0', 2, 3);
+  assert.deepEqual(nums(w), [[2, 3, 5], [2, 3]]);
+  assert.match(split(w, 'R0t2'), /5 is only 1/);
+  stepBack(w);
+  assert.deepEqual(nums(w), [[2, 3, 5], [6]]);
+  stepBack(w);
+  assert.deepEqual(nums(w), [[30], [6]]);
+  split(w, 'R0t0');
+  stepBack(w); // closes the boxes
+  assert.ok(!stageOf(w).splitting);
+  assert.equal(drop(w, 'R0t0', 'R0b0'), ''); // or 6 goes into 30 as it is
+  assert.equal(stageOf(w), null);
+  const v = start();
+  cut(v, 'R0t0', '5.6', '');
+  assert.equal(drop(v, 'R0t1', 'R0b0'), '');
+  assert.equal(stageOf(v), null);
 });
 
 test('pairs go in any order, with their signs, and a wrong one says why', () => {

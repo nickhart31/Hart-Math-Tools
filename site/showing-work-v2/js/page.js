@@ -16,7 +16,7 @@ import { conclude, current, isolated, newWork, setValue } from '../../showing-wo
 import { stageOf } from './build.js';
 import { createDrag } from './drag.js';
 import {
-  MOVES, askPlace, canRetype, chooseSign, chooseWhat, drop, fixStep, isSum, needsSign, review, setMode, signsOf, startMove, stepBack, submitStep, takeOut, tally, whatsOf,
+  MOVES, addBox, askPlace, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, isSum, needsSign, review, setMode, signsOf, split, startMove, stepBack, submitStep, takeOut, tally, tapSplits, whatsOf,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
@@ -251,12 +251,14 @@ for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id ===
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
   one: 'What number is hiding there?', pairs: 'Fill in each pair.', groups: 'Put the like terms together.', spread: 'It goes in front of every term.',
-  common: 'Make the bottoms match.', write: 'Write it as a product.', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
+  common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 // What to add or subtract, and then the signs to choose from for what was brought down.
 function drawChoices() {
   const whats = work.phase === 'place' && isSum(work.move) && !work.what ? whatsOf(work) : [];
-  const list = whats.length ? whats : signsOf(work);
+  // A number picked up to cross out can be split instead.
+  const n = drag?.held ? couldSplit(work, drag.held) : 0;
+  const list = whats.length ? whats : n ? [{ kind: drag.held, id: 'split', label: `Split ${n} instead`, badge: '\u00b7', on: false }] : signsOf(work);
   $('choices').hidden = !list.length;
   $('choices').replaceChildren(...list.map(({ id, kind = '', label, badge, on }) => {
     const b = document.createElement('button');
@@ -319,7 +321,7 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? (stageOf(work).kind === 'cut' ? 'Cross out' : 'Drag') : ready || typing ? 'Check' : 'Pick a move');
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? (stageOf(work).kind === 'cut' ? 'What cancels?' : 'Drag') : ready || typing ? 'Check' : 'Pick a move');
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
@@ -455,7 +457,15 @@ board.addEventListener('input', (e) => {
     updateControls();
   }
 });
-const drag = createDrag({ board, onDrop: putIn, isCalm: () => CALM });
+const drag = createDrag({ board, onDrop: putIn, onHold: drawChoices, onTap: (id) => tapSplits(work, id) && splitUp(id), isCalm: () => CALM });
+/** Opens the boxes to split a number, or says why it can't be. */
+function splitUp(id) {
+  forgetWipe();
+  const why = split(work, id);
+  if (why) say(why, 'You tapped a number to split it', 'think', { kind: 'meh' });
+  else { hush(); refresh(false); }
+  return true;
+}
 /** Puts a piece in a spot. Returns whether it went there. */
 function putIn(token, spot) {
   if (!['place', 'result'].includes(work.phase)) return false;
@@ -484,6 +494,12 @@ board.addEventListener('click', (e) => {
     chalk.drawMarks();
     return;
   }
+  if (e.target.closest('[data-more]')) {
+    addBox(work);
+    refresh(false);
+    slots().at(-1).focus({ preventScroll: true });
+    return;
+  }
   const sign = e.target.closest('[data-sign]');
   const spot = e.target.closest('.sw-full');
   if (sign) {
@@ -500,6 +516,7 @@ board.addEventListener('click', (e) => {
 });
 $('choices').addEventListener('click', (e) => {
   const { what, sign, kind } = e.target.closest('button')?.dataset ?? {};
+  if (sign === 'split') { splitUp(kind); return; }
   if (what) chooseWhat(work, what); else if (sign) chooseSign(work, sign, kind); else return;
   hush();
   refresh();
