@@ -302,6 +302,12 @@ test('dividing shows the factors that cancel, and keeps the sign', () => {
   assert.doesNotMatch(div(3, 7).lines[1].r, /v4-cancel/, '7/3 stays as it is');
 });
 
+test('dividing says what cancels, whatever the two numbers are', () => {
+  const said = (a, b) => solveSteps({ left: [X(a)], right: [N(b)], solveFor: 'x' }).find((s) => s.id === 'div').details.map(plain).join(' ');
+  assert.match(said(144, 24), /Write 24 as 12 · 2 and 144 as 12 · 12\. The 12s cancel, and 2\/12 is 1\/6\. What is left is 1\/6\./);
+  for (let a = 2; a <= 200; a++) for (let b = 1; b <= 200; b++) assert.doesNotMatch(said(a, b), /undefined|The  /, `${b}/${a}`);
+});
+
 test('a line never ends between a sign and its number', () => {
   assert.equal(keepSigns('so + (−10x) is written − 10x.'), 'so +\u00a0(−10x) is written −\u00a010x.');
   assert.equal(keepSigns('+ × − = −'), '+ × − = −', 'a sign rule is left alone');

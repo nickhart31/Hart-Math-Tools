@@ -480,8 +480,14 @@ export function factored(top, bottom) {
 function factoredWords(top, bottom, parts) {
   const split = [[top, parts.top], [bottom, parts.bottom]].filter(([, fs]) => fs.length > 1).map(([n, fs]) => `${n} as ${fs.map((f) => f.n).join(' · ')}`);
   const crossed = [parts.top, parts.bottom].map((fs) => fs.filter((f) => f.to));
-  const same = crossed[0].filter((f) => crossed[1].some((q) => q.n === f.n));
-  const [a, b] = crossed.map((fs) => fs.find((f) => !same.some((q) => q.n === f.n)));
+  // Paired off one for one, so in (12 · 2)/(12 · 12) the second 12 is still there for the 2.
+  const left = [...crossed[1]];
+  const same = crossed[0].filter((f) => {
+    const i = left.findIndex((q) => q.n === f.n && q.to === 1 && f.to === 1);
+    if (i >= 0) left.splice(i, 1);
+    return i >= 0;
+  });
+  const [a, b] = [crossed[0].find((f) => !same.includes(f)), left[0]];
   return `${split.length ? `Write ${list(split)}. ` : ''}The ${list([...new Set(same.map((f) => `${f.n}s`))])} cancel${a ? `, and ${FR(a.n, b.n)} is ${b.to === 1 ? a.to : FR(a.to, b.to)}` : ''}.`;
 }
 
