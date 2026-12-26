@@ -17,9 +17,10 @@
 
   <main>
     <h1>Math Crossword</h1>
-    <p class="lede">Every row and every column is an equation. Do × and ÷ before + and −. Fill in the empty boxes
-      with the numbers from the bank, each one once. Type a number (Tab moves to the next box), or drag a number
-      from the bank onto a box. You can also tap a box and then tap a number.</p>
+    <p class="lede">Every row and every column is an equation. Do × and ÷ before + and −. Fill the empty squares
+      with the tiles from the rack, each one once. Drag a tile onto a square, tap a tile and then a square, or type
+      the number (Tab moves to the next square). A placed tile leaves the rack; clear the square or drag the tile
+      back to the rack to return it.</p>
 
     <section class="panel mc-panel">
       <div class="mc-settings">
@@ -29,10 +30,15 @@
       </div>
 
       <form id="puzzle-form" autocomplete="off">
-        <h2 class="mc-bank-title" id="bank-title">Number bank</h2>
-        <div class="mc-bank" id="bank" role="group" aria-labelledby="bank-title"></div>
+        <h2 class="mc-bank-title" id="bank-title">Number tiles</h2>
+        <div class="mc-rack mc-grain" id="rack">
+          <div class="mc-bank" id="bank" role="group" aria-labelledby="bank-title"></div>
+          <p class="mc-rack-empty" id="rack-empty">All tiles are on the board.</p>
+        </div>
 
-        <div class="mc-grid" id="grid" role="group" aria-label="Math crossword"></div>
+        <div class="mc-board mc-grain">
+          <div class="mc-grid" id="grid" role="group" aria-label="Math crossword"></div>
+        </div>
 
         <p class="mc-feedback" id="feedback" role="status" aria-live="polite"></p>
 
