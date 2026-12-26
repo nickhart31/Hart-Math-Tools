@@ -3,7 +3,7 @@
 // The writing appears faster than a hand could draw each letter, so the hand makes one stroke for
 // every few characters, shaped like the character it is on, with a short lift before the next.
 
-const STROKE = 0.17; // seconds for a stroke and its lift
+const STROKE = 0.24; // seconds for a stroke and its lift
 const DRAWN = 0.78; // the part of that with the chalk on the board
 
 // Points to go through, from -1 to 1: x to the right, y down.

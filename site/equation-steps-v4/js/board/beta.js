@@ -10,7 +10,7 @@ import { contentRect } from './ink.js';
 import { createMoves } from './moves.js';
 import { strokeAt } from './strokes.js';
 import { createSwing } from './swing.js';
-import { along, step, turn, walkTime } from './walk.js';
+import { along, glide, step, turn, walkTime } from './walk.js';
 
 // In her drawing's units: its size, her feet, the shoulder of the arm she writes with, and the end
 // of the chalk when that arm is raised.
@@ -24,8 +24,8 @@ const TIP = (() => {
   return { x: SHOULDER.x + x * Math.cos(a) - y * Math.sin(a), y: SHOULDER.y + x * Math.sin(a) + y * Math.cos(a) };
 })();
 const ON_BOARD = 0.7; // how big she is at the board, next to on her shelf, so she covers less of the work
-const HOP = 0.45; // seconds to get from her shelf to the board
-const BACK = 0.8; // and back, when nothing waits for her
+const HOP = 0.6; // seconds to get from her shelf to the board
+const BACK = 1; // and back, when nothing waits for her
 const PLANK = 118; // how wide her swing is, in her drawing's units
 
 /**
@@ -51,7 +51,11 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
   let waiting = ''; // a move for when she is home
   let thought = '';
   let at = null; // where the top left corner of her drawing is, and how big she is: { x, y, s }
-  let route = []; // pieces she is writing: { start, end, c } in performance.now() time
+  let speed = 0; // how fast she is going to the right, in pixels a second
+  let last = 0; // when she last moved, or 0 while she is still
+  let arm = 0; // how far her arm is raised, in degrees
+  let hand = { x: 0, y: 0 }; // where her hand is in the stroke it is making
+  let route = []; // lines she is writing, each in one glide: { start, end, pieces: [{ start, end, c }] } in performance.now() time
   let trip = []; // where she is going, always home: see walk.js
   let stageSize = '';
   let frame = 0;
@@ -71,14 +75,22 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
   const busy = () => route.length > 0 || trip.length > 0;
 
   // Her hand while she writes: the arm turns at the shoulder and the hand at the wrist, so the end of
-  // the chalk makes the strokes while the rest of her glides along the line.
-  function writeStroke(piece, f, seconds) {
-    const { x, y, lift } = strokeAt(piece.textContent, seconds, f);
-    const ink = contentRect(stage, piece);
-    const tall = Math.min((ink.bottom - ink.top) * 0.28, 12);
-    const down = (y - lift * 0.4) * tall / scale(at.s); // in her drawing's units
+  // the chalk makes small strokes while the rest of her glides along the line. The hand eases after each
+  // stroke, and to rest between pieces, so it never jumps.
+  function writeStroke(run, now, dt) {
+    const piece = run.pieces.find((p) => now >= p.start && now < p.end);
+    let to = { x: 0, y: 0 };
+    if (piece) {
+      const { x, y, lift } = strokeAt(piece.c.textContent, (piece.end - piece.start) / 1000, (now - piece.start) / (piece.end - piece.start));
+      const ink = contentRect(stage, piece.c);
+      to = { x, y: (y - lift * 0.4) * Math.min((ink.bottom - ink.top) * 0.2, 8) };
+    }
+    const k = soon(dt, 0.045);
+    hand = { x: hand.x + (to.x - hand.x) * k, y: hand.y + (to.y - hand.y) * k };
+    const { x } = hand;
+    const down = hand.y / scale(at.s); // in her drawing's units
     const deg = 180 / Math.PI;
-    turn(betaEl, 'arm-front', REACH - (0.55 * down / 91) * deg);
+    turn(betaEl, 'arm-front', arm - (0.55 * down / 91) * deg);
     betaEl.querySelector('[data-part="hand-front"]').setAttribute('transform', `translate(0 ${-4 * x}) rotate(${-(0.45 * down / 52) * deg} 23 194)`);
   }
   // On her swing she leans with it, and moves over a little so the end of the chalk stays where it was.
@@ -96,14 +108,17 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
     swing.leave();
     inner.removeAttribute('transform');
   }
-  function place(reaching, writing, walking, now) {
+  // How much of the way to go in dt seconds, to get most of the way there in that many seconds.
+  const soon = (dt, seconds) => 1 - Math.exp(-dt / seconds);
+  function place(reaching, writing, walking, now, dt = 1) {
     betaEl.style.transform = `translate(${at.x}px, ${at.y}px) scale(${at.s})`;
     betaEl.classList.toggle('writing', writing);
-    turn(betaEl, 'arm-front', reaching ? REACH : 0);
+    arm += ((reaching ? REACH : 0) - arm) * soon(dt, 0.09);
+    turn(betaEl, 'arm-front', arm);
     betaEl.querySelector('[data-part="hand-front"]').removeAttribute('transform');
     step(betaEl, walking, now);
   }
-  function rest() { at = home(); trip = []; getOff(); place(false, false, false, 0); showThought(); playWaiting(); }
+  function rest() { at = home(); trip = []; speed = last = arm = 0; hand = { x: 0, y: 0 }; getOff(); place(false, false, false, 0); showThought(); playWaiting(); }
   function playWaiting() {
     if (waiting && isOn() && canMove()) moves.play(waiting);
     waiting = '';
@@ -123,16 +138,19 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
     thoughtEl.style.top = `${above ? at.y - h - 14 : box(strip).top + 5}px`;
   }
 
-  // Where she stands to write a piece, a fraction f of the way along it. Measured when needed, so a
+  // Where she stands to write a line, a fraction f of the way along it. She stays level, however tall each piece is. Measured when needed, so a
   // late font, a scroll or a resize can't leave her writing in the wrong place.
-  function writingAt(piece, f) {
-    const ink = contentRect(stage, piece);
+  function writingAt({ pieces }, f) {
+    const inks = pieces.map(({ c }) => contentRect(stage, c));
     const v = box(view);
-    const y = piece.classList.contains('es-seprow') || canMove() ? (ink.top + ink.bottom) / 2 : ink.bottom - (ink.bottom - ink.top) * 0.2;
+    const left = inks[0].left;
+    const right = Math.max(...inks.map((ink) => ink.right));
+    const low = pieces[0].c.classList.contains('es-seprow') || canMove() ? 0.5 : 0.8;
+    const y = inks.reduce((sum, ink) => sum + ink.top + (ink.bottom - ink.top) * low, 0) / inks.length;
     const s = small();
     const k = scale(s);
     return {
-      x: Math.max(0, ink.left + (ink.right - ink.left) * f) - TIP.x * k,
+      x: Math.max(0, left + (right - left) * f) - TIP.x * k,
       // A line that is scrolled out of view: she stays at the edge of the board.
       y: Math.max(box(strip).top, Math.min(y, v.bottom)) - TIP.y * k,
       s,
@@ -140,39 +158,48 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
   }
   function goHome(now) {
     route = [];
-    trip = [{ ...at, at: now }, { ...home(), at: now + BACK * 1000 }];
+    trip = [{ ...at, at: now, v: speed }, { ...home(), at: now + BACK * 1000 }];
   }
   const ease = (f) => f * f * (3 - 2 * f);
   function move(now) {
     frame = 0;
     if (!isOn()) return;
     if (trip.length && now >= trip.at(-1).at) { rest(); return; }
+    const was = { x: at.x, at: last || now };
+    const dt = Math.min(0.1, (now - was.at) / 1000);
+    last = now;
     if (trip.length) {
       // She walks on along her shelf at a steady pace, and rides back to it, slower at both ends.
       const [from, to] = [trip[0], trip.at(-1)];
       const riding = from.y !== to.y;
-      at = along(trip, riding ? from.at + ease((now - from.at) / (to.at - from.at)) * (to.at - from.at) : now);
-      place(false, false, at.walking, now);
+      const f = (now - from.at) / (to.at - from.at);
+      at = along(trip, riding ? from.at + ease(f) * (to.at - from.at) : now);
+      if (riding) at.x = glide(from.x, from.v ?? 0, to.x, 0, (to.at - from.at) / 1000, f);
+      place(false, false, at.walking, now, dt);
       if (riding) ride(now);
     } else {
       const next = route.find((seg) => seg.end > now);
-      if (!next) { if (route.length) { goHome(now); frame = requestAnimationFrame(move); } return; }
+      if (!next) { if (route.length) { goHome(now); frame = requestAnimationFrame(move); } else last = 0; return; }
       if (now >= next.start) {
-        const f = (now - next.start) / (next.end - next.start);
-        at = writingAt(next.c, f);
-        place(true, true, false, now);
+        at = writingAt(next, (now - next.start) / (next.end - next.start));
+        place(true, true, false, now, dt);
         ride(now);
-        if (canMove()) writeStroke(next.c, f, (next.end - next.start) / 1000);
       } else {
-        // On to the next piece in the gap before it starts.
-        next.from ??= { ...at, at: now };
-        const to = writingAt(next.c, 0);
-        const f = ease(Math.min(1, (now - next.from.at) / Math.max(1, next.start - next.from.at)));
-        at = { x: next.from.x + (to.x - next.from.x) * f, y: next.from.y + (to.y - next.from.y) * f, s: next.from.s + (to.s - next.from.s) * f };
-        place(true, false, false, now);
+        // Swings over to the start of the next line, and is already moving along it when the writing starts.
+        next.from ??= { ...at, at: was.at, v: speed };
+        const { from } = next;
+        const to = writingAt(next, 0);
+        const pace = (writingAt(next, 1).x - to.x) / ((next.end - next.start) / 1000);
+        const seconds = Math.max(1, next.start - from.at) / 1000;
+        const part = Math.min(1, (now - from.at) / 1000 / seconds);
+        const f = ease(part);
+        at = { x: glide(from.x, from.v, to.x, pace, seconds, part), y: from.y + (to.y - from.y) * f, s: from.s + (to.s - from.s) * f };
+        place(true, false, false, now, dt);
         ride(now);
       }
+      if (canMove()) writeStroke(next, now, dt);
     }
+    if (dt > 0) speed = (at.x - was.x) / dt;
     frame = requestAnimationFrame(move);
   }
   const run = () => { frame ||= requestAnimationFrame(move); };
@@ -193,12 +220,12 @@ export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn,
       if (!busy()) at = home(); // the board may have just changed size
       return HOP;
     },
-    /** Pieces to write: [{ start, end, c }], in performance.now() time. */
-    write(pieces) {
-      if (!isOn() || !pieces.length) return;
+    /** Lines to write, each in one glide: [{ start, end, pieces: [{ start, end, c }] }], in performance.now() time. */
+    write(lines) {
+      if (!isOn() || !lines.length) return;
       trip = [];
       moves.stop();
-      route.push(...pieces);
+      route.push(...lines);
       showThought();
       run();
     },

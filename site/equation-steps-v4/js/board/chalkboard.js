@@ -9,7 +9,7 @@
 // fades in beside its line instead of being written.
 import { boxAnswer } from './box.js';
 import { atLine, followTop } from './follow.js';
-import { contentRect, schedule, writeTime } from './ink.js';
+import { contentRect, schedule, sweep, writeTime } from './ink.js';
 import { createReading } from './reading.js';
 
 const SMALLEST = 19; // px: writing that shrinks to fit a wide board stops here
@@ -230,8 +230,21 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       }
       const times = fresh.map((c) => ('fade' in c.dataset ? 0 : pieceTime(c) * speed));
       const wait = Math.max(times.some(Boolean) ? beta.lead() : 0, (chalkFreeAt - now) / 1000);
-      // With Beta on, there is time for her to walk over to each piece.
-      const { at, end } = schedule(times, wait, beta.isOn() ? 0.18 * speed : 0);
+      let { at, end } = schedule(times, wait);
+      let runs = [];
+      if (beta.isOn() && times.some(Boolean)) {
+        // She crosses each line at one steady speed, then swings back to the start of the next.
+        const inked = fresh.map((c, i) => i).filter((i) => times[i]);
+        const glides = sweep(inked.map((i) => contentRect(wrap, fresh[i])), inked.map((i) => times[i]), wait, speed);
+        inked.forEach((i, j) => { at[i] = glides.at[j]; times[i] = glides.lasts[j]; });
+        end = glides.end;
+        // What fades in starts with the piece written after it.
+        for (let i = fresh.length - 1, next = end; i >= 0; i--) { if (times[i]) next = at[i]; else at[i] = next; }
+        runs = glides.runs.map((r) => ({ start: now + r.start * 1000, end: now + r.end * 1000, pieces: r.items.map((j) => {
+          const i = inked[j];
+          return { c: fresh[i], start: now + at[i] * 1000, end: now + (at[i] + times[i]) * 1000 };
+        }) }));
+      }
       const written = [];
       fresh.forEach((c, i) => {
         if ('fade' in c.dataset) { // fades in as its line starts
@@ -261,15 +274,16 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
       } else if (added && mode === 'write') followLines([{ line: shown, start: now }], now);
       else if (!writing) jump();
       showState();
-      // The chalk starts where each piece's ink starts, not at the edge of its cell.
+      // The chalk goes from where each piece's ink starts to where it ends, not from edge to edge of its cell.
       for (const { c } of written) {
         const box = c.getBoundingClientRect();
         const inked = contentRect(wrap, c);
         const cellLeft = box.left - wrap.getBoundingClientRect().left + wrap.scrollLeft - wrap.clientLeft;
-        const from = box.width ? Math.max(0, Math.min(100, ((inked.left - cellLeft) / box.width) * 100)) : 0;
-        c.style.setProperty('--from', `${from}%`);
+        const part = (x, none) => (box.width ? Math.max(0, Math.min(100, ((x - cellLeft) / box.width) * 100)) : none);
+        c.style.setProperty('--from', `${part(inked.left, 0)}%`);
+        c.style.setProperty('--to', `${part(inked.right, 100)}%`);
       }
-      if (beta.isOn()) beta.write(written.map(({ c, t, dur }) => ({ start: now + t * 1000, end: now + (t + dur) * 1000, c })));
+      if (beta.isOn()) beta.write(runs);
       onShow?.();
     },
   };
