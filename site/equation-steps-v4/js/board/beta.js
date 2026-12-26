@@ -1,6 +1,6 @@
 // Beta, who does the writing on the board when she is on. She waits on a shelf beside the
-// board (or at the end of the problem's strip on phones, which have no room beside it), and hops over
-// to write with her chalk holder. She holds it out to her left, so she stands over
+// board (or at the end of the problem's strip on phones, which have no room beside it), and rides a
+// swing (swing.js) to where she writes with her chalk holder. She holds it out to her left, so she stands over
 // the empty part of the board and never over what she has just written. She is drawn by the Meet the
 // Helpers page (characters.js). Her switch starts off, so whoever turns it on is asking to see her
 // write: she does, even with the helpers' moves switched off. Then she skips only her walk on for a new
@@ -9,6 +9,7 @@ import { CHALK_TIP, characterSvg, findCharacter } from '../../../characters/js/c
 import { contentRect } from './ink.js';
 import { createMoves } from './moves.js';
 import { strokeAt } from './strokes.js';
+import { createSwing } from './swing.js';
 import { along, step, turn, walkTime } from './walk.js';
 
 // In her drawing's units: its size, her feet, the shoulder of the arm she writes with, and the end
@@ -23,14 +24,16 @@ const TIP = (() => {
   return { x: SHOULDER.x + x * Math.cos(a) - y * Math.sin(a), y: SHOULDER.y + x * Math.sin(a) + y * Math.cos(a) };
 })();
 const ON_BOARD = 0.7; // how big she is at the board, next to on her shelf, so she covers less of the work
-const HOP = 0.45; // seconds to get from one place to another through the air
+const HOP = 0.45; // seconds to get from her shelf to the board
+const BACK = 0.8; // and back, when nothing waits for her
+const PLANK = 118; // how wide her swing is, in her drawing's units
 
 /**
- * stage: the part of the page she moves in, around everything else here. strip: the problem's strip.
+ * stage: the part of the page she moves in, around everything else here. frame: the board's frame. strip: the problem's strip.
  * view: the part of the board that shows the work. shelf: where she waits, halfway up the wall. isOn() says whether she is doing the
  * writing, and canMove() whether she waves, jumps and walks on. onThought() runs when her thought bubble is tapped, which shows while she waits.
  */
-export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought }) {
+export function createBeta({ stage, frame: boardFrame, strip, view, shelf, isOn, canMove, onThought }) {
   const betaEl = document.createElement('div');
   betaEl.className = 'es-beta';
   betaEl.setAttribute('aria-hidden', 'true');
@@ -40,7 +43,9 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
   thoughtEl.className = 'es-thought';
   thoughtEl.hidden = true;
   thoughtEl.addEventListener('click', () => onThought());
+  const swing = createSwing({ stage, frame: boardFrame });
   stage.append(betaEl, thoughtEl);
+  const inner = betaEl.querySelector('[data-part="inner"]');
 
   const moves = createMoves(betaEl, 'beta');
   let waiting = ''; // a move for when she is home
@@ -76,6 +81,21 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
     turn(betaEl, 'arm-front', REACH - (0.55 * down / 91) * deg);
     betaEl.querySelector('[data-part="hand-front"]').setAttribute('transform', `translate(0 ${-4 * x}) rotate(${-(0.45 * down / 52) * deg} 23 194)`);
   }
+  // On her swing she leans with it, and moves over a little so the end of the chalk stays where it was.
+  function ride(now) {
+    if (!canMove()) return;
+    const k = scale(at.s);
+    const lean = swing.carry({ x: at.x + 113 * k, y: at.y + FEET * k, wide: PLANK * k }, now);
+    inner.setAttribute('transform', `rotate(${lean} 113 ${FEET})`);
+    const a = (lean * Math.PI) / 180;
+    const [x, y] = [TIP.x - 113, TIP.y - FEET];
+    const moved = { x: x * Math.cos(a) - y * Math.sin(a) - x, y: x * Math.sin(a) + y * Math.cos(a) - y };
+    betaEl.style.transform = `translate(${at.x - moved.x * k}px, ${at.y - moved.y * k}px) scale(${at.s})`;
+  }
+  function getOff() {
+    swing.leave();
+    inner.removeAttribute('transform');
+  }
   function place(reaching, writing, walking, now) {
     betaEl.style.transform = `translate(${at.x}px, ${at.y}px) scale(${at.s})`;
     betaEl.classList.toggle('writing', writing);
@@ -83,7 +103,7 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
     betaEl.querySelector('[data-part="hand-front"]').removeAttribute('transform');
     step(betaEl, walking, now);
   }
-  function rest() { at = home(); trip = []; place(false, false, false, 0); showThought(); playWaiting(); }
+  function rest() { at = home(); trip = []; getOff(); place(false, false, false, 0); showThought(); playWaiting(); }
   function playWaiting() {
     if (waiting && isOn() && canMove()) moves.play(waiting);
     waiting = '';
@@ -120,15 +140,20 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
   }
   function goHome(now) {
     route = [];
-    trip = [{ ...at, at: now }, { ...home(), at: now + HOP * 1000 }];
+    trip = [{ ...at, at: now }, { ...home(), at: now + BACK * 1000 }];
   }
+  const ease = (f) => f * f * (3 - 2 * f);
   function move(now) {
     frame = 0;
     if (!isOn()) return;
     if (trip.length && now >= trip.at(-1).at) { rest(); return; }
     if (trip.length) {
-      at = along(trip, now);
+      // She walks on along her shelf at a steady pace, and rides back to it, slower at both ends.
+      const [from, to] = [trip[0], trip.at(-1)];
+      const riding = from.y !== to.y;
+      at = along(trip, riding ? from.at + ease((now - from.at) / (to.at - from.at)) * (to.at - from.at) : now);
       place(false, false, at.walking, now);
+      if (riding) ride(now);
     } else {
       const next = route.find((seg) => seg.end > now);
       if (!next) { if (route.length) { goHome(now); frame = requestAnimationFrame(move); } return; }
@@ -136,14 +161,16 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
         const f = (now - next.start) / (next.end - next.start);
         at = writingAt(next.c, f);
         place(true, true, false, now);
+        ride(now);
         if (canMove()) writeStroke(next.c, f, (next.end - next.start) / 1000);
       } else {
         // On to the next piece in the gap before it starts.
         next.from ??= { ...at, at: now };
         const to = writingAt(next.c, 0);
-        const f = Math.min(1, (now - next.from.at) / Math.max(1, next.start - next.from.at));
+        const f = ease(Math.min(1, (now - next.from.at) / Math.max(1, next.start - next.from.at)));
         at = { x: next.from.x + (to.x - next.from.x) * f, y: next.from.y + (to.y - next.from.y) * f, s: next.from.s + (to.s - next.from.s) * f };
         place(true, false, false, now);
+        ride(now);
       }
     }
     frame = requestAnimationFrame(move);
@@ -158,7 +185,7 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
       betaEl.hidden = !on;
       stage.classList.toggle('es-with-beta', on);
       route = [];
-      if (on) rest(); else { trip = []; moves.stop(); showThought(); }
+      if (on) rest(); else { trip = []; moves.stop(); getOff(); showThought(); }
     },
     /** Seconds she needs to get to the board, before she can write. */
     lead() {
@@ -187,6 +214,7 @@ export function createBeta({ stage, strip, view, shelf, isOn, canMove, onThought
       route = [];
       moves.stop();
       if (!canMove()) { rest(); return; } // already in her place
+      getOff();
       const end = home();
       const now = performance.now();
       at = { ...end, x: -betaEl.offsetWidth };

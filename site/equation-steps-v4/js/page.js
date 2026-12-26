@@ -100,6 +100,7 @@ moveToggle.addEventListener('change', () => {
 // ---- The board, and the helpers on it (board/) ----
 const beta = createBeta({
   stage: $('boardcol'),
+  frame: $('frame'),
   strip: $('strip'),
   view: $('scroll'),
   shelf: $('shelf'),

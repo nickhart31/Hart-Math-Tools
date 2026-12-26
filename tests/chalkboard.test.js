@@ -8,6 +8,7 @@ import { placeZoom } from '../site/equation-steps-v4/js/board/place.js';
 import { along, walkTime } from '../site/equation-steps-v4/js/board/walk.js';
 import { ARMS, MOVE_TIME, movePose } from '../site/equation-steps-v4/js/board/moves.js';
 import { strokeAt } from '../site/equation-steps-v4/js/board/strokes.js';
+import { roll, tilt } from '../site/equation-steps-v4/js/board/swing.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
 test('writing takes longer for more to write, up to a limit', () => {
@@ -186,4 +187,17 @@ test('a hand writes with strokes up and down, lifts between them, and stays by t
   assert.deepEqual(strokeAt('', 0.3, 0.5), { x: 0, y: 0, lift: 0 });
   // It never jumps: nothing moves far between two moments.
   for (let i = 2; i < at.length - 1; i++) assert.ok(Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y) < 0.5, `at ${i}`);
+});
+
+test('the swing catches up, sways a little and settles, however slow the frames are', () => {
+  for (const dt of [1 / 60, 0.1]) {
+    let at = { x: 0, v: 0 };
+    let furthest = 0;
+    for (let t = 0; t < 3; t += dt) { at = roll(at, 400, dt); furthest = Math.max(furthest, at.x); }
+    assert.ok(furthest > 410 && furthest < 560, `swings past by ${furthest - 400}`);
+    assert.ok(Math.abs(at.x - 400) < 1, 'and stops over the plank');
+  }
+  assert.equal(Math.abs(tilt(0, 200)), 0);
+  assert.ok(tilt(60, 200) < 0 && tilt(-60, 200) > 0, 'leans in toward the pulley');
+  assert.ok(Math.abs(tilt(900, 10)) <= 5);
 });
