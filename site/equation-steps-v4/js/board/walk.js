@@ -16,12 +16,18 @@ export function along(points, now) {
 
 /**
  * One smooth move from a to b that starts at speed va and ends at speed vb (pixels a second): where it
- * is a fraction f of the way through its seconds. Starting the wrong way, it curves around like a swing.
+ * is a fraction f of the way through its seconds. Going the other way at first, it slows down within a
+ * few pixels, and picks up speed just before the end.
  */
 export function glide(a, va, b, vb, seconds, f) {
-  const [f2, f3] = [f * f, f * f * f];
-  return a * (2 * f3 - 3 * f2 + 1) + va * seconds * (f3 - 2 * f2 + f) + b * (3 * f2 - 2 * f3) + vb * seconds * (f3 - f2);
+  const time = (v) => Math.min(seconds * 0.4, 2 * EASE_OFF / Math.max(1, Math.abs(v))); // to stop from that speed
+  const [ta, tb] = [time(va), time(vb)];
+  const from = Math.min(1, (f * seconds) / ta);
+  const to = Math.max(0, 1 - ((1 - f) * seconds) / tb);
+  const rest = b - a - (va * ta + vb * tb) / 2;
+  return a + va * ta * (from - (from * from) / 2) + rest * f * f * (3 - 2 * f) + (vb * tb * to * to) / 2;
 }
+const EASE_OFF = 16; // pixels to slow down in, before going back
 
 /** Seconds to walk that many pixels: a steady pace, but never a long wait. */
 export const walkTime = (distance) => (Math.abs(distance) < 1 ? 0 : Math.max(0.25, Math.min(Math.abs(distance) / 500, 0.8)));

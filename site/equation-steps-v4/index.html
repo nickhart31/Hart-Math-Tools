@@ -74,6 +74,8 @@
       <div class="es-ledge" id="ledge">
         <button type="button" class="es-prop es-chalk" id="chalk"><span class="es-stick"></span><span class="es-stick es-stick-short"></span></button>
         <button type="button" class="es-prop es-eraser" id="eraser" aria-label="Eraser: wipe the board and start over"></button>
+        <!-- How fast Beta writes, from the next line on. Shows while Beta is on. -->
+        <label class="es-pace"><span><span class="es-pace-who">Beta's </span>speed</span><input type="range" aria-label="Beta's speed" min="0.1" max="1" step="0.1"><output></output></label>
       </div>
       <!-- Opens Delta's notes. The dot says there is a note that hasn't been read. -->
       <button type="button" class="es-notes-tab" id="notes-tab" aria-haspopup="dialog" hidden><span aria-hidden="true">Δ</span> Notes<span class="es-notes-dot" hidden></span></button>
@@ -118,6 +120,8 @@
             <input type="checkbox" role="switch" id="beta-toggle">
             <span>Beta does the writing<small>Beta from Meet the Helpers waits by the board, takes a piece of chalk from the ledge and writes each line. Needs the switch above on.</small></span>
           </label>
+          <!-- On phones, where the ledge has no room for it. -->
+          <label class="es-pace es-pace-set"><span>Beta's speed</span><input type="range" min="0.1" max="1" step="0.1"><output></output></label>
           <label class="es-switch">
             <input type="checkbox" role="switch" id="move-toggle">
             <span>The helpers move<small>On: Delta and Beta wave, jump and celebrate. Off: they stand still, and Beta moves only to write.</small></span>

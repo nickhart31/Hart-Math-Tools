@@ -12,6 +12,7 @@ import { atLine, followTop } from './follow.js';
 import { contentRect, schedule, sweep, writeTime } from './ink.js';
 import { createReading } from './reading.js';
 
+const AHEAD = 350; // ms the board starts to move before a line is written
 const SMALLEST = 19; // px: writing that shrinks to fit a wide board stops here
 
 /**
@@ -128,7 +129,7 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
     followFrame = 0;
     if (!trail.length) return;
     const was = trail[0].line;
-    while (trail.length > 1 && trail[1].start <= now + 350) trail.shift();
+    while (trail.length > 1 && trail[1].start <= now + AHEAD) trail.shift();
     if (trail[0].line !== was) { reading.wrote(); showState(); }
     if (reading.reviewing || dragging || reading.busy(now)) {
       // The student is scrolling, or reading further up: leave the view alone.
@@ -216,6 +217,10 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
      */
     show(n, mode = 'write', speed = 1) {
       const writing = mode === 'write' && isWriting();
+      const wrote = beta.isOn();
+      // Beta can be slow, so going on finishes what she is still writing.
+      if (writing && wrote && n > shown) api.finishWriting();
+      const slow = wrote ? speed * beta.slow() : speed;
       const now = performance.now();
       shown = Math.max(0, n);
       const fresh = []; // pieces to write
@@ -228,14 +233,14 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
         c.classList.remove('es-new', 'es-write');
         if (writing) fresh.push(c); else inkAt.delete(c);
       }
-      const times = fresh.map((c) => ('fade' in c.dataset ? 0 : pieceTime(c) * speed));
+      const times = fresh.map((c) => ('fade' in c.dataset ? 0 : pieceTime(c) * slow));
       const wait = Math.max(times.some(Boolean) ? beta.lead() : 0, (chalkFreeAt - now) / 1000);
       let { at, end } = schedule(times, wait);
       let runs = [];
-      if (beta.isOn() && times.some(Boolean)) {
+      if (wrote && times.some(Boolean)) {
         // She crosses each line at one steady speed, then swings back to the start of the next.
         const inked = fresh.map((c, i) => i).filter((i) => times[i]);
-        const glides = sweep(inked.map((i) => contentRect(wrap, fresh[i])), inked.map((i) => times[i]), wait, speed);
+        const glides = sweep(inked.map((i) => contentRect(wrap, fresh[i])), inked.map((i) => times[i]), wait, slow);
         inked.forEach((i, j) => { at[i] = glides.at[j]; times[i] = glides.lasts[j]; });
         end = glides.end;
         // What fades in starts with the piece written after it.
@@ -261,15 +266,18 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
         inkAt.set(c, now + (at[i] + times[i]) * 1000);
       });
       if (writing) chalkFreeAt = now + end * 1000 + 400;
-      else if (beta.isOn()) beta.goHome();
+      else if (wrote) beta.goHome();
       if (added) reading.wrote();
       drawMarks();
       if (writing && fresh.length) {
         const lines = [];
-        fresh.forEach((c, i) => {
+        const next = (c, start) => {
           const line = Number(c.dataset.step);
-          if (line !== lines.at(-1)?.line) lines.push({ line, start: now + at[i] * 1000 });
-        });
+          if (line !== lines.at(-1)?.line) lines.push({ line, start });
+        };
+        // With Beta, the board moves as she swings to the next line, so she only ever goes down to it.
+        if (runs.length) runs.forEach((r, i) => next(r.pieces[0].c, i ? runs[i - 1].end + AHEAD : now));
+        else fresh.forEach((c, i) => next(c, now + at[i] * 1000));
         followLines(lines, now + end * 1000);
       } else if (added && mode === 'write') followLines([{ line: shown, start: now }], now);
       else if (!writing) jump();
@@ -283,7 +291,7 @@ export function createChalkboard({ board, strip, scroller, wrap, beta, isWriting
         c.style.setProperty('--from', `${part(inked.left, 0)}%`);
         c.style.setProperty('--to', `${part(inked.right, 100)}%`);
       }
-      if (beta.isOn()) beta.write(runs);
+      if (wrote) beta.write(runs);
       onShow?.();
     },
   };

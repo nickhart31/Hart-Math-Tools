@@ -33,6 +33,7 @@ const unwipe = $('unwipe');
 const KEY = 'es4-settings';
 // Writing each line out in chalk and the helpers' moves start on, unless the device asks for less motion.
 const WRITE_DEFAULT = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const PACES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]; // how fast Beta writes
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
@@ -42,12 +43,13 @@ function loadSettings() {
       beta: s.beta === true,
       coach: s.coach !== false,
       move: typeof s.move === 'boolean' ? s.move : WRITE_DEFAULT,
+      pace: PACES.includes(s.pace) ? s.pace : 0.5,
       support: SUPPORT.some((l) => l.id === s.support) ? s.support : 'a',
       mode: s.mode === 'read' ? 'read' : 'pick',
       path: s.path === 'keep' ? 'keep' : 'clear',
     };
   } catch {
-    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, move: WRITE_DEFAULT, support: 'a', mode: 'pick', path: 'clear' };
+    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, move: WRITE_DEFAULT, pace: 0.5, support: 'a', mode: 'pick', path: 'clear' };
   }
 }
 const settings = loadSettings();
@@ -119,6 +121,24 @@ moveToggle.addEventListener('change', () => {
   react('wave');
 });
 
+// Beta's speed: a slider on the ledge, and on phones, where the ledge has no room, one in the settings.
+const paceInputs = [...document.querySelectorAll('.es-pace input')];
+function showPace() {
+  for (const input of paceInputs) {
+    input.value = settings.pace;
+    input.setAttribute('aria-valuetext', `${settings.pace.toFixed(1)} of full speed`);
+    input.nextElementSibling.textContent = settings.pace.toFixed(1);
+  }
+}
+for (const input of paceInputs) {
+  input.addEventListener('input', () => {
+    settings.pace = PACES[Math.round(input.value * 10) - 1];
+    save();
+    showPace();
+  });
+}
+showPace();
+
 // ---- The board, and the helpers on it (board/) ----
 const beta = createBeta({
   stage: $('boardcol'),
@@ -128,6 +148,7 @@ const beta = createBeta({
   shelf: $('shelf'),
   isOn: () => settings.write && settings.beta,
   canMove: () => settings.move,
+  pace: () => settings.pace,
   onThought: goOn,
 });
 const chalk = createChalkboard({
@@ -157,9 +178,11 @@ function react(name) {
   beta.play(name);
 }
 let partyTimer = 0;
+let party = ''; // the move for when the last line is written
 function partyWhenWritten(name) {
   clearTimeout(partyTimer);
-  partyTimer = setTimeout(() => react(name), chalk.writingFor);
+  party = name;
+  partyTimer = setTimeout(() => { party = ''; react(name); }, chalk.writingFor);
 }
 function showCoach() {
   delta.sync();
@@ -288,13 +311,18 @@ board.addEventListener('click', (e) => {
   if (sw) switchToClear(Number(sw.dataset.after));
 });
 
+let finishTimer = 0; // until there is nothing left to finish
 function updateControls() {
   const read = reading();
   nextBtn.hidden = !read || chalk.shown === units;
   undoBtn.hidden = read;
-  allBtn.textContent = read ? 'Show all' : 'Show the rest';
   const done = read ? chalk.shown === units : finished;
-  allBtn.hidden = done;
+  // Beta can be slow, so the last lines can be finished at once.
+  const wait = done && settings.beta ? chalk.writingFor : 0;
+  allBtn.textContent = done ? 'Finish writing' : read ? 'Show all' : 'Show the rest';
+  allBtn.hidden = done && wait < 1000;
+  clearTimeout(finishTimer);
+  if (!allBtn.hidden && done) finishTimer = setTimeout(updateControls, wait - 900);
   hintBtn.hidden = done || !settings.coach;
   newBtn.classList.toggle('secondary', !done); // the one thing left to do
   if (read) {
@@ -431,6 +459,7 @@ undoBtn.addEventListener('click', () => {
   if (!picked.length) return;
   picked.pop();
   clearTimeout(partyTimer);
+  party = '';
   tries = 0;
   feedback = { text: '', kind: '' };
   chalk.finishWriting();
@@ -510,6 +539,7 @@ function startProblem(enter) {
   tries = misses = streak = 0;
   hintBtn.classList.remove('v4-glow');
   clearTimeout(partyTimer);
+  party = '';
   pathBox.hidden = !fractions;
   if (reading()) { finished = false; readSolution(); } else rebuild();
   chalk.show(0, 'write');
@@ -540,6 +570,13 @@ nextBtn.addEventListener('click', () => {
 });
 allBtn.addEventListener('click', () => {
   tray.tuck();
+  if (reading() ? chalk.shown === units : finished) {
+    chalk.finishWriting();
+    chalk.drawMarks();
+    updateControls();
+    if (party) partyWhenWritten(party);
+    return;
+  }
   if (!reading()) { const before = chalk.shown; finishForMe(); chalk.hideAfter(before); }
   chalk.show(units, 'write', 0.55);
   say(SHOW_ALL, `You pressed ${reading() ? 'Show all' : 'Show the rest'}`, 'happy');
