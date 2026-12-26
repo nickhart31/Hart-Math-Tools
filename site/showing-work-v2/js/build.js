@@ -5,6 +5,7 @@
 // A build is { stages, at }: stages are done in order, and `at` is the one being worked on. A stage has a kind:
 //   'pairs'   distributing: spots for (−10)(+x) + (−10)(−24)
 //   'one'     a minus in front of parentheses: the 1 that isn't written, −(x − 3) = −1(x − 3)
+//   'like'    combining: which terms are like terms, tapped a group at a time
 //   'groups'  like terms: spots for (+8x + −3x) + (−5 + +12)
 //   'spread'  multiplying or dividing both sides: a spot in front of every term, or under it
 //   'common'  fractions to add: each written over the same denominator
@@ -154,7 +155,7 @@ export function makeBuild(line) {
   else if (op.move === 'combine') {
     const groups = op.groups.map(({ side, idx }) => ({ s: side, idx }));
     const tokens = Object.fromEntries(SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' || isZero(t) ? [] : [[s + i, t]]))));
-    stages = [{ kind: 'groups', tokens, spots: {}, groups }, ...commonStage(groups.map(({ s, idx }) => ({ id: s + idx[0], s, terms: idx.map((i) => line[s][i]) })))];
+    stages = [{ kind: 'like', groups, picked: [], found: [] }, { kind: 'groups', tokens, spots: {}, groups }, ...commonStage(groups.map(({ s, idx }) => ({ id: s + idx[0], s, terms: idx.map((i) => line[s][i]) })))];
   } else if (isSum(op.move)) {
     const pairs = canceled(line).map(({ side, i }) => ({ a: `${side}${i}t`, b: `${side}${i}u`, s: side, i, cut: false }));
     const sums = SIDES.flatMap((s) => op.cells[s].filter(({ i, t }) => line[s][i]?.k === t.k && !isZero(line[s][i]) && !pairs.some((p) => p.s === s && p.i === i))
@@ -250,6 +251,45 @@ export function place(stage, spot, token) {
   return why;
 }
 export function takeBack(stage, spot) { delete stage.spots[spot]; }
+
+// ---- Picking the like terms ----
+
+const letters = (t) => (t.k === 'n' ? '' : termText(makeTerm(t.k, rat(1))));
+/** Picks a term, or lets go of it. Returns '' or why it can't go with the ones already picked. */
+export function pick(line, stage, id) {
+  const { picked } = stage;
+  if (picked.includes(id)) { picked.splice(picked.indexOf(id), 1); return ''; }
+  const at = (q) => line[q[0]][Number(q.slice(1))];
+  const t = at(id);
+  if (t.k === 'g') return `${termText(t)} still has parentheses, so it can\u2019t be combined yet. Distribute first.`;
+  if (picked.length) {
+    const other = at(picked[0]);
+    if (other.k !== t.k) {
+      const [has, not] = letters(t) ? [t, other] : [other, t];
+      return `${termText(other)} and ${termText(t)} are not like terms. ${letters(not) ? 'Their letters don\u2019t match.' : `${termText(has)} has ${/^[aeioux]/i.test(letters(has)) ? 'an' : 'a'} ${letters(has)}, and ${termText(not)} doesn\u2019t.`}`;
+    }
+    if (picked[0][0] !== id[0]) return `${termText(other)} and ${termText(t)} are alike, but they are on opposite sides of the equals sign. Only like terms on the same side can be combined.`;
+  }
+  picked.push(id);
+  return '';
+}
+/** Checks the terms that are picked: a whole group of like terms is found. Returns { msg: '' }, or what is wrong. */
+export function checkPicked(line, stage) {
+  const { picked, found, groups } = stage;
+  if (!picked.length) return { msg: 'Tap the terms that are alike first.', slip: true };
+  const s = picked[0][0];
+  const t = line[s][Number(picked[0].slice(1))];
+  const n = groups.findIndex((g) => g.s === s && g.idx.includes(Number(picked[0].slice(1))));
+  const side = s === 'L' ? 'left' : 'right';
+  if (n < 0) return { msg: `Nothing else on the ${side} side is like ${termText(t)}, so it stays as it is. Tap it again to let go of it.`, slip: true };
+  if (picked.length === 1) return { msg: `What else on the ${side} side is like ${termText(t)}? Tap that too.`, slip: true };
+  const left = groups[n].idx.length - picked.length;
+  if (left) return { msg: `Those are alike, but there ${left > 1 ? `are ${left} more terms` : 'is one more term'} like them on the ${side} side.` };
+  found.push(n);
+  stage.picked = [];
+  return { msg: '' };
+}
+export const allFound = (stage) => stage.found.length === stage.groups.length;
 
 /** The numbers in a typed product: 5.6, 5*6 and 5 · 6 are all 5 and 6. null if it isn't one. */
 export function readProduct(text) {
@@ -450,6 +490,10 @@ export function unbuild(w) {
     b.at = b.stages.pop().from;
     return true;
   }
+  if (stage?.kind === 'like') {
+    if (stage.picked.length) stage.picked.pop(); else if (stage.found.length) stage.found.pop(); else return false;
+    return true;
+  }
   if (stage?.log?.length) {
     const was = stage.log.pop();
     stage.cells.forEach((c, i) => Object.assign(c, was[i]));
@@ -468,6 +512,7 @@ export function unbuild(w) {
 const started = (stage) => Object.keys(stage.spots ?? {}).length > 0 || Object.values(stage.vals ?? {}).some(Boolean)
   || (stage.pairs ?? []).some((p) => p.cut) || (stage.cells ?? []).some((c) => stage.kind === 'sign' && c.sign);
 function empty(stage) {
+  stage.found?.pop(); // the last group of like terms
   if (stage.spots) stage.spots = {};
   if (stage.vals) stage.vals = {};
   for (const p of stage.pairs ?? []) p.cut = false;

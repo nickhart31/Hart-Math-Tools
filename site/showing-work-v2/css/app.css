@@ -5,7 +5,7 @@
 .es-expr.sw-side { display: inline-grid; align-items: center; column-gap: 0.42em; }
 .sw-col { text-align: center; white-space: nowrap; }
 .sw-all { grid-column: 1 / -1; }
-.sw-side:has([data-ring='x'], [data-box]) { column-gap: 0.75em; } /* room for the circles and boxes */
+.es-expr.sw-roomy { column-gap: 0.75em; } /* room for the circles and boxes */
 .sw-many { display: inline-flex; justify-content: center; gap: 0.28em; }
 .v4-oprow .es-expr.sw-side { padding-top: 0.1rem; }
 
@@ -23,6 +23,7 @@
 .sw-set.v4-pos { color: var(--v4-pos); }
 .sw-set.v4-neg { color: var(--v4-neg); }
 .sw-later { visibility: hidden; }
+.es-board > .sw-later { height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
 /* What was put under a term closes up with its sign, in the middle of the room its box took. */
 .sw-hold { --box: 2.3em; display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--box) + 0.75em); min-height: 1.65em; }
 .sw-hold.sw-flips { min-width: calc(var(--box) + 1.25em); }
@@ -37,8 +38,9 @@
 .sw-tile { position: relative; background: rgba(255, 255, 255, 0.13); border: none; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.32); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button.sw-tile::after { content: ''; position: absolute; inset: -0.35rem -0.2rem; } /* a finger's width to grab */
 .sw-tile .es-frac { pointer-events: none; }
-button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
+button.sw-tile:not([aria-pressed='true']):hover { background: rgba(255, 255, 255, 0.24); }
 .sw-tile[aria-pressed='true'] { color: #23352c; background: var(--es-note); }
+.sw-pick { cursor: pointer; touch-action: manipulation; }
 .sw-tile[data-match]:not([aria-pressed='true']) { box-shadow: 0 0 0 2px var(--es-note); background: rgba(255, 224, 130, 0.22); } /* the same on the top and the bottom */
 .sw-tile[data-split] { box-shadow: none; outline: 2px dashed rgba(255, 255, 255, 0.6); cursor: pointer; } /* tap to split */
 .sw-split { display: inline-flex; align-items: center; gap: 0.15em; }

@@ -11,7 +11,7 @@ import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode,
 import { canceled } from './cancels.js';
 import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
 import {
-  allCut, allPlaced, anyMatch, canReduce, canType, carriedOver, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
+  allCut, allFound, allPlaced, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, pick, place, readFraction, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -55,10 +55,14 @@ function askCut(stage) {
   if (anyMatch(stage)) return open ? 'Cross out numbers that match, or tap a number to split it.' : 'Something matches. Tap it on the top, then on the bottom, to cross it out.';
   return stage.log.length ? 'Nothing matches yet. Tap a number to split it.' : 'Tap a number to split it into numbers that multiply.';
 }
+function askLike({ picked, found }) {
+  if (picked.length) return 'Tap every term that is like it, then press Next.';
+  return found.length ? 'There are more like terms. Tap the next group.' : 'Tap the like terms on the same side.';
+}
 /** What to do now, in the in-between work or after it. */
 function prompt(w) {
   const stage = stageOf(w);
-  tell(w, stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage?.kind === 'spread' && current(w).op.move === '/' ? 'Drag what you\u2019re dividing by under every term.' : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
+  tell(w, stage?.kind === 'like' ? askLike(stage) : stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage?.kind === 'spread' && current(w).op.move === '/' ? 'Drag what you\u2019re dividing by under every term.' : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
 }
 function startBuild(w) {
   const line = current(w);
@@ -308,6 +312,13 @@ export function split(w, id) {
 /** Asks for what is still missing from a split, as it is typed. */
 export function askSplit(w) { prompt(w); }
 
+/** Picks a term as a like term, or lets go of it. Returns '' or why it isn't one. */
+export function pickTerm(w, id) {
+  const why = pick(current(w), stageOf(w), id);
+  if (!why) prompt(w);
+  return why;
+}
+
 /** Takes a piece out of a spot. */
 export function takeOut(w, spot) {
   const stage = stageOf(w);
@@ -317,6 +328,13 @@ export function takeOut(w, spot) {
 const NOT_YET = { pairs: 'Fill in every spot first.', groups: 'Fill in every spot first.', spread: 'Fill in every spot first.', cut: 'Something still cancels. Tap a number on the top, then its match on the bottom.' };
 // Checks the in-between work.
 function submitStage(w, stage) {
+  if (stage.kind === 'like') {
+    const { msg, slip = false } = checkPicked(current(w), stage);
+    w.slip = slip;
+    if (msg) return tell(w, msg, 'err');
+    if (allFound(stage)) nextStage(w);
+    return prompt(w);
+  }
   if (!stage.vals) {
     w.slip = true;
     return tell(w, stage.pairs?.length ? 'A pair still cancels. Tap one, then the one above or below it.' : NOT_YET[stage.kind], 'err');
@@ -448,7 +466,7 @@ export function submitStep(w) {
 
 /** Whether going back takes back part of a step, not all of it. */
 export const canRetype = (w) => (w.phase === 'place' && Boolean(lastPut(w) || (w.what && kindsOn(w).length > 1)))
-  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || stageOf(w)?.log?.length || stageOf(w)?.splitting || Object.keys(stageOf(w)?.spots ?? {}).length));
+  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || stageOf(w)?.log?.length || stageOf(w)?.splitting || stageOf(w)?.picked?.length || stageOf(w)?.found?.length || Object.keys(stageOf(w)?.spots ?? {}).length));
 const lastPut = (w) => Object.keys(w.vals).filter((id) => !id.includes(':') && filled(w, id)).at(-1);
 
 // Back to what was typed under both sides.

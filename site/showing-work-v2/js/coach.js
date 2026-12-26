@@ -61,6 +61,11 @@ function stageHints(w, stage) {
       return [`Follow the arrows: ${termText(f)} multiplies every term inside. A term\u2019s sign is the one to its left, and it comes along.`,
         `Make ${list(items.map((u) => `(${signed(f)})(${signed(withOne(u, f))})`))}.`];
     }
+    case 'like': {
+      const g = stage.groups.find((q, n) => !stage.found.includes(n));
+      return ['Like terms have the same letters, and numbers with no letter are like each other. They have to be on the same side of the = sign.',
+        `On the ${sideName(g.s)} side, tap ${list(g.idx.map((i) => termText(line[g.s][i])))}. Then press Next.`];
+    }
     case 'groups': {
       const g = stage.groups.find(({ s, idx }) => idx.some((_, p) => !stage.spots[`${s}${idx[0]}g${p}`])) ?? stage.groups[0];
       return ['Like terms are on the same side of the = sign and have the same letters. Numbers with no letter go together too. Each one brings the sign to its left.',

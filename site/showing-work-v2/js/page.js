@@ -16,7 +16,7 @@ import { conclude, current, isolated, newWork, setValue } from '../../showing-wo
 import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
 import { createDrag } from './drag.js';
 import {
-  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, flipSign, isSum, openSimplify, review, saySimple, setMode, simplifyChoices, split, startMove, stepBack, submitStep, swapsOf, takeOut, tally, tapSplits, typeInstead, whatsOf,
+  MOVES, askPlace, askSplit, canRetype, chooseSign, chooseWhat, couldSplit, drop, fixStep, flipSign, isSum, openSimplify, pickTerm, review, saySimple, setMode, simplifyChoices, split, startMove, stepBack, submitStep, swapsOf, takeOut, tally, tapSplits, typeInstead, whatsOf,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { boardRows, sameRows, sideHtml } from './view.js';
@@ -211,6 +211,14 @@ function draw(writes = true) {
     chalk.cell(`es-eq${cls}`, row.kind === 'op' || row.side ? '' : '=', u);
     const r = chalk.cell(`es-r${cls}`, row.r + (row.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
     if (row.live) l.dataset.fade = r.dataset.fade = ''; // boxes to type in appear at once
+    if (row.room) {
+      for (const [side, html] of [['l', row.room.l], ['eq', '='], ['r', row.room.r]]) {
+        const c = chalk.cell(`es-${side} v4-prodrow sw-later`, html, u);
+        c.dataset.fade = '';
+        c.inert = true;
+        c.setAttribute('aria-hidden', 'true');
+      }
+    }
   });
   for (const c of board.children) c.style.setProperty('--part', c.dataset.part);
   syncPad();
@@ -231,7 +239,7 @@ function focusBox() {
     return true;
   }
   const all = slots();
-  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-token], [data-sign]');
+  const to = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-token], [data-sign], [data-pick]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -256,7 +264,7 @@ for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id ===
 
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
-  one: 'What number is hiding there?', pairs: 'Fill in each pair.', groups: 'Put the like terms together.', spread: 'Every term needs it.',
+  one: 'What number is hiding there?', pairs: 'Fill in each pair.', like: 'Which terms are alike?', groups: 'Put the like terms together.', spread: 'Every term needs it.',
   common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {
@@ -304,8 +312,9 @@ function updateControls() {
   for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
   // The in-between lines that are only dragged or crossed out go on by themselves.
   const typed = Object.values(work.vals).some((v) => String(v).trim());
-  const dragging = Boolean(stageOf(work) && !stageOf(work).vals && !(canType(stageOf(work)) && typed));
-  $('submit').hidden = !typing || dragging || (phase === 'place' && !work.hidden && !typed);
+  const like = stageOf(work)?.kind === 'like' ? stageOf(work) : null;
+  const dragging = Boolean(stageOf(work) && !like && !stageOf(work).vals && !(canType(stageOf(work)) && typed));
+  $('submit').hidden = !typing || dragging || (like && !like.picked.length) || (phase === 'place' && !work.hidden && !typed);
   $('submit').textContent = phase === 'result' && work.mode === 'step' && (!stageOf(work) || canType(stageOf(work))) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
@@ -328,7 +337,7 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? (stageOf(work).kind === 'cut' ? 'What cancels?' : 'Drag') : ready || typing ? 'Check' : 'Pick a move');
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : dragging ? (stageOf(work).kind === 'cut' ? 'What cancels?' : 'Drag') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : 'Pick a move');
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
@@ -517,6 +526,18 @@ board.addEventListener('click', (e) => {
     hush();
     refresh(false);
     board.querySelectorAll('[data-flip]')[at]?.focus({ preventScroll: true });
+    return;
+  }
+  const term = e.target.closest('[data-pick]')?.dataset.pick;
+  if (term) {
+    forgetWipe();
+    const why = pickTerm(work, term);
+    if (why) {
+      react('nod');
+      say(why, 'You tapped a term', 'think', { kind: 'meh' });
+    } else hush();
+    refresh(false);
+    board.querySelector(`[data-pick="${term}"]`)?.focus({ preventScroll: true });
     return;
   }
   const sign = e.target.closest('[data-sign]');
