@@ -289,6 +289,19 @@ test('the notes for clearing fractions work out one term for each denominator, a
   ]);
 });
 
+test('adding or subtracting on both sides shows the scratch work for each side', () => {
+  const work = (left, right) => {
+    const step = solveSteps({ left, right, solveFor: 'x' }, 'keep')[0];
+    const at = step.lines.findIndex((l) => l.kind === 'op') + 1;
+    return [step.lines[at].kind, plain(step.lines[at].l), plain(step.lines[at].r)];
+  };
+  assert.deepEqual(work([N(-14)], [X(2), N(2)]), ['sum', '−14 − 2 = −16', '2 − 2 = 0']);
+  assert.deepEqual(work([X(3), N(-5)], [N(7)]), ['sum', '−5 + 5 = 0', '7 + 5 = +12']);
+  assert.deepEqual(work([X(5)], [X(2), N(12)]), ['sum', '5x − 2x = +3x', '2x − 2x = 0']);
+  assert.deepEqual(work([X(1), N(-2)], [N(1, 2)]), ['side', '−2 + 2 = 0', '1/2 + 2 = 1/2 + 4/2 = +5/2']);
+  assert.deepEqual(work([X(4)], [X(2), N(8)]).slice(1), ['4x − 2x = +2x', '2x − 2x = 0']);
+});
+
 test('like terms are written with every sign, then only the signs they need', () => {
   const cases = [
     [[8, 3], '+8x + +3x', '8x + 3x'],

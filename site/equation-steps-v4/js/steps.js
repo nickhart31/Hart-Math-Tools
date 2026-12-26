@@ -15,6 +15,7 @@
 //       'op'     an amount written under both sides, with a line under it
 //       'den'    both sides written over a divisor
 //       'side'   side work (l and r, or wide across the board)
+//       'sum'    side work for adding or subtracting on both sides: −14 − 2 = −16 (it is 'side' for unlike fractions)
 //       'branch' the "or clear the fractions here" box
 //       'check'  a line of the check; 'verdict' no solution / infinitely many
 //   after: the state the step leaves.
@@ -221,10 +222,10 @@ function clearFractions(st, v) {
 }
 
 // Adds up a list of like terms, as side work: 3x + (−12x) = −9x, or −2 + (+1/2) = −4/2 + 1/2 = −3/2.
-function addUp(terms) {
+function addUp(terms, start = '') {
   const total = terms.reduce((s, t) => ({ k: t.k, v: add(s.v, t.v) }), { k: terms[0].k, v: rat(0, 1, terms[0].v.d) });
   const res = makeTerm(total.k, total.v);
-  let h = terms.map((t, i) => (i === 0 ? signedFirst(t) : ` + (${signed(t)})`)).join('');
+  let h = start || terms.map((t, i) => (i === 0 ? signedFirst(t) : ` + (${signed(t)})`)).join('');
   const qs = terms.map((t) => t.v.q);
   const alike = qs.every((q) => q === qs[0]);
   const rewritten = !alike && !terms.some((t) => t.v.d || t.k.includes('/')); // over a common denominator
@@ -240,7 +241,7 @@ function addUp(terms) {
       : `${signedFirst(terms[0])} and ${signed(terms[1])} have different signs, so subtract the sizes and keep the sign of the bigger one: ${signed(res)}.`
     : isZero(res) ? `${list(terms.map(signed))} add to 0.` : `${list(terms.map(signed))} add to ${signed(res)}.`;
   const answer = isZero(res) ? '0' : colour(res, signed(res));
-  return { html: `${h} = ${answer}${terms.length === 2 && signs.size === 2 && !isZero(res) ? tag('different signs') : ''}`, answer, res, words, rewritten };
+  return { html: `${h} = ${answer}${!start && terms.length === 2 && signs.size === 2 && !isZero(res) ? tag('different signs') : ''}`, answer, res, words, rewritten };
 }
 const signedFirst = (t) => (isNeg(t) ? MINUS : '') + body(abs(t));
 
@@ -345,6 +346,9 @@ function combine(st, v) {
 }
 
 /** Adds t to both sides. kind: 'x' (moving a variable term) or 'n' (moving the rest). */
+/** The scratch work for adding t to a like term: −14 − 2 = −16, or 1/2 + 2 = 1/2 + 4/2 = +5/2. t is signed, so −2 subtracts 2. */
+export const scratchWork = (term, t) => addUp([term, t], joined(term, true) + joined(t, false)).html;
+
 function addToBoth(st, v, t, why = '') {
   const verb = isNeg(t) ? 'Subtract' : 'Add';
   const amount = body(abs(t));
@@ -352,6 +356,7 @@ function addToBoth(st, v, t, why = '') {
   const slashAt = [-1, -1];
   const opCells = [];
   const work = [[], []];
+  let apart = false; // fractions with different denominators
   const words = [];
   [st.L, st.R].forEach((s, si) => {
     const at = s.findIndex((q) => q.k === t.k);
@@ -371,12 +376,11 @@ function addToBoth(st, v, t, why = '') {
     const pre = before.length ? `${sideHtml(before)} ` : '';
     const post = afterT.length ? ` ${afterT.map((q) => joined(q, false).trim()).join(' ')}` : '';
     opCells.push(ghost(pre) + (cancels ? slash(op) : op) + ghost(post));
+    work[si].push(scratchWork(s[at], t));
     const a = addUp([s[at], t]);
+    if (!cancels && a.rewritten) apart = true;
     if (cancels) words.push(`${signedFirst(s[at])} + (${signed(t)}) = 0: a number and its opposite add to 0. Slash the pair that cancels.`);
-    else {
-      words.push(a.words);
-      if (s[at].v.q !== t.v.q && !s[at].v.d && !t.v.d && !t.k.includes('/')) work[si].push(a.html);
-    }
+    else words.push(a.words);
   });
   const marked = [st.L, st.R].map((s, si) => sideHtml(s, (q, i, h) => (i === slashAt[si] ? slash(h) : h)));
   // A slashed term keeps its sign inside the slash, so " − 3" is struck through, not just "3".
@@ -390,7 +394,7 @@ function addToBoth(st, v, t, why = '') {
     { kind: 'eq', l: markSlash(st.L, 0), r: markSlash(st.R, 1), terms: { L: st.L, R: st.R } },
     { kind: 'op', l: opCells[0], r: opCells[1] },
   ];
-  if (work.some((w) => w.length)) lines.push({ kind: 'side', l: work[0].join('<br>'), r: work[1].join('<br>') });
+  if (work.some((w) => w.length)) lines.push({ kind: apart ? 'side' : 'sum', l: work[0].join('<br>'), r: work[1].join('<br>') });
   lines.push(eqLine(raw[0], raw[1]));
   // The sides with a 0 to drop, such as 7x + 0.
   const zeros = [[raw[0], L], [raw[1], R]].filter(([a, b]) => sideText(a) !== sideText(b));
