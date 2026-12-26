@@ -388,13 +388,13 @@ their own kind of work. The format is at the top of `work-board.js`.
 ```
 showing-work-v2/
   index.html          the solving screen, laid out like v4 Equation Steps
-  css/app.css         the boxes, the pieces to drag, the number pad and the printed page, on top of v4's chalkboard.css and app.css
-  js/steps.js         no DOM, unit tested: this version's moves, dragging a piece to a spot, going on and back, the tally
+  css/app.css         the boxes, what can be tapped, the number pad and the printed page, on top of v4's chalkboard.css and app.css
+  js/steps.js         no DOM, unit tested: this version's moves, tapping a term, going on and back, the tally
   js/build.js         no DOM, unit tested: the lines between a move and what is left, as stages the student does
-  js/sums.js          no DOM, unit tested: which boxes adding and subtracting open, and the sign of each amount
+  js/sums.js          no DOM, unit tested: which boxes adding the opposite opens, and how it is written
   js/match.js         no DOM, unit tested: the step v4 takes for the same move, for its title, words and side work
   js/cancels.js       no DOM, unit tested: which pairs add to 0
-  js/drag.js          moving a piece with a finger, a mouse or the keyboard; it knows nothing about equations
+  js/cross.js         tapping two numbers that cancel; it knows nothing about equations
   js/view.js          no DOM, unit tested: turns the work into rows for the board
   js/coach.js         no DOM, unit tested: Delta's hints and praise, and the words beside each step
   js/page.js          connects the settings, buttons, boxes and board
@@ -402,36 +402,32 @@ showing-work-v2/
 
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
-- **The student builds the lines v4 writes**, in v4's order: the pairs of a distribution, like terms with every
-  sign, the amount under both sides, the LCD in front of every term, a fraction split into numbers that multiply, and what cancels.
-  When v4's lines change, change `build.js` and `view.js` to match.
-- **Signs:** a piece carries the sign to its left. Add, Subtract, Multiply and Divide are separate moves, and
-  the button's sign is written in. With both a constant and a variable term, either sign can be tapped to switch it.
-  A move that doesn't make 0 (or 1x) is explained once, with a button for the other one, and can still be done. The 1 in −(x − 3) and −x is left for the student to write.
-- **Adding and subtracting** starts with a choice of a constant, a variable term, or both, and only those terms get
-  boxes (`sums.js`). Once one like term on a side has an amount under it, the others' boxes go away until it is taken
-  out. With both, each amount has a sign of its own.
+- **Tap to choose, type to answer.** In every step the student taps the term they are working on, and types what it makes. Nothing is dragged.
+- **The lines are v4's**, in v4's order: the pairs of a distribution, like terms with every sign, what is added under both sides, the LCD in
+  front of every term, a fraction split into numbers that multiply, and what cancels. When v4's lines change, change `build.js` and `view.js` to match.
+- **Add the opposite** is one move for adding and subtracting. The student taps the term to turn into 0, types its opposite under it, and sees
+  −65 + 65 = 0. Then a box opens on the other side (`sums.js`), under the like term or at the end. The opposite of 6 is written + (−6), and
+  Delta says it is the same as subtracting 6. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
 - **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
-  draws the circle and one arrow at a time. After the last arrow, the pairs open under it to drag the terms into.
+  draws the circle and one arrow at a time. After the last arrow, the pairs are written under it, with a box under each one.
 - **Combining** opens with the plain equation. The student taps a group of like terms and presses Next (`pick` and `checkPicked` in `build.js`), and
-  only then is it circled or boxed. Once every group is found, the ( + ) line opens under it. A term that doesn't go with the others isn't picked, and Delta says why.
+  only then is it circled or boxed. Once every group is found, the ( + ) line is written under it, with a box under each group. A term that doesn't go with the others isn't picked, and Delta says why.
 - **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`). The answer boxes are open
   under the fractions the whole time (`canType` in `build.js`), with the minus of a negative fraction already written: each term after dividing, a
   number times a fraction when clearing or distributing, and any fraction typed as an answer, such as 18/12, all use
   the same factor boxes (`cutHtml` in `view.js`). A right answer that isn't simplified is offered them once.
-- **Adding and subtracting** is worked out in small side work under the stacked amounts, −14 − 2 = −16 and 2 − 2 = 0
+- **What is added** is worked out in small side work under the stacked amounts, −14 − 2 = −16
   (`scratchWork` in `build.js`). What the student types there carries into the next line.
-- **Multiplying and dividing** go around the whole side first: a box in front of each side in parentheses, or under one
-  fraction line for each side. Any number can be dragged or typed, except 0. With more than one term on a side, the
-  student then gives it to every term.
+- **Multiplying and dividing** start with a tap on the number to clear: the one next to the variable, or the bottom of a fraction (`needsTap`). Then
+  a box opens for the whole side: in front of it, with parentheses, or under one fraction line. Any number can be typed, except 0. With more
+  than one term on a side, the student then types it for every term. A move that doesn't leave 1x is explained once, with a button for the
+  other one, and can still be done. The 1 in −(x − 3) and −x is left for the student to write.
 - **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
-  multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Dragging one number onto another
+  multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.
-- **Dragging:** only a copy of the piece moves, with a transform, and the board is drawn again once it is dropped.
-  Tapping a piece and then its spot does the same.
 - **Finished work stays put:** each step has a heading, the line it starts from, what is written under both sides, and what is left. A row
   keeps its key from when it is first shown, so going on writes only what is new under it (`sameRows`). A box that is done turns into chalk that takes
-  up the same room (`settled` and `filledSpot` in `view.js`). Rows of a step
+  up the same room (`settled` in `view.js`). Rows of a step
   share columns, which `alignColumns` in `page.js` sizes, so a term stays over what is typed under it.
 - The rings, arrows and slashes are v4's. A canceled pair is slashed only once its step is finished, and a leftover 0
   is written and then dropped (`dropZeros`).

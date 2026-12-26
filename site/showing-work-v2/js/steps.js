@@ -1,17 +1,17 @@
 // What v2 adds to the rules of Showing Work (../../showing-work/js/work.js, shared with the first
 // version). No DOM here, so the tests can run it in Node.
 //
-// Between a move and what is left, the student builds the lines v4 Equation Steps writes there (build.js).
-// Any fraction on the way can be worked out with the factor boxes, and never has to be.
+// Every step works the same way: tap the term to work on, then type what it makes. Between a move and what is left
+// are the lines v4 Equation Steps writes there (build.js). Any fraction on the way can be worked out with the factor
+// boxes, and never has to be.
 //
 // Once a line is right, a 0 that is left in it is dropped, as on the v4 board: x + 0 = 5 is written, then
 // x = 5. The line keeps what was written in `full`.
-import { MINUS, factorOf, hasLetter, isOne, isZero, overTerm, readings, sameTerm, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
+import { MINUS, add, clean, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, submit, undo } from '../../showing-work/js/work.js';
-import { canceled } from './cancels.js';
-import { chosen, filled, kindsOn, sumBoxes, sumsSoFar } from './sums.js';
+import { canClear, filled, pairText, sumBoxes, termAt } from './sums.js';
 import {
-  allCut, allFound, allPlaced, allShared, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, pick, place, readFraction, share, sharing, size, stageOf, splitSoFar, startSplit, stillCancels, takeBack, unbuild,
+  allCut, allFound, allShared, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openPair, openTyped, pairCell, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -30,16 +30,12 @@ const tell = (w, msg, tone = '') => { w.msg = msg; w.tone = tone; };
 
 const PROMPTS = {
   one: 'What number is hiding in front of the parentheses?',
-  pairs: 'Drag the number outside and one term inside into each pair, signs and all.',
-  groups: 'Drag the like terms together, each with its sign.',
-  spread: 'Drag what you\u2019re multiplying by in front of every term.',
   common: 'Write the fractions with the same bottom number.',
   sign: 'Is the answer positive or negative? Tap the \u00b1.',
   cut: 'Cross out what cancels: tap one, then its match.',
 };
 const LEFT = {
-  distribute: 'What does each pair make?', combine: 'What does each group make?',
-  '+': 'Work out each one. What does it make?', '-': 'Work out each one. What does it make?',
+  distribute: 'What does each pair make?', combine: 'What does each group make?', '+': 'Work out each one. What does it make?',
 };
 // Dividing starts with plain numbers, and the student decides how far to break each one down.
 function askCut(stage) {
@@ -65,10 +61,14 @@ function askShare(line, stage) {
   const f = termText(factorOf(line[now.s][now.i]));
   return stage.done.at(-1).endsWith('f') ? `Now tap each term that ${f} multiplies.` : `What else does ${f} multiply?`;
 }
+const askSpread = ({ op }) => (op.move === '/' ? `Every term gets divided by ${termText(op.cells.L[0].t)}. Type it under each one.` : `Every term gets multiplied by ${termText(op.cells.L[0].t)}. Type it in front of each one.`);
 /** What to do now, in the in-between work or after it. */
 function prompt(w) {
   const stage = stageOf(w);
-  tell(w, stage?.kind === 'share' ? askShare(current(w), stage) : stage?.kind === 'like' ? askLike(stage) : stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage?.kind === 'spread' && current(w).op.move === '/' ? 'Drag what you\u2019re dividing by under every term.' : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
+  const line = current(w);
+  const ask = { share: () => askShare(line, stage), like: () => askLike(stage), spread: () => askSpread(line), cut: () => (stage.pairs ? PROMPTS.cut : askCut(stage)) }[stage?.kind];
+  const work = scratchWork(line);
+  tell(w, ask ? ask() : stage ? PROMPTS[stage.kind] : work.length && work.every((q) => q.given) ? 'Nothing else to work out here.' : LEFT[line.op.move] ?? 'What is left?');
 }
 function startBuild(w) {
   const line = current(w);
@@ -92,33 +92,22 @@ function tidy(w, move) {
 export const MOVES = [
   { id: 'distribute', label: 'Distribute', badge: '( )' },
   { id: 'combine', label: 'Combine like terms', badge: '\u2261' },
-  { id: '+', label: 'Add', badge: '+' },
-  { id: '-', label: 'Subtract', badge: MINUS },
+  { id: '+', label: 'Add the opposite', badge: `+0${MINUS}` },
   { id: '*', label: 'Multiply', badge: '\u00d7' },
   { id: '/', label: 'Divide', badge: '\u00f7' },
 ];
 export const isSum = (m) => m === '+' || m === '-';
-/** What there is to add or subtract, as buttons: { id, label, badge }. */
-export const whatsOf = (w) => {
-  const kinds = kindsOn(w);
-  return [{ id: 'n', label: 'A constant', badge: '5' }, { id: 'x', label: 'A variable term', badge: w.v }, { id: 'both', label: 'Both', badge: `${w.v} 5` }]
-    .filter((q) => (q.id === 'both' ? kinds.length > 1 : kinds.includes(q.id)));
-};
-const OTHER = { '+': '-', '-': '+', '*': '/', '/': '*' };
-/** What Delta offers instead of a sign that doesn't help, as buttons: { kind, id, label, badge }. */
-export const swapsOf = (w) => (w.phase === 'place' ? w.swaps ?? [] : []).map((kind) => {
-  const amount = kind ? sumsSoFar(w).find((q) => q.kind === kind)?.amount : typedIn(w, 'L');
-  const id = OTHER[kind ? w.signs[kind] : w.move];
-  return { kind, id, badge: { '+': '+', '-': MINUS, '*': '\u00d7', '/': '\u00f7' }[id], label: `${{ '+': 'Add', '-': 'Subtract', '*': 'Multiply by', '/': 'Divide by' }[id]} ${amount} instead` };
-});
+const OTHER = { '*': '/', '/': '*' };
+/** What Delta offers instead of multiplying or dividing when that doesn't help, as buttons: { id, label, badge }. */
+export const swapsOf = (w) => (w.phase === 'place' && w.swap ? [OTHER[w.move]] : [])
+  .map((id) => ({ id, badge: { '*': '\u00d7', '/': '\u00f7' }[id], label: `${id === '*' ? 'Multiply' : 'Divide'} by ${typedIn(w, 'L')} instead` }));
 
 /** Picks a move for the current line. */
 export function startMove(w, move) {
-  delete current(w).build;
-  delete current(w).one;
+  for (const key of ['build', 'tapped', 'zero', 'one']) delete current(w)[key];
   w.slip = w.warned = false;
   chooseMove(w, move);
-  Object.assign(w, { hidden: null, what: '', signs: {}, swaps: [] });
+  Object.assign(w, { hidden: null, tap: '', zero: false, swap: false, praise: '' });
   if (w.tone === 'err') return;
   if (move === '*' || move === '/') {
     // −x = 5: the student writes in the 1 first, and then has something to divide by.
@@ -126,8 +115,7 @@ export function startMove(w, move) {
     const s = SIDES.find((q) => line[q].length === 1 && line[q][0].k === w.v && line[q][0].v.p === -1 && line[q][0].v.q === 1);
     if (s) w.hidden = `${s}0`;
   }
-  if (isSum(move) && kindsOn(w).length === 1) chooseWhat(w, kindsOn(w)[0]);
-  else if (w.phase === 'place') askPlace(w);
+  if (w.phase === 'place') askPlace(w);
   if (move === 'combine') {
     w.picked = likeGroups(current(w)).flatMap(({ s, idx }) => idx.map((i) => s + i));
     submit(w);
@@ -135,58 +123,45 @@ export function startMove(w, move) {
   if (w.phase === 'result') startBuild(w);
 }
 
-/** Chooses what to add or subtract: a constant ('n'), a term with the variable ('x') or 'both'. */
-export function chooseWhat(w, what) {
-  if (w.phase !== 'place' || !isSum(w.move)) return;
-  // Each amount starts with the sign of the button. With both, either one can be switched.
-  Object.assign(w, { what, vals: {}, bad: [], signs: { n: w.move, x: w.move }, warned: false });
+/** Multiplies instead of dividing, or the other way around. */
+export function swapMove(w, move) {
+  if (w.phase !== 'place' || isSum(w.move)) return;
+  Object.assign(w, { move, warned: false, bad: [] });
   askPlace(w);
 }
-/** Chooses the sign of what is under both sides. kind: which amount it is for, when adding or subtracting. */
-export function chooseSign(w, sign, kind) {
-  if (w.phase !== 'place') return;
-  if (isSum(w.move)) {
-    w.signs[kind] = sign;
-    if (w.what !== 'both') w.move = sign;
-  } else w.move = sign;
-  Object.assign(w, { warned: false, bad: [] });
-  askPlace(w);
-}
-/** Switches one amount between being added and subtracted. */
-export const flipSign = (w, kind) => chooseSign(w, OTHER[w.signs[kind]], kind);
 const typedIn = (w, s) => Object.entries(w.vals).find(([id, v]) => id[0] === s && !id.includes(':') && String(v).trim())?.[1];
 /** Says what to do next, after something under the sides changed. */
 export function askPlace(w) {
-  w.swaps = [];
+  w.swap = false;
   if (isSum(w.move)) { askSum(w); return; }
   const [l, r] = SIDES.map((s) => typedIn(w, s));
   const amount = l ?? r;
+  const verb = w.move === '*' ? 'multiply' : 'divide';
   if (w.hidden) tell(w, `What number is hiding in front of ${w.v}?`);
-  else if (!amount) tell(w, `What do you want to ${w.move === '*' ? 'multiply' : 'divide'} both sides by? Drag a number into a box, or type one.`);
-  else if (!l || !r) tell(w, `Now put ${amount} ${w.move === '*' ? 'in front of' : 'under'} the ${l ? 'right' : 'left'} side too.`);
+  else if (needsTap(w)) tell(w, `Which number do you want to clear from ${w.v}? Tap it.`);
+  else if (!amount) tell(w, `${w.tap ? `You\u2019re clearing ${termText(amountOf(w, w.tap))}. ` : ''}What do you ${verb} both sides by?`);
+  else if (!l || !r) tell(w, `Now type ${amount} ${w.move === '*' ? 'in front of' : 'under'} the ${l ? 'right' : 'left'} side too.`);
   else tell(w, l.trim() === r.trim() ? 'Both sides have it. Press Next.' : 'Both sides need the same number.');
 }
-
-const KIND = { n: 'constant', x: 'variable term' };
+const otherSide = (w) => (w.tap[0] === 'L' ? 'R' : 'L');
+const nameOf = (s) => (s === 'L' ? 'left' : 'right');
 function askSum(w) {
-  if (!w.what) { tell(w, `What do you want to ${w.move === '+' ? 'add' : 'subtract'}?`); return; }
-  const sums = sumsSoFar(w);
-  const half = sums.find((q) => !(q.L && q.R));
-  const next = chosen(w).find((kind) => !sums.some((q) => q.kind === kind));
-  if (half) tell(w, `Now ${half.sign === '-' ? 'subtract' : 'add'} ${half.amount} on the ${half.L ? 'right' : 'left'} side too.`);
-  else if (next) tell(w, `${sums.length ? 'Now, which' : 'Which'} ${w.what === 'both' && !sums.length ? 'term' : KIND[next]} should become 0? Drag it down under itself.${w.what === 'both' && !sums.length ? ' Tap a sign to switch it.' : ''}`);
-  else tell(w, 'Both sides match. Press Next.');
+  if (!w.tap) tell(w, 'Which term do you want to turn into 0? Tap it.');
+  else if (!w.zero) tell(w, `What\u2019s the opposite of ${termText(termAt(w, w.tap))}?`);
+  else if (!typedIn(w, otherSide(w))) tell(w, `Now add ${plus(opposite(w))} to the ${nameOf(otherSide(w))} side too.`);
+  else tell(w, 'Press Next when both sides have it.');
 }
+const plus = (t) => (t.v.p < 0 ? '' : '+') + termText(t);
+/** The opposite of the term that was tapped. */
+export const opposite = (w) => minusTerm(termAt(w, w.tap));
 
 /**
- * What a term has that can be brought down: { id: term }. To add or subtract it is the size of the term,
- * since the sign comes from the button. To multiply or divide it is any number, with its sign, or the bottom of a
- * fraction (L0d).
+ * What can be tapped in a term before both sides are multiplied or divided: { id: term }. It is any number, with its
+ * sign, or the bottom of a fraction (L0d).
  */
 export function amounts(w, s, i) {
   const t = columns(current(w)[s], w.literal)[i];
   if (!t || t.k === 'g' || isZero(t) || w.hidden) return {};
-  if (isSum(w.move)) return chosen(w).includes(hasLetter(t.k, w.v) ? 'x' : 'n') ? { [s + i]: size(t) } : {};
   const out = {};
   const [top, bottom] = topAndBottom(t);
   if (top.k.includes(w.v)) {
@@ -197,32 +172,31 @@ export function amounts(w, s, i) {
   return out;
 }
 const amountOf = (w, id) => amounts(w, id[0], Number(id.slice(1).replace('d', '')))[id];
+// The numbers worth clearing: the ones on a term with the variable, and the bottom of any fraction when multiplying.
+const targets = (w) => SIDES.flatMap((s) => current(w)[s].flatMap((t, i) => Object.keys(amounts(w, s, i)).filter((id) => hasLetter(t.k.split('/')[0], w.v) || (w.move === '*' && id.endsWith('d')))));
+/** Whether a number has to be tapped before the boxes open. With only parentheses to clear, there is nothing to tap. */
+export const needsTap = (w) => w.phase === 'place' && !w.hidden && !w.tap && (isSum(w.move) || targets(w).length > 0);
 
-/**
- * Puts a dragged piece in a spot, or crosses out two that cancel. Returns '' if that worked, or why it
- * didn't, for Delta to say while the piece goes back.
- */
-export function drop(w, token, spot) {
-  w.slip = false;
-  if (w.phase === 'place') {
-    const t = amountOf(w, token);
-    if (!t) return 'That doesn\u2019t go there.';
-    if (isSum(w.move)) {
-      const at = columns(current(w)[spot[0]], w.literal)[Number(spot.slice(1))];
-      const like = current(w)[spot[0]].some((q) => q.k === t.k && !isZero(q));
-      if (at && !isZero(at) && at.k !== t.k) return `${termText(t)} and ${termText(at)} are not like terms. ${like ? `Put ${termText(t)} under its like term.` : 'Use the empty box on that side.'}`;
-      if ((!at || isZero(at)) && like) return `That side has a like term. Put ${termText(t)} under it.`;
-    }
-    delete w.vals[spot]; // so Undo takes back the last one put down
-    w.vals[spot] = termText(t);
-    w.bad = [];
-    askPlace(w);
-    return '';
+// Taps the term to turn into 0, or the number to clear. Returns '' or why not.
+function tapFirst(w, id) {
+  if (!isSum(w.move) && !targets(w).includes(id)) {
+    const t = termText(amountOf(w, id));
+    return w.move === '*' ? `${t} isn\u2019t next to ${w.v} or under a fraction bar. Which number do you want to clear?` : `${t} isn\u2019t next to ${w.v}. Which number is touching ${w.v}?`;
   }
+  if (isSum(w.move) && !canClear(w).includes(id)) return 'That can\u2019t be turned into 0 yet.';
+  w.tap = id;
+  askPlace(w);
+  return '';
+}
+
+/** Crosses out two that cancel, by their ids. Returns '' if they do, or why not, for Delta to say. */
+export function cross(w, one, two) {
+  w.slip = false;
   const stage = stageOf(w);
-  if (!stage) return 'That doesn\u2019t go there.';
-  const why = stage.kind === 'cut' ? crossOut(stage, token, spot) : place(stage, spot, token);
-  if (!why && (stage.kind === 'cut' ? allCut(stage) : allPlaced(stage))) {
+  if (stage?.kind !== 'cut') return 'Those don\u2019t cancel.';
+  const why = crossOut(stage, one, two);
+  if (why) return why;
+  if (allCut(stage)) {
     if (stage.extra) {
       // What is left goes in the box in place of the fraction.
       const [{ id }] = stage.cells;
@@ -231,8 +205,8 @@ export function drop(w, token, spot) {
     }
     nextStage(w);
   }
-  if (!why) prompt(w);
-  return why;
+  prompt(w);
+  return '';
 }
 /** Whether tapping a number splits it. One that matches is picked up to cross out, and can be split from there. */
 export function tapSplits(w, id) {
@@ -318,8 +292,9 @@ export function split(w, id) {
 /** Asks for what is still missing from a split, as it is typed. */
 export function askSplit(w) { prompt(w); }
 
-/** Taps a term: what is distributed, or a like term. Returns '' or why it doesn't go. */
+/** Taps a term: the one to work on, what is distributed, or a like term. Returns '' or why it doesn't go. */
 export function pickTerm(w, id) {
+  if (w.phase === 'place') return tapFirst(w, id);
   const stage = stageOf(w);
   const why = (stage.kind === 'share' ? share : pick)(current(w), stage, id);
   if (stage.kind === 'share' && allShared(stage)) nextStage(w);
@@ -327,13 +302,7 @@ export function pickTerm(w, id) {
   return why;
 }
 
-/** Takes a piece out of a spot. */
-export function takeOut(w, spot) {
-  const stage = stageOf(w);
-  if (stage?.spots) takeBack(stage, spot);
-}
-
-const NOT_YET = { share: 'Tap the number in front, and then each term it multiplies.', pairs: 'Fill in every spot first.', groups: 'Fill in every spot first.', spread: 'Fill in every spot first.', cut: 'Something still cancels. Tap a number on the top, then its match on the bottom.' };
+const NOT_YET = { share: 'Tap the number in front, and then each term it multiplies.', cut: 'Something still cancels. Tap a number on the top, then its match on the bottom.' };
 // Checks the in-between work.
 function submitStage(w, stage) {
   if (stage.kind === 'like') {
@@ -348,7 +317,7 @@ function submitStage(w, stage) {
     return tell(w, stage.pairs?.length ? 'A pair still cancels. Tap one, then the one above or below it.' : NOT_YET[stage.kind], 'err');
   }
   const { splitting } = stage;
-  const { msg, ids = [], slip = false } = splitting ? finishSplit(stage) : checkTyped(stage);
+  const { msg, ids = [], slip = false } = splitting ? finishSplit(stage) : checkTyped(stage, w);
   w.slip = slip;
   w.bad = ids.map((id) => `b:${id}`);
   if (msg) return tell(w, msg, 'err');
@@ -356,23 +325,10 @@ function submitStage(w, stage) {
   return prompt(w);
 }
 
-// Adding 24 to +24 keeps the sides equal, but doesn't make 0, and multiplying 6x by 6 doesn't leave 1x. The
-// student hears why once, and can still do it.
+// Multiplying 6x by 6 keeps the sides equal, but doesn't leave 1x. The student hears why once, and can still do it.
 function missed(w) {
   const line = current(w);
   const { op } = line;
-  if (isSum(op.move)) {
-    // With both kinds at once, each one has to make a 0.
-    const cells = SIDES.flatMap((s) => op.cells[s].map(({ i, t }) => ({ at: columns(line[s], line.literal)[i], t, kind: hasLetter(t.k, w.v) })));
-    const zeros = canceled(line).map(({ side, i }) => hasLetter(line[side][i].k, w.v));
-    const left = cells.filter((c) => !zeros.includes(c.kind));
-    if (!left.length) return '';
-    const flips = left.filter(({ at, t }) => at?.k === t.k && at.v.p * t.v.q === t.v.p * at.v.q);
-    const [flip] = flips;
-    const swaps = ['n', 'x'].filter((kind) => flips.some((c) => c.kind === (kind === 'x')));
-    return { swaps, why: flip ? `${termText(flip.at)} ${termText(flip.t, false)} doesn\u2019t make 0, so that term wouldn\u2019t go away. What would make 0?`
-      : 'No pair makes 0, so no term would go away.' };
-  }
   const all = SIDES.flatMap((s) => line[s].map((t) => ({ t, by: op.cells[s][0].t }))).filter(({ t }) => t.k !== 'g');
   const groups = SIDES.flatMap((s) => line[s].filter((t) => t.k === 'g').map((t) => ({ t: { k: t.m ?? 'n', v: t.v }, by: op.cells[s][0].t })));
   const x = all.find(({ t }) => t.k.split('/')[0].includes(w.v));
@@ -387,28 +343,41 @@ function missed(w) {
   const after = { ...(op.move === '*' ? timesTerm : overTerm)(x.t, x.by) };
   // The other operation is offered when it leaves x by itself.
   const other = (op.move === '*' ? overTerm : timesTerm)(x.t, x.by);
-  const swaps = other.k === w.v && isOne({ k: 'n', v: other.v }) ? [''] : [];
-  return { swaps, why: `${termText(x.t)} ${op.move === '*' ? 'times' : 'divided by'} ${termText(x.by)} is ${termText(after)}, so ${w.v} wouldn\u2019t be left with a 1 in front. What would undo what is next to ${w.v}?` };
+  const swap = other.k === w.v && isOne({ k: 'n', v: other.v });
+  return { swap, why: `${termText(x.t)} ${op.move === '*' ? 'times' : 'divided by'} ${termText(x.by)} is ${termText(after)}, so ${w.v} wouldn\u2019t be left with a 1 in front. What would undo what is next to ${w.v}?` };
 }
 function warn(w) {
   if (w.warned || w.mode !== 'step') return false;
-  const { why, swaps = [] } = missed(w) || {};
+  const { why, swap = false } = missed(w) || {};
   if (!why) return false;
   retype(w);
-  Object.assign(w, { warned: true, slip: true, swaps });
-  tell(w, `The sides would still be equal, but ${why.replace(/^No/, 'no')} Change it, or press Next to keep it.`, 'err');
+  Object.assign(w, { warned: true, slip: true, swap });
+  tell(w, `The sides would still be equal, but ${why} Change it, or press Next to keep it.`, 'err');
   return true;
 }
 
-// Writes the signs into what is under both sides, the way the rules read them: one sign for all of it, or
-// + with a minus on the amounts that are subtracted.
-function signVals(w) {
-  const used = sumsSoFar(w).map((q) => q.sign);
-  w.move = used.every((q) => q === '-') ? '-' : '+';
-  if (new Set(used).size < 2) return;
-  for (const s of SIDES) {
-    for (const { id, kind } of sumBoxes(w, s)) if (filled(w, id) && w.signs[kind] === '-') w.vals[id] = `-${String(w.vals[id]).trim().replace(/^[-\u2212]/, '')}`;
+// Checks the opposite of the term that was tapped, before it goes on the other side.
+function submitOpposite(w) {
+  const t = termAt(w, w.tap);
+  const text = String(w.vals[w.tap] ?? '').trim();
+  const no = (msg, slip = false) => { w.slip = slip; w.bad = [w.tap]; tell(w, msg, 'err'); };
+  if (!text) return no(`Type the opposite of ${termText(t)} in the box.`, true);
+  const read = readings(clean(text), w.letters, w.v);
+  if (!read.length) return no(`I can\u2019t read \u201c${text}\u201d. Type one term, such as ${termText(minusTerm(term(t.k, 5)))}.`, true);
+  const right = read.some((q) => sameTerm(q, minusTerm(t)));
+  if (w.mode === 'step' && !right) {
+    const [q] = read;
+    if (isZero(q)) return no(`Adding 0 leaves ${termText(t)} as it is. What do you add to it to make 0?`);
+    if (q.k !== t.k) return no(`${termText(q)} and ${termText(t)} are not like terms, so they can\u2019t make 0. The opposite of ${termText(t)} has the same letters, or none if it has none.`);
+    const made = makeTerm(t.k, add(t.v, q.v));
+    return no(`${pairText([t, q])} makes ${termText(made)}, not 0. ${sameTerm(q, t) ? 'The opposite is on the other side of 0.' : 'Opposites are the same distance from 0, on different sides.'}`);
   }
+  Object.assign(w, { zero: true, bad: [] });
+  if (w.mode === 'step') {
+    const by = minusTerm(t);
+    w.praise = `Yes, opposites add to 0.${by.v.p < 0 ? ` Adding ${termText(by)} is the same as subtracting ${termText(t)}.` : ''} Now do the same to the other side, to keep it balanced.`;
+  }
+  return askPlace(w);
 }
 
 // Why a number can't be what both sides are multiplied or divided by.
@@ -422,6 +391,7 @@ function explainBy(w, typed) {
 /** Checks what is being worked on. Returns whether a step was finished. */
 export function submitStep(w) {
   w.slip = false;
+  w.praise = '';
   const stage = stageOf(w);
   const open = canType(stage);
   if (stage && !open) { submitStage(w, stage); return false; }
@@ -440,10 +410,17 @@ export function submitStep(w) {
     askPlace(w);
     return false;
   }
-  const sum = w.phase === 'place' && isSum(w.move);
-  if (sum && !sumsSoFar(w).length) {
+  if (needsTap(w)) {
     w.slip = true;
-    tell(w, `${w.what ? 'Drag a term down under itself' : `Choose what to ${w.move === '+' ? 'add' : 'subtract'}`} first.`, 'err');
+    tell(w, isSum(w.move) ? 'Tap the term you want to turn into 0 first.' : 'Tap the number you want to clear first.', 'err');
+    return false;
+  }
+  const sum = w.phase === 'place' && isSum(w.move);
+  if (sum && !w.zero) { submitOpposite(w); return false; }
+  if (sum && w.mode === 'step' && !typedIn(w, otherSide(w))) {
+    w.slip = true;
+    w.bad = sumBoxes(w, otherSide(w)).filter((b) => !b.hidden).slice(0, 1).map((b) => b.id);
+    tell(w, `The ${nameOf(otherSide(w))} side needs ${plus(opposite(w))} too, or the sides stop being equal.`, 'err');
     return false;
   }
   if (w.phase === 'result' && offerSimplify(w)) return false;
@@ -451,20 +428,23 @@ export function submitStep(w) {
   const line = current(w);
   const { phase } = w;
   const typed = { ...w.vals };
-  const { move } = w;
-  if (sum) signVals(w);
   if (phase === 'result') w.vals = signedVals(w);
   submit(w);
   if (phase === 'result' && w.phase === 'result') w.vals = typed;
   if (w.tone === 'err' && open && /again, and watch/.test(w.msg)) w.msg = w.msg.replace(/\.$/, ', or tap a number to split it and cross out what matches.');
-  if (sum) {
-    if (w.phase === 'place') Object.assign(w, { move, vals: typed });
-    else Object.assign(line, { vals: { ...line.vals, place: typed }, sums: { move, what: w.what, signs: { ...w.signs } } });
+  if (phase === 'place' && w.phase === 'result') {
+    line.tapped = { tap: w.tap, zero: w.zero };
+    if (sum && w.mode === 'step') line.zero = true;
+  }
+  // The rules don't know which side was right already.
+  if (sum && w.tone === 'err' && /don\u2019t match/.test(w.msg)) {
+    w.bad = w.bad.filter((id) => id !== w.tap);
+    w.msg = `${plus(opposite(w))} went on the ${nameOf(w.tap[0])} side, so the ${nameOf(otherSide(w))} side needs ${plus(opposite(w))} too.`;
   }
   if (w.tone === 'err' && !sum && phase === 'place') explainBy(w, typed);
   if (w.tone === 'err') { w.slip = /^(Type what you want|Fill in every box|I can\u2019t read|Click at least)/.test(w.msg); return false; }
   if (phase !== 'result' && w.phase === 'result') {
-    if (current(w).op.cells && warn(w)) return false;
+    if (current(w).op.cells && !sum && warn(w)) return false;
     startBuild(w);
   }
   if (w.lines.length === before) return false;
@@ -473,16 +453,25 @@ export function submitStep(w) {
 }
 
 /** Whether going back takes back part of a step, not all of it. */
-export const canRetype = (w) => (w.phase === 'place' && Boolean(lastPut(w) || (w.what && kindsOn(w).length > 1)))
-  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || stageOf(w)?.log?.length || stageOf(w)?.splitting || stageOf(w)?.picked?.length || stageOf(w)?.found?.length || stageOf(w)?.done?.length || Object.keys(stageOf(w)?.spots ?? {}).length));
+export const canRetype = (w) => (w.phase === 'place' && Boolean(lastPut(w) || w.tap))
+  || (w.phase === 'result' && Boolean(current(w).vals?.place || current(w).build?.at || ['log', 'picked', 'found', 'done'].some((key) => stageOf(w)?.[key]?.length) || stageOf(w)?.splitting));
 const lastPut = (w) => Object.keys(w.vals).filter((id) => !id.includes(':') && filled(w, id)).at(-1);
 
 // Back to what was typed under both sides.
 function retype(w) {
   const line = current(w);
-  Object.assign(w, { move: line.op.move, vals: { ...line.vals.place }, bad: [], phase: 'place', tone: '', swaps: [], ...structuredClone(line.sums) });
+  Object.assign(w, { move: line.op.move, vals: { ...line.vals.place }, bad: [], phase: 'place', tone: '', swap: false, ...line.tapped });
   w.msg = 'Change what you put there, then go on.';
-  for (const key of ['op', 'vals', 'issue', 'build', 'sums']) delete line[key];
+  for (const key of ['op', 'vals', 'issue', 'build', 'tapped', 'zero']) delete line[key];
+}
+// Takes back the last thing done to both sides: what was typed, or the tap that opened the boxes.
+function unplace(w) {
+  const last = lastPut(w);
+  if (isSum(w.move) && w.zero && last === w.tap) w.zero = false;
+  else if (last) delete w.vals[last];
+  else w.tap = '';
+  Object.assign(w, { bad: [], warned: false });
+  askPlace(w);
 }
 
 /** Goes back: one piece or part of the in-between work, to under both sides, to the moves, or to before the last step. */
@@ -496,26 +485,17 @@ export function stepBack(w) {
     if (unbuild(w)) { Object.assign(w, { vals: extra || (was?.kind === 'cut' && was === stageOf(w)) ? w.vals : {}, bad: [] }); prompt(w); return; }
   }
   if (w.phase === 'result' && current(w).vals?.place) { retype(w); return; }
-  if (w.phase === 'place' && canRetype(w)) {
-    const last = lastPut(w);
-    if (!last) { chooseWhat(w, ''); return; }
-    delete w.vals[last];
-    Object.assign(w, { bad: [], warned: false });
-    askPlace(w);
-    return;
-  }
+  if (w.phase === 'place' && canRetype(w)) { unplace(w); return; }
   undo(w);
-  delete current(w).build;
-  delete current(w).sums;
-  delete current(w).one;
+  for (const key of ['build', 'tapped', 'zero', 'one']) delete current(w)[key];
 }
 
 /** Goes back to the step marked wrong. */
 export function fixStep(w) {
   fix(w);
   const line = current(w);
-  Object.assign(w, { hidden: null, swaps: [], ...structuredClone(line.sums) });
-  if (w.phase !== 'result') { delete line.build; delete line.sums; }
+  Object.assign(w, { hidden: null, tap: '', zero: false, swap: false, praise: '', ...line.tapped });
+  if (w.phase !== 'result') for (const key of ['build', 'tapped', 'zero']) delete line[key];
 }
 
 export { review, setMode };

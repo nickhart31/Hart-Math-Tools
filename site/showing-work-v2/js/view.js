@@ -8,14 +8,13 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { allPlaced, canType, groupSpots, isPrime, matches, minusFor, leftOf, mostBoxes, pairOrder, pairSpots, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
+import { canType, isPrime, matches, minusFor, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
-import { MOVES, amounts, isSum } from './steps.js';
-import { sumBoxes } from './sums.js';
+import { MOVES, amounts, isSum, needsTap, opposite } from './steps.js';
+import { addText, canClear, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
 
-const SIGN = { '+': '+', '-': MINUS, '*': '\u00d7', '/': '' }; // a division is written as a fraction, so its bar says it
 const sideName = (s) => (s === 'L' ? 'left' : 'right');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HTML = htmlStyle(V, FR);
@@ -23,14 +22,14 @@ const HTML = htmlStyle(V, FR);
 export const termHtml = (t, first = true) => termText(t, first, HTML);
 export const sideHtml = (terms) => sideText(terms, HTML);
 
-// The boxes to type in. prefix is a sign that is already there; suffix is what comes after. drop: a dragged
-// number can go in it too. from: where what was typed is kept.
-function box(w, id, label, { prefix = '', suffix = '', required = false, drop = false, hidden = false, from = w.vals, cls = '' } = {}) {
+// The boxes to type in. prefix is a sign that is already there; suffix is what comes after. from: where what was typed
+// is kept.
+function box(w, id, label, { prefix = '', suffix = '', required = false, hidden = false, from = w.vals, cls = '' } = {}) {
   const bad = w.bad.includes(id);
   // The answer boxes wait while a number is being split.
   if (!id.includes(':') && w.phase === 'result' && (stageOf(w)?.extra || stageOf(w)?.splitting)) return `<span class="sw-slot">${prefix && `<span class="sw-sign">${prefix}</span>`}<span class="sw-box sw-still${cls}">${esc(from[id])}</span>${suffix && `<span>${suffix}</span>`}</span>`;
   return `<span class="sw-slot"${hidden ? ' hidden' : ''}>${prefix && `<span class="sw-sign">${prefix}</span>`}`
-    + `<input class="sw-box${cls}" type="text" id="sw-${id}" data-slot="${id}"${drop ? ` data-spot="${id}"` : ''} value="${esc(from[id.replace(/^\w:/, '')])}" aria-label="${esc(label)}"${bad ? ' aria-invalid="true"' : ''}`
+    + `<input class="sw-box${cls}" type="text" id="sw-${id}" data-slot="${id}" value="${esc(from[id.replace(/^\w:/, '')])}" aria-label="${esc(label)}"${bad ? ' aria-invalid="true"' : ''}`
     + `${required ? ' data-required' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">${suffix && `<span>${suffix}</span>`}</span>`;
 }
 
@@ -45,15 +44,10 @@ const settled = (html, cls = '') => `<span class="sw-box sw-set${cls}"><span>${h
 const signed = (t) => (t.v.p < 0 ? MINUS : '+') + termHtml(size(t));
 const BIG = (top, den) => `<span class="es-frac es-bigfrac"><span>${top}</span><span>${den}</span></span>`;
 
-// A piece that can be picked up, and a spot that one can be put in. drag.js moves them.
+// A number that cancels with another: tap one, and then the other. cross.js does the tapping.
 const tile = (id, html, label, extra = '') => `<button type="button" class="sw-tile" data-token="${id}"${extra} aria-pressed="false" aria-label="${esc(label)}">${html}</button>`;
-const amount = (t, plain) => (plain ? termHtml(t) : signed(t)); // plain: no + on it, as on the bottom of a fraction
-function spot(stage, id, label, plain = false) {
-  const t = stage.tokens[stage.spots[id]];
-  return `<button type="button" class="sw-spot${t ? ' sw-full' : ''}" data-spot="${id}" aria-label="${esc(t ? `${termText(t)}. Press to take it out` : `Empty spot: ${label}`)}">${t ? amount(t, plain) : ''}</button>`;
-}
 
-// A spot once it is finished, which takes up the same room.
+// A number written in its place, as in (−2)(+6).
 const filledSpot = (html, cls = '') => `<span class="sw-spot sw-full${cls}">${html}</span>`;
 
 const plainSide = (terms) => `<span class="es-expr">${sideHtml(terms)}</span>`;
@@ -62,82 +56,95 @@ const slash = (html) => `<span class="v4-slash">${html}</span>`;
 const ring = (kind, html, extra = '') => `<span class="v4-c" ${kind}${extra}>${html}</span>`;
 
 // The number in front of parentheses, ringed with its sign, and arrows to each term it multiplies.
-// one: a box for a 1 that isn't written yet. drag: the number and each term can be picked up. pick: what is still to be
-// tapped is a button, and only what is in done has its circle or arrow.
+// one: a box for a 1 that isn't written yet. pick: what is still to be tapped is a button, and only what is in done has
+// its circle or arrow.
 const pickHtml = (id, html, label, on = false) => `<button type="button" class="sw-tile sw-pick" data-pick="${id}" aria-pressed="${on}" aria-label="${esc(label)}">${html}</button>`;
-function groupHtml(t, i, id, { one = '', drag = '', pick = '', done = null } = {}) {
+function groupHtml(t, i, id, { one = '', pick = '', done = null } = {}) {
   const f = factorOf(t);
   const sign = f.v.p < 0 ? MINUS : i ? '+' : '';
   const ids = t.items.map((u, j) => `${id}-${j}`);
   const inner = t.items.map((u, j) => {
     const text = termHtml(u, j === 0);
-    return `${j ? ' ' : ''}<span id="${ids[j]}">${drag ? tile(`${drag}_${j}`, text, termText(u)) : pick && !done.includes(`${pick}_${j}`) ? pickHtml(`${pick}_${j}`, text, `${termText(u)}, inside the parentheses`) : text}</span>`;
+    return `${j ? ' ' : ''}<span id="${ids[j]}">${pick && !done.includes(`${pick}_${j}`) ? pickHtml(`${pick}_${j}`, text, `${termText(u)}, inside the parentheses`) : text}</span>`;
   }).join('');
   if (one) return `${sign}${one}(${inner})`;
   // A 1 is still hidden while the boxes for one are being filled in.
   const front = sign + (isOne(size(f)) && (!done || pick) ? '1' : isOne(size(f)) ? '' : termHtml(size(f)));
   if (done && !done.includes(`${pick}f`)) return `${pick ? pickHtml(`${pick}f`, front, `${termText(f)}, outside the parentheses`) : front}(${inner})`;
   const reached = pick ? ids.filter((_, j) => done.includes(`${pick}_${j}`)) : ids;
-  return `${ring('data-ring="m"', drag ? tile(`${drag}f`, front, `${termText(f)}, outside the parentheses`) : front, ` data-arrows="${reached.join(' ')}"`)}(${inner})`;
+  return `${ring('data-ring="m"', front, ` data-arrows="${reached.join(' ')}"`)}(${inner})`;
 }
 
-// A term whose numbers can be brought down: the whole term to add or subtract it, or the number next to the variable.
-function bringHtml(w, line, s, i, first) {
+// A term before something is done to both sides: it is a button until the student has tapped the one to work on, which
+// is circled.
+const circled = (t, w, html) => ring(`data-ring="${hasLetter(t.k, w.v) ? 'x' : 'n'}"`, html);
+function clearHtml(w, line, s, i) {
+  const id = s + i;
+  const text = termHtml(line[s][i], i === 0);
+  if (w.tap === id) return circled(line[s][i], w, text);
+  return !w.tap && canClear(w).includes(id) ? pickHtml(id, text, `${termText(line[s][i])}, ${sideName(s)} side`) : text;
+}
+// The same to multiply or divide, where it is a number that is tapped: the one next to the variable, or the bottom of a
+// fraction.
+function numberHtml(w, line, s, i, first) {
   const t = line[s][i];
   const can = amounts(w, s, i);
   const id = s + i;
   const text = termHtml(t, first);
   if (w.hidden === id) return `${MINUS}${box(w, `h:${id}`, `The number in front of ${w.v}`, { required: true, cls: ' sw-small', from: { [id]: w.vals[`h:${id}`] } })}${termHtml(size(t))}`;
+  const open = needsTap(w);
+  const piece = (at, html, label) => (w.tap === at ? ring('data-ring="m"', html) : open && can[at] ? pickHtml(at, html, label) : html);
   if (!Object.keys(can).length) return text;
-  if (isSum(w.move)) return tile(id, text, termText(t));
   const [top, bottom] = topAndBottom(t);
   const minus = t.v.p < 0 ? (first ? MINUS : `${MINUS} `) : first ? '' : '+ ';
+  const under = () => piece(`${id}d`, termHtml(bottom), `${termText(bottom)}, the bottom of the fraction`);
   let up;
   let sign = minus;
   if (can[id]) {
     if (!top.k.includes(w.v)) {
-      const all = tile(id, (isOne(bottom) ? minus : '') + termHtml(size(top)), termText(top));
-      return isOne(bottom) ? all : `${minus}${FR(all, can[`${id}d`] ? tile(`${id}d`, termHtml(bottom), `${termText(bottom)}, the bottom of the fraction`) : termHtml(bottom))}`;
+      const all = piece(id, (isOne(bottom) ? minus : '') + termHtml(size(top)), termText(top));
+      return isOne(bottom) ? all : `${minus}${FR(all, under())}`;
     }
     // The letters after the number, which stay where they are.
     const rest = termHtml(makeTerm(w.v, rat(1)));
     const front = size(can[id]);
     const number = isOne(front) ? (line.one === id ? '1' : '') : termHtml(front);
     sign = isOne(bottom) ? '' : minus;
-    up = tile(id, (isOne(bottom) ? minus : '') + number, `${termText(can[id])}, next to ${w.v}`) + (can[id].k === 'n' && top.k !== w.v ? termHtml(makeTerm(top.k, rat(1))) : rest);
+    up = piece(id, (isOne(bottom) ? minus : '') + number, `${termText(can[id])}, next to ${w.v}`) + (can[id].k === 'n' && top.k !== w.v ? termHtml(makeTerm(top.k, rat(1))) : rest);
   } else up = termHtml(size(top));
-  if (isOne(bottom)) return `${sign}${up}`;
-  return `${sign}${can[`${id}d`] ? FR(up, tile(`${id}d`, termHtml(bottom), `${termText(bottom)}, the bottom of the fraction`)) : FR(up, termHtml(bottom))}`;
+  return `${sign}${isOne(bottom) ? up : FR(up, under())}`;
 }
 
-const cutTile = (id, html, label) => tile(id, html, label, ` data-spot="${id}"`);
 // The pairs that add to 0: { t, u } say how the term and what is under it are drawn.
 function cutPair(line, s, i, half, html, label, live) {
   const stage = line.build?.stages.find((q) => q.pairs);
   const pair = stage?.pairs.find((p) => p.s === s && p.i === i);
   if (pair ? pair.cut : !live && canceled(line).some((c) => c.side === s && c.i === i)) return slash(html);
-  return live ? cutTile(`${s}${i}${half}`, html, label) : html;
+  return live ? tile(`${s}${i}${half}`, html, label) : html;
 }
 
 // 12(x/4 + 3) or (3x + 24)/3: what a side is multiplied by goes in front of all of it, and what it is divided by
-// goes under all of it.
-function wholeSide(w, line, s, { placing, stage }) {
+// goes under all of it. There is room for that before its box opens.
+function wholeSide(w, line, s, { placing }) {
   const times = (line.op?.move ?? w.move) === '*';
   const by = line.op?.cells[s][0]?.t;
-  const number = placing ? box(w, `${s}0`, `${times ? 'Multiply' : 'Divide'} the ${sideName(s)} side by`, { drop: true, required: true, cls: times ? ' sw-end' : '' })
-    : by ? settled(stage?.kind === 'spread' ? tile(`${s}by`, termHtml(by), termText(by)) : termHtml(by), times ? ' sw-end' : '') : '';
-  const own = line[s].map((t, i) => (placing ? bringHtml(w, line, s, i, i === 0) : line.one === s + i ? `${MINUS}1${termHtml(size(t))}` : termHtml(t, i === 0))).join(' ');
-  if (!times) return `<span class="es-expr">${BIG(`<span class="sw-together">${own}</span>`, number)}</span>`;
-  const tall = line[s].some((t) => t.v.q > 1 && !t.v.d) ? ' sw-tall' : '';
+  const wait = placing && needsTap(w);
+  const cls = times ? ' sw-end' : '';
+  const number = wait ? settled('', cls) : placing ? box(w, `${s}0`, `${times ? 'Multiply' : 'Divide'} the ${sideName(s)} side by`, { required: true, cls }) : by ? settled(termHtml(by), cls) : '';
+  const own = line[s].map((t, i) => (placing ? numberHtml(w, line, s, i, i === 0) : line.one === s + i ? `${MINUS}1${termHtml(size(t))}` : termHtml(t, i === 0))).join(' ');
+  if (!times) return `<span class="es-expr${wait ? ' sw-wait' : ''}">${BIG(`<span class="sw-together">${own}</span>`, number)}</span>`;
+  const tall = `${line[s].some((t) => t.v.q > 1 && !t.v.d) ? ' sw-tall' : ''}${wait ? ' sw-later' : ''}`;
   return `<span class="es-expr"><span class="v4-mult">${number}</span><span class="sw-paren${tall}">(</span>${own}<span class="sw-paren${tall}">)</span></span>`;
 }
+// What every term is multiplied or divided by: a box, or what was typed in it.
+const spreadBox = (w, stage, id, by, label) => (stage ? box(w, `b:${id}`, label, { required: true, from: stage.vals, cls: ' sw-each' }) : settled(by, ' sw-each'));
 // 3x/3 + 24/3: every term over what both sides are divided by.
-function eachOver(line, s, stage) {
+function eachOver(w, line, s, stage) {
   const by = line.op.cells[s][0].t;
   return `<span class="es-expr">${line[s].map((t, i) => {
     if (isZero(t) && line[s].length > 1) return '';
     const minus = t.v.p < 0;
-    return `<span class="sw-part">${i ? ` ${minus ? MINUS : '+'} ` : minus ? MINUS : ''}${BIG(termBody(size(t), HTML), stage ? spot(stage, s + i, `under ${termText(t)}`, true) : filledSpot(termHtml(by)))}</span>`;
+    return `<span class="sw-part">${i ? ` ${minus ? MINUS : '+'} ` : minus ? MINUS : ''}${BIG(termBody(size(t), HTML), spreadBox(w, stage, s + i, termHtml(by), `Under ${termText(t)}, ${sideName(s)} side`))}</span>`;
   }).join('')}</span>`;
 }
 
@@ -150,16 +157,16 @@ function startSide(w, line, s, n, state) {
     if (move === 'distribute' && t.k === 'g') {
       const one = stage?.kind === 'one' && stage.groups.some((g) => g.s === s && g.i === i)
         ? box(w, `b:${id}`, 'The number in front of the parentheses', { required: true, cls: ' sw-small', from: stage.vals }) : '';
-      return col(i, groupHtml(t, i, `sw${n}${id}`, { one, drag: stage?.kind === 'pairs' ? id : '', pick: stage?.kind === 'share' ? id : '', done: stage?.kind === 'share' ? stage.done : stage?.kind === 'one' ? [] : null }));
+      return col(i, groupHtml(t, i, `sw${n}${id}`, { one, pick: stage?.kind === 'share' ? id : '', done: stage?.kind === 'share' ? stage.done : stage?.kind === 'one' ? [] : null }));
     }
     const text = termHtml(t, i === 0);
     if (stage?.kind === 'share' && !isZero(t)) return col(i, pickHtml(id, text, `${termText(t)}, ${sideName(s)} side`));
-    if (state.placing) return col(i, bringHtml(w, line, s, i, i === 0));
+    if (state.placing) return col(i, clearHtml(w, line, s, i));
     if (move === 'combine' && t.k !== 'g') {
       // Ringed once the student has found its group.
       const like = stage?.kind === 'like' ? stage : null;
       const groups = like ? like.found.map((q) => like.groups[q]) : (op?.groups ?? []).map(({ side: at, idx }) => ({ s: at, idx }));
-      if (groups.some((g) => g.s === s && g.idx.includes(i))) return col(i, ring(hasLetter(t.k, w.v) ? 'data-ring="x"' : 'data-box="n"', stage?.kind === 'groups' ? tile(id, text, termText(t)) : text));
+      if (groups.some((g) => g.s === s && g.idx.includes(i))) return col(i, ring(hasLetter(t.k, w.v) ? 'data-ring="x"' : 'data-box="n"', text));
     }
     if (stage?.kind === 'like' && !isZero(t)) return col(i, pickHtml(id, text, `${termText(t)}, ${sideName(s)} side`, stage.picked.includes(id)));
     if (isSum(op?.move)) return col(i, isZero(t) ? text : cutPair(line, s, i, 't', text, termText(t), Boolean(stage?.pairs)));
@@ -168,19 +175,19 @@ function startSide(w, line, s, n, state) {
   return side(`${n}${s}`, html, move === 'combine' ? ' sw-roomy' : '');
 }
 
+// What is added under a side. It hangs away from the = sign, so a wide one doesn't push the terms apart (page.js makes room).
+const hang = (n, s, cells) => side(`${n}${s}`, cells, ` sw-hang${s === 'L' ? ' sw-hang-l' : ''}`);
 function underSide(w, line, s, n, state) {
   if (state.placing) {
-    const boxes = sumBoxes(w, s);
-    const crowded = SIDES.reduce((sum, q) => sum + sumBoxes(w, q).filter((b) => !b.hidden).length, 0) > 4;
-    // With both kinds, each amount's sign can be switched.
-    const signOf = (kind, t) => (w.what === 'both' ? `<button type="button" class="sw-flip" data-flip="${kind}" aria-label="${w.signs[kind] === '+' ? 'Plus' : 'Minus'}, for the ${kind === 'x' ? 'variable term' : 'constant'}${t ? ` under ${termText(t)}` : ''}. Press to switch it">${SIGN[w.signs[kind]]}</button>` : SIGN[w.signs[kind]]);
-    return side(`${n}${s}`, boxes.map(({ id, i, t, kind, hidden }) => (
-      col(i, box(w, id, `${t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: signOf(kind, t), drop: true, hidden })))).join(''), crowded ? ' sw-crowded' : '');
+    const open = sumBoxes(w, s);
+    if (!open.length) return '';
+    return (open.length > 1 ? (cells) => side(`${n}${s}`, cells) : (cells) => hang(n, s, cells))(open.map(({ id, i, t, hidden }) => {
+      // The opposite that is right already is written in chalk.
+      if (id === w.tap && w.zero && w.mode === 'step') return col(i, `<span class="sw-hold">${addText(opposite(w), (q) => termHtml(q))}</span>`);
+      return col(i, box(w, id, `${id === w.tap ? `The opposite of ${termText(t)}` : t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: '+', required: !hidden, hidden }));
+    }).join(''));
   }
-  const { op } = line;
-  const at = {};
-  for (const { i, t } of op.cells[s]) (at[i] ??= []).push(`<span class="sw-hold${op.cells[s].length > 1 ? ' sw-flips' : ''}">${cutPair(line, s, i, 'u', signed(t), termText(t), Boolean(state.stage?.pairs))}</span>`);
-  return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '))).join(''));
+  return hang(n, s, line.op.cells[s].map(({ i, t }) => col(i, `<span class="sw-hold">${cutPair(line, s, i, 'u', addText(t, (q) => termHtml(q)), termText(t), Boolean(state.stage?.pairs))}</span>`)).join(''));
 }
 
 // ---- The in-between lines ----
@@ -197,24 +204,18 @@ function answerHtml(w, line, s, id, after, label, cls = '') {
   const t = after.length === cells.length ? after[cells.findIndex((c) => c.id === id)] : makeTerm('n', rat(0));
   return settled(isZero(t) ? '0' : signed(t), `${cls}${isZero(t) ? '' : t.v.p < 0 ? ' v4-neg' : ' v4-pos'}`);
 }
-// (−10)(+x) + (−10)(−24), with a spot for each piece, and then what each pair makes under it.
+// (−10)(+x) + (−10)(−24), and what each pair makes under it.
 function pairsSide(w, line, s, after) {
-  const stage = line.build.stages.find((q) => q.kind === 'pairs');
-  const full = allPlaced(stage);
   return `<span class="es-expr">${joinTerms(line[s].flatMap((t, i) => {
-    const group = stage.groups.find((g) => g.s === s && g.i === i);
-    if (!group) return [alone(t)];
-    const order = pairOrder(stage, group);
-    return pairSpots(group).map((ids, p) => {
-      const text = ids.map((id, q) => `(${full ? filledSpot(signed(stage.tokens[stage.spots[id]])) : spot(stage, id, `pair ${p + 1}, ${q ? 'second' : 'first'} number`)})`).join('');
-      const what = ids.map((id) => termText(stage.tokens[stage.spots[id]] ?? t)).join(' times ');
-      return { html: under(text, full ? answerHtml(w, line, s, `${s}${i}_${order[p]}`, after, `${what}, ${sideName(s)} side`) : '') };
-    });
+    if (t.k !== 'g') return [alone(t)];
+    const f = factorOf(t);
+    // x is written +1x, so there is a number to multiply.
+    return t.items.map((u, j) => ({ html: under([f, withOne(u, f)].map((q) => `(${filledSpot(signed(q))})`).join(''), answerHtml(w, line, s, `${s}${i}_${j}`, after, `${termText(f)} times ${termText(u)}, ${sideName(s)} side`)) }));
   }))}</span>`;
 }
 // The terms of a side in v4's order when like terms are put together: { t, group }, the variable's terms first.
 function inOrder(line, s, v) {
-  const { groups } = line.build.stages.find((q) => q.kind === 'groups');
+  const { groups } = line.build.stages.find((q) => q.kind === 'like');
   const list = line[s].flatMap((t, i) => {
     const group = groups.find((g) => g.s === s && g.idx.includes(i));
     return group && group.idx[0] !== i ? [] : [{ t, group }];
@@ -222,29 +223,25 @@ function inOrder(line, s, v) {
   return [...list.filter(({ t }) => hasLetter(t.k, v)), ...list.filter(({ t }) => !hasLetter(t.k, v))];
 }
 // (+8x + −3x) + (−5 + +12): every term goes in with its sign.
-function groupsSide(w, line, s, live) {
-  const stage = line.build.stages.find((q) => q.kind === 'groups');
+function groupsSide(w, line, s) {
   return `<span class="es-expr">${joinTerms(inOrder(line, s, w.v).map(({ t, group }) => {
     if (!group) return alone(t);
-    return { html: `<span class="sw-together">(${groupSpots(group).map((id, p) => (live ? spot(stage, id, `like term ${p + 1}`) : filledSpot(signed(stage.tokens[stage.spots[id]])))).join(' + ')})</span>` };
+    return { html: `<span class="sw-together">(${group.idx.map((i) => filledSpot(signed(line[s][i]))).join(' + ')})</span>` };
   }))}</span>`;
 }
 // (8x − 3x) + (−5 + 12): the same line without the signs it doesn't need, and what each group makes under it.
 function sumsSide(w, line, s, after) {
-  const stage = line.build.stages.find((q) => q.kind === 'groups');
   return `<span class="es-expr">${joinTerms(inOrder(line, s, w.v).map(({ t, group }) => {
     if (!group) return alone(t);
-    const terms = groupSpots(group).map((id) => stage.tokens[stage.spots[id]]);
-    const kinds = stage.groups.filter((g) => g.s === s).map((g) => ({ g, k: line[s][g.idx[0]].k }));
-    const own = kinds.find((q) => q.k === terms[0].k).g; // the boxes go by the first term of a kind
-    return { html: under(`(${signsDropped(terms)})`, answerHtml(w, line, s, s + own.idx[0], after, `${sideText(terms)}, ${sideName(s)} side`)) };
+    const terms = group.idx.map((i) => line[s][i]);
+    return { html: under(`(${signsDropped(terms)})`, answerHtml(w, line, s, s + group.idx[0], after, `${sideText(terms)}, ${sideName(s)} side`)) };
   }))}</span>`;
 }
 // As on the v4 board, the line with every sign is left out when no + sign would go away.
-const everySign = (line) => line.build.stages.find((q) => q.kind === 'groups').groups.some((g) => canDropSigns(g.idx.map((i) => line[g.s][i])));
+const everySign = (line) => line.build.stages.find((q) => q.kind === 'like').groups.some((g) => canDropSigns(g.idx.map((i) => line[g.s][i])));
 
 // Every term over what both sides are divided by, or next to what they are multiplied by.
-function denSide(line, s, stage = null) {
+function denSide(w, line, s, stage = null) {
   const by = line.op.cells[s][0]?.t;
   if (!by) return plainSide(line[s]);
   // −x over −1 is written −1x over −1.
@@ -255,7 +252,7 @@ function denSide(line, s, stage = null) {
     const id = s + i;
     if (isZero(t) && line[s].length > 1) return '';
     const dotted = t.v.q > 1 && !t.v.d && t.k !== 'g' && by.v.p > 0 && by.v.q === 1;
-    const front = stage ? spot(stage, id, `in front of ${termText(t)}`, dotted || by.v.q > 1) : filledSpot(amount(by, dotted || by.v.q > 1), ' v4-mult');
+    const front = `<span class="v4-mult">${spreadBox(w, stage, id, dotted || by.v.q > 1 ? termHtml(by) : signed(by), `In front of ${termText(t)}, ${sideName(s)} side`)}</span>`;
     const letters = t.k === 'n' || t.k === 'g' ? '' : termHtml(makeTerm(t.k, rat(1)));
     if (dotted) return `<span class="sw-part">${i ? ` ${t.v.p < 0 ? MINUS : '+'} ` : t.v.p < 0 ? MINUS : ''}${front}\u00b7${FR(Math.abs(t.v.p), t.v.q)}${letters}</span>`;
     return `<span class="sw-part">${i ? ' + ' : ''}(${front})(${line.one === id ? `${MINUS}1${termHtml(size(t))}` : t.k === 'g' ? termHtml(t) : signed(withOne(t, by))})</span>`;
@@ -272,7 +269,7 @@ function factorHtml(c, f, id, live, down) {
   const match = matches(c, f);
   const splits = c.splits && !match && f.to === undefined && !isPrime(f.n);
   const how = splits ? `${words}. Press to split it` : `${words}${match ? ', matches one across the line' : ''}`;
-  return tile(id, html, how, ` data-spot="${id}"${match ? ' data-match' : splits ? ' data-split' : ''}`);
+  return tile(id, html, how, match ? ' data-match' : splits ? ' data-split' : '');
 }
 // The boxes for a number being split. Another one shows, with its dot, until they multiply to the number.
 function splitHtml(w, stage) {
@@ -366,23 +363,26 @@ function resultSide(w, line, s, n, after, typed = false) {
 
 // −14 − 2 = −16, small, as v4 writes its side work: a term with what was put under it, and what they make. Fractions
 // that were written over the same denominator show that too.
-function scratchSide(w, line, s, after, stage) {
+function scratchSide(w, line, s, after, stage, early = false) {
   const common = line.build?.stages.find((q) => q.kind === 'common');
-  return `<span class="es-expr">${scratchWork(line).filter((q) => q.s === s).map((q) => {
+  return `<span class="es-expr">${scratchWork(line).filter((q) => q.s === s && (q.given || !early)).map((q) => {
+    if (q.given) return zeroHtml(q.terms);
     const over = common?.work.some(({ id }) => id === q.id) ? overCommon(w, line, q, stage) : '';
     // The room for the answer is there before its box is, so the box doesn't push anything along.
     const answer = stage ? `<span class="sw-later" aria-hidden="true"> = ${settled('')}</span>` : ` = ${answerHtml(w, line, s, q.id, after, `What ${sideText(q.terms)} makes, ${sideName(s)} side`, ' sw-start')}`;
     return `<span class="sw-together">${sideHtml(q.terms)}${over}${answer}</span>`;
   }).join('<br>')}</span>`;
 }
+// −65 + 65 = 0: the opposite worked.
+const zeroHtml = (terms) => `<span class="sw-together sw-zero">${pairText(terms, (q) => termHtml(q))} = 0 <span class="es-tick" aria-label="yes">✓</span></span>`;
 
 // The next line, only for its width: the board makes room for it from the start of the step, so what is there
 // doesn't move over when it is written.
 function roomFor(w, line, stage) {
-  const next = { one: ['pairs', pairsSide], share: ['pairs', pairsSide], like: ['groups', groupsSide] }[stage?.kind];
+  const next = { one: pairsSide, share: pairsSide, like: groupsSide }[stage?.kind];
   if (!next) return null;
-  const still = (html) => html.replace(/ (id|data-spot|data-slot|aria-label)="[^"]*"/g, '');
-  return { l: still(next[1](w, line, 'L', next[0] === 'groups')), r: still(next[1](w, line, 'R', next[0] === 'groups')) };
+  const still = (html) => html.replace(/ (id|data-slot|aria-label)="[^"]*"/g, '');
+  return { l: still(next(w, line, 'L')), r: still(next(w, line, 'R')) };
 }
 
 // The rows between a move and what is left. Returns whether what is left is typed in one of them.
@@ -391,15 +391,14 @@ function buildRows(w, line, stage, full, add) {
   const both = (html) => ({ l: html('L'), r: html('R') });
   const has = (kind) => build?.stages.some((q) => q.kind === kind && !q.extra);
   const done = Boolean(full);
-  if (has('pairs') && !['one', 'share'].includes(stage?.kind)) {
+  if (has('share') && !['one', 'share'].includes(stage?.kind)) {
     add('prod', { kind: 'eq', prod: true, live: !done, ...both((s) => pairsSide(w, line, s, full?.[s])) });
     return true;
   }
   if (stage?.kind === 'like') return true;
-  if (has('groups')) {
-    const live = stage?.kind === 'groups';
-    if (live || everySign(line)) add(everySign(line) ? 'signs' : 'prod', { kind: 'eq', prod: true, live, ...both((s) => groupsSide(w, line, s, live)) });
-    if (!live) add('prod', { kind: 'eq', prod: true, live: !done, ...both((s) => sumsSide(w, line, s, stage ? null : full?.[s])) });
+  if (has('like')) {
+    if (everySign(line)) add('signs', { kind: 'eq', prod: true, ...both((s) => groupsSide(w, line, s)) });
+    add('prod', { kind: 'eq', prod: true, live: !done, ...both((s) => sumsSide(w, line, s, stage ? null : full?.[s])) });
   }
   if (op.move === '/' || op.move === '*') {
     const spread = stage?.kind === 'spread' ? stage : null;
@@ -408,30 +407,22 @@ function buildRows(w, line, stage, full, add) {
     // With one term on each side, 4(x/4) = 4(7) above it says the same.
     const long = line.L.length + line.R.length > 2;
     if (op.move === '/') {
-      add('whole', { kind: 'eq', live: Boolean(spread), ...both((s) => (spread ? wholeSide(w, line, s, { stage }) : denSide(line, s))) });
-      if (long && op.cells.L[0] && op.cells.R[0]) add('over', { kind: 'eq', prod: line.L.length + line.R.length > 3, live: Boolean(spread), ...both((s) => eachOver(line, s, spread)) });
-    } else if (long) add('den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(line, s, spread)) });
+      add('whole', { kind: 'eq', ...both((s) => denSide(w, line, s)) });
+      if (long && op.cells.L[0] && op.cells.R[0]) add('over', { kind: 'eq', prod: line.L.length + line.R.length > 3, live: Boolean(spread), ...both((s) => eachOver(w, line, s, spread)) });
+    } else if (long) add('den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(w, line, s, spread)) });
     const live = Boolean(stage && !stage.extra);
     if ((has('cut') || has('sign')) && !spread) add('work', { kind: 'eq', prod, live, ...both((s) => workSide(w, line, s, stage)) });
   }
   const common = stage?.kind === 'common' ? stage : null;
-  if (isSum(op.move) && !stage?.pairs && scratchWork(line).length) {
-    add('scratch', { kind: 'eq', side: true, live: !done, ...both((s) => scratchSide(w, line, s, full?.[s], common)) });
+  if (isSum(op.move) && scratchWork(line).length && (!stage?.pairs || line.zero)) {
+    add('scratch', { kind: 'eq', side: true, live: !done, ...both((s) => scratchSide(w, line, s, full?.[s], common, Boolean(stage?.pairs))) });
     return true;
   }
-  if (has('common') && !stage?.pairs && stage?.kind !== 'groups') add('common', { kind: 'eq', side: true, live: Boolean(common), ...both((s) => commonSide(w, line, s, common)) });
-  return has('groups') || ['one', 'share'].includes(stage?.kind);
+  if (has('common') && !stage?.pairs) add('common', { kind: 'eq', side: true, live: Boolean(common), ...both((s) => commonSide(w, line, s, common)) });
+  return has('like') || ['one', 'share'].includes(stage?.kind);
 }
 
-const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '+': 'Add to both sides', '-': 'Subtract from both sides', '*': 'Multiply both sides', '/': 'Divide both sides', '+-': 'Add and subtract on both sides' };
-
-// Both a constant and a variable term at once: "Add 24 and subtract x on both sides".
-function sumTitle({ op }) {
-  const [l, r] = SIDES.map((s) => [...op.cells[s]].sort((a, b) => a.i - b.i).map(({ t }) => t));
-  if (!isSum(op.move) || l.length !== 2 || r.length !== 2 || op.cells.L.some(({ t }) => !r.some((q) => termText(q) === termText(t)))) return null;
-  const words = l.map((t) => `${t.v.p < 0 ? 'subtract' : 'add'} ${termText(size(t))}`).join(' and ');
-  return `${words[0].toUpperCase()}${words.slice(1)} on both sides`;
-}
+const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '*': 'Multiply both sides', '/': 'Divide both sides' };
 
 /**
  * Every row of the board. check: the lines that put the answer back in the problem, from the v4 solver,
@@ -451,22 +442,24 @@ export function boardRows(w, check = null) {
     const move = line.op?.move ?? w.move;
     const add = (name, row) => rows.push({ key: `${n}:${name}`, part, ...row });
     const next = w.lines[n + 1];
-    const spreading = stage?.kind === 'spread';
     const own = active || line.issue ? null : v4Step(line, w.v); // the same step on the v4 board
     add(`head:${isSum(move) ? '+-' : move}`, {
       kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
-      title: own ? own.title : active || !line.op.cells ? ACTIVE[state.placing && w.what === 'both' && w.signs.n !== w.signs.x ? '+-' : move] : sumTitle(line) ?? opNote(line.op),
+      title: active || !line.op.cells ? own?.title ?? ACTIVE[move] : own && !isSum(move) ? own.title : opNote(line.op),
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
-      summary: active ? '' : own?.summary ?? summaryFor(line),
+      summary: active ? '' : (!isSum(move) && own?.summary) || summaryFor(line),
     });
     const whole = ['*', '/'].includes(move) && !(active && w.hidden);
     if (whole && (state.placing || move === '*')) {
-      const live = state.placing || spreading;
-      add('whole', { kind: 'eq', prod: move === '*' && line.L.length + line.R.length > 3, live, bad: issue?.stage === 'place', l: wholeSide(w, line, 'L', state), r: wholeSide(w, line, 'R', state) });
-    } else if (!whole) add('start', { kind: 'eq', live: state.placing || ['one', 'share', 'pairs', 'like', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute', room: roomFor(w, line, stage), l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
+      add('whole', { kind: 'eq', prod: move === '*' && line.L.length + line.R.length > 3, live: state.placing, bad: issue?.stage === 'place', l: wholeSide(w, line, 'L', state), r: wholeSide(w, line, 'R', state) });
+    } else if (!whole) add('start', { kind: 'eq', live: state.placing || ['one', 'share', 'like'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute', room: roomFor(w, line, stage), l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
     const full = next && (next.full ?? next);
-    if (isSum(move) && (!state.placing || w.what)) {
+    if (isSum(move) && (!state.placing || w.tap)) {
       add('under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
+    }
+    if (state.placing && w.zero && w.mode === 'step') {
+      const zero = (s) => (w.tap[0] === s ? `<span class="es-expr">${zeroHtml([termAt(w, w.tap), opposite(w)])}</span>` : '<span class="es-expr"></span>');
+      add('scratch', { kind: 'eq', side: true, l: zero('L'), r: zero('R') });
     }
     // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.
     const same = own ?? (active && w.phase === 'result' && !line.issue ? v4Step(line, w.v) : null);
