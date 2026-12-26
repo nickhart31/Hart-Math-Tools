@@ -170,6 +170,13 @@
 
 /* Beta, who waits in the margin and writes with the chalk she takes from the ledge. */
 .es-beta { position: absolute; left: 0; top: 0; width: min(9.2vw, 132px, 19vh); transform-origin: 0 0; pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+/* Beta's swing, hung from the board's frame. The ropes are faint, so the work shows through. */
+.es-swing { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.es-swing.es-riding { opacity: 1; }
+.es-ropes { fill: none; stroke: #d9bf94; stroke-width: 1.6; opacity: 0.5; }
+.es-plank rect { fill: #a8743f; stroke: #5e3819; stroke-width: 1.2; }
+.es-pulley path { stroke: #8d96a0; stroke-width: 3; }
+.es-pulley circle { fill: #aeb6be; stroke: #4d545c; stroke-width: 2; }
 .es-beta[hidden] { display: none; }
 @media (min-width: 901px) { .es-with-beta .es-scroll { padding-bottom: 6.2rem; } } /* she stands lower than the line she writes */
 .es-beta svg { display: block; width: 100%; height: auto; overflow: visible; } /* her hand and chalk reach past her drawing */

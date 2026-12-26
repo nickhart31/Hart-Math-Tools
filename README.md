@@ -269,6 +269,7 @@ equation-steps-v4/
     chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
     beta.js           Beta, taking the chalk to each piece and writing it
     moves.js          unit tested: the helpers' waves, jumps, nods and celebration
+    swing.js          Beta's swing; how it rolls and leans is unit tested
     strokes.js        unit tested: how Beta's hand moves while she writes
     walk.js           unit tested: the helpers' paths, and their legs while they walk
     delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board
@@ -300,7 +301,8 @@ shelf (`#shelf`) at the side when she is on. Phones have
 no wall. Delta stands there, on the ledge that holds the chalk and the eraser. Delta's
 notes open from a tab in the middle of the board's bottom edge.
 Beta waits on a wooden shelf halfway up the wall at the left of the board (at the end of the problem's strip on
-phones), hops over to write with a chalk holder, and stands on the empty side of the line, so neither helper stands
+phones), rides a small swing over to write with a chalk holder (its
+pulley rolls along the top of the frame), and stays on the empty side of the line, so neither helper stands
 over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With **The helpers move** on (it starts off on devices set to reduce motion) both also wave for
 a new problem, jump for a good pick, nod to encourage after a wrong one, and celebrate with stars when it is solved
 (`js/board/moves.js`). Beta does hers after writing, so nothing waits for them. With it off, Beta still writes,
