@@ -7,9 +7,9 @@ import { solveSteps, nextMove, solvedState } from '../site/equation-steps-v4/js/
 import { termText } from '../site/js/lib/terms.js';
 import { columns, conclude, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
-import { readProduct, spotsOf, stageOf } from '../site/showing-work-v2/js/build.js';
+import { readProduct, spotsOf, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { amounts, canRetype, chooseSign, chooseWhat, drop, review, signsOf, addBox, split, tapSplits, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
+import { amounts, canRetype, chooseSign, chooseWhat, drop, review, signsOf, split, tapSplits, startMove, stepBack, submitStep, tally } from '../site/showing-work-v2/js/steps.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
@@ -180,7 +180,7 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
 
 test('a fraction can be split as far as the student likes, and one split at a time taken back', () => {
   const start = () => { const w = newWork({ left: [X(6)], right: [N(30)] }); startMove(w, '*/'); drop(w, 'L0', 'L0'); chooseSign(w, '/'); drop(w, 'L0', 'R0'); submitStep(w); drop(w, 'L0t0', 'L0b0'); return w; };
-  const cut = (w, id, ...ns) => { assert.equal(split(w, id), ''); ns.slice(2).forEach(() => addBox(w)); ns.forEach((n, i) => { stageOf(w).vals[`f${i}`] = String(n); }); submitStep(w); assert.notEqual(w.tone, 'err', w.msg); };
+  const cut = (w, id, ...ns) => { assert.equal(split(w, id), ''); ns.forEach((n, i) => { stageOf(w).vals[`f${i}`] = String(n); }); submitStep(w); assert.notEqual(w.tone, 'err', w.msg); };
   const right = (w) => stageOf(w).cells.find((c) => c.id === 'R0');
   const nums = (w) => [right(w).tops, right(w).bottoms].map((l) => l.map((f) => f.n));
   const w = start();
@@ -201,6 +201,24 @@ test('a fraction can be split as far as the student likes, and one split at a ti
   cut(v, 'R0t0', '5.6', '');
   assert.equal(drop(v, 'R0t1', 'R0b0'), '');
   assert.equal(stageOf(v), null);
+});
+
+test('a split opens one box at a time until the numbers make it', () => {
+  const w = newWork({ left: [X(3)], right: [N(24)] });
+  startMove(w, '*/'); drop(w, 'L0', 'L0'); chooseSign(w, '/'); drop(w, 'L0', 'R0'); submitStep(w);
+  const go = (...ns) => { if (stageOf(w).splitting) stepBack(w); assert.equal(split(w, 'R0t0'), ''); ns.forEach((n, i) => { stageOf(w).vals[`f${i}`] = String(n); }); return splitSoFar(stageOf(w)).open; };
+  assert.deepEqual([go(), go(8), go(8, 3), go(2), go(2, 2), go(2, 2, 2), go(2, 2, 2, 3)], [1, 2, 2, 2, 3, 4, 4]);
+  assert.deepEqual([go(1), go(5), go(24), go(8, 5), go(12, '', 2), go('8.3'), go('2.2')], [1, 1, 1, 2, 3, 1, 2]);
+  const says = (re, ...ns) => { go(...ns); submitStep(w); assert.match(w.msg, re); assert.ok(w.slip); };
+  says(/5 doesn.t go into 24/, 5);
+  says(/8 · 5 is 40, not 24/, 8, 5);
+  says(/8 times what makes 24/, 8);
+  says(/Multiplying by 1/, 1);
+  says(/24 is still there/, 24);
+  says(/goes into 24/);
+  go(12, '', 2); // a box emptied on the way isn't needed
+  submitStep(w);
+  assert.deepEqual(stageOf(w).cells.find((c) => c.id === 'R0').tops.map((f) => f.n), [12, 2]);
 });
 
 test('pairs go in any order, with their signs, and a wrong one says why', () => {

@@ -93,7 +93,7 @@ function stageHints(w, stage) {
         const { c, top } = numberAt(stage, id);
         const shared = Math.max(...c[top ? 'bottoms' : 'tops'].map((f) => gcd(leftOf(f), n)));
         const [a, b] = shared > 1 && shared < n ? [n / shared, shared] : splitOf(n);
-        return [`Any numbers that multiply to ${n} will do. One that is also ${top ? 'on the bottom' : 'on the top'} helps most. Press + for one more number.`, `${a} \u00b7 ${b} is ${n}, so type ${a} and ${b}.`];
+        return [`Any numbers that multiply to ${n} will do. One that is also ${top ? 'on the bottom' : 'on the top'} helps most. Type one, and there is a box for the next.`, `${a} \u00b7 ${b} is ${n}, so type ${a} and ${b}.`];
       }
       for (const c of stage.cells) {
         for (const a of c.tops) {
