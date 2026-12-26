@@ -13,7 +13,15 @@ import { MOVES, amounts, canRetype, chooseSign, chooseWhat, drop, flipSign, open
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
-const fill = (w, vals) => { if (stageOf(w)) build(w); for (const [id, v] of Object.entries(vals)) setValue(w, id, v); return submitStep(w); };
+/** Goes on, and checks that everything on the board stays there, with only new rows under it. */
+function goOn(w, step = submitStep) {
+  const before = boardRows(w);
+  const done = step(w);
+  const after = boardRows(w);
+  if (w.tone !== 'err') assert.equal(sameRows(before, after), before.length, `${before.map((q) => q.key)} became ${after.map((q) => q.key)}`);
+  return done;
+}
+const fill = (w, vals) => { if (stageOf(w)) build(w); for (const [id, v] of Object.entries(vals)) setValue(w, id, v); return goOn(w); };
 /** Starts to add, subtract, multiply or divide, with the sign already chosen. */
 const down = (w, sign) => { startMove(w, sign); if (w.phase === 'place' && (sign === '+' || sign === '-') && !w.what) chooseWhat(w, 'both'); };
 /** Does the in-between work the way the board asks for it, a piece at a time. */
@@ -21,7 +29,7 @@ function build(w, check = () => {}) {
   for (let guard = 0; guard < 60 && stageOf(w); guard++) {
     const stage = stageOf(w);
     check(w);
-    if (stage.kind === 'one') { for (const { s, i } of stage.groups) stage.vals[s + i] = '1'; submitStep(w); }
+    if (stage.kind === 'one') { for (const { s, i } of stage.groups) stage.vals[s + i] = '1'; goOn(w); }
     else if (stage.kind === 'cut') {
       const pair = stage.pairs?.find((p) => !p.cut);
       if (pair) { assert.equal(drop(w, pair.b, pair.a), ''); continue; }
@@ -35,8 +43,8 @@ function build(w, check = () => {}) {
         const n = terms.reduce((m, t) => m * t.v.q, 1);
         terms.forEach((t, p) => { stage.vals[`${id}${p}n`] = String(Math.abs(t.v.p) * (n / t.v.q)); stage.vals[`${id}${p}d`] = String(n); });
       }
-      submitStep(w);
-    } else { for (const c of stage.cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; submitStep(w); }
+      goOn(w);
+    } else { for (const c of stage.cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; goOn(w); }
     assert.notEqual(w.tone, 'err', `${stage.kind}: ${w.msg}`);
   }
   assert.equal(stageOf(w), null);
@@ -104,7 +112,7 @@ test('only the rows that changed are written again', () => {
   down(w, '-');
   const placing = boardRows(w);
   fill(w, { L1: '8', R0: '8' });
-  assert.equal(sameRows(placing, boardRows(w)), 2); // the heading and the line it starts from
+  assert.equal(sameRows(placing, boardRows(w)), 3); // everything that was there
 });
 
 test('checking at the end points at the wrong step', () => {
@@ -174,7 +182,7 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
   assert.equal(stageOf(w), null);
   fill(w, { L0: 'x', R0: '5' });
   assert.equal(w.phase, 'solved');
-  assert.deepEqual(written(w), ['6x6=306', '6x6=10·36', '1x=5', 'x=5']);
+  assert.deepEqual(written(w), ['6x6=306', '6·x6=10·36', '1x=5', 'x=5']);
 });
 
 test('a fraction can be split as far as the student likes, and one split at a time taken back', () => {
@@ -392,7 +400,7 @@ test('any fraction can be worked out with the factor boxes, and never has to be'
 });
 
 test('what is left can be typed without splitting, after the minus that is already written', () => {
-  const start = (left, right, by) => { const w = newWork({ left, right }); startMove(w, '/'); Object.assign(w.vals, { L0: by, R0: by }); submitStep(w); if (stageOf(w).kind === 'sign') { for (const c of stageOf(w).cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; submitStep(w); } return w; };
+  const start = (left, right, by) => { const w = newWork({ left, right }); startMove(w, '/'); Object.assign(w.vals, { L0: by, R0: by }); submitStep(w); if (stageOf(w).kind === 'sign') { for (const c of stageOf(w).cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; goOn(w); } return w; };
   for (const eight of ['8', '-8', '\u22128']) {
     const w = start([N(-16)], [X(2)], '2');
     assert.equal(stageOf(w).kind, 'cut');

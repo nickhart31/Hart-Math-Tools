@@ -416,8 +416,9 @@ showing-work-v2/
   they share a factor with works too. No way is shown as the right one.
 - **Dragging:** only a copy of the piece moves, with a transform, and the board is drawn again once it is dropped.
   Tapping a piece and then its spot does the same.
-- Each step has a heading, the line it starts from, what is written under both sides, and what is left. The boxes
-  open on the board, and the chalk writes a row once it is right (`sameRows` finds the new ones). Rows of a step
+- **Finished work stays put:** each step has a heading, the line it starts from, what is written under both sides, and what is left. A row
+  keeps its key from when it is first shown, so going on writes only what is new under it (`sameRows`). A box that is done turns into chalk that takes
+  up the same room (`settled` and `filledSpot` in `view.js`). Rows of a step
   share columns, which `alignColumns` in `page.js` sizes, so a term stays over what is typed under it.
 - The rings, arrows and slashes are v4's. A canceled pair is slashed only once its step is finished, and a leftover 0
   is written and then dropped (`dropZeros`).

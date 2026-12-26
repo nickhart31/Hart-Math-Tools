@@ -180,6 +180,7 @@ function headHtml(row) {
   return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${keepSigns(row.title)}${pill}${row.live ? '' : zoomButton(name)}`;
 }
 
+const PHONE = window.matchMedia('(max-width: 640px)');
 /** Draws the work. writes: whether the chalk writes the rows that are new, or they appear at once. */
 function draw(writes = true) {
   const before = rows;
@@ -198,23 +199,28 @@ function draw(writes = true) {
     if (row.kind === 'head') {
       chalk.cell(row.check ? 'es-checkhead v4-head' : 'v4-head', headHtml(row), u);
       const size = rows.filter((r) => r.part === row.part).length;
-      chalk.cell('es-note v4-sum', row.summary ? `<p>${keepSigns(row.summary)}</p>` : '', u, size).dataset.fade = '';
+      // Beside the step, or on a phone under it, with its last line.
+      const sum = chalk.cell('es-note v4-sum', row.summary ? `<p>${keepSigns(row.summary)}</p>` : '', PHONE.matches ? i + size : u, size);
+      if (!PHONE.matches || (writes && settings.write)) sum.dataset.fade = '';
       return;
     }
     if (row.kind === 'verdict') { chalk.cell('es-verdict', `<span>${row.html}</span>`, u); return; }
     if (row.kind === 'wide') { chalk.cell('v4-side v4-wide', keepSigns(row.html), u); return; }
-    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.side ? ' v4-side' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}`;
+    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.side ? ' v4-side' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}${row.key.endsWith(':side') ? '' : ' sw-own'}${row.key.endsWith(':prod') ? ' sw-res' : ''}`;
     const l = chalk.cell(`es-l${cls}`, row.l, u);
     chalk.cell(`es-eq${cls}`, row.kind === 'op' || row.side ? '' : '=', u);
     const r = chalk.cell(`es-r${cls}`, row.r + (row.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
     if (row.live) l.dataset.fade = r.dataset.fade = ''; // boxes to type in appear at once
   });
+  for (const c of board.children) c.style.setProperty('--part', c.dataset.part);
   syncPad();
   alignColumns();
   const same = sameRows(before, rows);
   chalk.hideAfter(writes ? same : rows.length);
   chalk.fit();
   chalk.show(rows.length, writes ? 'write' : false);
+  // On a phone the board also scrolls far enough to show what is under the last line.
+  if (PHONE.matches) for (const c of board.querySelectorAll('.v4-sum')) delete c.dataset.fade;
 }
 
 const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slot]')];
