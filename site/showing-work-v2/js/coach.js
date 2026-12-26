@@ -68,8 +68,9 @@ function stageHints(w, stage) {
     }
     case 'spread': {
       const id = spotsOf(stage).find((q) => !stage.spots[q]) ?? spotsOf(stage)[0];
-      return ['Every term on both sides gets multiplied, even the ones with no fraction, or the sides stop being equal.',
-        `Drag ${termText(stage.tokens[`${id[0]}by`])} in front of ${termText(line[id[0]][Number(id.slice(1))])}.`];
+      const over = line.op.move === '/';
+      return [over ? 'Dividing a whole side divides every term in it, not only the one with the variable.' : 'Every term on both sides gets multiplied, even the ones with no fraction, or the sides stop being equal.',
+        `Drag ${termText(stage.tokens[`${id[0]}by`])} ${over ? 'under' : 'in front of'} ${termText(line[id[0]][Number(id.slice(1))])}.`];
     }
     case 'common': {
       const { terms } = stage.work[0];

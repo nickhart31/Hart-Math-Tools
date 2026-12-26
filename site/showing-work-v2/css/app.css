@@ -7,7 +7,6 @@
 .sw-all { grid-column: 1 / -1; }
 .sw-side:has([data-ring='x'], [data-box]) { column-gap: 0.75em; } /* room for the circles and boxes */
 .sw-many { display: inline-flex; justify-content: center; gap: 0.28em; }
-.sw-barred { border-top: 3px solid var(--es-ink); }
 .v4-oprow .es-expr.sw-side { padding-top: 0.1rem; }
 
 /* The boxes. */
@@ -33,6 +32,8 @@ button.sw-tile:hover { background: rgba(255, 255, 255, 0.24); }
 .sw-split { display: inline-flex; align-items: center; gap: 0.15em; }
 .sw-split .sw-sign { margin: 0 0.2em 0 0.15em; } /* clear of the ring around a box */
 .sw-lifted { opacity: 0.35; }
+.sw-paren { display: inline-block; }
+.sw-tall { transform: scaleY(1.75); } /* around fractions */
 .sw-spot { min-width: 2em; min-height: 1.45em; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.65); }
 .sw-spot:empty::before { content: '\00a0'; } /* so an empty spot sits on the line like a full one */
 .sw-spot.sw-full { min-width: 0; padding: 0 0.1em; background: none; border-color: transparent; }

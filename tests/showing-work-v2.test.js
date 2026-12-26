@@ -291,6 +291,32 @@ test('the button sets the sign, and one that makes no 0 is explained once, with 
   assert.equal(v.phase, 'result');
 });
 
+test('multiplying and dividing go around a whole side, and then to every term', () => {
+  const start = (eq, move, l, r) => { const w = newWork(eq); startMove(w, move); Object.assign(w.vals, { L0: l, R0: r }); submitStep(w); return w; };
+  const clear = { left: [X(1, 4), N(3)], right: [N(7)] };
+  const w = newWork(clear);
+  startMove(w, '*');
+  assert.deepEqual(['L', 'R'].flatMap((s) => columns(current(w)[s], false).flatMap((_, i) => Object.keys(amounts(w, s, i)))), ['L0d', 'L1', 'R0']);
+  for (const spot of ['L0', 'R0']) assert.equal(drop(w, 'L0d', spot), '');
+  submitStep(w);
+  assert.equal(stageOf(w).kind, 'spread');
+  build(w);
+  fill(w, { L0: 'x', L1: '12', R0: '28' });
+  assert.equal(lineText(current(w)), 'x + 12 = 28');
+  assert.deepEqual(written(w).slice(0, 1), ['4(x4+3)=4(7)']);
+  const v = start({ left: [X(3), N(24)], right: [N(12)] }, '/', '3', '3');
+  assert.deepEqual(spotsOf(stageOf(v)), ['L0', 'L1', 'R0']);
+  build(v, () => boardRows(v));
+  fill(v, { L0: 'x', L1: '8', R0: '4' });
+  assert.deepEqual(written(v).slice(0, 2), ['3x+243=123', '3x3+243=123']);
+  const why = (re, ...how) => { const q = start(clear, ...how); assert.equal(q.phase, 'place'); assert.match(q.msg, re); };
+  why(/Multiplying by 0/, '*', '0', '0');
+  why(/can.t divide by 0/, '/', '0', '0');
+  why(/left side is multiplied by 4 and the right side by 3/, '*', '4', '3');
+  why(/would still be equal, but x\/4 times 5 is 5x\/4/, '*', '5', '5');
+  for (const by of ['-4', '3/2', '12', '100']) build(start(clear, '*', by, by).phase === 'place' ? (() => { const q = start(clear, '*', by, by); submitStep(q); return q; })() : start(clear, '*', by, by));
+});
+
 test('boxes open only under the kind of term that was chosen', () => {
   const open = (w) => SIDES.flatMap((s) => sumBoxes(w, s).filter((b) => !b.hidden).map((b) => b.id));
   const w = newWork({ left: [X(3), N(5), N(24)], right: [X(1), N(-6)] });

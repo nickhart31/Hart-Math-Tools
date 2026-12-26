@@ -81,6 +81,10 @@ function bringHtml(w, line, s, i, first) {
   let up;
   let sign = minus;
   if (can[id]) {
+    if (!top.k.includes(w.v)) {
+      const all = tile(id, (isOne(bottom) ? minus : '') + termHtml(size(top)), termText(top));
+      return isOne(bottom) ? all : `${minus}${FR(all, can[`${id}d`] ? tile(`${id}d`, termHtml(bottom), `${termText(bottom)}, the bottom of the fraction`) : termHtml(bottom))}`;
+    }
     // The letters after the number, which stay where they are.
     const rest = termHtml(makeTerm(w.v, rat(1)));
     const front = size(can[id]);
@@ -99,6 +103,28 @@ function cutPair(line, s, i, half, html, label, live) {
   const pair = stage?.pairs.find((p) => p.s === s && p.i === i);
   if (pair ? pair.cut : !live && canceled(line).some((c) => c.side === s && c.i === i)) return slash(html);
   return live ? cutTile(`${s}${i}${half}`, html, label) : html;
+}
+
+// 12(x/4 + 3) or (3x + 24)/3: what a side is multiplied by goes in front of all of it, and what it is divided by
+// goes under all of it.
+function wholeSide(w, line, s, { placing, stage }) {
+  const times = (line.op?.move ?? w.move) === '*';
+  const by = line.op?.cells[s][0]?.t;
+  const amount = placing ? box(w, `${s}0`, `${times ? 'Multiply' : 'Divide'} the ${sideName(s)} side by`, { drop: true, required: true })
+    : stage?.kind === 'spread' ? tile(`${s}by`, termHtml(by), termText(by)) : by ? termHtml(by) : '';
+  const own = line[s].map((t, i) => (placing ? bringHtml(w, line, s, i, i === 0) : line.one === s + i ? `${MINUS}1${termHtml(size(t))}` : termHtml(t, i === 0))).join(' ');
+  if (!times) return `<span class="es-expr">${BIG(`<span class="sw-together">${own}</span>`, amount)}</span>`;
+  const tall = line[s].some((t) => t.v.q > 1 && !t.v.d) ? ' sw-tall' : '';
+  return `<span class="es-expr"><span class="v4-mult">${amount}</span><span class="sw-paren${tall}">(</span>${own}<span class="sw-paren${tall}">)</span></span>`;
+}
+// 3x/3 + 24/3: every term over what both sides are divided by.
+function eachOver(line, s, stage) {
+  const by = line.op.cells[s][0].t;
+  return `<span class="es-expr">${line[s].map((t, i) => {
+    if (isZero(t) && line[s].length > 1) return '';
+    const minus = t.v.p < 0;
+    return `<span class="sw-part">${i ? ` ${minus ? MINUS : '+'} ` : minus ? MINUS : ''}${BIG(termBody(size(t), HTML), stage ? spot(stage, s + i, `under ${termText(t)}`) : termHtml(by))}</span>`;
+  }).join('')}</span>`;
 }
 
 function startSide(w, line, s, n, state) {
@@ -126,7 +152,6 @@ function startSide(w, line, s, n, state) {
 
 function underSide(w, line, s, n, state) {
   if (state.placing) {
-    if (!isSum(w.move)) return side(`${n}${s}`, across(box(w, `${s}0`, `${w.move === '*' ? 'Multiply' : 'Divide'} the ${sideName(s)} side by`, { prefix: SIGN[w.move], drop: true })), w.move === '/' ? ' sw-barred' : '');
     const boxes = sumBoxes(w, s);
     const crowded = SIDES.reduce((sum, q) => sum + sumBoxes(w, q).length, 0) > 4;
     // With both kinds, each amount's sign can be switched.
@@ -135,7 +160,6 @@ function underSide(w, line, s, n, state) {
       col(i, box(w, id, `${t ? `Under ${termText(t)}` : 'At the end'}, ${sideName(s)} side`, { prefix: signOf(kind, t), drop: true, hidden })))).join(''), crowded ? ' sw-crowded' : '');
   }
   const { op } = line;
-  if (!isSum(op.move)) return side(`${n}${s}`, op.cells[s].map(({ t }) => across(SIGN[op.move] + (state.stage?.kind === 'spread' ? tile(`${s}by`, termHtml(t), termText(t)) : termHtml(t)))).join(''), op.move === '/' ? ' sw-barred' : '');
   const at = {};
   for (const { i, t } of op.cells[s]) (at[i] ??= []).push(cutPair(line, s, i, 'u', signed(t), termText(t), Boolean(state.stage?.pairs)));
   return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '))).join(''));
@@ -330,7 +354,12 @@ function buildRows(w, line, stage, full, add) {
     const spread = stage?.kind === 'spread' ? stage : null;
     // A long line goes on two rows on a phone.
     const prod = op.move === '*' && line.L.length + line.R.length > 3;
-    add(spread ? 'den-live' : 'den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(line, s, spread)) });
+    // With one term on each side, 4(x/4) = 4(7) above it says the same.
+    const long = line.L.length + line.R.length > 2;
+    if (op.move === '/') {
+      add(spread ? 'den-live' : 'den', { kind: 'eq', live: Boolean(spread), ...both((s) => (spread ? wholeSide(w, line, s, { stage }) : denSide(line, s))) });
+      if (long && op.cells.L[0] && op.cells.R[0]) add(spread ? 'over-live' : 'over', { kind: 'eq', prod: line.L.length + line.R.length > 3, live: Boolean(spread), ...both((s) => eachOver(line, s, spread)) });
+    } else if (long) add(spread ? 'den-live' : 'den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(line, s, spread)) });
     if ((has('cut') || has('sign')) && !spread) add(stage ? `work-live:${stage.kind}` : 'work', { kind: 'eq', prod, live: Boolean(stage), ...both((s) => workSide(w, line, s, stage)) });
   }
   if (has('common') && !stage?.pairs && stage?.kind !== 'groups') {
@@ -376,10 +405,14 @@ export function boardRows(w, check = null) {
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
       summary: active ? '' : own?.summary ?? summaryFor(line),
     });
-    if (state.placing || spreading || !['*', '/'].includes(move)) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute' && stage?.kind !== 'one', l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
+    const whole = ['*', '/'].includes(move) && !(active && w.hidden);
+    if (whole && (state.placing || move === '*')) {
+      const live = state.placing || spreading;
+      add('whole', { kind: 'eq', prod: line.L.length + line.R.length > 3, live, bad: issue?.stage === 'place', l: wholeSide(w, line, 'L', state), r: wholeSide(w, line, 'R', state) });
+    } else if (!whole) add('start', { kind: 'eq', live: state.placing || ['one', 'pairs', 'groups'].includes(stage?.kind) || Boolean(stage?.pairs), arrows: move === 'distribute' && stage?.kind !== 'one', l: startSide(w, line, 'L', n, state), r: startSide(w, line, 'R', n, state) });
     const full = next && (next.full ?? next);
-    if (state.placing ? !w.hidden && (!isSum(w.move) || w.what) : isSum(line.op.move) || spreading) {
-      add(state.placing ? 'under-live' : 'under', { kind: 'op', live: state.placing || spreading || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
+    if (isSum(move) && (!state.placing || w.what)) {
+      add(state.placing ? 'under-live' : 'under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
     }
     // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.
     const work = sideWork(own);

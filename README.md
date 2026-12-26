@@ -400,6 +400,9 @@ showing-work-v2/
 - **Adding and subtracting** starts with a choice of a constant, a variable term, or both, and only those terms get
   boxes (`sums.js`). Once one like term on a side has an amount under it, the others' boxes go away until it is taken
   out. With both, each amount has a sign of its own.
+- **Multiplying and dividing** go around the whole side first: a box in front of each side in parentheses, or under one
+  fraction line for each side. Any number can be dragged or typed, except 0. With more than one term on a side, the
+  student then gives it to every term.
 - **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Dragging one number onto another
   they share a factor with works too. No way is shown as the right one.

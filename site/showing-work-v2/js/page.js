@@ -250,7 +250,7 @@ for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id ===
 
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
-  one: 'What number is hiding there?', pairs: 'Fill in each pair.', groups: 'Put the like terms together.', spread: 'It goes in front of every term.',
+  one: 'What number is hiding there?', pairs: 'Fill in each pair.', groups: 'Put the like terms together.', spread: 'Every term needs it.',
   common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {

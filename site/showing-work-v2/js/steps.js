@@ -58,7 +58,7 @@ function askCut(stage) {
 /** What to do now, in the in-between work or after it. */
 function prompt(w) {
   const stage = stageOf(w);
-  tell(w, stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
+  tell(w, stage?.kind === 'cut' && !stage.pairs ? askCut(stage) : stage?.kind === 'spread' && current(w).op.move === '/' ? 'Drag what you\u2019re dividing by under every term.' : stage ? PROMPTS[stage.kind] : LEFT[current(w).op.move] ?? 'What is left?');
 }
 function startBuild(w) {
   const line = current(w);
@@ -152,9 +152,9 @@ export function askPlace(w) {
   const [l, r] = SIDES.map((s) => typedIn(w, s));
   const amount = l ?? r;
   if (w.hidden) tell(w, `What number is hiding in front of ${w.v}?`);
-  else if (!amount) tell(w, `What is next to ${w.v}? Drag that number down.`);
-  else if (l && r) tell(w, 'Both sides have it. Press Next.');
-  else tell(w, `Now do the same thing to the ${l ? 'right' : 'left'} side.`);
+  else if (!amount) tell(w, `What do you want to ${w.move === '*' ? 'multiply' : 'divide'} both sides by? Drag a number into a box, or type one.`);
+  else if (!l || !r) tell(w, `Now put ${amount} ${w.move === '*' ? 'in front of' : 'under'} the ${l ? 'right' : 'left'} side too.`);
+  else tell(w, l.trim() === r.trim() ? 'Both sides have it. Press Next.' : 'Both sides need the same number.');
 }
 
 const KIND = { n: 'constant', x: 'variable term' };
@@ -170,8 +170,8 @@ function askSum(w) {
 
 /**
  * What a term has that can be brought down: { id: term }. To add or subtract it is the size of the term,
- * since the sign is chosen after. To multiply or divide it is a number next to the variable, with its sign,
- * and the bottom of any fraction (L0d).
+ * since the sign comes from the button. To multiply or divide it is any number, with its sign, or the bottom of a
+ * fraction (L0d).
  */
 export function amounts(w, s, i) {
   const t = columns(current(w)[s], w.literal)[i];
@@ -182,7 +182,7 @@ export function amounts(w, s, i) {
   if (top.k.includes(w.v)) {
     const front = { v: top.v, k: top.k.replace(w.v, '') || 'n' };
     if (!isOne(front)) out[s + i] = front;
-  }
+  } else if (!isOne(top)) out[s + i] = top;
   if (!isOne(bottom)) out[`${s + i}d`] = bottom;
   return out;
 }
@@ -279,7 +279,11 @@ function missed(w) {
   const x = all.find(({ t }) => t.k.split('/')[0].includes(w.v));
   if (op.move === '*') {
     const fewer = ({ t, by }) => { const [a, b] = [t, timesTerm(t, by)].map((q) => topAndBottom(q)[1]); return termText(a) !== termText(b); };
-    if ([...all, ...groups].some(fewer) || !x || !isOne(topAndBottom(x.t)[1])) return '';
+    if ([...all, ...groups].some(fewer) || !x) return '';
+    const after = timesTerm(x.t, x.by);
+    if (after.k === w.v && isOne({ k: 'n', v: after.v })) return '';
+    const bottom = topAndBottom(x.t)[1];
+    if (!isOne(bottom)) return { why: `${termText(x.t)} times ${termText(x.by)} is ${termText(after)}, so the fraction wouldn\u2019t go away. What could you multiply by to cancel the ${termText(bottom)}?` };
   } else if (!x || groups.length || isOne({ ...overTerm(x.t, x.by), k: overTerm(x.t, x.by).k === w.v ? 'n' : 'no' }) || all.some(({ t, by }) => t !== x.t && t.k.includes(w.v) && overTerm(t, by).k === w.v && isOne({ k: 'n', v: overTerm(t, by).v }))) return '';
   const after = { ...(op.move === '*' ? timesTerm : overTerm)(x.t, x.by) };
   // The other operation is offered when it leaves x by itself.
@@ -306,6 +310,14 @@ function signVals(w) {
   for (const s of SIDES) {
     for (const { id, kind } of sumBoxes(w, s)) if (filled(w, id) && w.signs[kind] === '-') w.vals[id] = `-${String(w.vals[id]).trim().replace(/^[-\u2212]/, '')}`;
   }
+}
+
+// Why a number can't be what both sides are multiplied or divided by.
+function explainBy(w, typed) {
+  const [l, r] = SIDES.map((s) => String(typed[`${s}0`] ?? '').trim());
+  if (/^Using 0/.test(w.msg)) w.msg = `Multiplying by 0 would turn both sides into 0, and ${w.v} would be gone. Use any other number.`;
+  else if (/divide by 0/.test(w.msg)) w.msg = 'You can\u2019t divide by 0: splitting something into 0 equal groups doesn\u2019t make sense. Use any other number.';
+  else if (/don\u2019t match/.test(w.msg)) w.msg = `The left side is ${w.move === '*' ? 'multiplied' : 'divided'} by ${l} and the right side by ${r}, so they wouldn\u2019t stay equal. Use the same number on both sides.`;
 }
 
 /** Checks what is being worked on. Returns whether a step was finished. */
@@ -340,6 +352,7 @@ export function submitStep(w) {
     if (w.phase === 'place') Object.assign(w, { move, vals: typed });
     else Object.assign(line, { vals: { ...line.vals, place: typed }, sums: { move, what: w.what, signs: { ...w.signs } } });
   }
+  if (w.tone === 'err' && !sum && phase === 'place') explainBy(w, typed);
   if (w.tone === 'err') { w.slip = /^(Type what you want|Fill in every box|I can\u2019t read|Click at least)/.test(w.msg); return false; }
   if (phase !== 'result' && w.phase === 'result') {
     if (current(w).op.cells && warn(w)) return false;
