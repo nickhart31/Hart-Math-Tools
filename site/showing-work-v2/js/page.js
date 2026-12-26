@@ -9,6 +9,7 @@ import { keepSigns, taskFor } from '../../equation-steps-v4/js/coach.js';
 import { drawKey, drawMarks } from '../../equation-steps-v4/js/marks.js';
 import { createBeta } from '../../equation-steps-v4/js/board/beta.js';
 import { createChalkboard } from '../../equation-steps-v4/js/board/chalkboard.js';
+import { createColumn } from '../../equation-steps-v4/js/board/column.js';
 import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
 import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
@@ -40,7 +41,7 @@ function loadSettings() {
   return {
     ...readChoices(s),
     mode: s.mode === 'end' ? 'end' : 'step',
-    write: flag('write', !CALM), beta: flag('beta', false), coach: flag('coach', true), move: flag('move', !CALM), pad: flag('pad', TOUCH),
+    write: flag('write', !CALM), beta: flag('beta', false), coach: flag('coach', true), move: flag('move', !CALM), pad: flag('pad', TOUCH), notes: flag('notes', false),
     pace: PACES.includes(s.pace) ? s.pace : 0.5,
   };
 }
@@ -116,6 +117,16 @@ const chalk = createChalkboard({
   back: $('back'),
   isDone: () => work?.phase === 'solved',
   ink: '.es-expr, .v4-wide',
+});
+// The notes beside the steps: closed until the student opens them, and remembered.
+createColumn({
+  board, button: $('notes-toggle'), chalk,
+  isOpen: () => settings.notes,
+  setOpen: (open) => { settings.notes = open; save(); },
+  onChange: () => {
+    alignColumns();
+    if (party) partyWhenWritten(party);
+  },
 });
 const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
 openWith($('settings-open'), $('settings'));
