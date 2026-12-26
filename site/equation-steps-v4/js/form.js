@@ -17,7 +17,7 @@ const GROUPS = [
   { name: 'solutions', legend: 'Number of solutions', list: SOLUTIONS, many: true, wide: true, off: (s) => !canCancel(s),
     hint: (s) => (canCancel(s) ? 'Pick one or more. Each equation is one of them.'
       : 'To use the other choices, pick Variables on both sides and One variable.') },
-  { name: 'level', legend: 'Level', list: LEVELS, wide: true,
+  { name: 'level', legend: 'Equation level', list: LEVELS, wide: true,
     hint: (s) => { const l = LEVELS.find((q) => q.id === s.level); return s.variables === 'literal' ? l.literal : l.about; } },
 ];
 

@@ -265,6 +265,7 @@ saved on their own (`es4-settings`).
 equation-steps-v4/
   css/chalkboard.css  the board: frame, chalk writing, Beta, Delta and the notes
   css/app.css         styles for this page only
+  js/choices.js       unit tested: the moves to pick from, at each level of support
   js/board/           the board itself. It knows nothing about equations, so other tools can use it
     chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
     beta.js           Beta, taking the chalk to each piece and writing it
@@ -311,6 +312,12 @@ counts steps right in a row, says so when a student gets a step after a wrong tr
 wrong picks or a quiet minute. The chalk writes the next line (or goes
 to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the
 board brings the work back until the student goes on.
+**Support when picking a step** in Settings sets how much the choices say (`js/choices.js`). Level A, the default,
+has four moves that each say what they give ("Combine like terms to get 7x + 3"), Level B has four that name the
+terms but not the result, and Level C has the whole list of moves, the same on every step, then asks what to add,
+subtract, multiply or divide by. In A and B the mistakes come from a big pool of real ones and keep changing, and
+the tests check that none of them happens to be right. A move that keeps both sides equal is never called wrong:
+it is made and can be undone, or Delta says what is easier first.
 In the work, a number multiplied into parentheses is ringed with the one sign in front of it. The sign
 rules (+ × − = −) are hidden: a tap on a result with a dotted line shows the rule under it.
 Distributing and combining like terms are worked out inside the equation: a full line with its = sign, the

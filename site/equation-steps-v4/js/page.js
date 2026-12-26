@@ -9,10 +9,11 @@ import { createChalkboard } from './board/chalkboard.js';
 import { createDelta } from './board/delta.js';
 import { createTray, fullscreenButton, openWith } from './board/tray.js';
 import { createZoom, zoomButton } from './board/zoom.js';
+import { SUPPORT, choices } from './choices.js';
 import { drawKey, drawMarks } from './marks.js';
-import { solveSteps, finishSteps, choices, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
+import { solveSteps, finishSteps, makeStep, nextMove, fractionProblem, branchAfter, solvedState, startLine } from './steps.js';
 import {
-  hintsFor, taskFor, greeting, plain, keepSigns, answerPick, cheer, solvedWords, OUT_OF_HINTS, ALL_DONE, STILL_THERE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
+  hintsFor, taskFor, greeting, plain, keepSigns, answerPick, answerEarly, cheer, solvedWords, OUT_OF_HINTS, ALL_DONE, STILL_THERE, SHOW_ALL, START_OVER, UNDONE, UNWIPED, SWITCHED,
 } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
@@ -41,11 +42,12 @@ function loadSettings() {
       beta: s.beta === true,
       coach: s.coach !== false,
       move: typeof s.move === 'boolean' ? s.move : WRITE_DEFAULT,
+      support: SUPPORT.some((l) => l.id === s.support) ? s.support : 'a',
       mode: s.mode === 'read' ? 'read' : 'pick',
       path: s.path === 'keep' ? 'keep' : 'clear',
     };
   } catch {
-    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, move: WRITE_DEFAULT, mode: 'pick', path: 'clear' };
+    return { ...readChoices(), write: WRITE_DEFAULT, beta: false, coach: true, move: WRITE_DEFAULT, support: 'a', mode: 'pick', path: 'clear' };
   }
 }
 const settings = loadSettings();
@@ -61,6 +63,26 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); 
 
 equationForm($('equation-options'), settings, 'es', () => { save(); newEquation(); });
 
+// How much the choices in "Pick each step" say. The same problem goes on, with new choices.
+const supportHint = $('support-hint');
+const showSupport = () => { supportHint.textContent = SUPPORT.find((l) => l.id === settings.support).about; };
+$('support-chips').append(...SUPPORT.map(({ id, label }) => {
+  const chip = document.createElement('label');
+  chip.className = 'es-chip';
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'support', value: id, checked: settings.support === id });
+  input.addEventListener('change', () => {
+    settings.support = id;
+    save();
+    showSupport();
+    if (!eq || reading() || finished) return;
+    feedback = { text: '', kind: '' };
+    newOptions();
+    updateControls();
+  });
+  chip.append(input, label);
+  return chip;
+}));
+showSupport();
 
 const writeToggle = $('write-toggle');
 const betaToggle = $('beta-toggle');
@@ -152,6 +174,8 @@ let steps = []; // the steps on the board: in read mode the whole solution, in p
 let switchAt = null; // read mode, keeping the fractions: clear them after this many steps
 let picked = []; // pick mode: the steps picked so far (Undo takes the last one off)
 let options = []; // pick mode: the moves to choose from now
+let asking = null; // support level C: the second list, such as what to add to both sides: { title, options }
+const used = new Map(); // how often each kind of mistake has been a choice, so they keep changing
 let finished = false; // pick mode: solved, with the answer and check written
 let problemNo = 0;
 let units = 0; // the last line on the board (line 0 is the problem)
@@ -281,7 +305,7 @@ function updateControls() {
       : chalk.shown === units ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${at + 1} of ${total}`;
     hideBtn.disabled = chalk.shown === 0;
   } else {
-    count.textContent = finished ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${picked.length + 1}: what would you do next?`;
+    count.textContent = finished ? (eq.solution === 'one' ? 'Solved and checked.' : 'Solved.') : `Step ${picked.length + 1}: ${asking ? asking.title : 'what would you do next?'}`;
     undoBtn.disabled = hideBtn.disabled = !picked.length;
   }
   // The helpers' bubbles do the same as the buttons.
@@ -307,20 +331,35 @@ let feedback = { text: '', kind: '' };
 function renderPick() {
   pickBox.hidden = reading() || finished;
   if (pickBox.hidden) return;
-  pickBox.innerHTML = `<div class="v4-opts">${options.map((o) => (
-    `<button type="button" class="v4-opt" data-key="${o.key}"><span class="v4-key">${o.key}</span><span>${keepSigns(o.label)}</span></button>`)).join('')}</div>`
+  const list = asking?.options ?? options;
+  pickBox.innerHTML = `<div class="v4-opts${settings.support === 'c' ? ' v4-opts-many' : ''}">${list.map((o) => (
+    `<button type="button" class="v4-opt${o.tried ? ' v4-tried' : ''}" data-key="${o.key}"><span class="v4-key">${o.key}</span><span>${keepSigns(o.label)}${o.tried ? '<span class="v4-hide"> (tried)</span>' : ''}</span></button>`)).join('')}`
+    + `${asking ? '<button type="button" class="v4-opt v4-backtolist" data-back><span class="v4-key" aria-hidden="true">←</span><span>Back to the list</span></button>' : ''}</div>`
     + (feedback.text && !settings.coach ? `<p class="v4-fb v4-fb-${feedback.kind}" role="status">${keepSigns(feedback.text)}</p>` : '');
 }
 pickBox.addEventListener('click', (e) => {
   const b = e.target.closest('.v4-opt');
-  if (b) choose(options.find((o) => o.key === b.dataset.key));
+  if (!b) return;
+  if ('back' in b.dataset) { ask(null); return; }
+  choose((asking?.options ?? options).find((o) => o.key === b.dataset.key));
 });
+// Opens a second list of choices, or goes back to the first.
+function ask(list) {
+  asking = list;
+  feedback = { text: '', kind: '' };
+  updateControls();
+  pickBox.querySelector('.v4-opt')?.focus({ preventScroll: true });
+}
+function newOptions() {
+  asking = null;
+  options = finished ? [] : choices(eq, pickState(), settings.support, { used });
+}
 
 function rebuild() {
   const st = pickState();
   finished = Boolean(solvedState(st, v));
   steps = finished ? finishSteps(eq, picked) : picked;
-  options = finished ? [] : choices(eq, st);
+  newOptions();
   draw();
 }
 
@@ -328,9 +367,21 @@ const plainText = plain;
 function choose(c) {
   if (!c) return;
   tray.tuck();
-  const why = `You picked ${c.key}: ${plainText(c.label)}`;
+  if (c.kind === 'ask') { ask(c.ask); return; }
+  const name = plainText(c.tag ?? c.label);
+  const why = c.tag ? `You picked ${name}` : `You picked ${c.key}: ${name}`;
+  if (c.kind === 'early') {
+    // Allowed, so it isn't a wrong pick, but there is something easier to do first.
+    c.tried = true;
+    feedback = { text: plainText(c.why), kind: 'meh' };
+    renderPick();
+    react('nod');
+    say(answerEarly(c), why, 'think');
+    return;
+  }
   if (c.kind === 'wrong') {
-    feedback = { text: `${plainText(c.label)}? Not quite. ${c.why} Pick again.`, kind: 'wrong' };
+    c.tried = true;
+    feedback = { text: `${name}? Not quite. ${c.why} Pick again.`, kind: 'wrong' };
     tries++;
     misses++;
     streak = 0;
@@ -340,12 +391,12 @@ function choose(c) {
     hintBtn.classList.toggle('v4-glow', tries > 1);
     return;
   }
-  const others = options.filter((o) => o.kind === 'good' && o !== c).map((o) => o.label);
+  const others = [...new Set([...options, ...(asking?.options ?? [])].filter((o) => o.kind === 'good' && o.step.label !== c.step.label).map((o) => o.tag ?? o.label))];
   streak = c.kind === 'good' && !tries && !hinted.has(picked.length + 1) ? streak + 1 : 0;
   const answer = answerPick(c, others, { tries, streak });
   tries = 0;
   hintBtn.classList.remove('v4-glow');
-  picked.push({ ...c.step, picked: c.key, meh: c.kind === 'meh' });
+  picked.push({ ...c.step, picked: c.tag ?? c.key, meh: c.kind === 'meh' });
   const before = chalk.shown;
   rebuild();
   feedback = c.kind === 'meh'
@@ -501,7 +552,7 @@ function forgetWipe() {
   unwipe.hidden = true;
 }
 function wipe(why) {
-  const work = { picked, options, switchAt, hint, hinted: [...hinted], shown: chalk.shown };
+  const work = { picked, options, asking, switchAt, hint, hinted: [...hinted], shown: chalk.shown };
   startProblem();
   wiped = work;
   unwipe.hidden = false;
@@ -515,7 +566,7 @@ unwipe.addEventListener('click', () => {
   for (const no of work.hinted) hinted.add(no);
   chalk.finishWriting();
   if (reading()) readSolution(); else rebuild();
-  options = work.options; // the same moves, in the same order
+  ({ options, asking } = work); // the same moves, in the same order
   chalk.show(work.shown, false);
   say(UNWIPED, 'You pressed Undo after wiping the board', 'happy', { fade: 3000 });
 });
