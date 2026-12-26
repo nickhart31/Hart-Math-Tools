@@ -57,10 +57,11 @@
   .sw-app, .sw-app .es-board > * { --es-ink: #000; --es-note: #333; --es-op: #a11; --es-box: #000; --v4-m: #a11; --v4-n: #333; --v4-branch: #333; }
   .sw-app .es-strip { padding: 0 0 0.4rem; color: #000; border-color: #000; filter: none; font-size: 1.5rem; overflow: visible; }
   .sw-app .es-board { --es-size: 1.15rem; --es-fit: 1 !important; color: #000; text-shadow: none; filter: none; grid-template-columns: max-content max-content max-content minmax(0, 1fr); }
-  .sw-app .es-board > * { animation: none; clip-path: none; break-inside: avoid; }
+  .sw-app .es-board > * { filter: none; animation: none; clip-path: none; break-inside: avoid; }
   .sw-app :is(.es-l, .es-eq, .es-r) { padding-top: 0.05rem; padding-bottom: 0.05rem; }
   .sw-app .v4-head, .sw-app .v4-sum { margin-top: 0.4rem; padding-top: 0.25rem; }
   .sw-app .es-note { font-size: 0.9rem; }
+  .sw-app .sw-box { border-color: #777; outline: none; }
   .sw-app .es-box .es-expr { border-bottom: 4px double #000; }
   .v4-head, .v4-sum { border-color: #999; }
   .sw-paper { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; margin-bottom: 0.8rem; font-size: 1rem; color: #000; }
