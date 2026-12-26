@@ -269,6 +269,7 @@ equation-steps-v4/
     chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
     beta.js           Beta, taking the chalk to each piece and writing it
     moves.js          unit tested: the helpers' waves, jumps, nods and celebration
+    strokes.js        unit tested: how Beta's hand moves while she writes
     walk.js           unit tested: the helpers' paths, and their legs while they walk
     delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board
     notes.js          no DOM, unit tested: the notes for each problem, and going back to them

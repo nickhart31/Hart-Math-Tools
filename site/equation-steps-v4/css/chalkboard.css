@@ -173,8 +173,6 @@
 .es-beta[hidden] { display: none; }
 @media (min-width: 901px) { .es-with-beta .es-scroll { padding-bottom: 6.2rem; } } /* she stands lower than the line she writes */
 .es-beta svg { display: block; width: 100%; height: auto; overflow: visible; } /* her hand and chalk reach past her drawing */
-.es-beta.writing svg { animation: es-scribble 0.28s ease-in-out infinite alternate; transform-origin: 0 51%; }
-@keyframes es-scribble { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 .es-switch.es-sub { margin-left: 1.6rem; margin-top: -0.4rem; }
 .es-switch:has(input:disabled) { opacity: 0.5; cursor: default; }
 /* Her thought bubble, while she waits. Two small puffs lead to her. */

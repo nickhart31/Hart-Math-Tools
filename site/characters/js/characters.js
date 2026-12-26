@@ -80,11 +80,11 @@ function restingPencilHand(pencil, line) {
 }
 
 // The other hand with a chalk holder, around (22, 204): a metal tube that grips a stick of chalk. It is
-// held like the pencil, with the thumb on top. The end of the chalk is CHALK_TIP.
+// held like the pencil, with the thumb on top. The end of the chalk is CHALK_TIP. The hand turns at the wrist.
 export const CHALK_TIP = { x: 23, y: 247 };
 function chalkHolderHand(line) {
   const palm = '<ellipse cx="23" cy="205" rx="11" ry="10.5"/>';
-  return `${fingerStrokes([[23, 202, 9, 205], [23, 207, 9, 212], [24, 212, 12, 218]], line)}
+  return `<g data-part="hand-front" data-pivot="23,194">${fingerStrokes([[23, 202, 9, 205], [23, 207, 9, 212], [24, 212, 12, 218]], line)}
     <g fill="${WHITE}" stroke="${line}" stroke-width="5">${palm}</g><g fill="${WHITE}">${palm}</g>
     <g transform="translate(13 208) rotate(-14.5) scale(1.2)">
       <path d="M-3.8,20 h7.6 v10 q0,3 -3.8,3 q-3.8,0 -3.8,-3 z" fill="#fffdf2" stroke="#8f8a78" stroke-width="1.6" stroke-linejoin="round"/>
@@ -98,7 +98,7 @@ function chalkHolderHand(line) {
     <g transform="translate(23 194) rotate(-78)">
       <rect x="-6" y="-9" width="11" height="18" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
       <path d="M-0.5,-6 v12" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
-    </g>`;
+    </g></g>`;
 }
 
 // ---- Limbs ----

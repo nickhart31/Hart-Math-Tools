@@ -7,6 +7,7 @@ import { createReading } from '../site/equation-steps-v4/js/board/reading.js';
 import { placeZoom } from '../site/equation-steps-v4/js/board/place.js';
 import { along, walkTime } from '../site/equation-steps-v4/js/board/walk.js';
 import { ARMS, MOVE_TIME, movePose } from '../site/equation-steps-v4/js/board/moves.js';
+import { strokeAt } from '../site/equation-steps-v4/js/board/strokes.js';
 import { createNotes } from '../site/equation-steps-v4/js/board/notes.js';
 
 test('writing takes longer for more to write, up to a limit', () => {
@@ -173,4 +174,16 @@ test('the helpers\' moves are short, start and end standing still, and only cele
     assert.ok(movePose('cheer', 0.37, arms).y > 25, 'off the ground');
     assert.equal(movePose('nod', 0.3, arms).y, 0, 'no jump after a wrong pick');
   }
+});
+
+test('a hand writes with strokes up and down, lifts between them, and stays by the line', () => {
+  const at = Array.from({ length: 200 }, (_, i) => strokeAt('7x + 14', 0.6, i / 200));
+  assert.ok(at.every(({ x, y, lift }) => Math.abs(x) <= 1 && Math.abs(y) <= 1 && lift >= 0 && lift <= 1));
+  assert.ok(Math.min(...at.map((p) => p.y)) < -0.7 && Math.max(...at.map((p) => p.y)) > 0.7);
+  const lifts = at.filter((p, i) => p.lift > 0 && !(at[i - 1]?.lift > 0)).length;
+  assert.equal(lifts, 4); // one for each stroke, about six a second
+  for (const f of [0, 1]) assert.deepEqual(strokeAt('7x', 0.3, f), { x: 0, y: 0, lift: 0 });
+  assert.deepEqual(strokeAt('', 0.3, 0.5), { x: 0, y: 0, lift: 0 });
+  // It never jumps: nothing moves far between two moments.
+  for (let i = 2; i < at.length - 1; i++) assert.ok(Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y) < 0.5, `at ${i}`);
 });
