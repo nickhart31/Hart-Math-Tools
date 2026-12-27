@@ -286,7 +286,7 @@ function focusBox() {
   const all = slots();
   // The work in the margin comes first: what is wrong there, and then a box that is still empty.
   const wrong = work.offs?.find((q) => !q.slip); // what Delta is talking about
-  const to = (wrong && board.querySelector(`[data-work="${wrong.id}:${wrong.i}${wrong.key}"]`)) ?? workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? emptyWork() ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick], [data-token]');
+  const to = (wrong && board.querySelector(`[data-work="${wrong.id}:${wrong.i}${wrong.key}"]`)) ?? workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? emptyWork() ?? all.find((s) => !s.value) ?? workBoxes().find((b) => b.dataset.work.endsWith('r') && !b.value.trim()) ?? all[0] ?? board.querySelector('[data-pick], [data-token]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -547,9 +547,27 @@ function redrawSheet(sheet, i) {
     showWork(document.activeElement);
   }
 }
+/** Shows or takes away what an answer that can be simplified has beside it and under it. The cursor stays in its box. */
+function redrawHelp(sheet, i, box) {
+  const now = document.createElement('div');
+  now.innerHTML = sheetLines(work, sheet)[i];
+  const line = box.closest('.sw-mline');
+  let changed = false;
+  for (const part of ['.sw-more', '.sw-help']) {
+    const [was, is] = [line, now].map((el) => el.querySelector(part));
+    if (!was || !is || was.innerHTML === is.innerHTML) continue;
+    was.replaceWith(is);
+    changed = true;
+  }
+  if (!changed) return;
+  crossing.drop();
+  syncPad();
+  chalk.fit();
+}
 /** Shows in the step what the margin says its answer is. */
 function copyAnswer({ id }) {
   const box = $(`sw-${id}`);
+  if (!box) return; // the board is being erased
   const text = work.vals[id] ?? '';
   box.toggleAttribute('aria-invalid', work.bad.includes(id));
   if (box.value === text) return;
@@ -568,7 +586,8 @@ board.addEventListener('input', (e) => {
   if (!sheet) return;
   typeWork(work, sheet, i, key, e.target.value);
   for (const b of workBoxes(`${sheet.id}:`)) b.removeAttribute('aria-invalid');
-  if (key === 'c' || sheet.lines[i].over) redrawSheet(sheet, i + 1);
+  if (key === 'c') redrawHelp(sheet, i, e.target);
+  if (['c', 'r'].includes(key) || sheet.lines[i].over) redrawSheet(sheet, i + 1);
   else {
     // The cursor stays in its box, so this line is only brought up to date.
     const now = document.createElement('div');
@@ -603,6 +622,9 @@ board.addEventListener('keydown', (e) => {
 function nextWork(box) {
   const all = workBoxes();
   const at = all.indexOf(box);
+  // From 30/6 to what it simplifies to.
+  const more = box.dataset.work.endsWith('c') && workBoxes(box.dataset.work.replace(/c$/, 'r'))[0];
+  if (more && !more.value.trim()) { more.focus({ preventScroll: true }); return; }
   const next = [...all.slice(at + 1), ...all.slice(0, at)].find((b) => !b.value.trim() && isWaiting(work, workAt(b.dataset.work).sheet));
   if (next) next.focus({ preventScroll: true });
   else if (box.value.trim()) nextBox();

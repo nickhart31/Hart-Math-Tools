@@ -12,7 +12,8 @@
 //   terms  what is worked with: { t, text } each, where text is how it is written on the board (3/6 stays 3/6)
 //   lines  one for each time two are added: { a, b, c } as they were typed, or picked in the case of a and b. link says
 //          which number a and b came from, so they follow it when it changes. sum is what c was typed for, and n says
-//          when the line was last changed.
+//          when the line was last changed. An answer that can be simplified, such as 30/6, has f, and a box after it: r is
+//          what it was simplified to, rn says when that was typed, and cut that something in it was crossed out.
 // A line opens once the one before it is filled in, right or wrong. On the last line only two numbers are left, so they
 // are written already and only what they make is typed. With two terms, that is the only line.
 // Fractions with different bottoms have a line before those (over), where each one is written over the same bottom: n0 and
@@ -89,11 +90,14 @@ export function openLines(sheet, w) {
       }
     }
     const [a, b] = SPOTS.map((key) => pool[at[key]]);
-    const c = has(line.c) ? read(sheet, line.c, w) : null;
-    out.push({ line, last, pool, at, a, b, c: c && { ...written(c.t, line.c), short: c.short } });
+    const [c, r] = ['c', 'r'].map((key) => {
+      const got = has(line[key]) ? read(sheet, line[key], w) : null;
+      return got && { ...written(got.t, line[key]), short: got.short };
+    });
+    out.push({ line, last, pool, at, a, b, c, r });
     if (!a || !b || !c) break;
     const rest = pool.filter((_, n) => n !== at.a && n !== at.b);
-    rest.splice(Math.min(at.a, at.b), 0, { ...written(c.t, line.c), from: `l${i}` });
+    rest.splice(Math.min(at.a, at.b), 0, { t: c.t, text: c.text, from: `l${i}` });
     pool = rest;
   }
   return out;
@@ -101,9 +105,11 @@ export function openLines(sheet, w) {
 /** What is typed as the answer of the whole sheet, or '' while its last line isn't open. */
 export function totalOf(sheet, w) {
   const { last, line } = openLines(sheet, w).at(-1);
-  return last ? line.c : '';
+  return !last ? '' : has(line.r) || isSimplifying(line) ? line.r : line.c;
 }
-export const isFull = (sheet, w) => { const { last, c } = openLines(sheet, w).at(-1); return Boolean(last && c); };
+/** Whether the second box has what the answer is now, so the first one doesn't count by itself any more. */
+export const isSimplifying = (line) => Boolean(line.f && (line.cut || line.rn));
+export const isFull = (sheet, w) => { const { last, line, c, r } = openLines(sheet, w).at(-1); return Boolean(last && c && (r || !isSimplifying(line))); };
 
 const sumOf = ({ a, b }) => (a && b ? `${a.text}|${b.text}` : '');
 /** After a change: numbers that came from a line follow it, and an answer that was typed for other numbers goes away. */
@@ -119,11 +125,13 @@ function settle(sheet, w) {
     if (has(now.line.c) && now.line.sum !== sumOf(now)) now.line.c = '';
   }
 }
-/** Types in a line: key is a, b or c, or a top or bottom such as n0. */
+/** Types in a line: key is a, b, c or r, or a top or bottom such as n0. */
 export function typeIn(sheet, i, key, text, w) {
   const line = sheet.lines[i];
   line[key] = text;
-  line.n = w.typed = (w.typed ?? 0) + 1;
+  w.typed = (w.typed ?? 0) + 1;
+  if (key === 'r') { line.rn = w.typed; return; }
+  line.n = w.typed;
   if (line.over) { settle(sheet, w); return; }
   if (key !== 'c') delete line.link[key];
   const now = openLines(sheet, w)[i];
@@ -153,6 +161,7 @@ export function takeBack(sheet, i, w) {
     line.n = 0;
     return parts.length > 0;
   }
+  if (line.rn) { Object.assign(line, { r: '', rn: 0 }); return true; }
   if (has(line.c)) typeIn(sheet, i, 'c', '', w);
   else if (has(line.a) || has(line.b)) Object.assign(line, { a: '', b: '', link: {}, sum: '' });
   else return false;
@@ -259,7 +268,18 @@ function lineOff(sheet, now, w) {
   if (now.c.short && !short) return off('c', `${says} is still made of ${letter} terms, so ${letter} goes with the ${termText(now.c.t).replace(letter, '')} too.`);
   return null;
 }
+// The same for what a fraction was simplified to.
+function simpleOff(sheet, { line, last, c, r }, w) {
+  const off = (msg, slip = true) => ({ key: 'r', msg, slip });
+  if (!last || !c || !isSimplifying(line)) return null;
+  if (!has(line.r)) return off(`What is left of ${c.text}?`);
+  if (!r) return off(`I can\u2019t read \u201c${line.r.trim()}\u201d. Type what is left of ${c.text}.`);
+  if (w.mode !== 'step') return null;
+  if (!sameTerm(r.t, c.t)) return off(`${c.text} doesn\u2019t simplify to ${r.text}. Divide the top and the bottom by the same number, and keep the sign.`, false);
+  const letter = termText({ k: sheet.k, v: rat(1) });
+  return r.short && !c.short ? off(`${c.text} still has ${letter} in it, so ${letter} goes with the ${r.text} too.`) : null;
+}
 /** Everything wrong in a sheet, at most one thing in a line: { i, key, msg, slip } each. */
 export function checkSheet(sheet, w) {
-  return openLines(sheet, w).flatMap((now, i) => { const off = lineOff(sheet, now, w); return off ? [{ i, ...off }] : []; });
+  return openLines(sheet, w).flatMap((now, i) => { const off = lineOff(sheet, now, w) ?? simpleOff(sheet, now, w); return off ? [{ i, ...off }] : []; });
 }
