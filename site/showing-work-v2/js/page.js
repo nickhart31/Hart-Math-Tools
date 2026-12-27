@@ -253,7 +253,7 @@ function draw(writes = true) {
     }
     if (row.kind === 'verdict') { chalk.cell('es-verdict', `<span>${row.html}</span>`, u); return; }
     if (row.kind === 'wide') { chalk.cell('v4-side v4-wide', keepSigns(row.html), u); return; }
-    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.side ? ' v4-side' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}${row.key.endsWith(':side') ? '' : ' sw-own'}${row.key.endsWith(':prod') ? ' sw-res' : ''}`;
+    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.side ? ' v4-side' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}${row.key.endsWith(':side') ? '' : ' sw-own'}`;
     const l = chalk.cell(`es-l${cls}`, row.l, u);
     chalk.cell(`es-eq${cls}`, row.kind === 'op' || row.side ? '' : '=', u);
     const r = chalk.cell(`es-r${cls}`, row.r + (row.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
@@ -321,7 +321,7 @@ const TRY_AGAIN = {
   sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {
-  if (sheetsOf(work).length) return 'What does each group make?';
+  if (sheetsOf(work).length) return 'What does each one make?';
   const stage = stageOf(work);
   if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return askZero(work);
   return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
