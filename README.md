@@ -434,9 +434,11 @@ showing-work-v2/
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.
 - **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms* for
-  every group. With two terms, the student types what they make. With more, they tap or type two numbers at a time. The box in the step that the work is
-  for lights up (`showLink` in `page.js`). Each line is checked, and the last answer is
-  copied into its box in the step. It is optional, and a slip in it isn't counted as a wrong try. The step's note goes above it, and it stays
+  every group. With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as
+  soon as a line is filled in. On the last line only two numbers are left, so they are written already. Its answer and the box in the step always say the same,
+  whichever one is typed in (`typeWork` and `typeAnswer` in `steps.js`). Nothing is checked until the step is: one press checks every line and box
+  (`checkMargin`), and marks all that is wrong. Changing a number that a later line used empties that line's answer. It is optional: unfinished work
+  is left out once the step is right. The step's note goes above it, and it stays
   when the notes are closed. A problem that will need it has room for it from the start (`wantsMargin`), and it takes no height of its own
   (`fitMargins` in `page.js`), so the algebra doesn't move. On a phone it is under the step. To give another step this space, make its sheets in
   `openMargin` in `steps.js`: a sheet is the terms to add and the id of the box the answer goes in.

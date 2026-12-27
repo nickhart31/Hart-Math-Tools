@@ -10,8 +10,8 @@ import { columns, conclude, current, lineText, newWork, resultCells, setValue, S
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { canClear, sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, canRetype, cross, needsTap, openSheet, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeInstead, startMove, stepBack, submitLine, submitStep, wantsMargin, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
-import { answerOf, chosen, isDone, left, tapNumber as tapLeft } from '../site/showing-work-v2/js/margin.js';
+import { MOVES, amounts, canRetype, cross, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, wantsMargin, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { isFull, openLines, totalOf } from '../site/showing-work-v2/js/margin.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
@@ -761,17 +761,66 @@ test('the page has every part its script looks for', () => {
   for (const [, id] of readFileSync(new URL('js/page.js', dir), 'utf8').matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
 });
 
-test('like terms are added up in the margin, two at a time in any order, and the answer goes in its box', () => {
+const inMargin = (eq, mode) => { const w = newWork(eq, mode); startMove(w, 'combine'); build(w, () => boardRows(w)); return w; };
+/** Types a whole line in the margin. a and b are left out on the last line, where they are written already. */
+function typeLine(w, sheet, i, c, a = '', b = '') {
+  if (a) typeWork(w, sheet, i, 'a', a);
+  if (b) typeWork(w, sheet, i, 'b', b);
+  typeWork(w, sheet, i, 'c', c);
+}
+
+test('two like terms are added in the margin, and the answer is in its box as it is typed', () => {
+  const w = inMargin({ left: [X(9), N(-7), X(-7), N(17)], right: [N(-12)] });
+  const [xs, ns] = sheetsOf(w);
+  assert.match(plain(boardRows(w)[0].margin), /9x \u2212 7x = .*\u22127 \+ 17 = /);
+  submitStep(w);
+  assert.match(w.msg, /What does 9x \u2212 7x make/);
+  assert.ok(w.slip);
+  typeLine(w, xs, 0, '1');
+  assert.equal(w.vals.L0, '1');
+  typeLine(w, xs, 0, '16x');
+  assert.equal(w.vals.L0, '16x');
+  // One press checks it all. What is missing is marked too, but what is wrong is said.
+  submitStep(w);
+  assert.match(w.msg, /^9x \u2212 7x doesn\u2019t make 16x/);
+  assert.ok(!w.slip);
+  assert.deepEqual([w.offs.map((q) => q.id), w.bad], [['L0', 'L1'], ['L0']]);
+  typeLine(w, ns, 0, '24');
+  submitStep(w);
+  assert.match(w.msg, /doesn\u2019t make 16x.* The other marked answer needs another look too\.$/);
+  assert.deepEqual(w.bad, ['L0', 'L1']);
+  // The box in the step and the margin ask the same thing, so they always say the same.
+  typeAnswer(w, 'L1', '10');
+  assert.equal(totalOf(ns, w), '10');
+  submitStep(w);
+  assert.deepEqual([w.offs.length, w.bad], [1, ['L0']]); // the right one is kept
+  typeLine(w, xs, 0, '2');
+  submitStep(w);
+  assert.match(w.msg, /still made of x terms, so x goes with the 2 too/);
+  typeLine(w, xs, 0, '2x');
+  stepBack(w); // takes back what was typed last
+  assert.deepEqual([w.vals.L0, w.vals.L1], ['', '10']);
+  typeLine(w, xs, 0, '2x');
+  assert.ok(submitStep(w), w.msg);
+  assert.equal(lineText(current(w)), '2x + 10 = \u221212');
+  assert.match(plain(boardRows(w)[0].margin), /Your work9x \u2212 7x = 2x\u22127 \+ 17 = 10/);
+});
+
+test('longer groups are added two at a time in any order, and the next line opens by itself', () => {
   const eq = { left: [X(1), N(13), N(2), X(8), N(-80)], right: [N(7)] };
-  const start = (mode) => { const w = newWork(eq, mode); startMove(w, 'combine'); build(w, () => boardRows(w)); return w; };
-  const w = start();
+  const w = inMargin(eq);
   assert.ok(wantsMargin(w));
   assert.ok(wantsMargin(newWork({ left: [N(3), N(4), G(2, [X(1), N(5)])], right: [N(7)] }))); // once it is distributed
   assert.ok(!wantsMargin(newWork({ left: [X(1), N(13)], right: [X(8), N(7)] })));
   const [pair, sheet, ...more] = sheetsOf(w);
   assert.deepEqual([pair.id, more.length], ['L0', 0]);
-  const type = (a, b, c) => { Object.assign(sheet.cur, { a, b, c }); return submitLine(w, sheet); };
-  const says = (a, b, c, key, re) => { assert.equal(type(a, b, c), key); assert.match(w.msg, re); assert.ok(w.slip); };
+  typeLine(w, pair, 0, '9x');
+  const says = (a, b, c, key, re) => {
+    for (const [k, text] of Object.entries({ a, b, c })) typeWork(w, sheet, 0, k, text);
+    submitStep(w);
+    assert.deepEqual(w.offs.map((q) => `${q.id}${q.i}${q.key}`).slice(0, 1), [`L10${key}`]);
+    assert.match(w.msg, re);
+  };
   says('', '', '', 'a', /Pick two numbers/);
   says('13', '', '', 'b', /adding to it/);
   says('13', '2', '', 'c', /What does 13 \+ 2 make/);
@@ -779,86 +828,99 @@ test('like terms are added up in the margin, two at a time in any order, and the
   says('13', '80', '93', 'b', /that one is \u221280, not 80/);
   says('14', '2', '16', 'a', /14 isn\u2019t one of the numbers left\. You still have 13, 2 and \u221280/);
   says('??', '2', '', 'a', /can\u2019t read/);
-  says('13', '2', '16', 'c', /13 \+ 2 doesn\u2019t make 16\. Both have the same sign/);
+  assert.ok(w.slip);
   says('13', '-80', '67', 'c', /13 \+ \(\u221280\) doesn\u2019t make 67\. They have different signs/);
-  assert.equal(openSheet(w), sheet);
-  sheet.cur = { a: '', b: '', c: '' };
-  tapLeft(sheet, 2, w);
-  tapLeft(sheet, 0, w);
-  assert.deepEqual([sheet.cur.a, sheet.cur.b, chosen(sheet, w)], ['\u221280', '13', { a: 2, b: 0 }]);
-  tapLeft(sheet, 0, w); // and back out again
-  assert.equal(sheet.cur.b, '');
-  assert.equal(type('2', '-80', '-78'), '');
-  assert.deepEqual(left(sheet).map((q) => q.text), ['13', '\u221278']);
-  assert.match(hintsFor(w)[1], /Tap 13 and \u221278\. Together they make \u221265/);
+  assert.ok(!w.slip);
+  for (const key of ['a', 'b', 'c']) typeWork(w, sheet, 0, key, '');
+  tapWork(w, sheet, 0, 2);
+  tapWork(w, sheet, 0, 0);
+  assert.deepEqual([sheet.lines[0].a, sheet.lines[0].b, openLines(sheet, w)[0].at], ['\u221280', '13', { a: 2, b: 0 }]);
+  tapWork(w, sheet, 0, 0); // and back out again
+  assert.equal(sheet.lines[0].b, '');
+  tapWork(w, sheet, 0, 0);
+  // The last line opens at the first digit, right or wrong, and follows the number.
+  typeWork(w, sheet, 0, 'c', '-6');
+  assert.match(plain(boardRows(w)[0].margin), /\u22126 \+ 2 = /);
+  typeWork(w, sheet, 0, 'c', '-66');
+  assert.match(plain(boardRows(w)[0].margin), /\u221266 \+ 2 = /);
   assert.ok(!w.vals.L1);
-  assert.equal(type('-78', '13', '-65'), '');
-  assert.ok(isDone(sheet));
-  assert.equal(w.vals.L1, '\u221265');
-  assert.match(boardRows(w)[0].margin, /data-made="L1"/);
-  // Undo opens the last line again, and takes its answer out of the step.
+  typeWork(w, sheet, 1, 'c', '-64');
+  assert.equal(w.vals.L1, '-64');
+  // The early line is what is wrong, and the total is marked with it. Fixing it empties what was worked out from it.
+  submitStep(w);
+  assert.match(w.msg, /^\u221280 \+ 13 doesn\u2019t make \u221266/);
+  assert.deepEqual([w.offs.map((q) => `${q.i}${q.key}`), w.bad], [['0c'], ['L1']]);
+  assert.match(hintsFor(w)[1], /\u221280 \+ 13 is \u221267/);
+  typeWork(w, sheet, 0, 'c', '-67');
+  assert.deepEqual([sheet.lines[1].c, w.vals.L1, w.offs], ['', '', []]);
+  assert.match(hintsFor(w)[1], /\u221267 \+ 2 is \u221265/);
+  typeWork(w, sheet, 1, 'c', '-65');
   stepBack(w);
-  assert.deepEqual([w.vals.L1, sheet.cur.c, sheet.rows.length], [undefined, '\u221265', 1]);
-  stepBack(w);
-  stepBack(w);
-  assert.equal(sheet.rows.length, 0);
-  // It is optional: the answer can be typed straight into the step, and nothing is left in the margin.
-  stepBack(w);
+  assert.deepEqual([w.vals.L1, sheet.lines[1].c, sheet.lines[0].c], ['', '', '-67']);
+  typeWork(w, sheet, 1, 'c', '-65');
+  assert.ok(isFull(sheet, w));
+  assert.ok(submitStep(w), w.msg);
+  assert.match(plain(boardRows(w)[0].margin), /\u221280 \+ 13 = \u221267\u221267 \+ 2 = \u221265/);
+});
+
+test('the margin is optional, and work left unfinished there does not get in the way', () => {
+  const eq = { left: [X(1), N(13), N(2), X(8), N(-80)], right: [N(7)] };
+  const w = inMargin(eq);
   assert.ok(fill(w, { L0: '9x', L1: '-65' }), w.msg);
   assert.equal(boardRows(w)[0].margin, '');
-  // Two terms are written already, the way they are in the step, and only what they make is typed.
-  const u = newWork({ left: [X(9), N(-7), X(-7), N(17)], right: [N(-12)] });
-  startMove(u, 'combine');
-  build(u, () => boardRows(u));
-  const [xs, ns] = sheetsOf(u);
-  assert.equal(openSheet(u), undefined);
-  assert.match(plain(boardRows(u)[0].margin), /9x \u2212 7x = .*\u22127 \+ 17 = /);
-  xs.cur.c = '16x';
-  assert.equal(openSheet(u), xs);
-  assert.equal(submitLine(u, xs), 'c');
-  assert.match(u.msg, /9x \u2212 7x doesn\u2019t make 16x/);
-  xs.cur.c = '2x';
-  assert.equal(submitLine(u, xs), '');
-  ns.cur.c = '10';
-  assert.equal(submitLine(u, ns), '');
-  assert.deepEqual(u.vals, { L0: '2x', L1: '10' });
-  stepBack(u);
-  assert.deepEqual([u.vals, ns.cur.c, xs.rows.length], [{ L0: '2x' }, '10', 1]);
-  stepBack(u);
-  assert.equal(ns.cur.c, '');
-  ns.cur.c = '10';
-  submitLine(u, ns);
+  const u = inMargin(eq);
+  const [, sheet] = sheetsOf(u);
+  tapWork(u, sheet, 0, 0);
+  typeAnswer(u, 'L0', '9x');
+  typeAnswer(u, 'L1', '-65');
   assert.ok(submitStep(u), u.msg);
-  assert.equal(lineText(current(u)), '2x + 10 = \u221212');
-  // Checked at the end, a wrong line isn't pointed out, and its answer still goes in.
-  const v = start('end');
-  const [, late] = sheetsOf(v);
-  Object.assign(late.cur, { a: '13', b: '2', c: '16' });
-  assert.equal(submitLine(v, late), '');
-  Object.assign(late.cur, { a: '16', b: '-80', c: '-64' });
-  submitLine(v, late);
-  assert.equal(v.vals.L1, '\u221264');
+  assert.doesNotMatch(plain(boardRows(u)[0].margin), /13/);
+  // Checked at the end, a wrong line isn't pointed out until then. The work is still there to fix.
+  const v = inMargin(eq, 'end');
+  const [xs, late] = sheetsOf(v);
+  typeLine(v, xs, 0, '9x');
+  typeLine(v, late, 0, '16', '13', '2');
+  typeLine(v, late, 1, '-64');
+  assert.ok(submitStep(v), v.msg);
+  startMove(v, '-');
+  stepBack(v);
+  review(v);
+  assert.equal(v.phase, 'review');
+  fixStep(v);
+  assert.deepEqual([v.vals.L1, v.offs.map((q) => `${q.id}${q.i}${q.key}`)], ['-64', ['L10c']]);
+  assert.match(boardRows(v)[0].margin, /data-work="L1:0c" value="16"[^>]*aria-invalid/);
+});
+
+test('numbers in a middle line follow the line they came from', () => {
+  const w = inMargin({ left: [X(1), N(1), N(2), N(3), N(4)], right: [N(7)] });
+  const [sheet] = sheetsOf(w);
+  typeLine(w, sheet, 0, '4', '1', '2');
+  tapWork(w, sheet, 1, 0); // the 4 that was made, and not the one that was there
+  tapWork(w, sheet, 1, 1);
+  typeWork(w, sheet, 1, 'c', '7');
+  typeWork(w, sheet, 2, 'c', '11');
+  typeWork(w, sheet, 0, 'c', '3');
+  assert.deepEqual(sheet.lines.map((q) => [q.a, q.b, q.c]).slice(1), [['3', '3', ''], ['', '', '11']]);
+  assert.equal(w.vals.L1, ''); // the last line is closed again
+  typeWork(w, sheet, 1, 'c', '6');
+  assert.equal(sheet.lines[2].c, '');
 });
 
 test('x terms and fractions are added in the margin the way they are written on the board', () => {
-  const w = newWork({ left: [X(2), X(4), X(-1), N(1)], right: [N(7)] });
-  startMove(w, 'combine');
-  build(w, () => boardRows(w));
+  const w = inMargin({ left: [X(2), X(4), X(-1), N(1)], right: [N(7)] });
   const [sheet] = sheetsOf(w);
-  const type = (q, on, a, b, c) => { Object.assign(q.cur, { a, b, c }); return submitLine(on, q); };
-  assert.equal(type(sheet, w, '2x', '4x', '6'), 'c');
+  typeLine(w, sheet, 0, '6', '2x', '4x');
+  submitStep(w);
   assert.match(w.msg, /still made of x terms, so x goes with the 6 too/);
-  assert.equal(type(sheet, w, '2', '4', '6'), ''); // only the numbers in front
-  assert.equal(type(sheet, w, '6x', '-x', '5x'), '');
-  assert.deepEqual([answerOf(sheet), w.vals.L0], ['5x', '5x']);
-  const v = newWork({ left: [X(2), N(1, 2), N(-1, 3), N(5, 6)], right: [N(10)] });
-  startMove(v, 'combine');
-  build(v, () => boardRows(v));
+  typeLine(w, sheet, 0, '6', '2', '4'); // only the numbers in front
+  typeWork(w, sheet, 1, 'c', '5x');
+  assert.ok(submitStep(w), w.msg);
+  assert.match(plain(boardRows(w)[0].margin), /2x \+ 4x = 6x6x \+ \(\u2212x\) = 5x/);
+  const v = inMargin({ left: [X(2), N(1, 2), N(-1, 3), N(5, 6)], right: [N(10)] });
   const [parts] = sheetsOf(v);
-  assert.equal(left(parts).length, 3);
-  assert.ok(left(parts).every((q) => /^\u2212?\d+\/\d+$/.test(q.text)));
-  assert.equal(type(parts, v, '3/6', '5/6', '8/6'), '');
-  assert.equal(left(parts)[0].text, '8/6');
+  assert.ok(parts.terms.every((q) => /^\u2212?\d+\/\d+$/.test(q.text)));
+  typeLine(v, parts, 0, '8/6', '3/6', '5/6');
+  assert.equal(openLines(parts, v)[1].pool[0].text, '8/6');
 });
 
 test('subtracting works the same way: the term itself, sign and all, is taken away from both sides', () => {

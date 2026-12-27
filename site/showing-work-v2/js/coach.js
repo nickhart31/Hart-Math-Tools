@@ -6,8 +6,8 @@ import { makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/step
 import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coach.js';
 import { gcd, lcdOf, leftOf, numberAt, scratchWork, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
-import { isDone, isPair, left, started } from './margin.js';
-import { amountFor, amounts, needsTap, sheetsOf } from './steps.js';
+import { makes, openLines, sumText, touched } from './margin.js';
+import { amountFor, amounts, isWaiting, needsTap, sheetsOf } from './steps.js';
 import { doneText, pairText, sumBoxes, termAt } from './sums.js';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
@@ -184,15 +184,21 @@ export function hintsFor(w) {
     if (stage) return stageHints(w, stage);
     const given = scratchWork(line).filter((q) => q.given).map((q) => q.id);
     const asks = SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && c.term && !given.includes(c.id)).map((c) => ({ ...c, s })));
-    const busy = sheetsOf(w).find((q) => !isDone(q) && (q.rows.length || started(q)) && !String(w.vals[q.id] ?? '').trim());
+    const busy = sheetsOf(w).find((q) => q.id === w.offs?.[0]?.id) ?? sheetsOf(w).find((q) => touched(q) && isWaiting(w, q));
     const c = asks.find((q) => q.id === busy?.id) ?? asks.find((q) => w.bad.includes(q.id)) ?? asks.find((q) => !String(w.vals[q.id] ?? '').trim()) ?? asks[0];
     if (!c) return ['That made 0, and there is nothing else to work out.', 'Press Check this step.'];
     const { op } = line;
-    const sheet = sheetsOf(w).find((q) => q.id === c.id && !isDone(q));
-    if (sheet && !isPair(sheet)) {
-      const [a, b] = left(sheet);
+    const sheet = sheetsOf(w).find((q) => q.id === c.id);
+    const off = w.offs?.find((q) => q.id === c.id);
+    if (sheet?.lines.length > 1 && (off || isWaiting(w, sheet))) {
+      // The line that is marked, or else the one that is open.
+      const open = openLines(sheet, w);
+      const now = open[off?.i] ?? open.at(-1);
+      const made = (q) => termText(makes(sheet, q));
+      if (now.a && now.b) return [`Look at ${sumText(sheet, now.a, now.b)} under Show your work. Do they have the same sign, or different signs?`, `${sumText(sheet, now.a, now.b)} is ${made(now)}, so type ${made(now)} there.`];
+      const two = { a: now.pool[0], b: now.pool[1] };
       return ['There are a lot of numbers there, so add two of them at a time under Show your work. You can start with any two.',
-        `Tap ${a.text} and ${b.text}. Together they make ${termText(makeTerm(sheet.k, add(a.t.v, b.t.v)))}.`];
+        `Tap ${two.a.text} and ${two.b.text}. Together they make ${made(two)}.`];
     }
     const at = columns(line[c.s], line.literal)[c.i];
     const under = op.cells?.[c.s].find((q) => q.i === c.i)?.t ?? op.cells?.[c.s][0]?.t;
