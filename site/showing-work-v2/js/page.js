@@ -18,7 +18,7 @@ import { createCross } from './cross.js';
 import { settingsForm } from './form.js';
 import { makeEquation, readChoices } from './make.js';
 import {
-  MOVES, askPlace, askSplit, askZero, canRetype, couldSplit, cross, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork, wantsMargin,
+  MOVES, askPlace, askSplit, askZero, canRetype, couldSplit, cross, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { boardRows, isMinus, sameRows, sheetLines, sideHtml } from './view.js';
@@ -158,6 +158,8 @@ function partyWhenWritten(name) {
 
 // ---- Drawing the work ----
 
+// The box at the outside end of what is left can be wider than the term over it, without pushing anything over.
+const outer = (s, cols) => (s.classList.contains('sw-out-l') ? cols[0] : s.classList.contains('sw-out-r') ? cols.at(-1) : null);
 // Makes the columns of a step as wide in every row, so each term stays over what is written under it.
 // In em, so they still fit when the board makes its writing smaller.
 function alignColumns() {
@@ -173,7 +175,9 @@ function alignColumns() {
       s.style.gridTemplateColumns = s.style.paddingLeft = s.style.paddingRight = '';
       if (s.classList.contains('sw-hang')) continue;
       const em = parseFloat(getComputedStyle(s).fontSize);
-      for (const c of s.querySelectorAll('[data-col]')) {
+      const cols = [...s.querySelectorAll('[data-col]')];
+      for (const c of cols) {
+        if (c === outer(s, cols)) continue;
         c.style.justifySelf = 'start';
         wide[c.dataset.col] = Math.max(wide[c.dataset.col] ?? 0, c.offsetWidth / em);
         c.style.justifySelf = '';
@@ -182,10 +186,10 @@ function alignColumns() {
     const template = Array.from(wide, (w) => `minmax(max-content, ${(w ?? 0).toFixed(3)}em)`).join(' ');
     for (const s of sides) {
       s.style.gridTemplateColumns = template;
-      if (!s.classList.contains('sw-hang')) continue;
+      if (!s.matches('.sw-hang, .sw-out')) continue;
       // What is added can be wider than the terms from there to the end of the side: make room there.
       const [own, ...cells] = [s, ...s.children].map((el) => el.getBoundingClientRect());
-      const left = s.classList.contains('sw-hang-l');
+      const left = s.matches('.sw-hang-l, .sw-out-l');
       const over = Math.max(0, ...cells.map((c) => (left ? own.left - c.left : c.right - own.right)));
       if (over) s.style[left ? 'paddingLeft' : 'paddingRight'] = `${(over / parseFloat(getComputedStyle(s).fontSize)).toFixed(3)}em`;
     }
@@ -228,7 +232,6 @@ function draw(writes = true) {
   const before = rows;
   rows = boardRows(work, check);
   crossing.drop();
-  board.classList.toggle('sw-room', wantsMargin(work));
   chalk.clear();
   chalk.startPart(0);
   chalk.pin('es-task v4-task', `<span class="v4-no">${problemNo}</span><span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
@@ -315,7 +318,7 @@ for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id ===
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
   one: 'What number is hiding there?', share: 'What is being multiplied?', like: 'Which terms are alike?', spread: 'Every term needs it.',
-  common: 'Make the bottoms match.', sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
+  sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {
   if (sheetsOf(work).length) return 'What does each group make?';
@@ -408,7 +411,7 @@ function refresh(writes = true) {
     const box = document.activeElement;
     const show = () => { if (document.activeElement === box) showWork(box); };
     afterResize(show);
-    if (box.dataset.work) setTimeout(show, chalk.writingFor + FOLLOWS);
+    if (box.closest('.sw-mline')) setTimeout(show, chalk.writingFor + FOLLOWS);
     return;
   }
   const next = { pick: $('review').hidden ? $('moves').firstElementChild : $('review'), review: $('fix'), solved: $('new') }[work.phase];
@@ -496,10 +499,11 @@ function submitWork() {
 $('submit').addEventListener('click', submitWork);
 
 // ---- The work in the margin ----
-/** Scrolls the board so a box in the margin is in view: on a phone its work is under the step. */
-function showWork(box) {
-  if (!box?.dataset.work || !box.isConnected) return;
-  const [view, at] = [$('scroll'), box].map((el) => el.getBoundingClientRect());
+/** Scrolls the board so the row that a box or a number in the margin is in shows: on a phone its work is under the step. */
+function showWork(el) {
+  const row = el?.isConnected && el.closest('.sw-mrow, .sw-mask');
+  if (!row) return;
+  const [view, at] = [$('scroll'), row].map((el) => el.getBoundingClientRect());
   $('scroll').scrollTop += Math.max(0, at.bottom + 28 - view.bottom) + Math.min(0, at.top - 12 - view.top);
 }
 // Delta's words can make a phone's board shorter, and it scrolls to its last line when that happens.
@@ -564,7 +568,7 @@ board.addEventListener('input', (e) => {
   if (!sheet) return;
   typeWork(work, sheet, i, key, e.target.value);
   for (const b of workBoxes(`${sheet.id}:`)) b.removeAttribute('aria-invalid');
-  if (key === 'c') redrawSheet(sheet, i + 1);
+  if (key === 'c' || sheet.lines[i].over) redrawSheet(sheet, i + 1);
   else {
     // The cursor stays in its box, so this line is only brought up to date.
     const now = document.createElement('div');
@@ -576,6 +580,7 @@ board.addEventListener('input', (e) => {
   }
   copyAnswer(sheet);
   updateControls();
+  afterResize(() => showWork(document.activeElement)); // a button to simplify can make a phone's board shorter
 });
 board.addEventListener('click', (e) => {
   const { sheet, i, rest: n } = workAt(e.target.closest('[data-num]')?.dataset.num);

@@ -6,12 +6,12 @@
 // which rows are new and have the chalk write only those. A row with live has boxes in it.
 import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, sideText, termBody, termText, topAndBottom } from '../../js/lib/terms.js';
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
-import { SIDES, columns, opNote, resultCells } from '../../showing-work/js/work.js';
+import { SIDES, columns, current, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { canType, isPrime, matches, minusFor, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
+import { canType, carriedOver, isPrime, matches, minusFor, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
-import { isFull, isPair, openLines, sumText } from './margin.js';
+import { isFull, isPair, joined, openLines, sumText } from './margin.js';
 import { MOVES, amounts, isSum, needsTap, opposite, sheetsOf } from './steps.js';
 import { canClear, doneText, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
@@ -247,6 +247,8 @@ function sumsSide(w, line, s, n) {
     return { join: '+', html: `<span class="v4-prod ${ofKind(t.k, w.v)}"><span class="sw-together">(${signsDropped(group.idx.map((q) => line[s][q]))})</span></span>` };
   }));
 }
+// The + in front of a box, unless it is the first of its side. It goes away for a negative (page.js does that as it is typed).
+const joinHtml = (w, id, first = 1, minus = false) => (first && !minus ? `<span class="sw-join${isMinus(w.vals[id]) ? ' sw-later' : ''}" data-join="${id}">+</span>` : '');
 // 5x + 7: the next line, with a box under each group, or what was typed there. The + in front of a box goes away for a
 // negative, so it reads 2x − 7 and not 2x + −7 (page.js does that as it is typed).
 function combinedSide(w, line, s, n, after) {
@@ -257,7 +259,7 @@ function combinedSide(w, line, s, n, after) {
     const kind = ofKind(t.k, w.v);
     if (!after) {
       const terms = group.idx.map((q) => line[s][q]);
-      return { join: `<span data-join="${id}"${isMinus(w.vals[id]) ? ' class="sw-later"' : ''}>+</span>`, html: box(w, id, `${sideText(terms)}, ${sideName(s)} side`, { required: true, cls: ` ${kind}` }) };
+      return { join: joinHtml(w, id), html: box(w, id, `${sideText(terms)}, ${sideName(s)} side`, { required: true, cls: ` ${kind}` }) };
     }
     const u = after[cells.findIndex((c) => c.id === id)];
     return { join: u.v.p < 0 ? MINUS : '+', html: settled(`<span class="${kind}">${isZero(u) ? '0' : termHtml(i ? size(u) : u)}</span>`) };
@@ -346,19 +348,6 @@ function workSide(w, line, s, stage) {
     return `<span class="sw-part">${i ? ' + ' : ''}${made}</span>`;
   }).join('')}</span>`;
 }
-// Unlike fractions written over one denominator, before they are added: = 8/12 x \u2212 3/12 x. stage: while they are typed.
-function overCommon(w, line, { id, terms }, stage) {
-  const { vals } = line.build.stages.find((q) => q.kind === 'common');
-  return ` = ${terms.map((t, p) => {
-    const part = (d, label) => (stage ? box(w, `b:${id}${p}${d}`, `${label} of ${termText({ k: 'n', v: size(t).v })}`, { required: true, from: stage.vals, cls: ' sw-small' }) : settled(esc(vals[`${id}${p}${d}`]), ' sw-small'));
-    return `${p ? (t.v.p < 0 ? ` ${MINUS} ` : ' + ') : t.v.p < 0 ? MINUS : ''}${FR(part('n', 'New top'), part('d', 'New bottom'))}${t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)))}`;
-  }).join('')}`;
-}
-function commonSide(w, line, s, stage) {
-  const { work } = line.build.stages.find((q) => q.kind === 'common');
-  return `<span class="es-expr">${work.filter((q) => q.s === s).map((q) => `<span class="sw-together">${sideHtml(q.terms)}${overCommon(w, line, q, stage)}</span>`).join('<br>')}</span>`;
-}
-
 const isX = (t, v) => t.k === v && t.v.p === t.v.q;
 // What is left, with boxes where the student types it, or as it was typed.
 // typed: whether it was typed in boxes on this row, which it then takes up the room of.
@@ -370,64 +359,76 @@ function resultSide(w, line, s, n, after, typed = false) {
   if (after && line.op.move === '/') after = after.map((t) => (isX(t, w.v) ? { ...t, one: true } : t)); // 1x, and then x
   if (after && !typed && !isSum(line.op.move)) return plainSide(after); // closed up, with no gap where a term was
   const at = {};
+  // Under both sides, what makes 0 and what has nothing above it are written already.
+  const known = isSum(line.op.move) ? carriedOver(line) : {};
   cells.forEach((c, j) => {
     let html;
     // Next to the = or its sign, so there is no gap there once the box is gone.
     const minus = minusFor(line, c.id);
-    const cls = c.factor || (s === 'L' && !minus && j === cells.length - 1) ? ' sw-end' : minus || (s === 'R' && j === 0) ? ' sw-start' : '';
-    if (after && typed && c.ask && !c.factor) {
+    const kind = c.factor || !c.term ? '' : ofKind(c.term.k, w.v);
+    const cls = c.factor || (after && s === 'L' && !minus && j === 0 && cells.length === 1) ? ' sw-end' : minus || (after && (s === 'R' || j)) ? ' sw-start' : '';
+    if (after && typed && c.ask && !c.factor && !(c.id in known)) {
       const t = after[j];
-      html = minus && t.v.p < 0 ? `<span class="sw-slot"><span class="sw-sign">${MINUS}</span>${settled(termHtml(size(t)), cls)}</span>` : settled(termHtml(t, j === 0), cls);
+      const text = settled(`<span class="${kind}">${termHtml(minus || j ? size(t) : t)}</span>`, cls);
+      html = minus && t.v.p < 0 ? `<span class="sw-slot"><span class="sw-sign">${MINUS}</span>${text}</span>` : j ? `<span class="sw-join">${t.v.p < 0 ? MINUS : '+'}</span>${text}` : text;
     } else if (after) html = termHtml(after[j], j === 0);
-    else if (!c.ask) html = termHtml(c.term, j === 0);
+    else if (!c.ask || c.id in known) html = termHtml(c.term, j === 0);
     else {
       const from = c.factor ? 'What is in front of the parentheses' : `What is left${line[s][c.i] && line[s][c.i].k !== 'g' ? ` of ${termText(line[s][c.i])}` : ''}`;
-      html = box(w, c.id, `${from}, ${sideName(s)} side${minus ? ', after the minus' : ''}`, { required: true, cls, prefix: minus ? MINUS : '', suffix: c.factor ? `(${sideHtml(c.factor.items)})` : '' });
+      html = joinHtml(w, c.id, j, minus) + box(w, c.id, `${from}, ${sideName(s)} side${minus ? ', after the minus' : ''}`, { required: true, cls: `${cls} ${kind}`, prefix: minus ? MINUS : '', suffix: c.factor ? `(${sideHtml(c.factor.items)})` : '' });
     }
     (at[c.i] ??= []).push(`<span>${html}</span>`);
   });
-  return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '), list.length > 1 ? ' sw-many' : '')).join(''));
+  return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '), list.length > 1 ? ' sw-many' : '')).join(''), ` sw-out sw-out-${s.toLowerCase()}`);
 }
 
-// −14 − 2 = −16, small, as v4 writes its side work: a term with what was put under it, and what they make. Fractions
-// that were written over the same denominator show that too.
-function scratchSide(w, line, s, after, stage, early = false) {
-  const common = line.build?.stages.find((q) => q.kind === 'common');
-  return `<span class="es-expr">${scratchWork(line).filter((q) => q.s === s && (q.given || !early)).map((q) => {
-    if (q.given) return zeroHtml(q.terms, line.op.move);
-    const over = common?.work.some(({ id }) => id === q.id) ? overCommon(w, line, q, stage) : '';
-    // The room for the answer is there before its box is, so the box doesn't push anything along.
-    const answer = stage ? `<span class="sw-later" aria-hidden="true"> = ${settled('')}</span>` : ` = ${answerHtml(w, line, s, q.id, after, `What ${sideText(q.terms)} makes, ${sideName(s)} side`, ' sw-start')}`;
-    return `<span class="sw-together">${line.op.move === '-' ? pairText(q.terms, '-', (t) => termHtml(t)) : sideHtml(q.terms)}${over}${answer}</span>`;
-  }).join('<br>')}</span>`;
-}
 // −65 + 65 = 0, or 24 − 24 = 0.
 const zeroHtml = (terms, move) => `<span class="sw-together sw-zero">${pairText(terms, move, (q) => termHtml(q))} = 0 <span class="es-tick" aria-label="yes">✓</span></span>`;
 
 // ---- In the margin ----
 
 const madeHtml = ({ t, text }) => {
-  const [, sign, n, d] = /^(\u2212?)(\d+)\/(\d+)$/.exec(text) ?? [];
-  return d ? sign + FR(n, d) : termHtml(t);
+  const [, sign, n, d] = /^(\u2212?)(\d+)\/(\d+)([a-z]*)$/i.exec(text) ?? [];
+  return d ? `${sign}${FR(n, d)}${t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)))}` : termHtml(t);
 };
+// 5/6 \u2212 1/2, and under it = 5/6 \u2212 3/6: fractions written over the same bottom. part gives the top or the bottom of one.
+const overHtml = (sheet, part) => `<p class="sw-mrow">${joined(sheet, sheet.terms, ({ t }) => termHtml(size(t)))}</p><p class="sw-mrow">= ${joined(sheet, sheet.terms, ({ t }, i) => `${FR(part(`n${i}`), part(`d${i}`))}${t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)))}`)}</p>`;
 const BOXES = { a: 'First number', b: 'Second number', c: 'What they make' };
+const simplified = (line, id) => (line.build?.stages ?? []).filter((q) => q.extra && q.cells[0].id === id);
+// The line that ends a sheet: \u22126 + (\u221224) = \u221230. Right under fractions with the same bottom it is only = 2/6, and an
+// answer that was simplified has its factors in between. answer is a box, or what was typed there; it waits while the
+// factors are worked on.
+function lastHtml(w, own, sheet, { a, b }, answer) {
+  const stage = stageOf(w);
+  const cuts = simplified(own, sheet.id);
+  const rows = cuts.map((q) => `= ${cutHtml(w, q.cells[0], stage === q ? q : null)}`);
+  if (!cuts.includes(stage)) rows.push(`= ${answer}`);
+  if (!(isPair(sheet) && sheet.lines[0].over)) rows.splice(0, 1, ...(cuts.length ? [sumText(sheet, a, b, madeHtml), rows[0]] : [`${sumText(sheet, a, b, madeHtml)} ${rows[0]}`]));
+  return rows.map((html) => `<p class="sw-mrow">${html}</p>`).join('');
+}
 /** The open lines of a sheet: the numbers left to tap, and the boxes. On the last line the two numbers are written already. */
-export function sheetLines(w, sheet) {
+export function sheetLines(w, sheet, own = current(w)) {
+  const stage = stageOf(w);
   return openLines(sheet, w).map(({ line, last, pool, at, a, b }, i) => {
     const id = `${sheet.id}:${i}`;
-    const box = (key) => `<input class="sw-box" type="text" data-work="${id}${key}" value="${esc(line[key])}" aria-label="${BOXES[key]}"${(w.offs ?? []).some((q) => q.id === sheet.id && q.i === i && q.key === key) ? ' aria-invalid="true"' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`;
-    if (last) return `<p class="sw-mrow">${sumText(sheet, a, b, madeHtml)} = ${box('c')}</p>`;
+    const box = (key, label = BOXES[key], cls = '') => (stage ? `<span class="sw-box sw-still${cls}">${esc(line[key])}</span>` : `<input class="sw-box${cls}" type="text" data-work="${id}${key}" value="${esc(line[key])}" aria-label="${label}"${(w.offs ?? []).some((q) => q.id === sheet.id && q.i === i && q.key === key) ? ' aria-invalid="true"' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`);
+    if (line.over) return overHtml(sheet, (key) => box(key, `New ${key[0] === 'n' ? 'top' : 'bottom'} of ${termText({ k: 'n', v: size(sheet.terms[key.slice(1)].t).v })}`, ' sw-small'));
+    if (last) return lastHtml(w, own, sheet, { a, b }, box('c'));
     const tiles = pool.map((n, k) => `<button type="button" class="sw-tile" data-num="${id}:${k}" aria-pressed="${at.a === k || at.b === k}" aria-label="${esc(n.text)}">${madeHtml(n)}</button>`).join('');
-    return `<p class="sw-mask">${i ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${box('a')} + ${box('b')} = ${box('c')}</p>`;
+    return `<p class="sw-mask">${i && !sheet.lines[i - 1].over ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${box('a')} + ${box('b')} = ${box('c')}</p>`;
   });
 }
 /** The work in the margin beside a step: boxes to type in, or once the step is done, the lines that were written. */
-function marginHtml(w, line, active) {
+function marginHtml(w, line, active, { placing }) {
   const sheets = active ? sheetsOf(w) : (line.margin ?? []).filter((q) => isFull(q, w));
-  if (!sheets.length) return '';
-  return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${sheets.map((q) => {
+  // The pair that makes 0 was worked out under the term, so it is written here with nothing left to type.
+  const zeros = placing ? (w.zero && w.mode === 'step' ? [[termAt(w, w.tap), opposite(w)]] : []) : line.op && isSum(line.op.move) ? scratchWork(line).filter((q) => q.given).map((q) => q.terms) : [];
+  if (!sheets.length && !zeros.length) return '';
+  const zero = zeros.map((terms) => `<div class="sw-sheet"><p class="sw-mrow">${zeroHtml(terms, line.op?.move ?? w.move)}</p></div>`).join('');
+  return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${zero}${sheets.map((q) => {
     const rows = active ? sheetLines(w, q).map((html, i) => `<div class="sw-mline" data-line="${q.id}:${i}">${html}</div>`)
-      : openLines(q, w).map(({ last, a, b, c }) => `<p class="sw-mrow">${sumText(q, a, b, madeHtml)} = <span${last ? ` class="sw-made ${ofKind(q.k, w.v)}"` : ''}>${madeHtml(c)}</span></p>`);
+      : openLines(q, w).map(({ line: own, last, a, b, c }) => own.over ? overHtml(q, (key) => esc(own[key]))
+        : last ? lastHtml(w, line, q, { a, b }, `<span class="sw-made ${ofKind(q.k, w.v)}">${madeHtml(c)}</span>`) : `<p class="sw-mrow">${sumText(q, a, b, madeHtml)} = <span>${madeHtml(c)}</span></p>`);
     // A longer group is named, so it is plain which work goes with which. A pair names itself.
     const name = isPair(q) || sheets.length < 2 ? '' : `<p class="sw-mfor">${signsDropped(q.terms.map(({ t }) => t))}</p>`;
     return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows.join('')}</div>`;
@@ -471,12 +472,6 @@ function buildRows(w, line, n, stage, full, add) {
     const live = Boolean(stage && !stage.extra);
     if ((has('cut') || has('sign')) && !spread) add('work', { kind: 'eq', prod, live, ...both((s) => workSide(w, line, s, stage)) });
   }
-  const common = stage?.kind === 'common' ? stage : null;
-  if (isSum(op.move) && scratchWork(line).length && (!stage?.pairs || line.zero)) {
-    add('scratch', { kind: 'eq', side: true, live: !done, ...both((s) => scratchSide(w, line, s, full?.[s], common, Boolean(stage?.pairs))) });
-    return true;
-  }
-  if (has('common') && !stage?.pairs) add('common', { kind: 'eq', side: true, live: Boolean(common), ...both((s) => commonSide(w, line, s, common)) });
   return ['one', 'share'].includes(stage?.kind);
 }
 
@@ -505,7 +500,7 @@ export function boardRows(w, check = null) {
       kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
       title: active || !line.op.cells ? own?.title ?? ACTIVE[move] : own && !isSum(move) ? own.title : opNote(line.op),
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
-      margin: marginHtml(w, line, active),
+      margin: marginHtml(w, line, active, state),
       summary: active ? '' : (!isSum(move) && own?.summary) || summaryFor(line),
     });
     const whole = ['*', '/'].includes(move) && !(active && w.hidden);
@@ -516,19 +511,16 @@ export function boardRows(w, check = null) {
     if (isSum(move) && (!state.placing || w.tap)) {
       add('under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
     }
-    if (state.placing && w.zero && w.mode === 'step') {
-      const zero = (s) => (w.tap[0] === s ? `<span class="es-expr">${zeroHtml([termAt(w, w.tap), opposite(w)], w.move)}</span>` : '<span class="es-expr"></span>');
-      add('scratch', { kind: 'eq', side: true, l: zero('L'), r: zero('R') });
-    }
     // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.
     const same = own ?? (active && w.phase === 'result' && !line.issue ? v4Step(line, w.v) : null);
     const work = sideWork(same);
-    const addWork = () => work && !(line.op && scratchWork(line).length) && !line.build?.stages.some((q) => q.kind === 'common')
+    const addWork = () => work && !(line.op && scratchWork(line).length)
       && add('side', work.wide ? { kind: 'wide', html: work.wide } : { kind: 'eq', side: true, l: `<span class="es-expr">${work.l}</span>`, r: `<span class="es-expr">${work.r}</span>` });
     if (same?.id === 'clear') addWork(); // the LCD, as soon as both sides are multiplied by it
     const extras = () => line.build?.stages.forEach((q, k) => {
       if (!q.extra) return;
       const [c] = q.cells;
+      if (line.margin?.some(({ id }) => id === c.id)) return; // in the margin
       const html = `<span class="es-expr">${cutHtml(w, c, stage === q ? q : null)}</span>`;
       add(`simple:${k}`, { kind: 'eq', side: true, live: stage === q, l: c.s === 'L' ? html : '', r: c.s === 'R' ? html : '' });
     });

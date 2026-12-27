@@ -7,7 +7,6 @@
 //   'share'   distributing: the number outside and each term it multiplies, tapped to draw the circle and arrows
 //   'like'    combining: which terms are like terms, tapped a group at a time
 //   'spread'  multiplying or dividing both sides: a box in front of every term, or under it
-//   'common'  fractions to add: each written over the same denominator
 //   'sign'    dividing: the sign of the answer
 //   'cut'     what cancels: crossed out, one on the top with one on the bottom, or two opposites
 import { add, factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, readings, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
@@ -43,8 +42,8 @@ export function likeGroups(line) {
 }
 
 /**
- * The small work under what is added to or subtracted from both sides, \u221214 \u2212 2 = [ ] and 2 \u2212 2 = [ ]: each term with
- * what was put under it, as { id, s, terms, given }. What goes in these boxes carries into the next line. given: the
+ * What there is to add up once something is added to or subtracted from both sides, \u221214 \u2212 2 and 2 \u2212 2: each term with
+ * what was put under it, as { id, s, terms, given }. It is worked out in the margin (margin.js). given: the
  * student has shown already that a term and its opposite make 0.
  */
 export function scratchWork(line) {
@@ -60,13 +59,6 @@ export function carriedOver(line) {
   const work = scratchWork(line);
   if (!work.length) return {};
   return Object.fromEntries(SIDES.flatMap((s) => resultCells(line, s)).filter((c) => c.ask && c.term && !work.some((q) => q.id === c.id && !q.given)).map((c) => [c.id, termText(c.term)]));
-}
-
-// Fractions to add that don't have the same denominator: they need writing over one.
-const unlike = (terms) => !terms.some((t) => t.v.d || t.k.includes('/')) && new Set(terms.map((t) => t.v.q)).size > 1;
-function commonStage(sums) {
-  const work = sums.filter((q) => unlike(q.terms));
-  return work.length ? [{ kind: 'common', work, vals: {} }] : [];
 }
 
 // One term over or times what both sides are divided or multiplied by, as numbers that can cancel. tops and
@@ -142,12 +134,10 @@ export function makeBuild(line) {
   if (op.move === 'distribute') stages = [...oneStage(line), shareStage(line)];
   else if (op.move === 'combine') {
     const groups = op.groups.map(({ side, idx }) => ({ s: side, idx }));
-    stages = [{ kind: 'like', groups, picked: [], found: [] }, ...commonStage(groups.map(({ s, idx }) => ({ id: s + idx[0], s, terms: idx.map((i) => line[s][i]) })))];
+    stages = [{ kind: 'like', groups, picked: [], found: [] }];
   } else if (isSum(op.move)) {
     const pairs = canceled(line).map(({ side, i }) => ({ a: `${side}${i}t`, b: `${side}${i}u`, s: side, i, cut: false }));
-    const sums = SIDES.flatMap((s) => op.cells[s].filter(({ i, t }) => line[s][i]?.k === t.k && !isZero(line[s][i]) && !pairs.some((p) => p.s === s && p.i === i))
-      .map(({ i, t }) => ({ id: s + i, s, terms: [line[s][i], t] })));
-    stages = [...(pairs.length ? [{ kind: 'cut', pairs, cells: [] }] : []), ...commonStage(sums)];
+    stages = pairs.length ? [{ kind: 'cut', pairs, cells: [] }] : [];
   } else stages = op.move === '/' ? divideStages(line, op) : multiplyStages(line, op);
   return stages.length ? { stages, at: 0 } : null;
 }
@@ -242,7 +232,7 @@ export function readProduct(text) {
 }
 const product = (list) => list.reduce((a, b) => a * b, 1);
 
-/** Checks what was typed or chosen in a 'one', 'spread', 'common' or 'sign' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
+/** Checks what was typed or chosen in a 'one', 'spread' or 'sign' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
 export function checkTyped(stage, w) {
   const { vals } = stage;
   const wrong = (id, msg, slip = false) => ({ msg, ids: [id], slip });
@@ -264,19 +254,6 @@ export function checkTyped(stage, w) {
       const what = termText(line[id[0]][Number(id.slice(1))]);
       if (!text) return wrong(id, `${what} has to be ${over ? 'divided' : 'multiplied'} too. Fill in every box.`, true);
       if (!readings(text, w.letters, w.v).some((t) => sameTerm(t, by))) return wrong(id, `You\u2019re ${over ? 'dividing' : 'multiplying'} both sides by ${termText(by)}, so ${what} has to be ${over ? 'divided' : 'multiplied'} by ${termText(by)} too.`);
-    }
-    return { msg: '' };
-  }
-  if (stage.kind === 'common') {
-    for (const { id, terms } of stage.work) {
-      const read = terms.map((t, n) => ['n', 'd'].map((p) => [`${id}${n}${p}`, String(vals[`${id}${n}${p}`] ?? '').trim()]));
-      for (const [box, text] of read.flat()) if (!/^\d{1,6}$/.test(text)) return wrong(box, text ? `I can\u2019t read \u201c${text}\u201d. Type a whole number.` : 'Fill in every box.', true);
-      const fr = read.map(([[nId, n], [dId, d]]) => ({ nId, dId, n: Number(n), d: Number(d) }));
-      if (fr.some((f) => !f.d)) return wrong(fr.find((f) => !f.d).dId, 'The bottom of a fraction can\u2019t be 0.');
-      const odd = fr.find((f) => f.d !== fr[0].d);
-      if (odd) return wrong(odd.dId, 'The bottoms have to match before the tops can be added.');
-      const off = terms.findIndex((t, n) => fr[n].n * t.v.q !== Math.abs(t.v.p) * fr[n].d);
-      if (off >= 0) return wrong(fr[off].nId, `That changes the size of ${termText(size({ k: 'n', v: terms[off].v }))}. Multiply its top by the same number as its bottom.`);
     }
     return { msg: '' };
   }
@@ -335,8 +312,9 @@ function openExtra(line, cell, typed) {
   line.build.stages.push({ kind: 'cut', extra: true, from: line.build.at, typed, cells: [cell], log: [] });
   line.build.at = line.build.stages.length - 1;
 }
-export function openTyped(line, id, { minus, n, d, letters }) {
-  openExtra(line, { id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, sign: minus ? '-' : '', asksSign: minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] }, true);
+/** text is how the fraction was typed. */
+export function openTyped(line, id, { minus, n, d, letters }, text) {
+  openExtra(line, { id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, sign: minus ? '-' : '', asksSign: minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] }, text);
 }
 /** The number outside times a term inside, when either is a fraction, or null. */
 export function pairCell(line, id) {

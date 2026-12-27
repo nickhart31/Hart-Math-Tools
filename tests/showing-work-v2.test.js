@@ -10,7 +10,7 @@ import { columns, conclude, current, lineText, newWork, resultCells, setValue, S
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { canClear, sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, canRetype, cross, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, wantsMargin, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { MOVES, amounts, canRetype, cross, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { isFull, openLines, totalOf } from '../site/showing-work-v2/js/margin.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
@@ -68,18 +68,13 @@ function build(w, check = () => {}) {
     } else if (stage.kind === 'spread') {
       for (const [id, by] of Object.entries(stage.wants)) stage.vals[id] = termText(by);
       goOn(w);
-    } else if (stage.kind === 'common') {
-      for (const { id, terms } of stage.work) {
-        const n = terms.reduce((m, t) => m * t.v.q, 1);
-        terms.forEach((t, p) => { stage.vals[`${id}${p}n`] = String(Math.abs(t.v.p) * (n / t.v.q)); stage.vals[`${id}${p}d`] = String(n); });
-      }
-      goOn(w);
     } else { for (const c of stage.cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; goOn(w); }
     assert.notEqual(w.tone, 'err', `${stage.kind}: ${w.msg}`);
   }
   assert.equal(stageOf(w), null);
 }
 const plain = (html) => html.replace(/<[^>]+>/g, '');
+const inPlay = (w) => plain(boardRows(w).findLast((r) => r.kind === 'head').margin); // the margin of the last step
 const written = (w) => boardRows(w).filter((r) => r.kind === 'eq' && !r.live).map((r) => `${plain(r.l)}=${plain(r.r)}`.replace(/\s/g, ''));
 
 test('a 0 left in a right line is written, then dropped', () => {
@@ -87,7 +82,7 @@ test('a 0 left in a right line is written, then dropped', () => {
   clear(w, 'R0', 'L0', '-x');
   assert.ok(fill(w, { L0: 'x' }));
   assert.equal(lineText(current(w)), 'x + 8 = 10');
-  assert.deepEqual(written(w), ['2x+8=x+10', '2x−x=+x=x+(−x)=0✓', 'x+8=0+10', 'x+8=10']);
+  assert.deepEqual(written(w), ['2x+8=x+10', 'x+8=0+10', 'x+8=10']);
   assert.deepEqual(columns(current(w).R, false).length, 2); // the number, and an empty column
   clear(w, 'L1', 'R0', '-8');
   fill(w, { R0: '2' });
@@ -192,7 +187,7 @@ test('the opposite is checked, and a wrong one says what it makes', () => {
     assert.ok(v.zero);
     assert.match(v.praise, /add to 0/);
     assert.match(v.msg, /add \+65 to the left side/);
-    assert.match(plain(boardRows(v).at(-1).r), /\u221265 \+ 65 = 0/);
+    assert.match(inPlay(v), /^Show your work\u221265 \+ 65 = 0/);
     submitStep(v);
     assert.ok(v.slip && /left side needs \+65/.test(v.msg));
     setValue(v, 'L0', '60');
@@ -202,7 +197,7 @@ test('the opposite is checked, and a wrong one says what it makes', () => {
     setValue(v, 'L0', text);
     goOn(v);
     build(v, () => boardRows(v));
-    assert.match(plain(boardRows(v).at(-1).l), /^\u221247 \+ 65 = $/);
+    assert.match(inPlay(v), /\u221247 \+ 65 = $/);
     assert.ok(fill(v, { L0: '18' }), v.msg); // the 0 isn't asked for again
     assert.equal(lineText(current(v)), '18 = 9x');
     assert.equal(boardRows(v)[0].title, 'Add 65 to both sides');
@@ -486,9 +481,9 @@ test('the small work under the amounts carries into the next line', () => {
   const boxes = (w) => (JSON.stringify(boardRows(w)).match(/data-slot=\\"[LR]\d+/g) ?? []).map((q) => q.slice(-2));
   const w = start([N(-14)], [X(2), N(2)], 'R1', 'L0', '-2');
   assert.deepEqual(boxes(w), ['L0']);
-  assert.match(plain(boardRows(w).at(-1).l), /^−14 − 2 = $/);
+  assert.match(inPlay(w), /2 \+ \(−2\) = 0.*−14 \+ \(−2\) = $/);
   assert.ok(fill(w, { L0: '-16' }), w.msg);
-  assert.deepEqual(written(w), ['−14=2x+2', '−14−2=−16=2+(−2)=0✓', '−16=2x+0', '−16=2x']);
+  assert.deepEqual(written(w), ['−14=2x+2', '−16=2x+0', '−16=2x']);
   // x has nothing above it on the left, so it is written there and there is nothing left to type.
   const v = start([N(10)], [X(2), N(4)], 'R0', 'L1', '-2x');
   assert.deepEqual(boxes(v), []);
@@ -498,9 +493,30 @@ test('the small work under the amounts carries into the next line', () => {
   assert.equal(lineText(current(v)), '10 − 2x = 4');
   // Unlike fractions go on from the same denominator.
   const u = start([X(1), N(1, 2)], [N(5, 6)], 'L1', 'R0', '-1/2');
-  assert.match(plain(boardRows(u).at(-1).r).replace(/\s/g, ''), /^56−12=1012−612=$/);
-  assert.ok(fill(u, { R0: '1/3' }), u.msg);
-  boardRows(u);
+  const [sheet] = sheetsOf(u);
+  assert.match(inPlay(u).replace(/\s/g, ''), /56\+\(−12\)=\+\(−\)$/);
+  const over = (parts) => Object.entries(parts).forEach(([key, text]) => typeWork(u, sheet, 0, key, text));
+  submitStep(u);
+  assert.ok(u.slip && /same bottom number first/.test(u.msg));
+  over({ n0: '5', d0: '6', n1: '2', d1: '4' });
+  submitStep(u);
+  assert.match(u.msg, /bottoms have to match/);
+  over({ n1: '1', d1: '6' });
+  submitStep(u);
+  assert.match(u.msg, /changes the size of 1\/2/);
+  assert.match(hintsFor(u)[1], /Use 6 for the bottoms: 5\/6 is 5\/6 and 1\/2 is 3\/6/);
+  over({ n1: '3' });
+  typeLine(u, sheet, 1, '2/6');
+  assert.equal(u.vals.R0, '2/6');
+  // 2/6 can be simpler, and that is done in the margin too.
+  submitStep(u);
+  assert.ok(stageOf(u).extra);
+  assert.ok(!boardRows(u).some((r) => r.side));
+  stepBack(u); // the fraction is still there as it was typed
+  assert.equal(u.vals.R0, '2/6');
+  typeAnswer(u, 'R0', '1/3');
+  assert.ok(submitStep(u), u.msg);
+  assert.match(plain(boardRows(u)[0].margin).replace(/\s/g, ''), /=56\+\(−36\)=13$/);
 });
 
 test('the circle and arrows appear as the student taps what is distributed', () => {
@@ -613,7 +629,7 @@ test('like terms are written with every sign, then more simply', () => {
   assert.match(last(), /sw-L1".*data-join="L0">\+.*sw-L0"/);
   assert.match(last(), /sw-of-x.*sw-of-n/);
   setValue(w, 'L0', '-7');
-  assert.match(last(), /data-join="L0" class="sw-later"/); // 5x \u22127, not 5x + \u22127
+  assert.match(last(), /sw-later" data-join="L0"/); // 5x \u22127, not 5x + \u22127
   fill(w, { L0: '7', L1: '5x' });
   assert.equal(lineText(current(w)), '5x + 7 = 22');
   assert.deepEqual(written(w).slice(1), ['(+8x+\u22123x)+(\u22125++12)=22', '(8x\u22123x)+(\u22125+12)=22', '5x+7=22']);
@@ -809,9 +825,6 @@ test('two like terms are added in the margin, and the answer is in its box as it
 test('longer groups are added two at a time in any order, and the next line opens by itself', () => {
   const eq = { left: [X(1), N(13), N(2), X(8), N(-80)], right: [N(7)] };
   const w = inMargin(eq);
-  assert.ok(wantsMargin(w));
-  assert.ok(wantsMargin(newWork({ left: [N(3), N(4), G(2, [X(1), N(5)])], right: [N(7)] }))); // once it is distributed
-  assert.ok(!wantsMargin(newWork({ left: [X(1), N(13)], right: [X(8), N(7)] })));
   const [pair, sheet, ...more] = sheetsOf(w);
   assert.deepEqual([pair.id, more.length], ['L0', 0]);
   typeLine(w, pair, 0, '9x');
@@ -918,9 +931,10 @@ test('x terms and fractions are added in the margin the way they are written on 
   assert.match(plain(boardRows(w)[0].margin), /2x \+ 4x = 6x6x \+ \(\u2212x\) = 5x/);
   const v = inMargin({ left: [X(2), N(1, 2), N(-1, 3), N(5, 6)], right: [N(10)] });
   const [parts] = sheetsOf(v);
-  assert.ok(parts.terms.every((q) => /^\u2212?\d+\/\d+$/.test(q.text)));
-  typeLine(v, parts, 0, '8/6', '3/6', '5/6');
-  assert.equal(openLines(parts, v)[1].pool[0].text, '8/6');
+  ['3', '2', '5'].forEach((n, i) => { typeWork(v, parts, 0, `n${i}`, n); typeWork(v, parts, 0, `d${i}`, '6'); });
+  assert.deepEqual(openLines(parts, v)[1].pool.map((q) => q.text), ['3/6', '\u22122/6', '5/6']);
+  typeLine(v, parts, 1, '8/6', '3/6', '5/6');
+  assert.equal(openLines(parts, v)[2].pool[0].text, '8/6');
 });
 
 test('subtracting works the same way: the term itself, sign and all, is taken away from both sides', () => {
@@ -939,7 +953,7 @@ test('subtracting works the same way: the term itself, sign and all, is taken aw
   goOn(w);
   assert.match(w.praise, /taking away what is there leaves 0/);
   assert.match(w.msg, /subtract 24 from the right side/);
-  assert.match(plain(boardRows(w).at(-1).l), /24 \u2212 24 = 0/);
+  assert.match(inPlay(w), /24 \u2212 24 = 0/);
   submitStep(w);
   assert.match(w.msg, /right side needs \u2212 24 too/);
   setValue(w, 'R1', '-24');
@@ -949,7 +963,7 @@ test('subtracting works the same way: the term itself, sign and all, is taken aw
   setValue(w, 'R1', '24');
   goOn(w);
   build(w, () => boardRows(w));
-  assert.match(plain(boardRows(w).at(-1).r), /^\u22126 \u2212 24 = $/);
+  assert.match(inPlay(w), /24 \u2212 24 = 0.*\u22126 \u2212 24 = $/);
   stepBack(w); // the pair isn't crossed out
   stepBack(w);
   assert.deepEqual([w.phase, w.move, w.vals], ['place', '-', { L1: '24', R1: '24' }]);
@@ -970,8 +984,8 @@ test('subtracting works the same way: the term itself, sign and all, is taken aw
   clear(v, 'R1', 'L0', '\u221265', '-');
   assert.match(summaryFor(v.lines[0]), /Subtracting \u221265 is the same as adding 65/);
   build(v, () => boardRows(v));
-  assert.match(plain(boardRows(v).at(-1).l), /^\u221247 \u2212 \(\u221265\) = $/);
-  assert.match(plain(boardRows(v).at(-1).r), /\u221265 \u2212 \(\u221265\) = 0/);
+  assert.match(inPlay(v), /\u221247 \u2212 \(\u221265\) = $/);
+  assert.match(inPlay(v), /\u221265 \u2212 \(\u221265\) = 0/);
   assert.ok(fill(v, { L0: '18' }), v.msg);
   assert.equal(lineText(current(v)), '18 = 9x');
   assert.equal(boardRows(v)[0].title, 'Subtract \u221265 from both sides');

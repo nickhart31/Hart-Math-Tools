@@ -76,12 +76,6 @@ function stageHints(w, stage) {
       return [over ? 'Dividing a whole side divides every term in it, not only the one with the variable.' : 'Every term on both sides gets multiplied, even the ones with no fraction, or the sides stop being equal.',
         `Type ${termText(stage.wants[id])} ${over ? 'under' : 'in front of'} ${termText(line[id[0]][Number(id.slice(1))])}.`];
     }
-    case 'common': {
-      const { terms } = stage.work[0];
-      const n = lcdOf(terms);
-      return ['Fractions can be added when the bottoms match. What number do both bottoms go into?',
-        `Use ${n} for the bottoms: ${list(terms.map((t) => `${termText(size({ k: 'n', v: t.v }))} is ${Math.abs(t.v.p) * (n / t.v.q)}/${n}`))}.`];
-    }
     case 'sign': {
       const c = stage.cells.find((q) => q.asksSign && !q.sign) ?? stage.cells.find((q) => q.asksSign);
       return [`Look at the signs: ${signed(c.front)} divided by ${signed(c.by)}.`, `${c.negative ? 'Different signs make a negative' : 'Same signs make a positive'}. Tap the sign until it shows ${c.negative ? '\u2212' : '+'}.`];
@@ -194,6 +188,12 @@ export function hintsFor(w) {
       // The line that is marked, or else the one that is open.
       const open = openLines(sheet, w);
       const now = open[off?.i] ?? open.at(-1);
+      if (now.line.over) {
+        const terms = sheet.terms.map((q) => q.t);
+        const n = lcdOf(terms);
+        return ['Fractions can be added when the bottoms match. What number do all of the bottoms go into?',
+          `Use ${n} for the bottoms: ${list(terms.map((t) => `${termText(size({ k: 'n', v: t.v }))} is ${Math.abs(t.v.p) * (n / t.v.q)}/${n}`))}.`];
+      }
       const made = (q) => termText(makes(sheet, q));
       if (now.a && now.b) return [`Look at ${sumText(sheet, now.a, now.b)} under Show your work. Do they have the same sign, or different signs?`, `${sumText(sheet, now.a, now.b)} is ${made(now)}, so type ${made(now)} there.`];
       const two = { a: now.pool[0], b: now.pool[1] };
