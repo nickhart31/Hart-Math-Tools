@@ -434,7 +434,8 @@ showing-work-v2/
   a box opens for the whole side: in front of it, with parentheses, or under one fraction line. Any number can be typed, except 0. With more
   than one term on a side, the student then types it for every term. A move that doesn't leave 1x is explained once, with a button for the
   other one, and can still be done. The next line then opens with a box right under each term (`nextSide` in `view.js`), and 30/6 is worked out in the
-  margin, with its numbers to split and cross out. In front of parentheses only the number is worked out. The multiples v4 lists for the LCD are there too. The 1 in −(x − 3) and −x is left for the student to write.
+  margin, with its numbers to split and cross out. A whole number that multiplies a fraction is written over 1, 12/1 · 3/16
+  (`productCell` in `build.js`). In front of parentheses only the number is worked out. The multiples v4 lists for the LCD are there too. The 1 in −(x − 3) and −x is left for the student to write.
 - **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.

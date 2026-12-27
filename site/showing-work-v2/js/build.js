@@ -108,6 +108,11 @@ const timesCell = (id, s, by, front, rest) => ({
   id, s, rest, by, front, times: true, splits: true,
   tops: [{ n: Math.abs(by.v.p), of: 'by' }, { n: Math.abs(front.v.p), of: 't' }], bottoms: [{ n: by.v.q, of: 'by' }, { n: front.v.q, of: 't' }],
 });
+/** Two terms that are multiplied, with the numbers to split and to cross out, or null if neither is a fraction. */
+export function productCell(id, s, by, t) {
+  const { front, rest } = splitTerm(t);
+  return by.k !== 'n' || front.k !== 'n' || by.v.d || front.v.d || isZero(front) || (by.v.q === 1 && front.v.q === 1) ? null : timesCell(id, s, by, front, rest);
+}
 function multiplyStages(line, op) {
   if (SIDES.some((s) => !op.cells[s][0])) return [];
   const cells = [];
@@ -115,9 +120,7 @@ function multiplyStages(line, op) {
     const by = op.cells[s][0].t;
     line[s].forEach((t, i) => {
       if (isZero(t) && line[s].length > 1) return;
-      const { front, rest } = splitTerm(t);
-      if (front.k !== 'n' || by.k !== 'n' || front.v.d || by.v.d || (front.v.q === 1 && by.v.q === 1)) return;
-      cells.push(inFront(t, timesCell(s + i, s, by, front, rest)));
+      cells.push(inFront(t, productCell(s + i, s, by, t)));
     });
   }
   // With one term on each side, what they are multiplied by goes in front without being shared out.
@@ -325,9 +328,7 @@ function pairCell(line, id) {
   const [, s, i, j] = /^([LR])(\d+)_(\d+)$/.exec(id) ?? [];
   const g = s && line.op.move === 'distribute' ? line[s][i] : null;
   if (!g || g.k !== 'g') return null;
-  const by = factorOf(g);
-  const { front, rest } = splitTerm(g.items[j]);
-  return by.k !== 'n' || front.k !== 'n' || by.v.d || front.v.d || isZero(front) || (by.v.q === 1 && front.v.q === 1) ? null : timesCell(id, s, by, front, rest);
+  return productCell(id, s, factorOf(g), g.items[j]);
 }
 /** Whether what is left can be typed while there are fractions to split: always, except in the middle of a split. */
 export const canType = (stage) => Boolean(stage) && stage.kind === 'cut' && !stage.pairs?.length && !stage.extra && !stage.splitting;
