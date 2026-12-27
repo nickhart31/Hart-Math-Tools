@@ -68,7 +68,7 @@ function build(w, check = () => {}) {
     } else if (stage.kind === 'spread') {
       for (const [id, by] of Object.entries(stage.wants)) stage.vals[id] = termText(by);
       goOn(w);
-    } else { for (const c of stage.cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; goOn(w); }
+    }
     assert.notEqual(w.tone, 'err', `${stage.kind}: ${w.msg}`);
   }
   assert.equal(stageOf(w), null);
@@ -240,7 +240,7 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
   assert.equal(stageOf(w), null);
   fill(w, { L0: 'x', R0: '5' });
   assert.equal(w.phase, 'solved');
-  assert.deepEqual(written(w), ['6x6=306', '6·x6=10·36', '1x=5', 'x=5']);
+  assert.deepEqual(written(w), ['6x6=306', '1x=5', 'x=5']);
 });
 
 test('a fraction can be split as far as the student likes, and one split at a time taken back', () => {
@@ -441,37 +441,52 @@ test('any fraction can be worked out with the factor boxes, and never has to be'
   Object.assign(stageOf(c).vals, { f0: '3', f1: '4' });
   submitStep(c);
   shown(c);
-  assert.match(written(c).join() + boardRows(c).map((r) => plain(r.l ?? '')).join(), /3 \u00b7 4/);
+  assert.match(inPlay(c), /3 \u00b7 4/);
   cutAll(c);
   fill(c, { L0: '3x', L1: '4', R0: '84' });
   assert.equal(lineText(current(c)), '3x + 4 = 84');
 });
 
-test('what is left can be typed without splitting, after the minus that is already written', () => {
-  const start = (left, right, by) => { const w = newWork({ left, right }); begin(w, '/'); Object.assign(w.vals, { L0: by, R0: by }); submitStep(w); if (stageOf(w).kind === 'sign') { for (const c of stageOf(w).cells) if (c.asksSign) c.sign = c.negative ? '-' : '+'; goOn(w); } return w; };
-  for (const eight of ['8', '-8', '\u22128']) {
+test('what is left can be typed without splitting, sign and all', () => {
+  const start = (left, right, by) => { const w = newWork({ left, right }); begin(w, '/'); Object.assign(w.vals, { L0: by, R0: by }); submitStep(w); return w; };
+  for (const eight of ['-8', '\u22128']) {
     const w = start([N(-16)], [X(2)], '2');
     assert.equal(stageOf(w).kind, 'cut');
     assert.match(w.msg, /Type what is left/);
-    assert.match(boardRows(w).at(-1).l, /sw-sign">\u2212/);
+    assert.match(inPlay(w), /\u2212162 = 2 \u00b7 x2 = $/); // the sign is typed, as it is part of the answer
     submitStep(w);
     assert.ok(w.slip); // nothing typed yet
-    Object.assign(w.vals, { L0: '7', R0: 'x' });
+    typeAnswer(w, 'L0', '7');
+    typeAnswer(w, 'R0', 'x');
     submitStep(w);
-    assert.match(w.msg, /or tap a number to split it/);
+    assert.match(w.msg, /tap a number to split it/);
     assert.deepEqual([w.bad, w.vals.L0, stageOf(w).kind], [['L0'], '7', 'cut']);
-    w.vals.L0 = eight;
+    assert.match(hintsFor(w)[1], /\u221216 divided by 2 is \u22128/);
+    typeAnswer(w, 'L0', '8');
+    submitStep(w);
+    assert.match(w.msg, /different signs make a negative/);
+    typeAnswer(w, 'L0', eight);
     assert.ok(submitStep(w), w.msg);
     assert.equal(lineText(current(w)), 'x = \u22128');
   }
   // What was typed is still there after a split is opened and closed, and 3/2 is right for 18/12.
   const v = start([X(12)], [N(18)], '12');
-  v.vals.L0 = 'x';
+  typeAnswer(v, 'L0', 'x');
+  // 18/12 is right, and its numbers are there to split already. It makes way for what is left once they are crossed out.
+  const u = start([X(12)], [N(18)], '12');
+  typeAnswer(u, 'L0', 'x');
+  typeAnswer(u, 'R0', '18/12');
+  assert.deepEqual(simplifyChoices(u), []);
+  submitStep(u);
+  assert.match(u.msg, /18\/12 is right. Can it be simpler/);
+  assert.ok(!stageOf(u).extra);
+  assert.equal(cross(u, 'R0t0', 'R0b0'), '');
+  assert.equal(u.vals.R0, '');
   split(v, 'R0t0');
   boardRows(v);
   stepBack(v);
   assert.equal(v.vals.L0, 'x');
-  v.vals.R0 = '3/2';
+  typeAnswer(v, 'R0', '3/2');
   assert.ok(submitStep(v), v.msg);
   assert.equal(v.phase, 'solved');
 });
@@ -855,6 +870,34 @@ test('each pair is multiplied in the margin, signs and all', () => {
   typeAnswer(v, 'L0_1', '-6');
   assert.ok(submitStep(v), v.msg);
   assert.equal(lineText(current(v)), '\u22124x \u2212 6 = 10');
+});
+
+test('each term is multiplied or divided in the margin, and parentheses stay closed', () => {
+  const w = newWork({ left: [X(1, 4), N(-3)], right: [N(7)] });
+  begin(w, '*');
+  Object.assign(w.vals, { L0: '4', R0: '4' });
+  submitStep(w);
+  assert.match(inPlay(w), /denominators: 4/); // what v4 works out beside the step
+  Object.assign(stageOf(w).vals, { L0: '4', L1: '4', R0: '4' });
+  goOn(w);
+  assert.match(inPlay(w), /4 \u00b7 14x = \(\+4\)\(\u22123\) = \(\+4\)\(\+7\) = $/);
+  assert.equal(cross(w, 'L0t0', 'L0b1'), '');
+  for (const [id, text] of Object.entries({ L0: 'x', L1: '-12', R0: '28' })) typeWork(w, sheetsOf(w).find((q) => q.id === id), 0, 'c', text);
+  assert.ok(submitStep(w), w.msg);
+  assert.equal(lineText(current(w)), 'x \u2212 12 = 28');
+  const v = newWork({ left: [G(6, [X(1), N(3)])], right: [N(45)] });
+  startMove(v, '/');
+  Object.assign(v.vals, { L0: '6', R0: '6' });
+  submitStep(v);
+  assert.match(inPlay(v), /^Show your work66 = 456 = $/); // 6/6, without the (x + 3)
+  assert.match(plain(boardRows(v).at(-1).l), /\(x \+ 3\)/);
+  typeAnswer(v, 'L0', '1');
+  typeAnswer(v, 'R0', '45');
+  submitStep(v);
+  assert.match(v.msg, /^45 \u00f7 6 doesn\u2019t make 45\. You can tap a number to split it/);
+  typeAnswer(v, 'R0', '15/2');
+  assert.ok(submitStep(v), v.msg);
+  assert.equal(lineText(current(v)), 'x + 3 = 15/2');
 });
 
 test('longer groups are added two at a time in any order, and the next line opens by itself', () => {

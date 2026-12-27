@@ -1,10 +1,10 @@
 // Showing Work v2: what Delta says, and the words beside each step. No DOM here, so the tests can run
 // it in Node. The rules' own messages (work.js) say what is wrong with a step; Delta adds the encouragement.
-import { add, factorOf, hasLetter, isZero, makeTerm, minusTerm, sideText, termText } from '../../js/lib/terms.js';
+import { add, factorOf, hasLetter, isZero, minusTerm, sideText, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current, isolated, resultCells } from '../../showing-work/js/work.js';
 import { makeStep, nextMove, solvedState } from '../../equation-steps-v4/js/steps.js';
 import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coach.js';
-import { gcd, lcdOf, leftOf, numberAt, scratchWork, size, stageOf } from './build.js';
+import { canType, gcd, lcdOf, leftOf, numberAt, scratchWork, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
 import { makes, openLines, sumText, touched } from './margin.js';
 import { amountFor, amounts, isWaiting, needsTap, sheetsOf } from './steps.js';
@@ -75,10 +75,6 @@ function stageHints(w, stage) {
       const over = line.op.move === '/';
       return [over ? 'Dividing a whole side divides every term in it, not only the one with the variable.' : 'Every term on both sides gets multiplied, even the ones with no fraction, or the sides stop being equal.',
         `Type ${termText(stage.wants[id])} ${over ? 'under' : 'in front of'} ${termText(line[id[0]][Number(id.slice(1))])}.`];
-    }
-    case 'sign': {
-      const c = stage.cells.find((q) => q.asksSign && !q.sign) ?? stage.cells.find((q) => q.asksSign);
-      return [`Look at the signs: ${signed(c.front)} divided by ${signed(c.by)}.`, `${c.negative ? 'Different signs make a negative' : 'Same signs make a positive'}. Tap the sign until it shows ${c.negative ? '\u2212' : '+'}.`];
     }
     default: {
       const pair = stage.pairs?.find((p) => !p.cut);
@@ -175,7 +171,7 @@ export function hintsFor(w) {
   }
   if (w.phase === 'result') {
     const stage = stageOf(w);
-    if (stage) return stageHints(w, stage);
+    if (stage && !(canType(stage) && (w.bad.length || w.offs?.length))) return stageHints(w, stage);
     const given = scratchWork(line).filter((q) => q.given).map((q) => q.id);
     const asks = SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && c.term && !given.includes(c.id)).map((c) => ({ ...c, s })));
     const busy = sheetsOf(w).find((q) => q.id === w.offs?.[0]?.id) ?? sheetsOf(w).find((q) => touched(q) && isWaiting(w, q));
