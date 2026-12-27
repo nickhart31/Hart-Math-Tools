@@ -298,7 +298,7 @@ export function crossOut(stage, one, two) {
   if (a.top === b.top) return `Those are both on the ${a.top ? 'top' : 'bottom'}. Cross out one on the top with one on the bottom.`;
   const by = cutOf(a.f, b.f);
   if (by <= 1) return `Nothing goes into both ${leftOf(a.f)} and ${leftOf(b.f)}. Look for a match.`;
-  remember(stage);
+  remember(stage, a.c);
   for (const { f } of [a, b]) f.to = f.label ? 1 : leftOf(f) / by;
   return '';
 }
@@ -319,9 +319,43 @@ function openExtra(line, cell, typed) {
   line.build.stages.push({ kind: 'cut', extra: true, from: line.build.at, typed, cells: [cell], log: [] });
   line.build.at = line.build.stages.length - 1;
 }
+const typedCell = (id, { minus, n, d, letters }) => ({ id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] });
 /** text is how the fraction was typed. */
-export function openTyped(line, id, { minus, n, d, letters }, text) {
-  openExtra(line, { id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] }, text);
+export function openTyped(line, id, f, text) { openExtra(line, typedCell(id, f), text); }
+
+// ---- Simplifying an answer in the margin, under where it was typed ----
+// Its numbers go with the others there are to split and cross out, so everything can still be typed.
+
+const helpId = (id) => `${id}r`;
+/** The fraction under the answer of sheet id, or undefined. */
+export const helpOf = (line, id) => line.build?.stages.flatMap((q) => q.cells ?? []).find((c) => c.id === helpId(id));
+/** Whether a number in it was split or crossed out. */
+export const isWorked = (line, id) => Boolean(line.build?.stages.some((q) => q.log?.some((was) => was.id === helpId(id))));
+export const isCut = (c) => Boolean(c) && c.tops.some((f) => f.to !== undefined);
+export function openHelp(line, id, f) {
+  const cell = { ...typedCell(helpId(id), f), of: id };
+  const had = helpOf(line, id);
+  // 30/6x after 30/6 has the same numbers, so the work on them stays.
+  if (had) { Object.assign(had, { rest: cell.rest, minus: cell.minus }); return; }
+  const b = line.build ??= { stages: [], at: 0 };
+  let stage = b.stages.at(-1);
+  if (stage?.kind !== 'cut' || stage.pairs || stage.extra) b.stages.push(stage = { kind: 'cut', added: true, cells: [], log: [] });
+  stage.cells.push(cell);
+  b.at = b.stages.indexOf(stage);
+}
+export function closeHelp(line, id) {
+  const b = line.build;
+  const at = b?.stages.findIndex((q) => q.cells?.some((c) => c.id === helpId(id))) ?? -1;
+  if (at < 0) return;
+  const stage = b.stages[at];
+  const keep = stage.log.map((was) => was.id !== helpId(id));
+  stage.cells = stage.cells.filter((c) => c.id !== helpId(id));
+  stage.log = stage.log.filter((_, i) => keep[i]);
+  stage.when = stage.when?.filter((_, i) => keep[i]);
+  if (stage.added && !stage.cells.length) {
+    b.stages.splice(at, 1);
+    if (b.at > at) b.at--;
+  } else if (b.at === at && allCut(stage)) b.at++;
 }
 // The number outside times a term inside, when either is a fraction, or null.
 function pairCell(line, id) {
@@ -340,7 +374,12 @@ export function stillCancels(stage) {
 
 // ---- Splitting a number into numbers that multiply ----
 
-const remember = (stage) => stage.log.push(structuredClone(stage.cells.map(({ tops, bottoms }) => ({ tops, bottoms }))));
+// One fraction changes at a time, so only that one is kept.
+const remember = (stage, { id, tops, bottoms }) => stage.log.push(structuredClone({ id, tops, bottoms }));
+function recall(stage) {
+  const { id, ...was } = stage.log.pop();
+  Object.assign(stage.cells.find((c) => c.id === id), was);
+}
 /** A number on a piece, or null: { c, top, f }. */
 export const numberAt = (stage, id) => (stage?.kind === 'cut' && !stage.pairs ? findNumber(stage, id) : null);
 /** Whether the same number is on the top and the bottom, so the two can be crossed out as they are. */
@@ -403,8 +442,8 @@ export function finishSplit(stage) {
   if (numbers.includes(1) && made < n) return wrong(`f${numbers.indexOf(1)}`, `Multiplying by 1 doesn\u2019t change anything. Try a bigger number that goes into ${n}.`);
   if (made < n) return wrong(`f${gap >= 0 && gap < open ? gap : 0}`, `${parts.join(' \u00b7 ')} times what makes ${n}?`);
   if (parts.length < 2) return wrong('f0', `That\u2019s true, but ${n} is still there. Try a smaller number that goes into ${n}.`);
-  remember(stage);
   const { c, top, f } = numberAt(stage, id);
+  remember(stage, c);
   c[top ? 'tops' : 'bottoms'].splice(c[top ? 'tops' : 'bottoms'].indexOf(f), 1, ...parts.map((q) => ({ n: q, ...(f.of && { of: f.of }) })));
   stopSplit(stage);
   return { msg: '' };
@@ -428,8 +467,13 @@ export function unbuild(w) {
     return true;
   }
   if (stage?.log?.length) {
-    const was = stage.log.pop();
-    stage.cells.forEach((c, i) => Object.assign(c, was[i]));
+    recall(stage);
+    return true;
+  }
+  // Everything was crossed out: only the last one comes back.
+  if (!stage && last?.log?.length) {
+    b.at = b.stages.length - 1;
+    recall(last);
     return true;
   }
   if (stage && started(stage)) {
@@ -448,10 +492,7 @@ function empty(stage) {
   stage.done?.pop(); // the last arrow
   if (stage.vals) stage.vals = {};
   for (const p of stage.pairs ?? []) p.cut = false;
-  if (stage.log?.length) {
-    stage.cells.forEach((c, i) => Object.assign(c, stage.log[0][i]));
-    stage.log = [];
-  }
+  while (stage.log?.length) recall(stage);
 }
 
 /** The common denominator that keeps the numbers smallest. */

@@ -424,7 +424,7 @@ showing-work-v2/
   one color. The arithmetic is in the margin, so there is no row for it here: if the margin goes, that row has to come back.
 - **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`), and all of it is in the margin. The answer boxes are open
   the whole time (`canType` in `build.js`), and the student types the sign as part of the answer: each term after dividing, a
-  number times a fraction when clearing or distributing, and any fraction typed as an answer, such as 18/12, all use
+  number times a fraction when clearing or distributing, and any answer that can be simplified, such as 18/12, all use
   the same factor boxes (`cutHtml` in `view.js`). A right answer that isn't simplified is offered them once.
 - **Under both sides**, the pair that makes 0 is crossed out, and the next line opens under the bar with the 0 already in it and a box for each term
   that changed (`carriedOver` in `build.js`, `resultSide` in `view.js`). The arithmetic is in the margin: 24 + (−24) = 0, already done, and then
@@ -446,7 +446,9 @@ showing-work-v2/
   whichever one is typed in (`typeWork` and `typeAnswer` in `steps.js`). Nothing is checked until the step is: one press checks every line and box
   (`checkMargin`), and marks all that is wrong. Changing a number that a later line used empties that line's answer. It is optional: unfinished work
   is left out once the step is right. Fractions with different bottoms are written over the same one first, with a box for each top and bottom (a line with
-  `over`). An answer there that can be simplified, such as 2/6, gets its factor boxes in the margin too (`lastHtml` in `view.js`). The step's note goes above it, and it stays
+  `over`). An answer there that can be simplified gets a second box after it as soon as it is typed, 30/6 = 5, with its numbers
+  to split and cross out under it (`offerHelp` in `steps.js`, `openHelp` in `build.js`). What is typed there goes in the step. 5 or 7/6 opens nothing and
+  goes in the step as it is. The step's note goes above it, and it stays
   when the notes are closed. There is room for it from the start of a problem (`sw-room`), and it takes no height of its own
   (`fitMargins` in `page.js`), so the algebra doesn't move. On a phone it is under the step. To give another step this space, make its sheets in
   `openMargin` in `steps.js`: a sheet is the terms to add and the id of the box the answer goes in.

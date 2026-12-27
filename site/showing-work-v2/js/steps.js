@@ -9,10 +9,10 @@
 // x = 5. The line keeps what was written in `full`.
 import { MINUS, add, clean, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, setValue, submit, undo } from '../../showing-work/js/work.js';
-import { askSheet, checkSheet, isFull, openLines, sumSheet, takeBack, tapNumber, totalOf, typeIn } from './margin.js';
+import { askSheet, checkSheet, isFull, isSimplifying, openLines, sumSheet, takeBack, tapNumber, totalOf, typeIn } from './margin.js';
 import { canClear, doneText, filled, pairText, sumBoxes, termAt } from './sums.js';
 import {
-  allCut, allFound, allShared, answering, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, leftOf, likeGroups, makeBuild, matches, nextStage, numberAt, openTyped, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild, withOne,
+  allCut, allFound, allShared, answering, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, closeHelp, crossOut, finishSplit, helpOf, isCut, isPrime, leftOf, likeGroups, makeBuild, matches, nextStage, numberAt, openHelp, openTyped, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild, withOne,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -44,6 +44,7 @@ function askCut(stage) {
     if (off || made === 1 || (made === n && numbers.length < 2)) return `What numbers multiply to make ${n}?`;
     return made === n ? `${numbers.join(' \u00b7 ')} makes ${n}.` : `${numbers.join(' \u00b7 ')} times what makes ${n}?`;
   }
+  if (stage.added && !stage.log.length) return 'That can be simplified. Type what it makes, or tap a number to split it and cross out.';
   if (canType(stage) && !stage.log.length) return stage.cells.some((c) => c.splits) ? 'Type what is left, or tap numbers to split them and cross out.' : 'Type what is left, or cross out what cancels.';
   if (!stage.cells.some((c) => c.splits)) return PROMPTS.cut;
   const open = stage.cells.some((c) => c.splits && [...c.tops, ...c.bottoms].some((f) => !f.label && f.to === undefined && !isPrime(f.n) && !matches(c, f)));
@@ -67,7 +68,8 @@ function prompt(w) {
   const line = current(w);
   const ask = { share: () => askShare(line, stage), like: () => askLike(stage), spread: () => askSpread(line), cut: () => (stage.pairs ? PROMPTS.cut : askCut(stage)) }[stage?.kind];
   const work = scratchWork(line);
-  tell(w, ask ? ask() : stage ? PROMPTS[stage.kind] : work.length && work.every((q) => q.given) ? 'Nothing else to work out here.' : LEFT[line.op.move] ?? 'What is left?');
+  const left = sheetsOf(w).map((q) => q.lines.at(-1)).find((q) => q.cut && !String(q.r).trim());
+  tell(w, !stage && left ? `What is left of ${left.f.minus ? MINUS : ''}${left.f.n}/${left.f.d}? Type it in the box after it.` : ask ? ask() : stage ? PROMPTS[stage.kind] : work.length && work.every((q) => q.given) ? 'Nothing else to work out here.' : LEFT[line.op.move] ?? 'What is left?');
   openMargin(w);
 }
 // ---- The work in the margin (margin.js) ----
@@ -99,13 +101,36 @@ export const isWaiting = (w, sheet) => !isFull(sheet, w) && !typedFor(w, sheet);
 function work(w, sheet, change) {
   const before = totalOf(sheet, w);
   change();
+  offerHelp(w, sheet);
   const after = totalOf(sheet, w);
   w.offs = (w.offs ?? []).filter((q) => q.id !== sheet.id);
   if (after !== before) setValue(w, sheet.id, after);
   // When the last line opens, it takes an answer that is in the step already.
   else if (!after && typedFor(w, sheet)) typeAnswer(w, sheet.id, w.vals[sheet.id]);
 }
-/** Types in line i of a sheet: key is a or b for the numbers that are added, and c for what they make. */
+// The last line of a sheet, or undefined until it is open.
+const lastOf = (w, id) => { const now = openLines(sheetsOf(w).find((q) => q.id === id) ?? { lines: [], terms: [] }, w).at(-1); return now?.last ? now.line : undefined; };
+// An answer that can be simplified, such as 30/6, gets a box after it, with its numbers to split and cross out under it.
+// A whole number, or a fraction that is as simple as it gets, goes in the step as it is.
+function offerHelp(w, sheet) {
+  const line = sheet.lines.at(-1);
+  const now = openLines(sheet, w).at(-1);
+  const f = now.last && now.c ? readFraction(line.c) : null;
+  const helps = Boolean(f) && canReduce(f) && !openTiles(w, sheet.id, f);
+  const same = helps && line.f?.n === f.n && line.f.d === f.d;
+  if (!helps && !line.f) return;
+  if (!same) {
+    closeHelp(current(w), sheet.id);
+    Object.assign(line, { f: null, r: '', rn: 0, cut: false });
+  }
+  if (helps) {
+    line.f = f;
+    openHelp(current(w), sheet.id, f);
+    line.cut = isCut(helpOf(current(w), sheet.id));
+  }
+  if (!same) prompt(w);
+}
+/** Types in line i of a sheet: key is a or b for the numbers that are added, c for what they make, and r for that simplified. */
 export const typeWork = (w, sheet, i, key, text) => work(w, sheet, () => typeIn(sheet, i, key, text, w));
 /** Taps number n of those left in line i. */
 export const tapWork = (w, sheet, i, n) => work(w, sheet, () => tapNumber(sheet, i, n, w));
@@ -115,8 +140,10 @@ export function typeAnswer(w, id, text) {
   const sheet = sheetsOf(w).find((q) => q.id === id);
   if (!sheet) return;
   w.offs = (w.offs ?? []).filter((q) => q.id !== id);
-  const last = sheet.lines.length - 1;
-  if (openLines(sheet, w)[last]) typeIn(sheet, last, 'c', text, w);
+  const line = lastOf(w, id);
+  if (!line) return;
+  typeIn(sheet, sheet.lines.length - 1, isSimplifying(line) ? 'r' : 'c', text, w);
+  offerHelp(w, sheet);
 }
 // Checks the margin with the step, all of it at once. What is wrong goes in w.offs, and is marked there and in the step.
 // Work that was left unfinished doesn't matter when the answer was typed straight into the step.
@@ -138,7 +165,7 @@ function checkMargin(w) {
 }
 // Takes back the last thing done in the margin. Returns false if there is nothing.
 function eraseLine(w) {
-  const [last] = sheetsOf(w).flatMap((sheet) => sheet.lines.map((line, i) => ({ sheet, i, n: line.n }))).sort((a, b) => b.n - a.n);
+  const [last] = sheetsOf(w).flatMap((sheet) => sheet.lines.map((line, i) => ({ sheet, i, n: Math.max(line.n, line.rn ?? 0) }))).sort((a, b) => b.n - a.n);
   if (!last?.n) return false;
   let did = false;
   work(w, last.sheet, () => { did = takeBack(last.sheet, last.i, w); });
@@ -262,6 +289,7 @@ export const needsTap = (w) => w.phase === 'place' && !w.hidden && !w.tap && (is
 // Taps the term to turn into 0, or the number to clear. Returns '' or why not.
 function tapFirst(w, id) {
   if (!isSum(w.move) && !targets(w).includes(id)) {
+    if (!amountOf(w, id)) return 'Tap a number that is next to a letter, or under a fraction bar.'; // from a line that is being erased
     const t = termText(amountOf(w, id));
     return w.move === '*' ? `${t} isn\u2019t next to ${w.v} or under a fraction bar. Which number do you want to clear?` : `${t} isn\u2019t next to ${w.v}. Which number is touching ${w.v}?`;
   }
@@ -280,6 +308,11 @@ export function cross(w, one, two) {
   if (why) return why;
   // An answer that could be simpler makes way for what is left.
   const { c } = stage.pairs ? {} : numberAt(stage, one);
+  if (c?.of) {
+    const sheet = sheetsOf(w).find((q) => q.id === c.of);
+    const line = sheet.lines.at(-1);
+    work(w, sheet, () => { if (canReduce(readFraction(line.r) ?? { n: 1, d: 1 })) Object.assign(line, { r: '', rn: 0 }); });
+  }
   if (c && !stage.extra && current(w).simple?.[c.id]) {
     delete current(w).simple[c.id];
     if (canReduce(readFraction(w.vals[c.id]) ?? { n: 1, d: 1 })) typeAnswer(w, c.id, '');
@@ -323,7 +356,8 @@ export function simplifyChoices(w) {
   const line = current(w);
   return SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && !line.simple?.[c.id]).flatMap(({ id }) => {
     const f = readFraction(w.vals[id]);
-    return f && !openTiles(w, id, f) ? [{ id: 'open', kind: id, label: `Simplify ${f.n}/${f.d}`, badge: '\u00f7' }] : [];
+    // In the margin it is offered under where it was typed.
+    return f && canReduce(f) && !lastOf(w, id) ? [{ id: 'open', kind: id, label: `Simplify ${f.n}/${f.d}`, badge: '\u00f7' }] : [];
   }));
 }
 /** Opens the factor boxes for one answer box. */
@@ -370,7 +404,7 @@ function offerSimplify(w) {
   const c = right && cells.find(({ id }) => { const f = readFraction(w.vals[id]); return f && canReduce(f) && !line.simple?.[id]; });
   if (!c) return false;
   const f = readFraction(w.vals[c.id]);
-  if (openTiles(w, c.id, f)) (line.simple ??= {})[c.id] = true; else openSimplify(w, c.id);
+  if (lastOf(w, c.id)) (line.simple ??= {})[c.id] = true; else openSimplify(w, c.id);
   tell(w, `${f.n}/${f.d} is right. Can it be simpler? Tap a number to split it, and cross out what matches.`);
   return true;
 }
@@ -583,7 +617,7 @@ export function stepBack(w) {
   w.offs = [];
   // Work on a fraction is taken back before what was typed before it, and so are the boxes that are open for one.
   const latest = w.phase === 'result' ? current(w).build?.stages.at(-1) : null;
-  const typed = Math.max(0, ...sheetsOf(w).flatMap((q) => q.lines.map((line) => line.n)));
+  const typed = Math.max(0, ...sheetsOf(w).flatMap((q) => q.lines.map((line) => Math.max(line.n, line.rn ?? 0))));
   const onFraction = Boolean(latest && !latest.pairs && (stageOf(w)?.splitting || latest.when?.at(-1) > typed || (latest.extra && (stageOf(w) || !typedFor(w, latest.cells[0])))));
   if (!onFraction && eraseLine(w)) { w.bad = []; prompt(w); return; }
   if (w.phase === 'result') {
@@ -591,6 +625,10 @@ export function stepBack(w) {
     if (latest?.extra && !stageOf(w)) delete current(w).simple;
     if (unbuild(w)) {
       latest.when?.pop();
+      for (const sheet of sheetsOf(w)) {
+        const { f } = sheet.lines.at(-1);
+        if (f) work(w, sheet, () => {});
+      }
       if (!answering(w)) { delete current(w).margin; w.vals = {}; }
       // Closing the factor boxes leaves the fraction as it was typed.
       else if (latest.extra && !build.stages.includes(latest) && !typedFor(w, latest.cells[0])) typeAnswer(w, latest.cells[0].id, latest.typed);

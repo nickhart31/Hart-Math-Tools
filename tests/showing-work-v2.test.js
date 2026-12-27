@@ -377,25 +377,24 @@ test('any fraction can be worked out with the factor boxes, and never has to be'
   const make = (eq, move, by) => { const w = newWork(eq); if (move === 'distribute' || move === 'combine') startMove(w, move); else begin(w, move); if (by) Object.assign(w.vals, { L0: by, R0: by }); if (by) submitStep(w); return w; };
   const cutAll = (w) => { for (let g = 0; g < 20 && stageOf(w); g++) { const c = stageOf(w).cells.flatMap((q) => q.tops.flatMap((_, a) => q.bottoms.map((__, b) => [`${q.id}t${a}`, `${q.id}b${b}`]))); assert.ok(c.some(([a, b]) => cross(w, a, b) === '')); } };
   const shown = (w) => assert.ok(!/undefined|NaN|\[object/.test(JSON.stringify(boardRows(w))));
-  // A typed answer that isn't simplified is right, and gets the boxes once.
-  const w = make({ left: [X(12)], right: [N(18)] }, '/', '12');
+  // Typed in the step before the margin is worked out, 4/12 is right, and it gets the boxes once.
+  const w = make({ left: [X(1), N(1, 2), N(-1, 6)], right: [N(5)] }, 'combine');
+  build(w);
   assert.deepEqual(labels(w), []);
-  typeInstead(w);
-  Object.assign(w.vals, { L0: 'x', R0: '18/12' });
-  assert.deepEqual(labels(w), ['Simplify 18/12']);
+  typeAnswer(w, 'L1', '4/12');
+  assert.deepEqual(labels(w), ['Simplify 4/12']);
   assert.equal(submitStep(w), false);
-  assert.match(w.msg, /18\/12 is right/);
-  assert.match(saySimple(w), /goes into both 18 and 12/);
+  assert.match(w.msg, /4\/12 is right/);
+  assert.match(saySimple(w), /goes into both 4 and 12/);
   hint(w); shown(w);
-  assert.equal(split(w, 'R0t0'), '');
-  Object.assign(stageOf(w).vals, { f0: '3', f1: '6' });
+  assert.equal(split(w, 'L1b0'), '');
+  Object.assign(stageOf(w).vals, { f0: '3', f1: '4' });
   submitStep(w);
   cutAll(w);
   shown(w);
-  assert.deepEqual([w.vals.L0, w.vals.R0], ['x', '']);
-  setValue(w, 'R0', '3/2');
+  assert.equal(w.vals.L1, '');
+  typeAnswer(w, 'L1', '1/3');
   assert.ok(submitStep(w), w.msg);
-  assert.equal(w.phase, 'solved');
   shown(w);
   // 7/4 is simplified already, and Undo closes the boxes.
   const v = make({ left: [X(4)], right: [N(7)] }, '/', '4');
@@ -412,8 +411,9 @@ test('any fraction can be worked out with the factor boxes, and never has to be'
   // Typing it as it is can be kept too.
   const u = make({ left: [X(1, 6), X(1, 2)], right: [N(2)] }, 'combine');
   build(u);
-  setValue(u, 'L0', '4x/6');
+  typeAnswer(u, 'L0', '4x/6');
   submitStep(u);
+  assert.match(u.msg, /4\/6 is right. Can it be simpler/);
   shown(u);
   assert.equal(stageOf(u).cells[0].tops[0].n, 4);
   typeInstead(u);
@@ -524,14 +524,62 @@ test('the small work under the amounts carries into the next line', () => {
   typeLine(u, sheet, 1, '2/6');
   assert.equal(u.vals.R0, '2/6');
   // 2/6 can be simpler, and that is done in the margin too.
+  assert.match(boardRows(u)[0].margin, /data-work="R0:1r".*data-token="R0rt0"/);
   submitStep(u);
-  assert.ok(stageOf(u).extra);
-  assert.ok(!boardRows(u).some((r) => r.side));
-  stepBack(u); // the fraction is still there as it was typed
-  assert.equal(u.vals.R0, '2/6');
+  assert.match(u.msg, /2\/6 is right. Can it be simpler/);
   typeAnswer(u, 'R0', '1/3');
   assert.ok(submitStep(u), u.msg);
   assert.match(plain(boardRows(u)[0].margin).replace(/\s/g, ''), /=56\+\(−36\)=13$/);
+});
+
+test('an answer that can be simplified has a second box after it, and its numbers under it', () => {
+  const start = () => { const w = newWork({ left: [X(1), N(-11, 6)], right: [N(19, 6)] }); clear(w, 'L1', 'R0', '-11/6', '-'); build(w); return [w, sheetsOf(w)[0]]; };
+  const has = (w, what) => boardRows(w)[0].margin.includes(what);
+  const [w, sheet] = start();
+  // What is as simple as it gets goes straight into the step.
+  for (const text of ['5', '7/6', '-3', '30', '30/']) {
+    typeWork(w, sheet, 0, 'c', text);
+    assert.equal(w.vals.R0, text);
+    assert.ok(!has(w, 'R0:0r') && !has(w, 'data-token'), text);
+  }
+  typeWork(w, sheet, 0, 'c', '30/6');
+  assert.equal(w.vals.R0, '30/6');
+  assert.ok(has(w, 'data-work="R0:0r"') && has(w, 'data-token="R0rt0"'));
+  assert.match(w.msg, /can be simplified/);
+  // Typed without splitting anything.
+  typeWork(w, sheet, 0, 'r', '6');
+  assert.equal(w.vals.R0, '6');
+  submitStep(w);
+  assert.match(w.msg, /30\/6 doesn\u2019t simplify to 6/);
+  assert.deepEqual(w.offs.map((q) => q.key), ['r']);
+  stepBack(w);
+  assert.equal(w.vals.R0, '30/6');
+  // Or split and crossed out, and then the box in the step waits for what is left.
+  assert.equal(split(w, 'R0rt0'), '');
+  Object.assign(stageOf(w).vals, { f0: '6', f1: '5' });
+  submitStep(w);
+  assert.equal(cross(w, 'R0rt0', 'R0rb0'), '');
+  assert.deepEqual([w.vals.R0, stageOf(w)], ['', null]);
+  submitStep(w);
+  assert.ok(w.slip && /What is left of 30\/6/.test(w.msg));
+  // Undo takes back one thing at a time.
+  typeAnswer(w, 'R0', '5');
+  assert.equal(sheet.lines[0].r, '5');
+  stepBack(w);
+  assert.equal(w.vals.R0, '');
+  stepBack(w);
+  assert.deepEqual([w.vals.R0, stageOf(w).cells[0].tops.length], ['30/6', 2]);
+  stepBack(w);
+  assert.equal(stageOf(w).cells[0].tops.length, 1);
+  stepBack(w);
+  assert.deepEqual([w.vals.R0, stageOf(w)], ['', null]);
+  assert.ok(!has(w, 'data-token'));
+  // Once it is done, it reads 30/6 = 5.
+  typeWork(w, sheet, 0, 'c', '30/6');
+  typeWork(w, sheet, 0, 'r', '5');
+  assert.ok(submitStep(w), w.msg);
+  assert.equal(lineText(current(w)), 'x = 5');
+  assert.match(plain(boardRows(w)[0].margin), /= 306= 5$/);
 });
 
 test('the circle and arrows appear as the student taps what is distributed', () => {
