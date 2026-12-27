@@ -880,7 +880,7 @@ test('each term is multiplied or divided in the margin, and parentheses stay clo
   assert.match(inPlay(w), /denominators: 4/); // what v4 works out beside the step
   Object.assign(stageOf(w).vals, { L0: '4', L1: '4', R0: '4' });
   goOn(w);
-  assert.match(inPlay(w), /4 \u00b7 14x = \(\+4\)\(\u22123\) = \(\+4\)\(\+7\) = $/);
+  assert.match(inPlay(w), /41 \u00b7 14x = \(\+4\)\(\u22123\) = \(\+4\)\(\+7\) = $/);
   assert.equal(cross(w, 'L0t0', 'L0b1'), '');
   for (const [id, text] of Object.entries({ L0: 'x', L1: '-12', R0: '28' })) typeWork(w, sheetsOf(w).find((q) => q.id === id), 0, 'c', text);
   assert.ok(submitStep(w), w.msg);
@@ -898,6 +898,33 @@ test('each term is multiplied or divided in the margin, and parentheses stay clo
   typeAnswer(v, 'R0', '15/2');
   assert.ok(submitStep(v), v.msg);
   assert.equal(lineText(current(v)), 'x + 3 = 15/2');
+});
+
+test('a whole number that multiplies a fraction is written over 1, and any of the numbers can be split', () => {
+  const w = newWork({ left: [N(3, 16)], right: [X(1, 12)] });
+  begin(w, '*');
+  Object.assign(w.vals, { L0: '12', R0: '12' });
+  submitStep(w);
+  assert.match(boardRows(w)[0].margin, /data-token="L0t0".*data-token="L0t1".*data-token="L0b1"/);
+  assert.match(inPlay(w), /121 \u00b7 316 = /); // 12/1 \u00b7 3/16
+  for (const [id, a, b] of [['L0t0', '4', '3'], ['L0b1', '4', '4']]) {
+    assert.equal(split(w, id), '');
+    Object.assign(stageOf(w).vals, { f0: a, f1: b });
+    submitStep(w);
+  }
+  assert.match(inPlay(w), /4 \u00b7 31 \u00b7 34 \u00b7 4 = /);
+  assert.equal(cross(w, 'L0t0', 'L0b1'), '');
+  assert.equal(cross(w, 'R0t0', 'R0b1'), '');
+  typeAnswer(w, 'L0', '9/4');
+  typeAnswer(w, 'R0', 'x');
+  assert.ok(submitStep(w), w.msg);
+  // With nothing to cancel it is written the same way.
+  const v = newWork({ left: [N(5, 7)], right: [X(3)] });
+  begin(v, '*');
+  Object.assign(v.vals, { L0: '2', R0: '2' });
+  submitStep(v);
+  submitStep(v); // keeps it, after Delta says that it doesn't leave 1x
+  assert.match(inPlay(v), /21 \u00b7 57 = /);
 });
 
 test('longer groups are added two at a time in any order, and the next line opens by itself', () => {

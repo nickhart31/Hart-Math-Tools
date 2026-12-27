@@ -8,7 +8,7 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { columns, current, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { answering, carriedOver, isPrime, matches, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
+import { answering, carriedOver, isPrime, matches, leftOf, mostBoxes, productCell, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { isFull, isPair, joined, openLines, sumText } from './margin.js';
@@ -312,7 +312,7 @@ function splitHtml(w, stage) {
   const { open } = splitSoFar(stage);
   return `<span class="sw-split">${Array.from({ length: mostBoxes(n) }, (_, k) => box(w, `b:f${k}`, `Number ${k + 1} that multiplies to ${n}`, { prefix: k ? '\u00b7' : '', required: true, hidden: k >= open, from: stage.vals, cls: ' sw-small' })).join('')}</span>`;
 }
-// 30/6 as 5 · 6 over 6, or 12 · 1/4: a fraction's numbers to split and to cross out, the same everywhere one is worked
+// 30/6 as 5 · 6 over 6, or 12/1 · 1/4: a fraction's numbers to split and to cross out, the same everywhere one is worked
 // out. Every number keeps its own sign, and minus is one in front of the whole fraction.
 function cutHtml(w, c, stage) {
   const { id } = c;
@@ -325,10 +325,8 @@ function cutHtml(w, c, stage) {
     return [cutting && stage.splitting?.id === spotId ? splitHtml(w, stage) : factorHtml(c, f, spotId, cutting && !stage.splitting, at === 'bottoms')];
   }).join(' \u00b7 ');
   if (c.times) {
-    const part = (of, more = '') => {
-      const plain = c[of === 'by' ? 'by' : 'front'].v.q === 1 && !(of === 't' && c.by.v.q > 1);
-      return (plain ? list('tops', of) : FR(`<span class="sw-together">${list('tops', of)}</span>`, `<span class="sw-together">${list('bottoms', of)}</span>`)) + more;
-    };
+    // A whole number is written over 1, so it is plain what is on the top: 12/1 \u00b7 3/16.
+    const part = (of, more = '') => FR(`<span class="sw-together">${list('tops', of)}</span>`, `<span class="sw-together">${list('bottoms', of)}</span>`) + more;
     return `<span class="sw-part">${c.by.v.p < 0 ? MINUS : ''}${part('by')} \u00b7 ${c.front.v.p < 0 ? `(${MINUS}${part('t', letters)})` : part('t', letters)}</span>`;
   }
   // 3x is 3 · x, so the 3 can be crossed out by itself.
@@ -384,7 +382,8 @@ function lastHtml(w, own, sheet, { a, b }, answer) {
   const stage = stageOf(w);
   const cuts = simplified(own, sheet.id);
   // What is multiplied or divided, with its numbers to split and cross out if they are a fraction.
-  const cell = own.build?.stages.find((q) => !q.extra && q.cells?.some(({ id }) => id === sheet.id))?.cells.find(({ id }) => id === sheet.id);
+  const cell = own.build?.stages.find((q) => !q.extra && q.cells?.some(({ id }) => id === sheet.id))?.cells.find(({ id }) => id === sheet.id)
+    ?? (sheet.how === '*' ? productCell(sheet.id, sheet.id[0], a.t, b.t) : null);
   const plain = ({ t }) => termHtml(t);
   const says = cell ? cutHtml(w, cell, stage) : sheet.how === '/' ? BIG(plain(a), plain(b)) : sumText(sheet, a, b, sheet.how === '*' ? plain : madeHtml);
   const rows = cuts.map((q) => `= ${cutHtml(w, q.cells[0], stage === q ? q : null)}`);
