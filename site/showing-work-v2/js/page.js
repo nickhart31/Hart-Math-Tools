@@ -1,8 +1,7 @@
 // Showing Work v2: the student solves an equation by picking a move and typing each step on the v4
 // chalkboard. The rules are the first version's (../../showing-work/js/work.js). The board, the helpers
-// and the equation settings are v4 Equation Steps' own files, so changes there reach this page too.
-import { makeEquation, readChoices, canCancel } from '../../equation-steps-v4/js/make.js';
-import { equationForm } from '../../equation-steps-v4/js/form.js';
+// and most equation settings are v4 Equation Steps' own files, so changes there reach this page too.
+import { canCancel } from '../../equation-steps-v4/js/make.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { solveSteps } from '../../equation-steps-v4/js/steps.js';
 import { keepSigns, taskFor } from '../../equation-steps-v4/js/coach.js';
@@ -16,6 +15,8 @@ import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js
 import { conclude, current, isolated, newWork, setValue } from '../../showing-work/js/work.js';
 import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
 import { createCross } from './cross.js';
+import { settingsForm } from './form.js';
+import { makeEquation, readChoices } from './make.js';
 import { answerOf, chosen, isDone, tapNumber } from './margin.js';
 import {
   MOVES, askPlace, askSplit, askZero, canRetype, couldSplit, cross, fixStep, isSum, needsTap, openSheet, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitLine, submitStep, swapMove, swapsOf, tally, tapSplits, typeInstead, wantsMargin,
@@ -55,7 +56,7 @@ function firstVisit() {
     return first;
   } catch { return true; }
 }
-equationForm($('equation-options'), settings, 'es', () => { save(); newProblem(); });
+settingsForm($('kind-options'), $('equation-options'), settings, () => { save(); newProblem(); });
 
 /** A switch in the settings that saves itself. */
 function toggle(name, onChange) {

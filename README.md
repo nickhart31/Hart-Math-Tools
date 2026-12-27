@@ -389,6 +389,8 @@ their own kind of work. The format is at the top of `work-board.js`.
 showing-work-v2/
   index.html          the solving screen, laid out like v4 Equation Steps
   css/app.css         the boxes, what can be tapped, the number pad and the printed page, on top of v4's chalkboard.css and app.css
+  js/make.js          no DOM, unit tested: the kind of equation, and the one-step and two-step equations
+  js/form.js          the settings for the kind of equation, above v4's settings for the rest
   js/steps.js         no DOM, unit tested: this version's moves, tapping a term, going on and back, the tally
   js/build.js         no DOM, unit tested: the lines between a move and what is left, as stages the student does
   js/sums.js          no DOM, unit tested: which boxes adding the opposite opens, and how it is written
@@ -403,6 +405,8 @@ showing-work-v2/
 
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
+- **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables
+  on both sides. One-step and two-step also pick their operations, named for what is in the equation: x + 5 = 12 is Add. Longer equations are made by v4.
 - **Tap to choose, type to answer.** In every step the student taps the term they are working on, and types what it makes. Nothing is dragged.
 - **The lines are v4's**, in v4's order: the pairs of a distribution, like terms with every sign, what is added under both sides, the LCD in
   front of every term, a fraction split into numbers that multiply, and what cancels. When v4's lines change, change `build.js` and `view.js` to match.

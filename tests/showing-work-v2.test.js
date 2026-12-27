@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
-import { KINDS, LEVELS, NUMBERS, makeEquation } from '../site/equation-steps-v4/js/make.js';
+import { KINDS, LEVELS, NUMBERS } from '../site/equation-steps-v4/js/make.js';
+import { LONGER, OPERATIONS, makeEquation, operationsIn, readChoices } from '../site/showing-work-v2/js/make.js';
 import { solveSteps, nextMove, solvedState } from '../site/equation-steps-v4/js/steps.js';
 import { termText } from '../site/js/lib/terms.js';
 import { columns, conclude, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
@@ -706,6 +707,51 @@ test('every kind of equation can be solved, with hints all the way', () => {
         }
       }
     }
+  }
+});
+
+test('one-step and two-step equations have the operations that were picked', () => {
+  const picks = [
+    ...['add', 'subtract', 'multiply', 'divide'].map((id) => ['one-step', { one: [id] }, id]),
+    ...['multiply', 'divide'].flatMap((t) => ['add', 'subtract'].map((p) => ['two-step', { times: [t], plus: [p] }, `${t} ${p}`])),
+  ];
+  for (const [kind, ops, want] of picks) {
+    for (const variables of ['one', 'literal']) {
+      for (const { id: level } of LEVELS) {
+        for (const { id: numbers } of NUMBERS) {
+          for (const negatives of ['on', 'off']) {
+            let last = '';
+            for (let i = 0; i < 4; i++) {
+              const eq = makeEquation({ kinds: [kind], ops, variables, level, numbers: [numbers], negatives, answers: i % 2 ? 'any' : 'integers' }, Math.random, last);
+              const has = operationsIn(eq);
+              const about = `${eq.text} (${want}, ${numbers}, ${level})`;
+              // A fraction times x, such as 2x/3, is multiplying.
+              const times = has.times === 'either' && numbers === 'fractions' ? 'multiply' : has.times;
+              assert.equal([times, has.plus].filter(Boolean).join(' '), want, about);
+              assert.equal(eq.solution, 'one', about);
+              if (i % 2 === 0 && variables === 'one') assert.ok(Number.isInteger(eq.answer), about);
+              if (negatives === 'off' && variables === 'one') assert.ok(!/(^|= )\u2212/.test(eq.text) && eq.answer > 0, about);
+              assert.notEqual(eq.text, last);
+              last = eq.text;
+              solveAll(eq);
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+test('settings saved before the kinds were split up still open', () => {
+  const kinds = (list) => readChoices({ kinds: list }).kinds;
+  assert.deepEqual(kinds(['one-step']), ['one-step']);
+  assert.deepEqual(kinds(['one-step', 'two-step']), ['two-step']);
+  assert.deepEqual(kinds(['two-step', 'distribute', 'both-sides']), ['distribute', 'both-sides']);
+  assert.deepEqual(kinds(LONGER.map((k) => k.id)), LONGER.map((k) => k.id));
+  assert.deepEqual(readChoices(null).kinds, ['two-step']);
+  for (const [name, { list }] of Object.entries(OPERATIONS)) {
+    assert.deepEqual(readChoices({ type: 'two-step' }).ops[name], list.map((i) => i.id));
+    assert.deepEqual(readChoices({ ops: { [name]: ['nope', list[1].id] } }).ops[name], [list[1].id]);
   }
 });
 
