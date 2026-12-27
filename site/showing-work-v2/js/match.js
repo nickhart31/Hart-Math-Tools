@@ -14,6 +14,8 @@ const isLcd = (line, by) => {
 export function v4Step(line, v) {
   const { op } = line;
   const st = { L: line.L, R: line.R };
+  // v4 never combines beside two sets of parentheses: it distributes first.
+  if (op.move === 'combine' && SIDES.some((s) => line[s].filter((t) => t.k === 'g').length > 1)) return null;
   if (op.move === 'distribute' || op.move === 'combine') return makeStep(st, v, { id: op.move });
   const [l, r] = SIDES.map((s) => op.cells[s]);
   if (l.length !== 1 || r.length !== 1 || !sameTerm(l[0].t, r[0].t)) return null;

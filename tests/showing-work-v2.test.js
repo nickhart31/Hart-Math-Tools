@@ -927,6 +927,14 @@ test('a whole number that multiplies a fraction is written over 1, and any of th
   assert.match(inPlay(v), /21 \u00b7 57 = /);
 });
 
+test('like terms can be combined beside two sets of parentheses', () => {
+  const w = newWork({ left: [N(4), N(2), X(3)], right: [G(-10, [X(1), N(6)]), G(2, [X(1), N(1)])] });
+  startMove(w, 'combine');
+  build(w, () => boardRows(w));
+  assert.ok(fill(w, { L0: '6' }), w.msg);
+  assert.equal(boardRows(w)[0].title, 'Combine like terms');
+});
+
 test('longer groups are added two at a time in any order, and the next line opens by itself', () => {
   const eq = { left: [X(1), N(13), N(2), X(8), N(-80)], right: [N(7)] };
   const w = inMargin(eq);
