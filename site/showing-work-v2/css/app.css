@@ -10,6 +10,8 @@
 .v4-oprow .es-expr.sw-side { padding-top: 0.1rem; }
 .sw-hang > .sw-col { justify-self: start; } /* what is added runs away from the = sign, not into it */
 .sw-hang-l > .sw-col { justify-self: end; }
+.sw-out-r > .sw-col:last-child { justify-self: start; } /* the same for what is left, at the outside end of its side */
+.sw-out-l > .sw-col:first-child { justify-self: end; }
 
 /* The boxes. */
 .sw-slot { display: inline-flex; align-items: center; gap: 0.1em; }
@@ -72,6 +74,7 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-of-n { --own: var(--v4-n); }
 .v4-prod.sw-of-x, .v4-prod.sw-of-n, .sw-set :is(.sw-of-x, .sw-of-n), .sw-box:is(.sw-of-x, .sw-of-n) { color: var(--own); }
 .sw-box:is(.sw-of-x, .sw-of-n):not([aria-invalid]) { border-color: var(--own); }
+.sw-col > span > .sw-join { margin-right: 0.3em; }
 .v4-side .sw-tile, .v4-side .sw-box { white-space: nowrap; }
 .sw-own.v4-side { font-size: 0.85em; opacity: 1; }
 .sw-own.v4-side .es-expr { max-width: none; } /* three fractions stay inside their line */
@@ -81,8 +84,8 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 #moves [data-move='+'] .v4-key { width: auto; padding: 0 0.45rem; border-radius: 999px; white-space: nowrap; }
 .sw-slot[hidden] { display: none; }
 
-/* "Show your work": the arithmetic behind a step, in the margin beside it (js/margin.js). A problem that will need it has
-   room for it from the start (.sw-room), so the algebra never moves over. It takes no height: page.js makes room below. */
+/* "Show your work": the arithmetic behind a step, in the margin beside it (js/margin.js). There is room for it from
+   the start (.sw-room), so the algebra never moves over. It takes no height: page.js makes room below. */
 @media screen and (min-width: 641px) {
   .sw-room.es-board.es-no-notes { grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1.5fr) minmax(12.5rem, 35%); }
   .sw-room.es-no-notes > .es-l { grid-column-start: 1; }

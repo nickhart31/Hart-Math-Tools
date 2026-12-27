@@ -424,8 +424,10 @@ showing-work-v2/
   under the fractions the whole time (`canType` in `build.js`), with the minus of a negative fraction already written: each term after dividing, a
   number times a fraction when clearing or distributing, and any fraction typed as an answer, such as 18/12, all use
   the same factor boxes (`cutHtml` in `view.js`). A right answer that isn't simplified is offered them once.
-- **What is added** is worked out in small side work under the stacked amounts, −14 − 2 = −16
-  (`scratchWork` in `build.js`). What the student types there carries into the next line.
+- **Under both sides**, the pair that makes 0 is crossed out, and the next line opens under the bar with the 0 already in it and a box for each term
+  that changed (`carriedOver` in `build.js`, `resultSide` in `view.js`). The arithmetic is in the margin: 24 + (−24) = 0, already done, and then
+  −6 + (−24) = with a box (`scratchWork` in `build.js`). It is written the way it was done, so Subtract has −6 − 24. If the margin goes, the side work under
+  the amounts has to come back.
 - **Multiplying and dividing** start with a tap on the number to clear: the one next to the variable, or the bottom of a fraction (`needsTap`). Then
   a box opens for the whole side: in front of it, with parentheses, or under one fraction line. Any number can be typed, except 0. With more
   than one term on a side, the student then types it for every term. A move that doesn't leave 1x is explained once, with a button for the
@@ -433,13 +435,14 @@ showing-work-v2/
 - **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.
-- **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms* for
-  every group. With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as
+- **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms*, *Add
+  the opposite* and *Subtract*, for every group or term that needs adding up. With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as
   soon as a line is filled in. On the last line only two numbers are left, so they are written already. Its answer and the box in the step always say the same,
   whichever one is typed in (`typeWork` and `typeAnswer` in `steps.js`). Nothing is checked until the step is: one press checks every line and box
   (`checkMargin`), and marks all that is wrong. Changing a number that a later line used empties that line's answer. It is optional: unfinished work
-  is left out once the step is right. The step's note goes above it, and it stays
-  when the notes are closed. A problem that will need it has room for it from the start (`wantsMargin`), and it takes no height of its own
+  is left out once the step is right. Fractions with different bottoms are written over the same one first, with a box for each top and bottom (a line with
+  `over`). An answer there that can be simplified, such as 2/6, gets its factor boxes in the margin too (`lastHtml` in `view.js`). The step's note goes above it, and it stays
+  when the notes are closed. There is room for it from the start of a problem (`sw-room`), and it takes no height of its own
   (`fitMargins` in `page.js`), so the algebra doesn't move. On a phone it is under the step. To give another step this space, make its sheets in
   `openMargin` in `steps.js`: a sheet is the terms to add and the id of the box the answer goes in.
 - **Finished work stays put:** each step has a heading, the line it starts from, what is written under both sides, and what is left. A row

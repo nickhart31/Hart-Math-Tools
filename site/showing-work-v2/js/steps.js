@@ -31,7 +31,6 @@ const tell = (w, msg, tone = '') => { w.msg = msg; w.tone = tone; };
 
 const PROMPTS = {
   one: 'What number is hiding in front of the parentheses?',
-  common: 'Write the fractions with the same bottom number.',
   sign: 'Is the answer positive or negative? Tap the \u00b1.',
   cut: 'Cross out what cancels: tap one, then its match.',
 };
@@ -74,31 +73,17 @@ function prompt(w) {
 }
 // ---- The work in the margin (margin.js) ----
 
-/** Every group of like terms has a space to add it up in. */
-const MANY = 2;
+// Every group of like terms has a space to add it up in, and so does each term that something was added to or subtracted from.
 function openMargin(w) {
   const line = current(w);
-  if (w.phase !== 'result' || stageOf(w) || line.margin || line.op.move !== 'combine') return;
-  const common = line.build?.stages.find((q) => q.kind === 'common');
-  line.margin = line.op.groups.filter((g) => g.idx.length >= MANY).map(({ side: s, idx }) => {
-    const id = s + idx[0];
-    const terms = idx.map((i) => line[s][i]);
-    // Fractions that were written over the same bottom are added that way.
-    const texts = common?.work.some((q) => q.id === id) ? terms.map((t, n) => `${t.v.p < 0 ? MINUS : ''}${common.vals[`${id}${n}n`]}/${common.vals[`${id}${n}d`]}`) : [];
-    return sumSheet(id, terms, terms[0].k === 'n' ? texts : []);
-  });
+  if (w.phase !== 'result' || stageOf(w) || line.margin) return;
+  if (line.op.move === 'combine') line.margin = line.op.groups.map(({ side: s, idx }) => sumSheet(s + idx[0], idx.map((i) => line[s][i])));
+  else if (isSum(line.op.move)) line.margin = scratchWork(line).filter((q) => !q.given).map((q) => sumSheet(q.id, q.terms, line.op.move));
 }
-export const sheetsOf = (w) => (w.phase === 'result' && !stageOf(w) ? current(w).margin ?? [] : []);
+export const sheetsOf = (w) => (w.phase === 'result' && (!stageOf(w) || stageOf(w).extra) ? current(w).margin ?? [] : []);
 const typedFor = (w, sheet) => String(w.vals[sheet.id] ?? '').trim();
 /** Whether the work of a sheet still has something to fill in, and its box in the step is empty. */
 export const isWaiting = (w, sheet) => !isFull(sheet, w) && !typedFor(w, sheet);
-/** Whether a problem will have work in the margin, so there can be room for it from the start and nothing moves over. */
-export function wantsMargin(w) {
-  return w.lines.some((line) => SIDES.some((s) => {
-    const kinds = expand(line[s]).filter((t) => !isZero(t)).map((t) => t.k);
-    return kinds.some((k) => k !== 'g' && kinds.filter((q) => q === k).length >= MANY);
-  }));
-}
 // Does something in the margin. The answer of the last line goes in its box in the step at once, right or wrong.
 function work(w, sheet, change) {
   const before = totalOf(sheet, w);
@@ -287,7 +272,7 @@ export function cross(w, one, two) {
       // What is left goes in the box in place of the fraction.
       const [{ id }] = stage.cells;
       (current(w).simple ??= {})[id] = true;
-      w.vals[id] = '';
+      typeAnswer(w, id, '');
     }
     nextStage(w);
   }
@@ -328,7 +313,7 @@ export function simplifyChoices(w) {
 export function openSimplify(w, id) {
   const line = current(w);
   const f = readFraction(w.vals[id]);
-  if (f) openTyped(line, id, { ...f, minus: f.minus || minusFor(line, id) }); else openPair(line, id);
+  if (f) openTyped(line, id, { ...f, minus: f.minus || minusFor(line, id) }, w.vals[id]); else openPair(line, id);
   w.bad = [];
   prompt(w);
 }
@@ -576,14 +561,23 @@ function unplace(w) {
 export function stepBack(w) {
   w.slip = false;
   w.offs = [];
-  if (eraseLine(w)) { w.bad = []; prompt(w); return; }
+  // A fraction that is being simplified, or was and has nothing typed after it yet, is taken back before the lines above it.
+  const latest = w.phase === 'result' ? current(w).build?.stages.at(-1) : null;
+  const simplifying = latest?.extra && (stageOf(w) || !typedFor(w, latest.cells[0]));
+  if (!simplifying && eraseLine(w)) { w.bad = []; prompt(w); return; }
   if (w.phase === 'result') {
-    delete current(w).margin;
+    if (!simplifying) delete current(w).margin;
     const { build } = current(w);
     const extra = Boolean((stageOf(w) ?? build?.stages.at(-1))?.extra);
     if (extra && !stageOf(w)) delete current(w).simple;
     const was = stageOf(w);
-    if (unbuild(w)) { Object.assign(w, { vals: extra || (was?.kind === 'cut' && was === stageOf(w)) ? w.vals : {}, bad: [] }); prompt(w); return; }
+    if (unbuild(w)) {
+      // Closing the factor boxes leaves the fraction as it was typed.
+      if (simplifying && build.stages.at(-1) !== latest && latest.typed && !typedFor(w, latest.cells[0])) typeAnswer(w, latest.cells[0].id, latest.typed);
+      Object.assign(w, { vals: extra || (was?.kind === 'cut' && was === stageOf(w)) ? w.vals : {}, bad: [] });
+      prompt(w);
+      return;
+    }
   }
   if (w.phase === 'result' && current(w).vals?.place) { retype(w); return; }
   if (w.phase === 'place' && canRetype(w)) { unplace(w); return; }
