@@ -66,7 +66,6 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-still { display: inline-flex; align-items: center; justify-content: center; opacity: 0.75; } /* waiting while a fraction is simplified */
 .sw-small { --box: 1.7em; }
 .sw-box.sw-each, .v4-mult .sw-box.sw-each { --box: 1.5em; color: inherit; }
-.v4-res .sw-box { margin-top: 0.25em; }
 .es-stack .v4-prodrow .es-expr.sw-under { display: inline-block; } /* after its own = sign */
 .es-stack .v4-prodrow .sw-under > .sw-col + .sw-col { margin-left: 0.35em; }
 /* A group of like terms, its box and its work in the margin. */
@@ -78,7 +77,6 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .v4-side .sw-tile, .v4-side .sw-box { white-space: nowrap; }
 .sw-own.v4-side { font-size: 0.85em; opacity: 1; }
 .sw-own.v4-side .es-expr { max-width: none; } /* three fractions stay inside their line */
-.v4-prodrow.es-eq.sw-res { padding-bottom: 2em; } /* as tall as the boxes under the products */
 .es-frac .sw-box { margin: 0.12em 0; }
 #choices[hidden] { display: none; }
 #moves [data-move='+'] .v4-key { width: auto; padding: 0 0.45rem; border-radius: 999px; white-space: nowrap; }

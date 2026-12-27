@@ -126,12 +126,17 @@ function multiplyStages(line, op) {
   return [...(SIDES.some((s) => line[s].length > 1) ? [spreadStage(line, op)] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
 }
 
+// The fractions to cancel in the margin, if there are any.
+function cutStage(cells) {
+  const list = cells.filter(Boolean);
+  return list.some(canCut) ? [{ kind: 'cut', cells: list, log: [] }] : [];
+}
 /** The in-between work for the move that was just made on a line, or null if there is none. */
 export function makeBuild(line) {
   const { op } = line;
   if (line.issue) return null; // found when the work is checked at the end
   let stages = [];
-  if (op.move === 'distribute') stages = [...oneStage(line), shareStage(line)];
+  if (op.move === 'distribute') stages = [...oneStage(line), shareStage(line), ...cutStage(SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' ? t.items.map((_, j) => pairCell(line, `${s}${i}_${j}`)) : []))))];
   else if (op.move === 'combine') {
     const groups = op.groups.map(({ side, idx }) => ({ s: side, idx }));
     stages = [{ kind: 'like', groups, picked: [], found: [] }];
@@ -148,6 +153,11 @@ export function makeBuild(line) {
 export function stageOf(w) {
   const b = w.phase === 'result' ? current(w).build : null;
   return b?.stages[b.at] ?? null;
+}
+/** Whether the answers of a step can be typed, now or once a fraction is worked out. */
+export function answering(w) {
+  const stage = stageOf(w);
+  return w.phase === 'result' && (!stage || (stage.kind === 'cut' && !stage.pairs));
 }
 /** Goes on to the next stage. */
 export function nextStage(w) { current(w).build.at++; }
@@ -316,8 +326,8 @@ function openExtra(line, cell, typed) {
 export function openTyped(line, id, { minus, n, d, letters }, text) {
   openExtra(line, { id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, sign: minus ? '-' : '', asksSign: minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] }, text);
 }
-/** The number outside times a term inside, when either is a fraction, or null. */
-export function pairCell(line, id) {
+// The number outside times a term inside, when either is a fraction, or null.
+function pairCell(line, id) {
   const [, s, i, j] = /^([LR])(\d+)_(\d+)$/.exec(id) ?? [];
   const g = s && line.op.move === 'distribute' ? line[s][i] : null;
   if (!g || g.k !== 'g') return null;
@@ -325,11 +335,11 @@ export function pairCell(line, id) {
   const { front, rest } = splitTerm(g.items[j]);
   return by.k !== 'n' || front.k !== 'n' || by.v.d || front.v.d || isZero(front) || (by.v.q === 1 && front.v.q === 1) ? null : timesCell(id, s, by, front, rest);
 }
-export const openPair = (line, id) => openExtra(line, pairCell(line, id), false);
 /** Whether what is left can be typed while there are fractions to split: always, except in the middle of a split. */
 export const canType = (stage) => Boolean(stage) && stage.kind === 'cut' && !stage.pairs?.length && !stage.extra && !stage.splitting;
 /** Whether the \u2212 of an answer is written in front of its box, since it is in front of the fraction above it. */
 export function minusFor(line, id) {
+  if (line.op.move === 'distribute') return false; // the signs are in the margin, and the student works out the one of the answer
   const c = line.build?.stages.find((q) => !q.extra && q.cells?.some((r) => r.id === id))?.cells.find((r) => r.id === id);
   return Boolean(c) && (c.times ? (c.front.v.p < 0) !== (c.by.v.p < 0) : c.sign === '-');
 }

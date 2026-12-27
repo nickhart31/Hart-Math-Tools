@@ -414,7 +414,9 @@ showing-work-v2/
   type its opposite, and to subtract, they type the term itself, with its sign. They see −65 + 65 = 0, or 24 − 24 = 0. Then a box opens on the other side (`sums.js`), under the like term or at the end. The opposite of 6 is written + (−6), and
   Delta says it is the same as subtracting 6. Subtracting −65 is written − (−65), the same as adding 65. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
 - **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
-  draws the circle and one arrow at a time. After the last arrow, the pairs are written under it, with a box under each one.
+  draws the circle and one arrow at a time. After the last arrow, the pairs are written under it, and the next line under that with a box for each pair (`pairsSide` and
+  `expandedSide` in `view.js`). What each pair makes is worked out in the margin: (−10)(−24) = with a box, in the pair's color. A wrong sign gets its
+  reason (`askOff` in `margin.js`). When the number outside or inside is a fraction, its numbers can be split and crossed out there.
 - **Combining** opens with the plain equation, with nothing around its terms. Tapping a term circles it (x terms) or boxes it (numbers), and tapping it
   again lets go (`pick` in `build.js`). Next checks the group (`checkPicked`): terms that aren't alike can be picked together, and Delta then says why
   they don't go together. It asks for the next group until there are none left. Then the ( + ) line is written under it, and the next line under
@@ -436,7 +438,7 @@ showing-work-v2/
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.
 - **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms*, *Add
-  the opposite* and *Subtract*, for every group or term that needs adding up. With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as
+  the opposite* and *Subtract*, for every group or term that needs adding up, and beside *Distribute* for every pair (`askSheet`). With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as
   soon as a line is filled in. On the last line only two numbers are left, so they are written already. Its answer and the box in the step always say the same,
   whichever one is typed in (`typeWork` and `typeAnswer` in `steps.js`). Nothing is checked until the step is: one press checks every line and box
   (`checkMargin`), and marks all that is wrong. Changing a number that a later line used empties that line's answer. It is optional: unfinished work

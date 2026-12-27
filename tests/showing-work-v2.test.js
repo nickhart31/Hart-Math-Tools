@@ -292,11 +292,11 @@ test('the pairs are written once everything is tapped, and x is +1x when a numbe
   tapAll(w);
   assert.equal(stageOf(w), null);
   fill(w, { L0_0: '-10x', L0_1: '240' });
-  assert.deepEqual(written(w), ['−10(x−24)=5', '(−10)(+1x)−10x+(−10)(−24)+240=5', '−10x+240=5']);
+  assert.deepEqual(written(w), ['−10(x−24)=5', '(−10)(+1x)+(−10)(−24)=5', '−10x+240=5']);
   const v = newWork({ left: [{ ...G(2, [X(1), N(2)]), m: 'a' }], right: [N(5)], solveFor: 'x' });
   startMove(v, 'distribute');
   tapAll(v);
-  assert.match(plain(boardRows(v).at(-1).l), /\(\+x\)/); // beside a letter it stays x
+  assert.match(plain(boardRows(v).at(-2).l), /\(\+x\)/); // beside a letter it stays x
 });
 
 test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
@@ -421,9 +421,9 @@ test('any fraction can be worked out with the factor boxes, and never has to be'
   assert.equal(lineText(current(u)), '2x/3 = 2');
   // Distributing a fraction: 2/3 \u00b7 6 before it is multiplied.
   const d = make({ left: [{ ...G(2, [X(6), N(9)]), v: { p: 2, q: 3 } }], right: [N(10)] }, 'distribute');
-  build(d);
-  assert.deepEqual(labels(d), ['Use factors on 2/3 \u00b7 6', 'Use factors on 2/3 \u00b7 9']);
-  openSimplify(d, 'L0_0');
+  tapAll(d);
+  assert.deepEqual(labels(d), []); // the numbers are ready to split and cross out, in the margin
+  assert.match(boardRows(d)[0].margin, /data-token="L0_0t1".*data-work="L0_0:0c"/);
   shown(d);
   cutAll(d);
   fill(d, { L0_0: '4x', L0_1: '6' });
@@ -820,6 +820,41 @@ test('two like terms are added in the margin, and the answer is in its box as it
   assert.ok(submitStep(w), w.msg);
   assert.equal(lineText(current(w)), '2x + 10 = \u221212');
   assert.match(plain(boardRows(w)[0].margin), /Your work9x \u2212 7x = 2x\u22127 \+ 17 = 10/);
+});
+
+test('each pair is multiplied in the margin, signs and all', () => {
+  const w = newWork({ left: [N(2), G(-10, [X(1), N(-24)])], right: [N(5)] });
+  startMove(w, 'distribute');
+  tapAll(w);
+  const [xs, ns] = sheetsOf(w);
+  assert.match(inPlay(w), /\(\u221210\)\(\+1x\) = \(\u221210\)\(\u221224\) = $/);
+  assert.match(plain(boardRows(w).at(-1).l), /^2\+\+$/); // 2 + [ ] + [ ], right under the pairs
+  const says = (sheet, text, re) => { typeLine(w, sheet, 0, text); assert.equal(w.vals[sheet.id], text); submitStep(w); assert.match(w.msg, re); assert.ok(!w.slip); };
+  typeLine(w, ns, 0, '240');
+  says(xs, '-10', /\(\u221210\)\(\+1x\) doesn\u2019t make \u221210\. The x is multiplied too/);
+  says(xs, '10x', /different signs make a negative/);
+  typeLine(w, xs, 0, '-10x');
+  says(ns, '-240', /the same signs make a positive/);
+  says(ns, '34', /Multiply the numbers/);
+  typeLine(w, ns, 0, '240');
+  assert.ok(submitStep(w), w.msg);
+  assert.equal(lineText(current(w)), '2 \u2212 10x + 240 = 5');
+  assert.match(plain(boardRows(w)[0].margin), /\(\u221210\)\(\+1x\) = \u221210x\(\u221210\)\(\u221224\) = 240$/);
+  // With a fraction, Undo takes back whatever was done last, and keeps the rest.
+  const v = newWork({ left: [{ ...G(-2, [X(6), N(9)]), v: { p: -2, q: 3 } }], right: [N(10)] });
+  startMove(v, 'distribute');
+  tapAll(v);
+  const [, nine] = sheetsOf(v);
+  typeLine(v, nine, 0, '-6');
+  assert.equal(cross(v, 'L0_0t1', 'L0_0b0'), '');
+  stepBack(v);
+  assert.deepEqual([v.vals.L0_1, stageOf(v).log.length], ['-6', 0]);
+  stepBack(v);
+  assert.deepEqual([v.vals.L0_1, stageOf(v).kind], ['', 'cut']);
+  typeAnswer(v, 'L0_0', '-4x');
+  typeAnswer(v, 'L0_1', '-6');
+  assert.ok(submitStep(v), v.msg);
+  assert.equal(lineText(current(v)), '\u22124x \u2212 6 = 10');
 });
 
 test('longer groups are added two at a time in any order, and the next line opens by itself', () => {
