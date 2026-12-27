@@ -106,10 +106,7 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-mtiles { display: inline-flex; flex-wrap: wrap; gap: 0.5em; font-size: 1.25em; color: var(--es-ink); }
 .sw-mtiles .sw-tile { margin: 0; padding: 0 0.35em; line-height: 1.5; }
 .sw-made { font-weight: 700; color: var(--own); }
-/* Its answer on the way to its box, and the box it went in. */
-.sw-flying { --v4-x: #a8d8ff; --v4-n: #ffc98a; position: fixed; z-index: 30; pointer-events: none; font-family: 'EsChalk', 'Segoe Print', cursive; line-height: 1.3; white-space: nowrap; }
-.sw-box.sw-copied { border: 2px solid var(--own); background: rgba(255, 255, 255, 0.28); }
-.sw-box.sw-coming { color: transparent; }
+.sw-past .sw-mask { display: none; }
 
 /* The step to look at again, when the work is checked at the end. */
 .sw-bad .es-expr { background: rgba(255, 90, 90, 0.22); box-shadow: 0 0 0 0.25em rgba(255, 90, 90, 0.22); border-radius: 4px; }

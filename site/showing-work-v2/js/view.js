@@ -11,7 +11,7 @@ import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { canType, isPrime, matches, minusFor, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
-import { KEYS, chosen, isDone, isPair, left, sumText } from './margin.js';
+import { isFull, isPair, openLines, sumText } from './margin.js';
 import { MOVES, amounts, isSum, needsTap, opposite, sheetsOf } from './steps.js';
 import { canClear, doneText, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
@@ -411,25 +411,26 @@ const madeHtml = ({ t, text }) => {
   return d ? sign + FR(n, d) : termHtml(t);
 };
 const BOXES = { a: 'First number', b: 'Second number', c: 'What they make' };
-/** The work in the margin beside a step: the lines that are done, the numbers left to tap, and the open line. */
+/** The open lines of a sheet: the numbers left to tap, and the boxes. On the last line the two numbers are written already. */
+export function sheetLines(w, sheet) {
+  return openLines(sheet, w).map(({ line, last, pool, at, a, b }, i) => {
+    const id = `${sheet.id}:${i}`;
+    const box = (key) => `<input class="sw-box" type="text" data-work="${id}${key}" value="${esc(line[key])}" aria-label="${BOXES[key]}"${(w.offs ?? []).some((q) => q.id === sheet.id && q.i === i && q.key === key) ? ' aria-invalid="true"' : ''} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+    if (last) return `<p class="sw-mrow">${sumText(sheet, a, b, madeHtml)} = ${box('c')}</p>`;
+    const tiles = pool.map((n, k) => `<button type="button" class="sw-tile" data-num="${id}:${k}" aria-pressed="${at.a === k || at.b === k}" aria-label="${esc(n.text)}">${madeHtml(n)}</button>`).join('');
+    return `<p class="sw-mask">${i ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${box('a')} + ${box('b')} = ${box('c')}</p>`;
+  });
+}
+/** The work in the margin beside a step: boxes to type in, or once the step is done, the lines that were written. */
 function marginHtml(w, line, active) {
-  const open = active ? sheetsOf(w) : [];
-  const sheets = (active ? open : line.margin ?? []).filter((q) => active || q.rows.length);
+  const sheets = active ? sheetsOf(w) : (line.margin ?? []).filter((q) => isFull(q, w));
   if (!sheets.length) return '';
   return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${sheets.map((q) => {
-    const done = isDone(q);
-    const rows = q.rows.map((r, i) => {
-      const last = done && i === q.rows.length - 1;
-      return `<p class="sw-mrow">${sumText(q, r.a, r.b, madeHtml)} = <span${last ? ` class="sw-made ${ofKind(q.k, w.v)}" data-made="${q.id}"` : ''}>${madeHtml(r.c)}</span></p>`;
-    }).join('');
+    const rows = active ? sheetLines(w, q).map((html, i) => `<div class="sw-mline" data-line="${q.id}:${i}">${html}</div>`)
+      : openLines(q, w).map(({ last, a, b, c }) => `<p class="sw-mrow">${sumText(q, a, b, madeHtml)} = <span${last ? ` class="sw-made ${ofKind(q.k, w.v)}"` : ''}>${madeHtml(c)}</span></p>`);
     // A longer group is named, so it is plain which work goes with which. A pair names itself.
     const name = isPair(q) || sheets.length < 2 ? '' : `<p class="sw-mfor">${signsDropped(q.terms.map(({ t }) => t))}</p>`;
-    if (!active || done) return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows}</div>`;
-    const on = Object.values(chosen(q, w));
-    const tiles = left(q).map((n, i) => `<button type="button" class="sw-tile" data-num="${q.id}:${i}" aria-pressed="${on.includes(i)}" aria-label="${esc(n.text)}">${madeHtml(n)}</button>`).join('');
-    const [a, b, c] = KEYS.map((key) => `<input class="sw-box" type="text" data-work="${q.id}:${key}" value="${esc(q.cur[key])}" aria-label="${BOXES[key]}" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">`);
-    if (isPair(q)) return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}"><p class="sw-mrow">${sumText(q, ...q.terms, madeHtml)} = ${c}</p></div>`;
-    return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows}<p class="sw-mask">${q.rows.length ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${a} + ${b} = ${c}</p></div>`;
+    return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows.join('')}</div>`;
   }).join('')}`;
 }
 

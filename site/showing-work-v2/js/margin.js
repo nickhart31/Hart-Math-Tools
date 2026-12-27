@@ -1,48 +1,32 @@
 // The "Show your work" space in the margin beside a step, for the arithmetic behind the algebra. The student adds two
-// numbers at a time, in any order, and the last answer goes into its box in the step. It is always optional.
+// numbers at a time, in any order, and the last answer is copied into its box in the step as it is typed. It is always
+// optional, and nothing in it is checked until the step is.
 // No DOM here, so the tests can run it in Node. steps.js says which steps have it, view.js draws it, and page.js
 // handles the typing.
 //
-// A sheet is the work for one box of the step: { id, k, terms, rows, cur }.
+// A sheet is the work for one box of the step: { id, k, terms, lines }.
 //   id     the box its answer goes in, such as R1
 //   k      what the terms count: 'n' for numbers, 'x' for x terms
 //   terms  what is added: { t, text } each, where text is how it is written on the board (3/6 stays 3/6)
-//   rows   the lines that are done: { a, b, c } of those, and n, which says what order they were done in
-//   cur    what is typed in the open line: { a, b, c } as text
-// With only two terms there is nothing to choose, so the line is written already and only what they make is typed.
+//   lines  one for each time two are added: { a, b, c } as they were typed, or picked in the case of a and b. link says
+//          which number a and b came from, so they follow it when it changes. sum is what c was typed for, and n says
+//          when the line was last changed.
+// A line opens once the one before it is filled in, right or wrong. On the last line only two numbers are left, so they
+// are written already and only what they make is typed. With two terms, that is the only line.
 import { MINUS, add, clean, isZero, makeTerm, minusTerm, rat, readings, sameTerm, termText } from '../../js/lib/terms.js';
 
-const EMPTY = { a: '', b: '', c: '' };
-export const KEYS = Object.keys(EMPTY);
+const SPOTS = ['a', 'b'];
 /** A sheet to add up terms that are alike. texts: how each one is written, when that isn't how it is usually written. */
 export function sumSheet(id, terms, texts = []) {
-  const sheet = { id, k: terms[0].k, terms: terms.map((t, i) => ({ t, text: texts[i] ?? termText(t) })), rows: [] };
-  sheet.cur = fresh(sheet);
-  return sheet;
+  return {
+    id, k: terms[0].k,
+    terms: terms.map((t, i) => ({ t, text: texts[i] ?? termText(t) })),
+    lines: terms.slice(1).map(() => ({ a: '', b: '', c: '', link: {}, sum: '', n: 0 })),
+  };
 }
 export const isPair = (sheet) => sheet.terms.length === 2;
-const fresh = (sheet) => (isPair(sheet) ? { a: sheet.terms[0].text, b: sheet.terms[1].text, c: '' } : { ...EMPTY });
-
 const has = (text) => Boolean(String(text ?? '').trim());
-export const started = (sheet) => (isPair(sheet) ? !sheet.rows.length && has(sheet.cur.c) : KEYS.some((key) => has(sheet.cur[key])));
-const sum = (sheet, a, b) => makeTerm(sheet.k, add(a.v, b.v));
-
-/** What is still to be added: the numbers that no line has used, and what the lines made. */
-export function left(sheet) {
-  const pool = [...sheet.terms];
-  for (const { a, b, c } of sheet.rows) {
-    const at = Math.min(...[a, b].map((q) => take(pool, q.t)));
-    pool.splice(at, 0, c);
-  }
-  return pool;
-}
-function take(pool, t) {
-  const at = pool.findIndex((q) => sameTerm(q.t, t));
-  if (at >= 0) pool.splice(at, 1);
-  return at;
-}
-export const isDone = (sheet) => left(sheet).length === 1;
-export const answerOf = (sheet) => termText(left(sheet)[0].t);
+export const touched = (sheet) => sheet.lines.some((line) => ['a', 'b', 'c'].some((key) => has(line[key])));
 
 // Reads what was typed. For x terms, the numbers in front of them can be added without writing the x.
 function read(sheet, text, w) {
@@ -51,24 +35,90 @@ function read(sheet, text, w) {
   if (!t) return null;
   return t.k === 'n' && sheet.k !== 'n' && !isZero(t) ? { t: { k: sheet.k, v: t.v }, short: true } : { t, short: false };
 }
+const written = (t, text) => ({ t, text: /^[-\u2212]?\d+\/\d+$/.test(text.trim()) ? text.trim().replace('-', MINUS) : termText(t) });
 
-/** Which of the numbers left are in the open line: { a, b }, as places in left(sheet). */
-export function chosen(sheet, w) {
-  const pool = left(sheet);
-  const at = {};
-  for (const key of ['a', 'b']) {
-    const t = has(sheet.cur[key]) && read(sheet, sheet.cur[key], w)?.t;
-    const n = t ? pool.findIndex((q, i) => i !== at.a && sameTerm(q.t, t)) : -1;
-    if (n >= 0) at[key] = n;
+/**
+ * The lines that are open: { line, last, pool, at, a, b, c } each. pool is what is left to add ({ t, text, from }), at says
+ * where a and b are in it, and a, b and c are { t, text }, or undefined when they are missing or don't fit.
+ */
+export function openLines(sheet, w) {
+  const out = [];
+  let pool = sheet.terms.map((q, i) => ({ ...q, from: `t${i}` }));
+  for (const [i, line] of sheet.lines.entries()) {
+    const last = i === sheet.lines.length - 1;
+    const at = last ? { a: 0, b: 1 } : {};
+    if (!last) {
+      for (const key of SPOTS) {
+        if (!has(line[key])) continue;
+        const free = (test) => pool.findIndex((q, n) => n !== at.a && test(q));
+        const linked = line.link[key] ? free((q) => q.from === line.link[key]) : -1;
+        const typed = linked < 0 && read(sheet, line[key], w);
+        const n = linked >= 0 ? linked : typed ? free((q) => sameTerm(q.t, typed.t)) : -1;
+        if (n >= 0) at[key] = n;
+      }
+    }
+    const [a, b] = SPOTS.map((key) => pool[at[key]]);
+    const c = has(line.c) ? read(sheet, line.c, w) : null;
+    out.push({ line, last, pool, at, a, b, c: c && { ...written(c.t, line.c), short: c.short } });
+    if (!a || !b || !c) break;
+    const rest = pool.filter((_, n) => n !== at.a && n !== at.b);
+    rest.splice(Math.min(at.a, at.b), 0, { ...written(c.t, line.c), from: `l${i}` });
+    pool = rest;
   }
-  return at;
+  return out;
 }
-/** Puts a number that is left in the open line, or takes it out again. */
-export function tapNumber(sheet, n, w) {
-  const at = chosen(sheet, w);
-  const on = Object.keys(at).find((key) => at[key] === n);
-  if (on) { sheet.cur[on] = ''; return; }
-  sheet.cur[has(sheet.cur.a) ? 'b' : 'a'] = left(sheet)[n].text;
+/** What is typed as the answer of the whole sheet, or '' while its last line isn't open. */
+export function totalOf(sheet, w) {
+  const { last, line } = openLines(sheet, w).at(-1);
+  return last ? line.c : '';
+}
+export const isFull = (sheet, w) => { const { last, c } = openLines(sheet, w).at(-1); return Boolean(last && c); };
+
+const sumOf = ({ a, b }) => (a && b ? `${a.text}|${b.text}` : '');
+/** After a change: numbers that came from a line follow it, and an answer that was typed for other numbers goes away. */
+function settle(sheet, w) {
+  for (let i = 0; i < sheet.lines.length; i++) {
+    const now = openLines(sheet, w)[i];
+    if (!now) return;
+    for (const key of now.last ? [] : SPOTS) {
+      const from = now[key]?.from;
+      if (from && from === now.line.link[key] && !sameTerm(read(sheet, now.line[key], w).t, now[key].t)) now.line[key] = now[key].text;
+    }
+    if (has(now.line.c) && now.line.sum !== sumOf(now)) now.line.c = '';
+  }
+}
+/** Types in a line: key is a, b or c. */
+export function typeIn(sheet, i, key, text, w) {
+  const line = sheet.lines[i];
+  line[key] = text;
+  line.n = w.typed = (w.typed ?? 0) + 1;
+  if (key !== 'c') delete line.link[key];
+  const now = openLines(sheet, w)[i];
+  if (!now) return;
+  if (key === 'c') line.sum = sumOf(now);
+  else if (now[key]) line.link[key] = now[key].from;
+  // An answer that was there before its two numbers were belongs to them.
+  if (key !== 'c' && !line.sum) line.sum = sumOf(now);
+  settle(sheet, w);
+}
+/** Puts a number that is left in a line, or takes it out again. */
+export function tapNumber(sheet, i, n, w) {
+  const line = sheet.lines[i];
+  const { pool, at } = openLines(sheet, w)[i];
+  const on = SPOTS.find((key) => at[key] === n);
+  const key = on ?? (has(line.a) ? 'b' : 'a');
+  typeIn(sheet, i, key, on ? '' : pool[n].text, w);
+  if (!on) line.link[key] = pool[n].from; // of two numbers that are the same, the one that was tapped
+}
+/** Takes back a line: its answer, and after that the numbers in it. Returns false if there was nothing. */
+export function takeBack(sheet, i, w) {
+  const line = sheet.lines[i];
+  const { n } = line;
+  if (has(line.c)) typeIn(sheet, i, 'c', '', w);
+  else if (has(line.a) || has(line.b)) Object.assign(line, { a: '', b: '', link: {}, sum: '' });
+  else return false;
+  line.n = has(line.a) || has(line.b) ? n : 0;
+  return true;
 }
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
@@ -81,56 +131,43 @@ export function sumText(sheet, a, b, write = (q) => q.text) {
   if (!isPair(sheet) || add(a.t.v, b.t.v).p <= 0) return `${write(a)} + (${write(b)})`;
   return `${write(a)} ${MINUS} ${write({ t: minusTerm(b.t), text: b.text.replace(/^[-\u2212]/, '') })}`;
 }
+export const makes = (sheet, { a, b }) => makeTerm(sheet.k, add(a.t.v, b.t.v));
 
-/**
- * Checks the open line. Returns { msg: '' } and starts the next line if it works, or { msg, key }: what is wrong, and
- * which box it is in. Only a line that is checked as it is typed is told that its answer is off.
- */
-export function checkLine(sheet, w) {
-  const { cur } = sheet;
-  const wrong = (key, msg) => ({ msg, key });
-  const pool = left(sheet);
+// What is wrong with an open line, as { key, msg, slip }, or null. slip: it isn't finished, or can't be read, so it isn't
+// a wrong answer. Only work that is checked at each step is told that an answer is off.
+function lineOff(sheet, now, w) {
+  const { line, last, pool, at } = now;
+  const off = (key, msg, slip = true) => ({ key, msg, slip });
   const what = sheet.k === 'n' ? 'numbers' : 'terms';
-  if (!has(cur.a) && !has(cur.b)) return wrong('a', `Pick two ${what} to add: tap them, or type them in.`);
-  const got = {};
-  for (const key of ['a', 'b']) {
-    if (!has(cur[key])) return wrong(key, 'What are you adding to it? Tap it, or type it in.');
-    got[key] = read(sheet, cur[key], w);
-    if (!got[key]) return wrong(key, `I can\u2019t read \u201c${cur[key].trim()}\u201d. Type one of the ${what} that are left.`);
-    const { t } = got[key];
-    const at = pool.findIndex((q, i) => i !== got.a?.at && sameTerm(q.t, t));
-    if (at >= 0) { got[key].at = at; continue; }
-    const other = pool.find((q) => sameTerm(q.t, minusTerm(t)));
-    if (key === 'b' && sameTerm(t, got.a.t)) return wrong(key, `There is only one ${termText(t)} left to add.`);
-    if (other) return wrong(key, `The sign goes with it: that one is ${other.text}, not ${termText(t)}.`);
-    return wrong(key, `${termText(t)} isn\u2019t one of the ${what} left. You still have ${list(pool.map((q) => q.text))} to add.`);
-  }
-  const [a, b] = [pool[got.a.at], pool[got.b.at]];
-  const says = sumText(sheet, a, b);
-  if (!has(cur.c)) return wrong('c', `What does ${says} make?`);
-  const c = read(sheet, cur.c, w);
-  if (!c) return wrong('c', `I can\u2019t read \u201c${cur.c.trim()}\u201d. Type what ${says} makes.`);
-  const short = got.a.short && got.b.short;
-  const letter = termText({ k: sheet.k, v: rat(1) });
-  const made = sum(sheet, a.t, b.t);
-  if (w.mode === 'step') {
-    if (!sameTerm(c.t, made)) {
-      const signs = Math.sign(a.t.v.p) === Math.sign(b.t.v.p);
-      return wrong('c', `${says} doesn\u2019t make ${termText(c.t)}. ${signs ? 'Both have the same sign, so add them and keep the sign.' : 'They have different signs, so find how far apart they are, and keep the sign of the one that is further from 0.'}`);
+  if (!last) {
+    if (!has(line.a) && !has(line.b)) return off('a', `Pick two ${what} to add: tap them, or type them in.`);
+    for (const key of SPOTS) {
+      if (!has(line[key])) return off(key, 'What are you adding to it? Tap it, or type it in.');
+      if (now[key]) continue;
+      const got = read(sheet, line[key], w);
+      if (!got) return off(key, `I can\u2019t read \u201c${line[key].trim()}\u201d. Type one of the ${what} that are left.`);
+      const { t } = got;
+      const other = pool.find((q) => sameTerm(q.t, minusTerm(t)));
+      if (key === 'b' && now.a && sameTerm(t, pool[at.a].t)) return off(key, `There is only one ${termText(t)} left to add.`);
+      if (other) return off(key, `The sign goes with it: that one is ${other.text}, not ${termText(t)}.`);
+      return off(key, `${termText(t)} isn\u2019t one of the ${what} left. You still have ${list(pool.map((q) => q.text))} to add.`);
     }
-    if (c.short && !short) return wrong('c', `${says} is still made of ${letter} terms, so ${letter} goes with the ${termText(c.t).replace(letter, '')} too.`);
   }
-  const written = (t, text) => ({ t, text: /^[-\u2212]?\d+\/\d+$/.test(text.trim()) ? text.trim().replace('-', MINUS) : termText(t) });
-  sheet.rows.push({ a, b, c: written(c.t, cur.c) });
-  sheet.cur = fresh(sheet);
-  return { msg: '' };
+  const says = sumText(sheet, now.a, now.b);
+  if (!has(line.c)) return off('c', `What does ${says} make?`);
+  if (!now.c) return off('c', `I can\u2019t read \u201c${line.c.trim()}\u201d. Type what ${says} makes.`);
+  if (w.mode !== 'step') return null;
+  const [a, b] = [now.a.t, now.b.t];
+  if (!sameTerm(now.c.t, makes(sheet, now))) {
+    const signs = Math.sign(a.v.p) === Math.sign(b.v.p);
+    return off('c', `${says} doesn\u2019t make ${termText(now.c.t)}. ${signs ? 'Both have the same sign, so add them and keep the sign.' : 'They have different signs, so find how far apart they are, and keep the sign of the one that is further from 0.'}`, false);
+  }
+  const letter = termText({ k: sheet.k, v: rat(1) });
+  const short = !last && SPOTS.every((key) => read(sheet, line[key], w)?.short);
+  if (now.c.short && !short) return off('c', `${says} is still made of ${letter} terms, so ${letter} goes with the ${termText(now.c.t).replace(letter, '')} too.`);
+  return null;
 }
-
-/** Takes back the open line, or opens the last line that was done again. Returns false if there is nothing to take back. */
-export function takeBack(sheet) {
-  if (started(sheet)) { sheet.cur = fresh(sheet); return true; }
-  const row = sheet.rows.pop();
-  if (!row) return false;
-  sheet.cur = { a: row.a.text, b: row.b.text, c: row.c.text };
-  return true;
+/** Everything wrong in a sheet, at most one thing in a line: { i, key, msg, slip } each. */
+export function checkSheet(sheet, w) {
+  return openLines(sheet, w).flatMap((now, i) => { const off = lineOff(sheet, now, w); return off ? [{ i, ...off }] : []; });
 }
