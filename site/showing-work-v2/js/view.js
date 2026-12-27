@@ -6,9 +6,9 @@
 // which rows are new and have the chalk write only those. A row with live has boxes in it.
 import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, sideText, termBody, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
-import { SIDES, columns, current, opNote, resultCells } from '../../showing-work/js/work.js';
+import { columns, current, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { answering, canType, carriedOver, isPrime, matches, minusFor, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
+import { answering, carriedOver, isPrime, matches, leftOf, mostBoxes, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { isFull, isPair, joined, openLines, sumText } from './margin.js';
@@ -141,14 +141,15 @@ function wholeSide(w, line, s, { placing }) {
 }
 // What every term is multiplied or divided by: a box, or what was typed in it.
 const spreadBox = (w, stage, id, by, label) => (stage ? box(w, `b:${id}`, label, { required: true, from: stage.vals, cls: ' sw-each' }) : settled(by, ' sw-each'));
+// The terms of a side that something is done to: all of them, without a 0 beside others.
+const termsOf = (line, s) => line[s].map((t, i) => ({ t, id: s + i })).filter(({ t }) => !isZero(t) || line[s].length < 2);
 // 3x/3 + 24/3: every term over what both sides are divided by.
-function eachOver(w, line, s, stage) {
+function eachOver(w, line, s, n, stage) {
   const by = line.op.cells[s][0].t;
-  return `<span class="es-expr">${line[s].map((t, i) => {
-    if (isZero(t) && line[s].length > 1) return '';
-    const minus = t.v.p < 0;
-    return `<span class="sw-part">${i ? ` ${minus ? MINUS : '+'} ` : minus ? MINUS : ''}${BIG(termBody(size(t), HTML), spreadBox(w, stage, s + i, termHtml(by), `Under ${termText(t)}, ${sideName(s)} side`))}</span>`;
-  }).join('')}</span>`;
+  return spaced(n, s, termsOf(line, s).map(({ t, id }, j) => ({
+    join: t.v.p < 0 ? MINUS : '+',
+    html: BIG(`<span class="${ofTerm(t, w.v)}">${termHtml(j ? size(t) : t)}</span>`, spreadBox(w, stage, id, termHtml(by), `Under ${termText(t)}, ${sideName(s)} side`)),
+  })));
 }
 
 function startSide(w, line, s, n, state) {
@@ -221,6 +222,8 @@ function groupsSide(w, line, s) {
 // A group of like terms, its box in the next line and its work in the margin are one color: blue for the variable's
 // terms, as their circles are, and orange for the rest, as their boxes are.
 const ofKind = (k, v) => (hasLetter(k, v) ? 'sw-of-x' : 'sw-of-n');
+// A term that is multiplied or divided, in that color. Parentheses stay closed, so they have none.
+const ofTerm = (t, v) => (t.k === 'g' ? '' : `sw-term ${ofKind(t.k, v)}`);
 // The terms of a side in columns, with the signs between them in columns of their own.
 const spaced = (n, s, terms) => side(`${n}${s}u`, terms.map(({ join, html }, i) => (i ? col(2 * i - 1, join) : '') + col(2 * i, html)).join(''), ' sw-under');
 // (8x − 3x) + (−5 + 12): the same line without the signs it doesn't need.
@@ -236,20 +239,23 @@ function pairsSide(w, line, s, n) {
     ? { join: '+', html: `<span class="v4-prod ${ofKind(timesTerm(f, u).k, w.v)}"><span class="sw-together">${[f, withOne(u, f)].map((q) => `(${filledSpot(signed(q))})`).join('')}</span></span>` }
     : { join: t.v.p < 0 ? MINUS : '+', html: termHtml(i ? size(t) : t) })));
 }
-// −10x + 240: the next line, with a box under each pair, or what was typed there.
-function expandedSide(w, line, s, n, after) {
-  return spaced(n, s, opened(line, s).map(({ t, f, u, id }, i) => {
-    if (after) t = after[i];
-    if (!f) return { join: t.v.p < 0 ? MINUS : '+', html: termHtml(i ? size(t) : t) };
-    const kind = ofKind(timesTerm(f, u).k, w.v);
-    if (!after) return { join: i ? joinHtml(w, id) : '', html: box(w, id, `${termText(f)} times ${termText(u)}, ${sideName(s)} side`, { required: true, cls: ` ${kind}` }) };
-    return { join: t.v.p < 0 ? MINUS : '+', html: settled(`<span class="${kind}">${termHtml(i ? size(t) : t)}</span>`) };
+// −10x + 240, or x + 8: the next line, with a box right under each thing that was multiplied or divided, or what was typed there.
+function nextSide(w, line, s, n, after) {
+  return spaced(n, s, resultCells(line, s).map((c, i) => {
+    // 1x is written, and then x.
+    const t = after ? (line.op.move === '/' && isX(after[i], w.v) ? { ...after[i], one: true } : after[i]) : c.term;
+    if (!c.ask) return { join: t.v.p < 0 ? MINUS : '+', html: termHtml(i ? size(t) : t) };
+    const kind = ofKind(c.term.k, w.v);
+    if (after) return { join: t.v.p < 0 ? MINUS : '+', html: settled(`<span class="${kind}">${termHtml(i ? size(t) : t)}</span>`) };
+    const from = line[s][c.i];
+    const label = from.k === 'g' && !c.factor ? `${termText(factorOf(from))} times ${termText(from.items[c.id.split('_')[1]])}` : c.factor ? 'What is in front of the parentheses' : `What is left of ${termText(from)}`;
+    return { join: i ? joinHtml(w, c.id) : '', html: box(w, c.id, `${label}, ${sideName(s)} side`, { required: true, cls: ` ${kind}`, suffix: c.factor ? `(${sideHtml(c.factor.items)})` : '' }) };
   }));
 }
-// The terms of a side once its parentheses are opened: { t }, or { f, u, id } for a number and the term it multiplies.
-const opened = (line, s) => line[s].flatMap((t, i) => (t.k === 'g' ? t.items.map((u, j) => ({ f: factorOf(t), u, id: `${s}${i}_${j}` })) : isZero(t) && line[s].length > 1 ? [] : [{ t }]));
+// The terms of a side once its parentheses are opened: { t }, or { f, u } for a number and the term it multiplies.
+const opened = (line, s) => line[s].flatMap((t, i) => (t.k === 'g' ? t.items.map((u) => ({ f: factorOf(t), u })) : isZero(t) && line[s].length > 1 ? [] : [{ t }]));
 // The + in front of a box, unless it is the first of its side. It goes away for a negative (page.js does that as it is typed).
-const joinHtml = (w, id, first = 1, minus = false) => (first && !minus ? `<span class="sw-join${isMinus(w.vals[id]) ? ' sw-later' : ''}" data-join="${id}">+</span>` : '');
+const joinHtml = (w, id) => `<span class="sw-join${isMinus(w.vals[id]) ? ' sw-later' : ''}" data-join="${id}">+</span>`;
 // 5x + 7: the next line, with a box under each group, or what was typed there. The + in front of a box goes away for a
 // negative, so it reads 2x − 7 and not 2x + −7 (page.js does that as it is typed).
 function combinedSide(w, line, s, n, after) {
@@ -271,22 +277,21 @@ export const isMinus = (text) => /^\s*[-\u2212]/.test(text ?? '');
 const everySign = (line) => line.build.stages.find((q) => q.kind === 'like').groups.some((g) => canDropSigns(g.idx.map((i) => line[g.s][i])));
 
 // Every term over what both sides are divided by, or next to what they are multiplied by.
-function denSide(w, line, s, stage = null) {
+function denSide(w, line, s, n, stage = null) {
   const by = line.op.cells[s][0]?.t;
   if (!by) return plainSide(line[s]);
   // −x over −1 is written −1x over −1.
   const one = (t, i) => (line.one === s + i || (t.k !== 'n' && t.v.p === -1 && t.v.q === 1 && by.v.p === -1) ? '1' : '') + termBody(size(t), HTML);
   if (line.op.move === '/') return `<span class="es-expr">${BIG(`<span class="sw-together">${line[s].map((t, i) => (i ? ` ${t.v.p < 0 ? MINUS : '+'} ` : t.v.p < 0 ? MINUS : '') + one(t, i)).join('')}</span>`, settled(termHtml(by)))}</span>`;
   // As on the v4 board: 6 · 2/3 for a fraction, and (+6)(−5) for the rest.
-  return `<span class="es-expr">${line[s].map((t, i) => {
-    const id = s + i;
-    if (isZero(t) && line[s].length > 1) return '';
+  return spaced(n, s, termsOf(line, s).map(({ t, id }, j) => {
     const dotted = t.v.q > 1 && !t.v.d && t.k !== 'g' && by.v.p > 0 && by.v.q === 1;
     const front = `<span class="v4-mult">${spreadBox(w, stage, id, dotted || by.v.q > 1 ? termHtml(by) : signed(by), `In front of ${termText(t)}, ${sideName(s)} side`)}</span>`;
     const letters = t.k === 'n' || t.k === 'g' ? '' : termHtml(makeTerm(t.k, rat(1)));
-    if (dotted) return `<span class="sw-part">${i ? ` ${t.v.p < 0 ? MINUS : '+'} ` : t.v.p < 0 ? MINUS : ''}${front}\u00b7${FR(Math.abs(t.v.p), t.v.q)}${letters}</span>`;
-    return `<span class="sw-part">${i ? ' + ' : ''}(${front})(${line.one === id ? `${MINUS}1${termHtml(size(t))}` : t.k === 'g' ? termHtml(t) : signed(withOne(t, by))})</span>`;
-  }).join('')}</span>`;
+    const own = (html) => `<span class="${ofTerm(t, w.v)}">${html}</span>`;
+    if (dotted) return { join: t.v.p < 0 ? MINUS : '+', html: `<span class="sw-together">${!j && t.v.p < 0 ? MINUS : ''}${front}\u00b7${own(FR(Math.abs(t.v.p), t.v.q) + letters)}</span>` };
+    return { join: '+', html: `<span class="sw-together">(${front})(${own(line.one === id ? `${MINUS}1${termHtml(size(t))}` : t.k === 'g' ? termHtml(t) : signed(withOne(t, by)))})</span>` };
+  }));
 }
 
 // A number on the top or the bottom, crossed out once it has been: what is left of it goes beside it, small.
@@ -308,8 +313,8 @@ function splitHtml(w, stage) {
   return `<span class="sw-split">${Array.from({ length: mostBoxes(n) }, (_, k) => box(w, `b:f${k}`, `Number ${k + 1} that multiplies to ${n}`, { prefix: k ? '\u00b7' : '', required: true, hidden: k >= open, from: stage.vals, cls: ' sw-small' })).join('')}</span>`;
 }
 // 30/6 as 5 · 6 over 6, or 12 · 1/4: a fraction's numbers to split and to cross out, the same everywhere one is worked
-// out. i is where the term is on its side. signs: each number of a product keeps its own.
-function cutHtml(w, c, stage, i = 0, signs = false) {
+// out. Every number keeps its own sign, and minus is one in front of the whole fraction.
+function cutHtml(w, c, stage) {
   const { id } = c;
   const cutting = stage?.kind === 'cut' && stage.cells.includes(c);
   const letters = c.rest.k === 'n' ? '' : c.rest.k === 'g' ? `(${sideHtml(c.rest.items)})` : termHtml(c.rest);
@@ -324,62 +329,36 @@ function cutHtml(w, c, stage, i = 0, signs = false) {
       const plain = c[of === 'by' ? 'by' : 'front'].v.q === 1 && !(of === 't' && c.by.v.q > 1);
       return (plain ? list('tops', of) : FR(`<span class="sw-together">${list('tops', of)}</span>`, `<span class="sw-together">${list('bottoms', of)}</span>`)) + more;
     };
-    if (signs) return `<span class="sw-part">${c.by.v.p < 0 ? MINUS : ''}${part('by')} \u00b7 ${c.front.v.p < 0 ? `(${MINUS}${part('t', letters)})` : part('t', letters)}</span>`;
-    const minus = (c.front.v.p < 0) !== (c.by.v.p < 0);
-    return `<span class="sw-part">${i ? (minus ? ` ${MINUS} ` : ' + ') : minus ? MINUS : ''}${part('by')}\u00b7${part('t', letters)}</span>`;
-  }
-  let sign = '';
-  if (c.asksSign) {
-    const bad = w.bad.includes(`b:${id}s`);
-    const now = { '+': '+', '-': MINUS }[c.sign] ?? '\u00b1';
-    sign = stage?.kind === 'sign' ? `<button type="button" class="sw-spot sw-signspot" data-sign="${id}"${bad ? ' aria-invalid="true"' : ''} aria-label="The sign: ${{ '+': 'plus', '-': 'minus' }[c.sign] ?? 'not chosen'}. Press to change it">${now}</button>` : c.sign ? filledSpot(now, ' sw-signspot') : '';
+    return `<span class="sw-part">${c.by.v.p < 0 ? MINUS : ''}${part('by')} \u00b7 ${c.front.v.p < 0 ? `(${MINUS}${part('t', letters)})` : part('t', letters)}</span>`;
   }
   // 3x is 3 · x, so the 3 can be crossed out by itself.
   const top = [list('tops'), letters].filter(Boolean).join(' \u00b7 ');
-  return `<span class="sw-part">${i ? (sign ? ' ' : ' + ') : ''}${sign}${BIG(`<span class="sw-together">${top}</span>`, list('bottoms'))}</span>`;
-}
-function workSide(w, line, s, stage) {
-  const { op } = line;
-  const by = op.cells[s][0].t;
-  const { cells } = line.build.stages.find((q) => !q.extra && (q.kind === 'cut' || q.kind === 'sign'));
-  return `<span class="es-expr">${line[s].map((t, i) => {
-    if (isZero(t) && line[s].length > 1) return '';
-    const c = cells.find((q) => q.id === s + i);
-    if (c) return cutHtml(w, c, stage, i);
-    const made = op.move === '/' ? `${t.v.p < 0 ? MINUS : ''}${BIG(termBody(size(t), HTML), termHtml(by))}` : `<span class="v4-mult">(${signed(by)})</span>(${t.k === 'g' ? termHtml(t) : signed(t)})`;
-    return `<span class="sw-part">${i ? ' + ' : ''}${made}</span>`;
-  }).join('')}</span>`;
+  const minus = (t) => (t?.v.p < 0 ? `<span class="sw-sign">${MINUS}</span>` : '');
+  return `<span class="sw-part">${c.minus ? MINUS : ''}${BIG(`<span class="sw-together">${minus(c.front)}${top}</span>`, minus(c.by) + list('bottoms'))}</span>`;
 }
 const isX = (t, v) => t.k === v && t.v.p === t.v.q;
 // What is left, with boxes where the student types it, or as it was typed.
-// typed: whether it was typed in boxes on this row, which it then takes up the room of.
-function resultSide(w, line, s, n, after, typed = false) {
-  if (line.op.move === 'combine') return combinedSide(w, line, s, n, after);
-  if (line.op.move === 'distribute') return expandedSide(w, line, s, n, after);
+function resultSide(w, line, s, n, after) {
   const cells = resultCells(line, s);
+  if (line.op.move === 'combine') return combinedSide(w, line, s, n, after);
   // A side that came out as nothing but zeros, or whose parentheses were opened, has its own terms.
   if (after && after.length !== cells.length) return side(`${n}${s}`, across(sideHtml(after)));
-  if (after && line.op.move === '/') after = after.map((t) => (isX(t, w.v) ? { ...t, one: true } : t)); // 1x, and then x
-  if (after && !typed && !isSum(line.op.move)) return plainSide(after); // closed up, with no gap where a term was
-  const at = {};
+  if (!isSum(line.op.move)) return nextSide(w, line, s, n, after);
   // Under both sides, what makes 0 and what has nothing above it are written already.
-  const known = isSum(line.op.move) ? carriedOver(line) : {};
+  const known = carriedOver(line);
+  const at = {};
   cells.forEach((c, j) => {
+    const kind = c.term ? ofKind(c.term.k, w.v) : '';
     let html;
-    // Next to the = or its sign, so there is no gap there once the box is gone.
-    const minus = minusFor(line, c.id);
-    const kind = c.factor || !c.term ? '' : ofKind(c.term.k, w.v);
-    const cls = c.factor || (after && s === 'L' && !minus && j === 0 && cells.length === 1) ? ' sw-end' : minus || (after && (s === 'R' || j)) ? ' sw-start' : '';
-    if (after && typed && c.ask && !c.factor && !(c.id in known)) {
+    if (after && c.ask && !(c.id in known)) {
+      // Next to the = or its sign, so there is no gap there once the box is gone.
+      const cls = s === 'L' && cells.length === 1 ? ' sw-end' : s === 'R' || j ? ' sw-start' : '';
       const t = after[j];
-      const text = settled(`<span class="${kind}">${termHtml(minus || j ? size(t) : t)}</span>`, cls);
-      html = minus && t.v.p < 0 ? `<span class="sw-slot"><span class="sw-sign">${MINUS}</span>${text}</span>` : j ? `<span class="sw-join">${t.v.p < 0 ? MINUS : '+'}</span>${text}` : text;
+      const text = settled(`<span class="${kind}">${termHtml(j ? size(t) : t)}</span>`, cls);
+      html = j ? `<span class="sw-join">${t.v.p < 0 ? MINUS : '+'}</span>${text}` : text;
     } else if (after) html = termHtml(after[j], j === 0);
     else if (!c.ask || c.id in known) html = termHtml(c.term, j === 0);
-    else {
-      const from = c.factor ? 'What is in front of the parentheses' : `What is left${line[s][c.i] && line[s][c.i].k !== 'g' ? ` of ${termText(line[s][c.i])}` : ''}`;
-      html = joinHtml(w, c.id, j, minus) + box(w, c.id, `${from}, ${sideName(s)} side${minus ? ', after the minus' : ''}`, { required: true, cls: `${cls} ${kind}`, prefix: minus ? MINUS : '', suffix: c.factor ? `(${sideHtml(c.factor.items)})` : '' });
-    }
+    else html = (j ? joinHtml(w, c.id) : '') + box(w, c.id, `What is left${line[s][c.i] ? ` of ${termText(line[s][c.i])}` : ''}, ${sideName(s)} side`, { required: true, cls: ` ${kind}` });
     (at[c.i] ??= []).push(`<span>${html}</span>`);
   });
   return side(`${n}${s}`, Object.entries(at).map(([i, list]) => col(Number(i), list.join(' '), list.length > 1 ? ' sw-many' : '')).join(''), ` sw-out sw-out-${s.toLowerCase()}`);
@@ -404,9 +383,10 @@ const simplified = (line, id) => (line.build?.stages ?? []).filter((q) => q.extr
 function lastHtml(w, own, sheet, { a, b }, answer) {
   const stage = stageOf(w);
   const cuts = simplified(own, sheet.id);
-  // What is multiplied, with its numbers to split and cross out if one is a fraction.
+  // What is multiplied or divided, with its numbers to split and cross out if they are a fraction.
   const cell = own.build?.stages.find((q) => !q.extra && q.cells?.some(({ id }) => id === sheet.id))?.cells.find(({ id }) => id === sheet.id);
-  const says = sheet.how === '*' && cell ? cutHtml(w, cell, stage, 0, true) : sumText(sheet, a, b, sheet.how === '*' ? ({ t }) => termHtml(t) : madeHtml);
+  const plain = ({ t }) => termHtml(t);
+  const says = cell ? cutHtml(w, cell, stage) : sheet.how === '/' ? BIG(plain(a), plain(b)) : sumText(sheet, a, b, sheet.how === '*' ? plain : madeHtml);
   const rows = cuts.map((q) => `= ${cutHtml(w, q.cells[0], stage === q ? q : null)}`);
   if (!cuts.includes(stage)) rows.push(`= ${answer}`);
   if (!(isPair(sheet) && sheet.lines[0].over)) rows.splice(0, 1, ...(cuts.length ? [says, rows[0]] : [`${says} ${rows[0]}`]));
@@ -426,13 +406,13 @@ export function sheetLines(w, sheet, own = current(w)) {
   });
 }
 /** The work in the margin beside a step: boxes to type in, or once the step is done, the lines that were written. */
-function marginHtml(w, line, active, { placing }) {
+function marginHtml(w, line, active, { placing }, lcd) {
   const sheets = active ? sheetsOf(w) : (line.margin ?? []).filter((q) => isFull(q, w));
   // The pair that makes 0 was worked out under the term, so it is written here with nothing left to type.
   const zeros = placing ? (w.zero && w.mode === 'step' ? [[termAt(w, w.tap), opposite(w)]] : []) : line.op && isSum(line.op.move) ? scratchWork(line).filter((q) => q.given).map((q) => q.terms) : [];
-  if (!sheets.length && !zeros.length) return '';
+  if (!sheets.length && !zeros.length && !lcd) return '';
   const zero = zeros.map((terms) => `<div class="sw-sheet"><p class="sw-mrow">${zeroHtml(terms, line.op?.move ?? w.move)}</p></div>`).join('');
-  return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${zero}${sheets.map((q) => {
+  return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${lcd ? `<div class="sw-sheet"><p class="sw-mlcd">${lcd}</p></div>` : ''}${zero}${sheets.map((q) => {
     const rows = active ? sheetLines(w, q).map((html, i) => `<div class="sw-mline" data-line="${q.id}:${i}">${html}</div>`)
       : openLines(q, w).map(({ line: own, last, a, b, c }) => own.over ? overHtml(q, (key) => esc(own[key]))
         : last ? lastHtml(w, line, q, { a, b }, `<span class="sw-made ${ofKind(q.k, w.v)}">${madeHtml(c)}</span>`) : `<p class="sw-mrow">${sumText(q, a, b, madeHtml)} = <span>${madeHtml(c)}</span></p>`);
@@ -463,19 +443,12 @@ function buildRows(w, line, n, stage, add) {
     if (everySign(line)) add('signs', { kind: 'eq', prod: true, ...both((s) => groupsSide(w, line, s)) });
     add('groups', { kind: 'eq', prod: true, ...both((s) => sumsSide(w, line, s, n)) });
   }
-  if (op.move === '/' || op.move === '*') {
-    const spread = stage?.kind === 'spread' ? stage : null;
-    // A long line goes on two rows on a phone.
-    const prod = op.move === '*' && line.L.length + line.R.length > 3;
-    // With one term on each side, 4(x/4) = 4(7) above it says the same.
-    const long = line.L.length + line.R.length > 2;
-    if (op.move === '/') {
-      add('whole', { kind: 'eq', ...both((s) => denSide(w, line, s)) });
-      if (long && op.cells.L[0] && op.cells.R[0]) add('over', { kind: 'eq', prod: line.L.length + line.R.length > 3, live: Boolean(spread), ...both((s) => eachOver(w, line, s, spread)) });
-    } else if (long) add('den', { kind: 'eq', prod, live: Boolean(spread), ...both((s) => denSide(w, line, s, spread)) });
-    const live = Boolean(stage && !stage.extra);
-    if ((has('cut') || has('sign')) && !spread) add('work', { kind: 'eq', prod, live, ...both((s) => workSide(w, line, s, stage)) });
-  }
+  if (op.move !== '/' && op.move !== '*') return;
+  const spread = stage?.kind === 'spread' ? stage : null;
+  const count = line.L.length + line.R.length;
+  if (op.move === '/') add('whole', { kind: 'eq', ...both((s) => denSide(w, line, s, n)) });
+  // With one term on each side, 4(x/4) = 4(7) above it says the same. A long line goes on two rows on a phone.
+  if (count > 2 && op.cells.L[0] && op.cells.R[0]) add('each', { kind: 'eq', prod: count > 3, live: Boolean(spread), ...both((s) => (op.move === '/' ? eachOver : denSide)(w, line, s, n, spread)) });
 }
 
 const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '*': 'Multiply both sides', '/': 'Divide both sides' };
@@ -499,11 +472,14 @@ export function boardRows(w, check = null) {
     const add = (name, row) => rows.push({ key: `${n}:${name}`, part, ...row });
     const next = w.lines[n + 1];
     const own = active || line.issue ? null : v4Step(line, w.v); // the same step on the v4 board
+    // The multiples v4 lists for the number that clears every fraction, as soon as both sides are multiplied by it.
+    const clear = own ?? (active && w.phase === 'result' && !line.issue ? v4Step(line, w.v) : null);
+    const lcd = clear?.id === 'clear' ? sideWork(clear)?.wide : '';
     add(`head:${isSum(move) ? '+-' : move}`, {
       kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
       title: active || !line.op.cells ? own?.title ?? ACTIVE[move] : own && !isSum(move) ? own.title : opNote(line.op),
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
-      margin: marginHtml(w, line, active, state),
+      margin: marginHtml(w, line, active, state, lcd),
       summary: active ? '' : (!isSum(move) && own?.summary) || summaryFor(line),
     });
     const whole = ['*', '/'].includes(move) && !(active && w.hidden);
@@ -514,26 +490,11 @@ export function boardRows(w, check = null) {
     if (isSum(move) && (!state.placing || w.tap)) {
       add('under', { kind: 'op', live: state.placing || Boolean(stage?.pairs), bad: issue?.stage === 'place', l: underSide(w, line, 'L', n, state), r: underSide(w, line, 'R', n, state) });
     }
-    // The side work v4 writes: the LCD, a sign rule, or a fraction times a whole number.
-    const same = own ?? (active && w.phase === 'result' && !line.issue ? v4Step(line, w.v) : null);
-    const work = sideWork(same);
-    const addWork = () => work && !(line.op && scratchWork(line).length)
-      && add('side', work.wide ? { kind: 'wide', html: work.wide } : { kind: 'eq', side: true, l: `<span class="es-expr">${work.l}</span>`, r: `<span class="es-expr">${work.r}</span>` });
-    if (same?.id === 'clear') addWork(); // the LCD, as soon as both sides are multiplied by it
-    // A fraction that is simplified, where the step has no margin for it.
-    const extras = () => line.build?.stages.forEach((q, k) => {
-      if (!q.extra) return;
-      const [c] = q.cells;
-      if (line.margin?.some(({ id }) => id === c.id)) return;
-      const html = `<span class="es-expr">${cutHtml(w, c, stage === q ? q : null)}</span>`;
-      add(`simple:${k}`, { kind: 'eq', side: true, live: stage === q, l: c.s === 'L' ? html : '', r: c.s === 'R' ? html : '' });
-    });
     if (!state.placing) buildRows(w, line, n, stage, add);
-    extras(); // before what is left, as it will be read
     if (active && w.phase === 'result' && answering(w)) add('result', { kind: 'eq', live: true, l: resultSide(w, line, 'L', n), r: resultSide(w, line, 'R', n) });
     if (next) {
       const was = move === 'combine' ? next.raw ?? full : full; // in the order it was typed
-      add('result', { kind: 'eq', answer: Boolean(next.answer), bad: issue?.stage === 'result', l: resultSide(w, line, 'L', n, was.L, true), r: resultSide(w, line, 'R', n, was.R, true) });
+      add('result', { kind: 'eq', answer: Boolean(next.answer), bad: issue?.stage === 'result', l: resultSide(w, line, 'L', n, was.L), r: resultSide(w, line, 'R', n, was.R) });
       if (next.full || (move === '/' && [...full.L, ...full.R].some((t) => isX(t, w.v)))) add('tidy', { kind: 'eq', answer: Boolean(next.answer), l: plainSide(next.L), r: plainSide(next.R) });
       const auto = w.lines[n + 2];
       if (auto?.auto) add('auto', { kind: 'eq', answer: Boolean(auto.answer), l: plainSide(auto.L), r: plainSide(auto.R) });

@@ -8,7 +8,7 @@
 //   id     the box its answer goes in, such as R1
 //   k      what the terms count: 'n' for numbers, 'x' for x terms
 //   how    '+' or '-' for what was done to both sides, which is written that way: 6 + (\u221224), or 6 \u2212 24. '*' when the two
-//          are multiplied: (\u221210)(\u221224)
+//          are multiplied, (\u221210)(\u221224), and '/' when they are divided, 30/6
 //   terms  what is worked with: { t, text } each, where text is how it is written on the board (3/6 stays 3/6)
 //   lines  one for each time two are added: { a, b, c } as they were typed, or picked in the case of a and b. link says
 //          which number a and b came from, so they follow it when it changes. sum is what c was typed for, and n says
@@ -17,7 +17,7 @@
 // are written already and only what they make is typed. With two terms, that is the only line.
 // Fractions with different bottoms have a line before those (over), where each one is written over the same bottom: n0 and
 // d0 are the top and the bottom of the first.
-import { MINUS, add, clean, isZero, makeTerm, minusTerm, rat, readings, sameTerm, termText, timesTerm } from '../../js/lib/terms.js';
+import { MINUS, add, clean, isZero, makeTerm, minusTerm, overTerm, rat, readings, sameTerm, termText, timesTerm } from '../../js/lib/terms.js';
 
 const SPOTS = ['a', 'b'];
 // Fractions to add that don't have the same bottom: they need writing over one.
@@ -30,12 +30,12 @@ export function sumSheet(id, terms, how = '') {
     lines: [...(unlike(terms) ? [{ over: true, n: 0 }] : []), ...terms.slice(1).map(() => ({ a: '', b: '', c: '', link: {}, sum: '', n: 0 }))],
   };
 }
-/** A sheet with one thing to work out: what two terms make when they are multiplied. */
+/** A sheet with one thing to work out: what two terms make when they are multiplied or divided. */
 export function askSheet(id, how, a, b) {
   const terms = [a, b].map((t) => ({ t, text: termText(t) }));
   return { id, k: MAKES[how](a, b).k, how, terms, lines: [{ a: '', b: '', c: '', link: {}, sum: '', n: 0 }] };
 }
-const MAKES = { '*': timesTerm };
+const MAKES = { '*': timesTerm, '/': overTerm };
 export const isPair = (sheet) => sheet.terms.length === 2;
 const has = (text) => Boolean(String(text ?? '').trim());
 const partsOf = (sheet) => sheet.terms.flatMap((_, i) => [`n${i}`, `d${i}`]);
@@ -179,7 +179,8 @@ export function joined(sheet, items, body) {
  * more than 0. write turns { t, text } into text or HTML.
  */
 export function sumText(sheet, a, b, write = (q) => q.text) {
-  if (MAKES[sheet.how]) return [a, b].map((q) => `(${q.t.v.p < 0 ? '' : '+'}${write(q)})`).join('');
+  if (sheet.how === '/') return `${write(a)} \u00f7 ${b.t.v.p < 0 ? `(${write(b)})` : write(b)}`;
+  if (sheet.how === '*') return [a, b].map((q) => `(${q.t.v.p < 0 ? '' : '+'}${write(q)})`).join('');
   const size = (q) => (q.t.v.p < 0 ? write({ t: minusTerm(q.t), text: q.text.replace(/^[-\u2212]/, '') }) : write(q));
   if (sheet.how) return joined(sheet, [a, b], size);
   if (b.t.v.p >= 0) return `${write(a)} + ${write(b)}`;
@@ -203,15 +204,21 @@ function overOff(sheet, line, w) {
   if (wrong < 0) return null;
   return off(`n${wrong}`, `That changes the size of ${termText({ k: 'n', v: rat(Math.abs(parts[wrong].v.p), parts[wrong].v.q) })}. Multiply its top by the same number as its bottom.`);
 }
-// Why an answer isn't what two terms make when they are multiplied, or ''.
+// Why an answer isn't what two terms make when they are multiplied or divided, or ''.
 function askOff(sheet, { a, b, c }) {
   const [want, got] = [makes(sheet, { a, b }), c.t];
   const letters = (t) => (t.k === 'n' ? '' : termText(makeTerm(t.k, rat(1))));
   const same = (p, q) => sameTerm({ k: 'n', v: p.v }, { k: 'n', v: q.v });
   if (sameTerm(want, got)) return '';
-  if (want.k !== got.k) return letters(want) ? `The ${letters(want)} is multiplied too, so it goes in the answer.` : 'There is no letter there to multiply.';
+  const over = sheet.how === '/';
+  if (want.k !== got.k) {
+    if (!letters(want)) return over && letters(a.t) ? `The ${letters(a.t)} cancels.` : `There is no letter there to ${over ? 'divide' : 'multiply'}.`;
+    return over ? `The ${letters(want)} is still there, so it goes in the answer.` : `The ${letters(want)} is multiplied too, so it goes in the answer.`;
+  }
   if (same(minusTerm(want), got)) return `Look at the signs: ${want.v.p < 0 ? 'different signs make a negative' : 'the same signs make a positive'}.`;
-  return 'Multiply the numbers, and then look at the signs.';
+  if (!over) return 'Multiply the numbers, and then look at the signs.';
+  const [top, bottom] = [a, b].map((q) => (q.t.v.q === 1 ? Math.abs(q.t.v.p) : 0));
+  return `${top && bottom && top % bottom === 0 ? `How many times does ${bottom} go into ${top}? You can also` : 'You can'} tap a number to split it, and cross out what matches.`;
 }
 // What is wrong with an open line, as { key, msg, slip }, or null. slip: it isn't finished, or can't be read, so it isn't
 // a wrong answer. Only work that is checked at each step is told that an answer is off.
@@ -241,7 +248,7 @@ function lineOff(sheet, now, w) {
   const [a, b] = [now.a.t, now.b.t];
   if (MAKES[sheet.how]) {
     const why = askOff(sheet, now);
-    return why ? off('c', `${says} doesn\u2019t make ${termText(now.c.t)}. ${why}`, false) : null;
+    return why ? off('c', `${says} doesn\u2019t make ${now.c.text}. ${why}`, false) : null;
   }
   if (!sameTerm(now.c.t, makes(sheet, now))) {
     const signs = Math.sign(a.v.p) === Math.sign(b.v.p);

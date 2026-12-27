@@ -32,10 +32,10 @@
 .sw-hold { display: inline-flex; align-items: center; justify-content: center; min-height: 1.65em; }
 .v4-oprow .sw-box { --box: 2.3em; color: var(--es-op); }
 .sw-zero { color: var(--v4-pos); }
-.v4-mult .sw-box, .sw-sign + .sw-start { --box: 2em; }
+.v4-mult .sw-box { --box: 2em; }
 .sw-box:focus { outline: 3px solid var(--es-note); outline-offset: 1px; background: rgba(255, 255, 255, 0.18); }
 .sw-box[aria-invalid] { border: 2px solid #ff7b7b; background: rgba(255, 90, 90, 0.28); }
-.es-eq.sw-own:not(.v4-oprow, .v4-prodrow, .v4-side) { align-self: stretch; display: grid; place-items: center; } /* as tall as the boxes, so the board scrolls far enough to show them */
+.es-eq.sw-own:not(.v4-oprow, .v4-prodrow) { align-self: stretch; display: grid; place-items: center; } /* as tall as the boxes, so the board scrolls far enough to show them */
 
 /* What can be tapped: a term, or a number that cancels. It is a button, so the keyboard reaches it too. .sw-spot is a number
    written in its place. */
@@ -51,7 +51,7 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-tile[data-match]:not([aria-pressed='true']) { box-shadow: 0 0 0 2px var(--es-note); background: rgba(255, 224, 130, 0.22); } /* the same on the top and the bottom */
 .sw-tile[data-split] { box-shadow: none; outline: 2px dashed rgba(255, 255, 255, 0.6); } /* tap to split */
 .sw-split { display: inline-flex; align-items: center; gap: 0.15em; }
-.sw-col > span > .sw-slot > .sw-sign { margin-right: 0.2em; } /* a minus in front of an answer box */
+.es-bigfrac .sw-sign { margin-right: 0.18em; } /* clear of the ring around a number to tap */
 .sw-split .sw-sign { margin: 0 0.2em 0 0.15em; } /* clear of the ring around a box */
 .sw-wait .es-frac > span:first-child { border-color: transparent; } /* room for the bar and the box under it */
 .es-l:has(.sw-wait) + .es-eq { transform: translateY(-0.95em); } /* level with the numbers until the bar is drawn */
@@ -59,7 +59,6 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-tall { transform: scaleY(1.75); } /* around fractions */
 .sw-spot { line-height: 1.35; margin: 0; min-width: 2em; min-height: 1.45em; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.65); }
 .sw-spot.sw-full { display: inline-block; min-width: 0; margin: 0 calc(-0.05em - 2px); padding: 0 0.05em; background: none; border-color: transparent; }
-.sw-spot.sw-signspot { min-width: 1.45em; margin: 0 0.15em 0 0; text-align: center; }
 .sw-spot[aria-invalid] { border: 2px solid #ff7b7b; background: rgba(255, 90, 90, 0.28); }
 :is(.sw-tile, .sw-spot):focus-visible { outline: 3px solid var(--es-ink); outline-offset: 2px; }
 .sw-part, .sw-together { white-space: nowrap; }
@@ -71,12 +70,9 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 /* A group of like terms, its box and its work in the margin. */
 .sw-of-x { --own: var(--v4-x); }
 .sw-of-n { --own: var(--v4-n); }
-.v4-prod.sw-of-x, .v4-prod.sw-of-n, .sw-set :is(.sw-of-x, .sw-of-n), .sw-box:is(.sw-of-x, .sw-of-n) { color: var(--own); }
+.v4-prod.sw-of-x, .v4-prod.sw-of-n, .sw-term, .sw-set :is(.sw-of-x, .sw-of-n), .sw-box:is(.sw-of-x, .sw-of-n) { color: var(--own); }
 .sw-box:is(.sw-of-x, .sw-of-n):not([aria-invalid]) { border-color: var(--own); }
 .sw-col > span > .sw-join { margin-right: 0.3em; }
-.v4-side .sw-tile, .v4-side .sw-box { white-space: nowrap; }
-.sw-own.v4-side { font-size: 0.85em; opacity: 1; }
-.sw-own.v4-side .es-expr { max-width: none; } /* three fractions stay inside their line */
 .es-frac .sw-box { margin: 0.12em 0; }
 #choices[hidden] { display: none; }
 #moves [data-move='+'] .v4-key { width: auto; padding: 0 0.45rem; border-radius: 999px; white-space: nowrap; }
@@ -102,10 +98,12 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-sheet.sw-linked::before { content: ''; position: absolute; left: calc(-0.8rem - 3px); top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--own); }
 .sw-box.sw-linked:not([aria-invalid]) { border: 2px solid var(--own); }
 .sw-margin .sw-mrow { font-size: 0.85em; white-space: nowrap; margin: 0.25em 0; }
+.sw-mrow > .sw-part { margin-left: 0.16em; }
 .sw-mrow .sw-box { --box: 2.5em; }
 .sw-margin .sw-mask { font-size: 0.68em; color: var(--es-note); margin: 0.5em 0 0.6em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .sw-mtiles { display: inline-flex; flex-wrap: wrap; gap: 0.5em; font-size: 1.25em; color: var(--es-ink); }
 .sw-mtiles .sw-tile { margin: 0; padding: 0 0.35em; line-height: 1.5; }
+.sw-margin .sw-mlcd { font-size: 0.68em; margin: 0.25em 0; }
 .sw-made { font-weight: 700; color: var(--own); }
 .sw-past .sw-mask { display: none; }
 

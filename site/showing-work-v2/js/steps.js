@@ -7,12 +7,12 @@
 //
 // Once a line is right, a 0 that is left in it is dropped, as on the v4 board: x + 0 = 5 is written, then
 // x = 5. The line keeps what was written in `full`.
-import { MINUS, add, clean, expand, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
+import { MINUS, add, clean, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, setValue, submit, undo } from '../../showing-work/js/work.js';
 import { askSheet, checkSheet, isFull, openLines, sumSheet, takeBack, tapNumber, totalOf, typeIn } from './margin.js';
 import { canClear, doneText, filled, pairText, sumBoxes, termAt } from './sums.js';
 import {
-  allCut, allFound, allShared, answering, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, likeGroups, makeBuild, matches, minusFor, nextStage, numberAt, openTyped, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild, withOne,
+  allCut, allFound, allShared, answering, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, crossOut, finishSplit, isPrime, leftOf, likeGroups, makeBuild, matches, nextStage, numberAt, openTyped, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild, withOne,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -31,11 +31,10 @@ const tell = (w, msg, tone = '') => { w.msg = msg; w.tone = tone; };
 
 const PROMPTS = {
   one: 'What number is hiding in front of the parentheses?',
-  sign: 'Is the answer positive or negative? Tap the \u00b1.',
   cut: 'Cross out what cancels: tap one, then its match.',
 };
 const LEFT = {
-  distribute: 'What does each pair make?', combine: 'What does each group make?', '+': 'Work out each one. What does it make?', '-': 'Work out each one. What does it make?',
+  distribute: 'What does each pair make?', combine: 'What does each group make?', '*': 'What does each one make?', '/': 'What does each one make?', '+': 'Work out each one. What does it make?', '-': 'Work out each one. What does it make?',
 };
 // Dividing starts with plain numbers, and the student decides how far to break each one down.
 function askCut(stage) {
@@ -74,7 +73,7 @@ function prompt(w) {
 // ---- The work in the margin (margin.js) ----
 
 // Every group of like terms has a space to add it up in, and so does each term that something was added to or subtracted
-// from. A pair that is multiplied has one to work out what it makes.
+// from. So does each pair that is multiplied or divided.
 function openMargin(w) {
   const line = current(w);
   if (!answering(w) || line.margin) return;
@@ -82,6 +81,14 @@ function openMargin(w) {
   else if (isSum(line.op.move)) line.margin = scratchWork(line).filter((q) => !q.given).map((q) => sumSheet(q.id, q.terms, line.op.move));
   else if (line.op.move === 'distribute') {
     line.margin = SIDES.flatMap((s) => line[s].flatMap((t, i) => (t.k === 'g' ? t.items.map((u, j) => askSheet(`${s}${i}_${j}`, '*', factorOf(t), withOne(u, factorOf(t)))) : [])));
+  } else {
+    line.margin = SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask).map((c) => {
+      const { move, cells } = line.op;
+      const by = cells[s][0].t;
+      const t = c.factor ? factorOf(c.factor) : line[s][c.i];
+      if (move === '*') return askSheet(c.id, '*', by, withOne(t, by));
+      return askSheet(c.id, '/', line.one === c.id || (by.v.p === -1 && by.k === 'n') ? withOne(t, by) : t, by);
+    }));
   }
 }
 export const sheetsOf = (w) => (answering(w) ? current(w).margin ?? [] : []);
@@ -271,6 +278,12 @@ export function cross(w, one, two) {
   if (stage?.kind !== 'cut') return 'Those don\u2019t cancel.';
   const why = crossOut(stage, one, two);
   if (why) return why;
+  // An answer that could be simpler makes way for what is left.
+  const { c } = stage.pairs ? {} : numberAt(stage, one);
+  if (c && !stage.extra && current(w).simple?.[c.id]) {
+    delete current(w).simple[c.id];
+    if (canReduce(readFraction(w.vals[c.id]) ?? { n: 1, d: 1 })) typeAnswer(w, c.id, '');
+  }
   stamp(w, stage);
   if (allCut(stage)) {
     if (stage.extra) {
@@ -310,14 +323,14 @@ export function simplifyChoices(w) {
   const line = current(w);
   return SIDES.flatMap((s) => resultCells(line, s).filter((c) => c.ask && !line.simple?.[c.id]).flatMap(({ id }) => {
     const f = readFraction(w.vals[id]);
-    return f ? [{ id: 'open', kind: id, label: `Simplify ${f.n}/${f.d}`, badge: '\u00f7' }] : [];
+    return f && !openTiles(w, id, f) ? [{ id: 'open', kind: id, label: `Simplify ${f.n}/${f.d}`, badge: '\u00f7' }] : [];
   }));
 }
 /** Opens the factor boxes for one answer box. */
 export function openSimplify(w, id) {
   const line = current(w);
   const f = readFraction(w.vals[id]);
-  openTyped(line, id, { ...f, minus: f.minus || minusFor(line, id) }, w.vals[id]);
+  openTyped(line, id, f, w.vals[id]);
   w.bad = [];
   prompt(w);
 }
@@ -338,22 +351,26 @@ export function typeInstead(w) {
   nextStage(w);
   prompt(w);
 }
-// What was typed, with the \u2212 that is written in front of a box. Typing it again is the same number.
-function signedVals(w) {
-  const line = current(w);
-  return Object.fromEntries(Object.entries({ ...w.vals, ...carriedOver(line) }).map(([id, v]) => [id, String(v).trim() && minusFor(line, id) && !/^\s*[-\u2212]/.test(v) ? `\u2212${String(v).trim()}` : v]));
+// What was typed, with what is written there already.
+const allVals = (w) => ({ ...w.vals, ...carriedOver(current(w)) });
+// The numbers to split and cross out for a fraction that was typed, when they are in the margin already: 18/12 for 18 \u00f7 12.
+function openTiles(w, id, f) {
+  const stage = stageOf(w);
+  const c = canType(stage) && stage.cells.find((q) => q.id === id && !q.times);
+  const made = (list) => list.reduce((n, q) => n * leftOf(q), 1);
+  return Boolean(c) && made(c.tops) === f.n && made(c.bottoms) === f.d;
 }
 // A right answer that isn't simplified, such as 18/12, is offered the factor boxes once.
 function offerSimplify(w) {
   const line = current(w);
   if (w.mode !== 'step') return false;
   const cells = SIDES.flatMap((s) => resultCells(line, s)).filter((c) => c.ask);
-  const vals = signedVals(w);
+  const vals = allVals(w);
   const right = cells.every((c) => c.term && readings(vals[c.id] ?? '', w.letters, w.v).some((q) => sameTerm(q, c.term)));
   const c = right && cells.find(({ id }) => { const f = readFraction(w.vals[id]); return f && canReduce(f) && !line.simple?.[id]; });
   if (!c) return false;
   const f = readFraction(w.vals[c.id]);
-  openSimplify(w, c.id);
+  if (openTiles(w, c.id, f)) (line.simple ??= {})[c.id] = true; else openSimplify(w, c.id);
   tell(w, `${f.n}/${f.d} is right. Can it be simpler? Tap a number to split it, and cross out what matches.`);
   return true;
 }
@@ -507,7 +524,7 @@ export function submitStep(w) {
   const line = current(w);
   const { phase } = w;
   const typed = { ...w.vals };
-  if (phase === 'result') w.vals = signedVals(w);
+  if (phase === 'result') w.vals = allVals(w);
   // Subtracting \u221265: the rules would read the first \u2212 as the one that is written in front of the box already.
   const minus = sum && w.move === '-';
   if (minus) w.vals = Object.fromEntries(Object.entries(w.vals).map(([id, v]) => [id, /^\s*[-\u2212]/.test(v) ? `-${String(v).trim()}` : v]));
@@ -518,7 +535,6 @@ export function submitStep(w) {
     w.vals = typed;
     w.msg = w.msg.replace(/\u201c[-\u2212](?=[-\u2212])/, '\u201c');
   }
-  if (w.tone === 'err' && open && /again, and watch/.test(w.msg)) w.msg = w.msg.replace(/\.$/, ', or tap a number to split it and cross out what matches.');
   if (phase === 'place' && w.phase === 'result') {
     line.tapped = { tap: w.tap, zero: w.zero };
     if (sum && w.mode === 'step') line.zero = true;

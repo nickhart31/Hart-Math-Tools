@@ -117,7 +117,7 @@ const chalk = createChalkboard({
   marks: (el, waitFor) => { fitMargins(); drawMarks(el, waitFor); },
   back: $('back'),
   isDone: () => work?.phase === 'solved',
-  ink: '.es-expr, .v4-wide',
+  ink: '.es-expr',
 });
 // The notes beside the steps: closed until the student opens them, and remembered.
 createColumn({
@@ -252,10 +252,9 @@ function draw(writes = true) {
       return;
     }
     if (row.kind === 'verdict') { chalk.cell('es-verdict', `<span>${row.html}</span>`, u); return; }
-    if (row.kind === 'wide') { chalk.cell('v4-side v4-wide', keepSigns(row.html), u); return; }
-    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.side ? ' v4-side' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''}${row.key.endsWith(':side') ? '' : ' sw-own'}`;
+    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''} sw-own`;
     const l = chalk.cell(`es-l${cls}`, row.l, u);
-    chalk.cell(`es-eq${cls}`, row.kind === 'op' || row.side ? '' : '=', u);
+    chalk.cell(`es-eq${cls}`, row.kind === 'op' ? '' : '=', u);
     const r = chalk.cell(`es-r${cls}`, row.r + (row.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
     if (row.live) l.dataset.fade = r.dataset.fade = ''; // boxes to type in appear at once
     if (row.room) {
@@ -286,7 +285,8 @@ const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slo
 function focusBox() {
   const all = slots();
   // The work in the margin comes first: what is wrong there, and then a box that is still empty.
-  const to = workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? emptyWork() ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick], [data-token], [data-sign]');
+  const wrong = work.offs?.find((q) => !q.slip); // what Delta is talking about
+  const to = (wrong && board.querySelector(`[data-work="${wrong.id}:${wrong.i}${wrong.key}"]`)) ?? workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? emptyWork() ?? all.find((s) => !s.value) ?? all[0] ?? board.querySelector('[data-pick], [data-token]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -318,11 +318,11 @@ for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id ===
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
   one: 'What number is hiding there?', share: 'What is being multiplied?', like: 'Which terms are alike?', spread: 'Every term needs it.',
-  sign: 'Which sign does it have?', cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
+  cut: 'What cancels?', place: 'Do the same thing to both sides.', result: 'What is left?',
 };
 function tryAgain() {
-  if (sheetsOf(work).length) return 'What does each one make?';
   const stage = stageOf(work);
+  if (sheetsOf(work).length && !stage?.splitting) return 'What does each one make?';
   if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return askZero(work);
   return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
 }
@@ -690,15 +690,6 @@ function crossOff(one, two) {
 }
 board.addEventListener('click', (e) => {
   if (e.target.closest('.es-zoom')) return;
-  // As on the v4 board: tapping a signed answer in the side work shows the sign rule it used.
-  const signs = e.target.closest('.v4-signs');
-  if (signs) {
-    const open = signs.getAttribute('aria-expanded') !== 'true';
-    signs.setAttribute('aria-expanded', String(open));
-    signs.nextElementSibling.hidden = !open;
-    chalk.drawMarks();
-    return;
-  }
   const term = e.target.closest('[data-pick]')?.dataset.pick;
   if (term) {
     forgetWipe();
@@ -710,15 +701,6 @@ board.addEventListener('click', (e) => {
     refresh(false);
     board.querySelector(`[data-pick="${term}"]`)?.focus({ preventScroll: true });
     return;
-  }
-  const sign = e.target.closest('[data-sign]');
-  if (sign) {
-    const c = stageOf(work).cells.find((q) => q.id === sign.dataset.sign);
-    c.sign = c.sign === '-' ? '+' : '-';
-    work.bad = [];
-    sign.textContent = c.sign === '-' ? '−' : '+';
-    sign.removeAttribute('aria-invalid');
-    sign.setAttribute('aria-label', `The sign: ${c.sign === '-' ? 'minus' : 'plus'}. Press to change it`);
   }
 });
 $('choices').addEventListener('click', (e) => {

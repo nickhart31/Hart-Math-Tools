@@ -7,7 +7,6 @@
 //   'share'   distributing: the number outside and each term it multiplies, tapped to draw the circle and arrows
 //   'like'    combining: which terms are like terms, tapped a group at a time
 //   'spread'  multiplying or dividing both sides: a box in front of every term, or under it
-//   'sign'    dividing: the sign of the answer
 //   'cut'     what cancels: crossed out, one on the top with one on the bottom, or two opposites
 import { add, factorOf, isOne, isZero, lcm, makeTerm, neg, overTerm, rat, readings, sameTerm, sideText, term, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current, resultCells } from '../../showing-work/js/work.js';
@@ -79,30 +78,29 @@ function divideCell(s, i, t, by) {
   }
   if (by.k === 'n' && front.k === 'n' && !front.v.d && !by.v.d && !isZero(front) && !(whole(front) && whole(by))) {
     // A fraction, or by a fraction: 2/3 over 4 is 2 over 3 \u00b7 4.
-    const minus = front.v.p < 0 || by.v.p < 0;
     const many = (...ns) => { const list = ns.filter((n) => n > 1); return (list.length ? list : [1]).map((n) => ({ n })); };
-    const made = {
-      ...cell, front, by, sign: '', asksSign: minus, negative: (front.v.p < 0) !== (by.v.p < 0),
+    return {
+      ...cell, front, by,
       splits: true, tops: many(Math.abs(front.v.p), by.v.q), bottoms: many(front.v.q, Math.abs(by.v.p)),
     };
-    return minus || canCut(made) ? made : null;
   }
   if (by.k !== 'n' || front.k !== 'n' || !whole(front) || !whole(by) || isZero(front)) return null;
   const [top, bottom] = [Math.abs(front.v.p), Math.abs(by.v.p)];
-  const minus = front.v.p < 0 || by.v.p < 0;
-  if (gcd(top, bottom) === 1 && !minus) return null;
+  if (gcd(top, bottom) === 1) return null;
   return {
-    ...cell, top, bottom, front, by, sign: '', asksSign: minus, negative: (front.v.p < 0) !== (by.v.p < 0),
+    ...cell, front, by,
     splits: true, tops: [{ n: top }], bottoms: [{ n: bottom }],
   };
 }
 // What both sides are multiplied or divided by goes to every term: { id: what to type there }.
 const spreadStage = (line, op) => ({ kind: 'spread', vals: {}, wants: Object.fromEntries(SIDES.flatMap((s) => line[s].flatMap((t, i) => (isZero(t) && line[s].length > 1 ? [] : [[s + i, op.cells[s][0].t]])))) });
+// Only the number in front of parentheses is worked out: they stay closed.
+const inFront = (t, cell) => (cell && t.k === 'g' ? { ...cell, rest: ONE } : cell);
 function divideStages(line, op) {
-  const cells = SIDES.flatMap((s) => (op.cells[s][0] ? line[s].map((t, i) => (isZero(t) ? null : divideCell(s, i, t, op.cells[s][0].t))) : [])).filter(Boolean);
+  const cells = SIDES.flatMap((s) => (op.cells[s][0] ? line[s].map((t, i) => (isZero(t) ? null : inFront(t, divideCell(s, i, t, op.cells[s][0].t)))) : [])).filter(Boolean);
   const long = SIDES.some((s) => line[s].length > 1) && SIDES.every((s) => op.cells[s][0]);
   const spread = long ? [spreadStage(line, op)] : [];
-  return [...spread, ...(cells.some((c) => c.asksSign) ? [{ kind: 'sign', cells, vals: {} }] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
+  return [...spread, ...cutStage(cells)];
 }
 
 // by \u00b7 front: `of` says which of the two each number belongs to, also once it is split.
@@ -119,11 +117,11 @@ function multiplyStages(line, op) {
       if (isZero(t) && line[s].length > 1) return;
       const { front, rest } = splitTerm(t);
       if (front.k !== 'n' || by.k !== 'n' || front.v.d || by.v.d || (front.v.q === 1 && by.v.q === 1)) return;
-      cells.push(timesCell(s + i, s, by, front, rest));
+      cells.push(inFront(t, timesCell(s + i, s, by, front, rest)));
     });
   }
   // With one term on each side, what they are multiplied by goes in front without being shared out.
-  return [...(SIDES.some((s) => line[s].length > 1) ? [spreadStage(line, op)] : []), ...(cells.some(canCut) ? [{ kind: 'cut', cells, log: [] }] : [])];
+  return [...(SIDES.some((s) => line[s].length > 1) ? [spreadStage(line, op)] : []), ...cutStage(cells)];
 }
 
 // The fractions to cancel in the margin, if there are any.
@@ -242,7 +240,7 @@ export function readProduct(text) {
 }
 const product = (list) => list.reduce((a, b) => a * b, 1);
 
-/** Checks what was typed or chosen in a 'one', 'spread' or 'sign' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
+/** Checks what was typed in a 'one' or 'spread' stage. Returns { msg: '' } if it is right, or what is wrong and where. */
 export function checkTyped(stage, w) {
   const { vals } = stage;
   const wrong = (id, msg, slip = false) => ({ msg, ids: [id], slip });
@@ -266,10 +264,6 @@ export function checkTyped(stage, w) {
       if (!readings(text, w.letters, w.v).some((t) => sameTerm(t, by))) return wrong(id, `You\u2019re ${over ? 'dividing' : 'multiplying'} both sides by ${termText(by)}, so ${what} has to be ${over ? 'divided' : 'multiplied'} by ${termText(by)} too.`);
     }
     return { msg: '' };
-  }
-  for (const c of stage.cells.filter((q) => q.asksSign)) {
-    if (!c.sign) return wrong(`${c.id}s`, 'Tap the \u00b1 to choose the sign of the answer.', true);
-    if ((c.sign === '-') !== c.negative) return wrong(`${c.id}s`, `Look at the signs: ${signedText(c.front)} divided by ${signedText(c.by)}. ${c.negative ? 'Different signs make a negative.' : 'Same signs make a positive.'}`);
   }
   return { msg: '' };
 }
@@ -324,7 +318,7 @@ function openExtra(line, cell, typed) {
 }
 /** text is how the fraction was typed. */
 export function openTyped(line, id, { minus, n, d, letters }, text) {
-  openExtra(line, { id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, sign: minus ? '-' : '', asksSign: minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] }, text);
+  openExtra(line, { id, s: id[0], rest: letters ? makeTerm(letters, rat(1)) : ONE, minus, splits: true, tops: [{ n }], bottoms: [{ n: d }] }, text);
 }
 // The number outside times a term inside, when either is a fraction, or null.
 function pairCell(line, id) {
@@ -337,12 +331,6 @@ function pairCell(line, id) {
 }
 /** Whether what is left can be typed while there are fractions to split: always, except in the middle of a split. */
 export const canType = (stage) => Boolean(stage) && stage.kind === 'cut' && !stage.pairs?.length && !stage.extra && !stage.splitting;
-/** Whether the \u2212 of an answer is written in front of its box, since it is in front of the fraction above it. */
-export function minusFor(line, id) {
-  if (line.op.move === 'distribute') return false; // the signs are in the margin, and the student works out the one of the answer
-  const c = line.build?.stages.find((q) => !q.extra && q.cells?.some((r) => r.id === id))?.cells.find((r) => r.id === id);
-  return Boolean(c) && (c.times ? (c.front.v.p < 0) !== (c.by.v.p < 0) : c.sign === '-');
-}
 /** What still cancels in a stage: { a, b }, two numbers something goes into, or null. */
 export function stillCancels(stage) {
   for (const c of stage.cells) for (const a of c.tops) for (const b of c.bottoms) if (cutOf(a, b) > 1) return { a: leftOf(a), b: leftOf(b) };
@@ -453,13 +441,12 @@ export function unbuild(w) {
   return true;
 }
 const started = (stage) => Object.values(stage.vals ?? {}).some(Boolean)
-  || (stage.pairs ?? []).some((p) => p.cut) || (stage.cells ?? []).some((c) => stage.kind === 'sign' && c.sign);
+  || (stage.pairs ?? []).some((p) => p.cut);
 function empty(stage) {
   stage.found?.pop(); // the last group of like terms
   stage.done?.pop(); // the last arrow
   if (stage.vals) stage.vals = {};
   for (const p of stage.pairs ?? []) p.cut = false;
-  if (stage.kind === 'sign') for (const c of stage.cells) c.sign = '';
   if (stage.log?.length) {
     stage.cells.forEach((c, i) => Object.assign(c, stage.log[0][i]));
     stage.log = [];
