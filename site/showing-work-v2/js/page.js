@@ -22,7 +22,8 @@ import { allBoxes } from './sums.js';
 import { finished, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
 import { percent, pointsText, scoreOf } from './score.js';
 import { askName } from './student.js';
-import { saveProblem } from './store.js';
+import { problemsOf, saveProblem } from './store.js';
+import { pickWork, scoresOf } from './report.js';
 import { boardRows, isMinus, sameRows, sheetLines, sideHtml } from './view.js';
 import {
   ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
@@ -426,7 +427,7 @@ function refresh(writes = true) {
 const student = askName({
   dialog: $('who'), button: $('who-open'),
   // Without a username nothing is saved, so there is no report.
-  onName: (name) => { $('report-open').hidden = !name; },
+  onName: (name) => { $('report-open').hidden = !name; past = null; if (work) showScore(); },
   // Someone else has their own problems, so theirs starts new.
   onChange: () => { if (work) newProblem(); },
 });
@@ -436,6 +437,7 @@ let full = false; // whether the browser had no room, which is said once
 /** Saves the problem for the report once it is solved. One that isn't finished is never saved. */
 function keep() {
   const isNew = !record.done;
+  past = null;
   const problem = finished(record, work, new Date().toISOString());
   if (!isNew || !problem || !student.name || saveProblem(student.name, problem) || full) return;
   full = true;
@@ -448,17 +450,37 @@ function stepPoints(no) {
   const part = (cls, name, side) => (side.of ? `<span class="sw-pts ${cls}">${name} ${outOf(side)}</span>` : '');
   return part('sw-pts-alg', 'Algebra', algebra) + part('sw-pts-num', 'Number', number);
 }
-/** The score under the board while the student works, and all of it once the problem is solved. */
+let past = null; // the scores of what is saved, until something changes that
+/** The scores of every problem that is saved, the same as at the top of the report: { count, how, algebra, number, all }, or null. */
+function soFar() {
+  if (past) return past.count ? past : null;
+  const saved = student.name ? problemsOf(student.name) : [];
+  // The report keeps work that was only checked at the end by itself, so this has the kind that is being done now.
+  const modes = ['step', 'end'].filter((m) => saved.some((p) => p.mode === m));
+  const mode = modes.includes(work.mode) ? work.mode : modes[0];
+  const picked = pickWork(saved, { mode });
+  const { algebra, number } = scoresOf(picked);
+  past = { count: picked.problems.length, how: modes.length < 2 ? 'solved so far' : mode === 'end' ? 'checked only at the end' : 'checked after each step', algebra, number, all: { points: algebra.points + number.points, of: algebra.of + number.of } };
+  return soFar();
+}
+const PARTS = [['sw-pts-alg', 'Algebra', 'algebra'], ['sw-pts-num', 'Number operations', 'number'], ['sw-pts-all', 'Overall', 'all']];
+/** The score of this problem as it goes, and the three boxes: this problem once it is solved, and until then every problem before it. */
 function showScore() {
-  const { algebra, number, all } = scoreNow(record, work);
+  const now = scoreNow(record, work);
   const done = Boolean(record.done) && work.phase === 'solved';
+  const saved = done ? null : soFar();
   $('score').hidden = done;
   $('score').innerHTML = work.mode === 'end' && !record.done ? 'Your score shows after your work is checked.'
-    : [['sw-pts-alg', 'Algebra', algebra], ['sw-pts-num', 'Number operations', number]].map(([cls, name, side]) => `<span class="sw-pts ${cls}">${name} ${side.of ? outOf(side) : '\u2013'}</span>`).join('');
-  $('total').hidden = !done;
-  if (!done) return;
-  $('total').innerHTML = [['sw-pts-alg', 'Algebra', algebra], ['sw-pts-num', 'Number operations', number], ['sw-pts-all', 'Overall', all]]
-    .map(([cls, name, side]) => `<div class="${cls}"><dt>${name}</dt><dd>${side.of ? `<b>${percent(side)}%</b> <span>${outOf(side)} ${side.of === 1 ? 'point' : 'points'}</span>` : 'Nothing to score'}</dd>${side === all && student.name ? `<dd class="sw-to-report"><a href="${reportOf(student.name)}" target="_blank" rel="noopener" title="Opens in a new tab">My report</a></dd>` : ''}</div>`).join('');
+    : (saved ? '<span>This problem:</span>' : '') + PARTS.slice(0, 2).map(([cls, name, side]) => `<span class="sw-pts ${cls}">${name} ${now[side].of ? outOf(now[side]) : '\u2013'}</span>`).join('');
+  $('total').hidden = !done && !saved;
+  if (!done && !saved) return;
+  const score = saved ?? now;
+  $('total').classList.toggle('sw-sofar', !done);
+  $('total-of').textContent = done ? 'This problem' : saved.count === 1 ? `1 problem ${saved.how}` : `All ${saved.count} problems ${saved.how}`;
+  $('total-parts').innerHTML = PARTS.map(([cls, name, part]) => {
+    const side = score[part];
+    return `<div class="${cls}"><dt>${name}</dt><dd>${side.of ? `<b>${percent(side)}%</b> <span>${outOf(side)} ${side.of === 1 ? 'point' : 'points'}</span>` : 'Nothing to score'}</dd>${part === 'all' && student.name ? `<dd class="sw-to-report"><a href="${reportOf(student.name)}" target="_blank" rel="noopener" title="Opens in a new tab">My report</a></dd>` : ''}</div>`;
+  }).join('');
 }
 
 // ---- Doing the work ----
@@ -910,6 +932,7 @@ function startWork() {
   hint = { key: '', level: 0 };
 }
 function newProblem() {
+  past = null;
   forgetWipe();
   eq = makeEquation(settings, Math.random, eq?.text);
   record = newRecord(eq, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
@@ -964,6 +987,7 @@ for (const input of document.querySelectorAll('input[name="sw-mode"]')) {
     settings.mode = input.value;
     save();
     setMode(work, settings.mode);
+    past = null;
     if (work.phase === 'review') noteReview(record, work);
     if (work.phase === 'review') say(work.msg, 'You turned on checking each step', 'think', { kind: 'wrong' });
     else finishIfSolved('You checked your work');

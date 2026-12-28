@@ -85,7 +85,6 @@
           </div>
         </div>
         <p class="sw-score" id="score"></p>
-        <dl class="sw-total" id="total" aria-label="Your score" hidden></dl>
         <p class="sw-score sw-save-note" id="save-note" role="alert" hidden>This browser couldn't save your work, so it won't be in your report.</p>
         <p class="v4-fb" id="feedback" role="status" hidden></p>
         <div class="v4-opts v4-opts-many" id="moves" role="group" aria-label="Moves"></div>
@@ -96,6 +95,8 @@
         <button type="button" class="v4-next" id="submit" hidden>Check this step</button>
         <button type="button" class="v4-next" id="review" hidden>Check my work</button>
         <button type="button" class="v4-next" id="fix" hidden>Fix this step</button>
+        <!-- The score of the problem once it is solved, and until then of every problem that is saved. -->
+        <div class="sw-totals" id="total" hidden><p id="total-of"></p><dl class="sw-total" id="total-parts" aria-labelledby="total-of"></dl></div>
       </div>
     </div>
 
