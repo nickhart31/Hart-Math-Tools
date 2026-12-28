@@ -52,9 +52,8 @@ export function pickWork(saved, { sign = 'all', mode = 'step' } = {}) {
 const score = ({ points, of }) => `${pointsText(points)} of ${pointsText(of)}`;
 /** One row of a table: list is what it counts, and total has its points and how many were right the first time. */
 function row(state, cls, id, depth, name, list, { points, of, first }) {
-  const on = list.length > 0 && state.open.has(id);
   const end = of ? `<span>${first}</span><span>${score({ points, of })}</span><span class="rp-pc"><span class="rp-bar ${cls}"><u style="width:${percent({ points, of })}%"></u></span><b>${percent({ points, of })}%</b></span>` : '<span>\u2013</span><span>\u2013</span><span>None yet</span>';
-  return `<button type="button" class="rp-row rp-l${depth}" data-open="${esc(id)}" aria-expanded="${on}"${list.length ? '' : ' disabled'}><span class="rp-name">${esc(name)}</span><span>${list.length}</span>${end}</button>`;
+  return `<button type="button" class="rp-row rp-l${depth}${list.length ? '' : ' rp-zero'}" data-open="${esc(id)}" aria-expanded="${state.open.has(id)}"><span class="rp-name">${esc(name)}</span><span>${list.length}</span>${end}</button>`;
 }
 const heads = (names) => `<div class="rp-row rp-heads">${names.map((n) => `<span>${n}</span>`).join('')}</div>`;
 const algebraOf = (p) => p.items.filter((q) => q.side === 'algebra');
@@ -84,7 +83,9 @@ export function workHtml(p) {
 const dayText = (at) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const many = (n, one, more = `${one}s`) => (n ? `${n} ${n > 1 ? more : one}` : '');
 const upper = (text) => text && text[0].toUpperCase() + text.slice(1);
+const nothing = (what) => `<p class="rp-soft rp-half">No ${what} here yet.</p>`;
 function problemList(state, problems) {
+  if (!problems.length) return nothing('equations');
   return `<div class="rp-list">${[...problems].reverse().map((p) => {
     const id = `p:${p.id}`;
     const count = (side) => p.items.filter((q) => q.side === side).reduce((n, q) => n + q.misses.length, 0);
@@ -96,10 +97,10 @@ function problemList(state, problems) {
 /** Every equation, by how it is solved. state is { open, filters }: open has the ids of the rows that are open. */
 export function algebraTable(state, all) {
   const problems = all.filter(showsProblem(state.filters.algebra));
-  const add = (id, depth, name, list, inside) => row(state, 'rp-alg', id, depth, name, list, algebraTotal(list)) + (list.length && state.open.has(id) ? inside(id, depth + 1, list) : '');
+  const add = (id, depth, name, list, inside) => row(state, 'rp-alg', id, depth, name, list, algebraTotal(list)) + (state.open.has(id) ? inside(id, depth + 1, list) : '');
   const types = (id, depth, list) => TYPES.filter((t) => allows(state.filters.algebra.type, t.id)).map((t) => add(`${id}.${t.id}`, depth, t.label, list.filter((p) => p.numbers === t.id), (_, __, q) => problemList(state, q))).join('');
   const ways = (list, name = (w) => w.label) => (id, depth, inside) => list.map((w) => add(`${id}.${w.id}`, depth, name(w), inside.filter((p) => p.method === w.id), types)).join('');
-  const mixed = (id, depth, list) => [...new Set(list.map(mixName))].sort().map((name) => add(`${id}.${name}`, depth, name, list.filter((p) => mixName(p) === name), types)).join('');
+  const mixed = (id, depth, list) => (!list.length ? nothing('equations') : [...new Set(list.map(mixName))].sort().map((name) => add(`${id}.${name}`, depth, name, list.filter((p) => mixName(p) === name), types)).join(''));
   const multi = (id, depth, list) => LONGER.map((k) => add(`${id}.${k.id}`, depth, k.label, list.filter((p) => p.kinds.length === 1 && p.kinds[0] === k.id), types)).join('')
     + add(`${id}.mix`, depth, 'A mix of these', list.filter((p) => p.kinds.length > 1), mixed);
   const of = (kind) => problems.filter((p) => (kind ? p.kinds[0] === kind : !p.kinds[0]?.endsWith('-step')));
@@ -117,6 +118,7 @@ const PARTS = [
 ];
 const numberTotal = (calcs, { worth, earned }) => ({ points: calcs.reduce((n, q) => n + earned(q), 0), of: calcs.length * worth, first: calcs.filter((q) => earned(q) === worth).length });
 function calcList(state, calcs, part, at) {
+  if (!calcs.length) return nothing('calculations');
   return `<div class="rp-list">${[...calcs].reverse().sort((a, b) => part.earned(a) - part.earned(b)).map((q) => {
     const id = `${at}:${q.id}`;
     const how = [...q.misses.map((m) => `First wrote ${mathHtml(m.did)}: ${esc(m.type.toLowerCase())}.`), partly(q), q.hints && 'Used a hint.'].filter(Boolean).join(' ');
@@ -126,7 +128,7 @@ function calcList(state, calcs, part, at) {
 /** Every calculation, by its operation, its type of number and the skill. */
 export function numberTable(state, all) {
   const calcs = all.filter(showsCalc(state.filters.number));
-  const add = (id, depth, name, list, inside, part = WHOLE) => row(state, 'rp-num', id, depth, name, list, numberTotal(list, part)) + (list.length && state.open.has(id) ? inside(id, depth + 1, list) : '');
+  const add = (id, depth, name, list, inside, part = WHOLE) => row(state, 'rp-num', id, depth, name, list, numberTotal(list, part)) + (state.open.has(id) ? inside(id, depth + 1, list) : '');
   const items = (part = WHOLE) => (id, _, list) => calcList(state, list, part, id);
   const types = (op) => (id, depth, list) => TYPES.filter((t) => allows(state.filters.number.type, t.id)).map((t) => add(`${id}.${t.id}`, depth, t.label, list.filter((q) => q.type === t.id),
     (at, deep, inside) => Object.entries(SKILLS[op][t.id]).map(([skill, label]) => add(`${at}.${skill}`, deep, label, inside.filter((q) => q.skill === skill), items())).join(''))).join('');

@@ -298,6 +298,21 @@ test('the report sorts equations by how they are solved, and calculations by the
   assert.equal(countText('number', state, all.calcs), '3 calculations');
 });
 
+test('every row opens, even with nothing in it yet', () => {
+  const state = { open: new Set(), filters: noFilters() };
+  // Opening every row that is shown, until there are no more.
+  for (const table of [() => algebraTable(state, []), () => numberTable(state, [])]) {
+    let size = -1;
+    while (size !== state.open.size) {
+      size = state.open.size;
+      for (const [, id] of table().matchAll(/data-open="([^"]+)"/g)) state.open.add(id);
+    }
+    assert.ok(!/disabled|aria-expanded="false"|NaN|undefined/.test(table()));
+  }
+  assert.equal(rowOf(algebraTable(state, []), 'Two step'), 'Two step 0 \u2013 \u2013 None yet');
+  assert.ok(algebraTable(state, []).includes('No equations here yet.') && numberTable(state, []).includes('No calculations here yet.'));
+});
+
 test('nothing saved in the browser can put its own HTML in the report', () => {
   const state = { open: new Set(['a:one', 'a:one.subtract', 'a:one.subtract.integers', 'p:b', 'a:multi', 'a:multi.mix', 'a:multi.mix.Distributing + combine like terms', 'a:multi.mix.Distributing + combine like terms.integers', 'p:c']), filters: noFilters() };
   const html = algebraTable(state, pickWork(SAVED).problems) + workHtml(SAVED[2]);
