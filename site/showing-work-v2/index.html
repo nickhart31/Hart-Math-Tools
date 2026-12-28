@@ -77,6 +77,9 @@
         <div class="v4-row">
           <p class="es-count" id="count" role="status"></p>
           <div class="v4-small">
+            <!-- To look at finished problems. Next goes on to the student's own problem after the newest one. -->
+            <button type="button" class="secondary" id="before" title="Look at the problem you finished before this one" disabled>← Previous</button>
+            <button type="button" class="secondary" id="after" disabled><span>Next</span> →</button>
             <button type="button" class="secondary es-hintbtn" id="hint">Hint</button>
             <button type="button" class="secondary" id="finish" hidden>Finish writing</button>
             <button type="button" class="secondary" id="undo">Undo</button>
@@ -85,6 +88,7 @@
           </div>
         </div>
         <p class="sw-score" id="score"></p>
+        <p class="sw-score" id="look-note" hidden>The full board wasn't saved for this problem, so this shows each step and its scored calculations.</p>
         <p class="sw-score sw-save-note" id="save-note" role="alert" hidden>This browser couldn't save your work, so it won't be in your report.</p>
         <p class="v4-fb" id="feedback" role="status" hidden></p>
         <div class="v4-opts v4-opts-many" id="moves" role="group" aria-label="Moves"></div>
