@@ -149,7 +149,7 @@ export function hintsFor(w) {
     }
     const move = nextMove(st, w.v, 'clear');
     const best = bestTerm(w);
-    if (best) return [`What is keeping ${w.v} from being by itself on one side? You can turn it into 0.`, `Pick Add the opposite or Subtract, and then tap ${termText(best.t)}.`];
+    if (best) return [`What is keeping ${w.v} from being by itself on one side? You can turn it into 0.`, `Pick Add to both sides or Subtract from both sides, and then tap ${termText(best.t)}.`];
     return stepHints(move && makeStep(st, w.v, move));
   }
   if (w.phase === 'place') {

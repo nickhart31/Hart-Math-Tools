@@ -323,8 +323,8 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
   assert.match(x.msg, /clearing \u22121/);
 });
 
-test('adding the opposite and subtracting each have a button, and multiplying the wrong way is explained once, with the other way offered', () => {
-  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add the opposite to both sides', 'Subtract from both sides', 'Multiply both sides', 'Divide both sides']);
+test('adding and subtracting each have a button, and multiplying the wrong way is explained once, with the other way offered', () => {
+  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add to both sides', 'Subtract from both sides', 'Multiply both sides', 'Divide both sides']);
   const start = () => { const v = newWork({ left: [X(6)], right: [N(30)] }); begin(v, '*'); Object.assign(v.vals, { L0: '6', R0: '6' }); submitStep(v); return v; };
   const v = start();
   assert.match(v.msg, /6x times 6 is 36x/);

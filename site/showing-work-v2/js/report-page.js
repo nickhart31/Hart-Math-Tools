@@ -4,7 +4,7 @@ import { percent, pointsText } from './score.js';
 import { algebraTable, countText, datesText, dayGraph, dayLabel, dayTable, daysOf, filterHtml, noFilters, numberTable, pickWork, scoresOf } from './report.js';
 
 const $ = (id) => document.getElementById(id);
-// The link in the settings has the username after the #, which never leaves the browser.
+// The links to the report have the username after the #, which never leaves the browser.
 function nameNow() {
   try { return cleanName(decodeURIComponent(location.hash.slice(1))) || lastName(); } catch { return lastName(); }
 }

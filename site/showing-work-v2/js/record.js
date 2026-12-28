@@ -95,7 +95,7 @@ function setupMistake(w, was) {
   if (was.stage === 'one' || was.hidden) return ['The 1 that isn\u2019t written', minus(Object.values(was.stage ? was.typed : was.vals).join(', '))];
   if (was.stage === 'spread') return ['Didn\u2019t do it to every term', minus(Object.values(was.typed).filter(Boolean).join(', '))];
   if (was.stage || was.phase !== 'place') return null;
-  const words = labelOf(was.move).replace(/ (to|from)? ?both sides$/, '').replace(' the opposite', '');
+  const words = labelOf(was.move).replace(/ (to|from)? ?both sides$/, '');
   if (isSum(was.move) && !was.zero) return ['Wrong amount to make 0', `${words} ${minus(was.vals[was.tap])}`];
   if (typed.some(([, v]) => /^[-\u2212]?0+$/.test(v.trim()))) return ['Used 0', `${words} 0`];
   const on = (s) => minus(typed.find(([id]) => id[0] === s)?.[1]);

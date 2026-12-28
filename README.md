@@ -415,7 +415,7 @@ showing-work-v2/
   is scored by itself: ½ for finding a common factor and ½ for simplest form. Every calculation the student works out counts, even times 1, anything with 0, and a number divided by itself (`COUNT_EASY` in `score.js` leaves those out). Points show
   on each finished step and under the board. The overall score is all the points over all there were.
 - **Checked only at the end:** nothing is scored until the work is right. Each time it is checked, the first step that is wrong loses its points.
-- **The report** has only solved problems (`sw2-students` in localStorage). The link in the settings opens it, with the username after the #. Equations are sorted by how they
+- **The report** has only solved problems (`sw2-students` in localStorage). My report in the top row and by the overall score opens it, with the username after the #. Equations are sorted by how they
   are solved, and calculations by their own numbers (`sortCalc`): −8 ÷ 4 is Integers even in an equation with fractions. The positive and negative choice at
   the top is for the whole report. Problems checked only at the end are shown separately.
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
@@ -425,7 +425,7 @@ showing-work-v2/
 - **Tap to choose, type to answer.** In every step the student taps the term they are working on, and types what it makes. Nothing is dragged.
 - **The lines are v4's**, in v4's order: the pairs of a distribution, like terms with every sign, what is added under both sides, the LCD in
   front of every term, a fraction split into numbers that multiply, and what cancels. When v4's lines change, change `build.js` and `view.js` to match.
-- **Add the opposite** and **Subtract** work the same way. The student taps the term to turn into 0. To add, they
+- **Add** and **Subtract** work the same way. The student taps the term to turn into 0. To add, they
   type its opposite, and to subtract, they type the term itself, with its sign. They see −65 + 65 = 0, or 24 − 24 = 0. Then a box opens on the other side (`sums.js`), under the like term or at the end. The opposite of 6 is written + (−6), and
   Delta says it is the same as subtracting 6. Subtracting −65 is written − (−65), the same as adding 65. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
 - **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
@@ -457,8 +457,8 @@ showing-work-v2/
 - **The simpler form is written beside the work** in the margin: 19/6 − (−11/6) = 19/6 + 11/6, and 2 + (−3) = 2 − 3 (`plainSum` in `margin.js`).
   Dividing with a fraction is written as multiplying, 5/6 ÷ 2/3 = 5/6 · 3/2, and it is there that numbers are split and crossed out (`flipCell` in
   `build.js`). Each part goes on a line of its own when there is no room (`sw-bit`).
-- **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms*, *Add
-  the opposite* and *Subtract*, for every group or term that needs adding up, and beside *Distribute*, *Multiply* and *Divide* for
+- **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms*, *Add* and
+  *Subtract*, for every group or term that needs adding up, and beside *Distribute*, *Multiply* and *Divide* for
   everything that is multiplied or divided (`askSheet`). With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as
   soon as a line is filled in. On the last line only two numbers are left, so they are written already. Its answer and the box in the step always say the same,
   whichever one is typed in (`typeWork` and `typeAnswer` in `steps.js`). Nothing is checked until the step is: one press checks every line and box

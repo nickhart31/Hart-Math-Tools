@@ -427,14 +427,13 @@ function refresh(writes = true) {
 // ---- The score, and keeping the work for the report ----
 const student = askName({
   dialog: $('who'), button: $('who-open'),
-  onName: (name) => {
-    $('report-link').hidden = !name;
-    $('report-link').href = `report.html#${encodeURIComponent(name)}`;
-    $('report-note').textContent = name ? `Every problem ${name} has finished in this browser. It opens in a new tab.` : 'Add a username to save your work and see your report.';
-  },
+  // Without a username nothing is saved, so there is no report.
+  onName: (name) => { $('report-open').hidden = !name; },
   // Someone else has their own problems, so theirs starts new.
   onChange: () => { if (work) newProblem(); },
 });
+const reportOf = (name) => `report.html#${encodeURIComponent(name)}`;
+$('report-open').addEventListener('click', () => window.open(reportOf(student.name), '_blank', 'noopener'));
 let full = false; // whether the browser had no room, which is said once
 /** Saves the problem for the report once it is solved. One that isn't finished is never saved. */
 function keep() {
@@ -461,7 +460,7 @@ function showScore() {
   $('total').hidden = !done;
   if (!done) return;
   $('total').innerHTML = [['sw-pts-alg', 'Algebra', algebra], ['sw-pts-num', 'Number operations', number], ['sw-pts-all', 'Overall', all]]
-    .map(([cls, name, side]) => `<div class="${cls}"><dt>${name}</dt><dd>${side.of ? `<b>${percent(side)}%</b> ${outOf(side)} ${side.of === 1 ? 'point' : 'points'}` : 'Nothing to score'}</dd></div>`).join('');
+    .map(([cls, name, side]) => `<div class="${cls}"><dt>${name}</dt><dd>${side.of ? `<b>${percent(side)}%</b> <span>${outOf(side)} ${side.of === 1 ? 'point' : 'points'}</span>` : 'Nothing to score'}</dd>${side === all && student.name ? `<dd class="sw-to-report"><a href="${reportOf(student.name)}" target="_blank" rel="noopener" title="Opens in a new tab">My report</a></dd>` : ''}</div>`).join('');
 }
 
 // ---- Doing the work ----
