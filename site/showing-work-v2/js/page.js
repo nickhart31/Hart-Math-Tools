@@ -1044,7 +1044,7 @@ function showLooking() {
   $('before').disabled = !seen.length || (on && looking.problem.id === seen[0].p.id);
   $('after').disabled = !on;
   const newest = on && looking.problem.id === seen.at(-1)?.p.id;
-  $('after').querySelector('span').textContent = newest ? 'Back to my problem' : 'Next';
+  $('after').querySelector('span').textContent = newest ? 'My problem' : 'Forward';
   $('look-note').hidden = !on || looking.whole;
   for (const id of ['hide', 'new']) $(id).hidden = on;
   $('unwipe').hidden = on || !wiped;

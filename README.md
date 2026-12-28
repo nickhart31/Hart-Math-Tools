@@ -420,7 +420,7 @@ showing-work-v2/
 - **The report** has only solved problems (`sw2-students` in localStorage). My report in the top row and by the overall score opens it, with the username after the #. Equations are sorted by how they
   are solved, and calculations by their own numbers (`sortCalc`): −8 ÷ 4 is Integers even in an equation with fractions. The positive and negative choice at
   the top is for the whole report. Problems checked only at the end are shown separately.
-- **Looking back:** Previous and Next put a finished problem on the board, only to look at. The work in progress isn't touched: `page.js` draws `looking` in its place.
+- **Looking back:** Back and Forward put a finished problem on the board, only to look at. The work in progress isn't touched: `page.js` draws `looking` in its place.
   Each solved board is saved as the work itself, not as HTML (`boardOf` in `look.js`), under its own `sw2-board` key, about 3 KB each. The newest 500 in the browser are kept, and the oldest
   go first when it runs out of room, never the scores. A problem with no saved board is put together from its scores.
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
