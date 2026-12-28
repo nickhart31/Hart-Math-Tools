@@ -7,7 +7,7 @@ import { hintsFor as stepHints, praiseFor } from '../../equation-steps-v4/js/coa
 import { canType, gcd, lcdOf, leftOf, numberAt, scratchWork, size, stageOf } from './build.js';
 import { canceled } from './cancels.js';
 import { makes, openLines, sumText, touched } from './margin.js';
-import { amountFor, amounts, isWaiting, needsTap, sheetsOf } from './steps.js';
+import { amountFor, amounts, choosing, isWaiting, needsTap, sheetsOf } from './steps.js';
 import { doneText, pairText, sumBoxes, termAt } from './sums.js';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
@@ -144,12 +144,13 @@ export function hintsFor(w) {
   if (w.phase === 'pick') {
     if (isolated(line, w.v)) return [`${w.v} is by itself. Press Check my work.`];
     if (solvedState(st, w.v) === 'gone') {
+      if (!choosing(w)) return [`${w.v} is gone from both sides. What does each side add up to?`, 'Pick Combine like terms.'];
       return [`${w.v} is gone from both sides. Read what is left: ${sideText(line.L)} = ${sideText(line.R)}. Is that true or false?`,
-        'If it is always true, every value works: infinitely many solutions. If it is never true, there is no solution.'];
+        'If it is always true, every value works: infinitely many solutions. If it is never true, there is no solution. It can\u2019t have just one.'];
     }
     const move = nextMove(st, w.v, 'clear');
     const best = bestTerm(w);
-    if (best) return [`What is keeping ${w.v} from being by itself on one side? You can turn it into 0.`, `Pick Add the opposite or Subtract, and then tap ${termText(best.t)}.`];
+    if (best) return [`What is keeping ${w.v} from being by itself on one side? You can turn it into 0.`, `Pick Add to both sides or Subtract from both sides, and then tap ${termText(best.t)}.`];
     return stepHints(move && makeStep(st, w.v, move));
   }
   if (w.phase === 'place') {

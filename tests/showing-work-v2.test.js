@@ -6,11 +6,11 @@ import { KINDS, LEVELS, NUMBERS } from '../site/equation-steps-v4/js/make.js';
 import { LONGER, OPERATIONS, makeEquation, solvedBy, readChoices } from '../site/showing-work-v2/js/make.js';
 import { solveSteps, nextMove, solvedState } from '../site/equation-steps-v4/js/steps.js';
 import { termText } from '../site/js/lib/terms.js';
-import { columns, conclude, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
+import { columns, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { canClear, sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, canRetype, cross, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { MOVES, amounts, canRetype, choosing, cross, endWith, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { isFull, openLines, totalOf } from '../site/showing-work-v2/js/margin.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { finished, newRecord } from '../site/showing-work-v2/js/record.js';
@@ -160,9 +160,38 @@ test('no solution goes on the board as the answer', () => {
   clear(w, 'L0', 'R0', '-2x');
   fill(w, { R0: '0' });
   assert.match(hintsFor(w)[0], /8 = 10/);
-  conclude(w, 'none');
+  // The final step waits for the student, and a wrong choice doesn't finish the problem.
+  assert.ok(choosing(w) && boardRows(w).at(-1).ask);
+  for (const wrong of ['one', 'all']) { endWith(w, wrong); assert.deepEqual([w.phase, w.tone], ['pick', 'err']); }
+  endWith(w, 'none');
   assert.equal(w.phase, 'solved');
   assert.match(boardRows(w).at(-2).summary, /never true/);
+  assert.equal(boardRows(w).at(-1).html, 'No solution');
+});
+
+test('at the end only, any choice can be made, and a wrong one is marked when the work is checked', () => {
+  const w = newWork({ left: [N(8)], right: [N(8)] }, 'end');
+  endWith(w, 'one');
+  assert.match(w.msg, /^One solution\. Check/);
+  review(w);
+  assert.deepEqual([w.phase, boardRows(w).at(-2).marked], ['review', true]);
+  fixStep(w);
+  assert.ok(choosing(w));
+  endWith(w, 'all');
+  review(w);
+  assert.equal(w.phase, 'solved');
+});
+
+test('the answer is written again in a final step of its own, with the variable first', () => {
+  const w = newWork({ left: [N(9)], right: [X(1), N(5)] });
+  assert.ok(!choosing(w));
+  clear(w, 'R1', 'L0', '-5');
+  fill(w, { L0: '4' });
+  assert.equal(w.phase, 'solved');
+  const rows = boardRows(w);
+  assert.deepEqual(rows.filter((r) => r.answer).map((r) => r.key), ['final']);
+  assert.deepEqual([rows.at(-2).title, rows.at(-2).part, rows.at(-3).part], ['Final answer', 2, 1]);
+  assert.match(rows.at(-2).summary, /written with x first/);
 });
 
 test('the opposite is checked, and a wrong one says what it makes', () => {
@@ -242,7 +271,7 @@ test('30/6 is written as a product, and any two numbers that match can be crosse
   assert.equal(stageOf(w), null);
   fill(w, { L0: 'x', R0: '5' });
   assert.equal(w.phase, 'solved');
-  assert.deepEqual(written(w), ['6x6=306', '1x=5', 'x=5']);
+  assert.deepEqual(written(w), ['6x6=306', '1x=5', 'x=5', 'x=5']);
 });
 
 test('a fraction can be split as far as the student likes, and one split at a time taken back', () => {
@@ -323,8 +352,8 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
   assert.match(x.msg, /clearing \u22121/);
 });
 
-test('adding the opposite and subtracting each have a button, and multiplying the wrong way is explained once, with the other way offered', () => {
-  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add the opposite to both sides', 'Subtract from both sides', 'Multiply both sides', 'Divide both sides']);
+test('adding and subtracting each have a button, and multiplying the wrong way is explained once, with the other way offered', () => {
+  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add to both sides', 'Subtract from both sides', 'Multiply both sides', 'Divide both sides']);
   const start = () => { const v = newWork({ left: [X(6)], right: [N(30)] }); begin(v, '*'); Object.assign(v.vals, { L0: '6', R0: '6' }); submitStep(v); return v; };
   const v = start();
   assert.match(v.msg, /6x times 6 is 36x/);
@@ -761,7 +790,7 @@ function solveAll(eq) {
   for (let guard = 0; guard < 20 && w.phase === 'pick'; guard++) {
     const line = current(w);
     for (const h of hintsFor(w)) assert.ok(h && !/undefined|NaN|<|\[object/.test(h), h);
-    if (solvedState({ L: line.L, R: line.R }, w.v) === 'gone') { conclude(w, eq.solution); break; }
+    if (solvedState({ L: line.L, R: line.R }, w.v) === 'gone') { assert.ok(choosing(w)); endWith(w, eq.solution); break; }
     const move = nextMove({ L: line.L, R: line.R }, w.v, 'clear');
     const both = (sign, text) => {
       startMove(w, sign);

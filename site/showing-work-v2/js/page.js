@@ -1,8 +1,6 @@
 // Showing Work v2: the student solves an equation by picking a move and typing each step on the v4
 // chalkboard. The rules are the first version's (../../showing-work/js/work.js). The board, the helpers
 // and most equation settings are v4 Equation Steps' own files, so changes there reach this page too.
-import { canCancel } from '../../equation-steps-v4/js/make.js';
-import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { solveSteps } from '../../equation-steps-v4/js/steps.js';
 import { keepSigns, taskFor } from '../../equation-steps-v4/js/coach.js';
 import { drawKey, drawMarks } from '../../equation-steps-v4/js/marks.js';
@@ -12,13 +10,13 @@ import { createColumn } from '../../equation-steps-v4/js/board/column.js';
 import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
 import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
-import { conclude, current, isolated, newWork } from '../../showing-work/js/work.js';
+import { current, isolated, newWork } from '../../showing-work/js/work.js';
 import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
 import { createCross } from './cross.js';
 import { settingsForm } from './form.js';
 import { makeEquation, readChoices } from './make.js';
 import {
-  MOVES, askPlace, askSplit, askZero, canRetype, couldSplit, cross, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
+  ENDINGS, MOVES, askPlace, askSplit, askZero, canRetype, choosing, couldSplit, cross, endWith, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { finished, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
@@ -243,12 +241,11 @@ function draw(writes = true) {
   chalk.pin('es-l', `<span class="es-expr">${sideHtml(eq.left)}</span>`);
   chalk.pin('es-eq', '=');
   chalk.pin('es-r', `<span class="es-expr">${sideHtml(eq.right)}</span>`);
-  const boxed = rows.findLastIndex((r) => r.answer); // the answer is boxed once, where it is final
   rows.forEach((row, i) => {
     const u = i + 1;
     chalk.startPart(row.part);
     if (row.kind === 'head') {
-      chalk.cell(row.check ? 'es-checkhead v4-head' : 'v4-head', headHtml(row), u);
+      chalk.cell(row.check || row.final ? 'es-checkhead v4-head' : 'v4-head', headHtml(row), u);
       const size = rows.filter((r) => r.part === row.part).length;
       // Beside the step, or on a phone under it, with its last line.
       const note = row.summary ? `<p>${keepSigns(row.summary)}</p>` : '';
@@ -256,8 +253,8 @@ function draw(writes = true) {
       if (!PHONE.matches || (writes && settings.write)) sum.dataset.fade = '';
       return;
     }
-    if (row.kind === 'verdict') { chalk.cell('es-verdict', `<span>${row.html}</span>`, u); return; }
-    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${i === boxed ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''} sw-own`;
+    if (row.kind === 'verdict') { chalk.cell(`es-verdict${row.ask ? ' sw-ask' : ''}`, `<span>${row.html}</span>`, u); return; }
+    const cls = `${row.kind === 'op' ? ' v4-oprow' : ''}${row.prod ? ' v4-prodrow' : ''}${row.kind === 'check' ? ' es-checkline' : ''}${row.arrows ? ' v4-arrowline' : ''}${row.answer ? ' es-box' : ''}${row.bad ? ' sw-bad' : ''}${row.live ? ' sw-live' : ''} sw-own`;
     const l = chalk.cell(`es-l${cls}`, row.l, u);
     chalk.cell(`es-eq${cls}`, row.kind === 'op' ? '' : '=', u);
     const r = chalk.cell(`es-r${cls}`, row.r + (row.done ? '<span class="es-tick" aria-label="checks">✓</span>' : ''), u);
@@ -318,7 +315,7 @@ function moveButton(id, label, badge, onPick, cls = '') {
   $('moves').append(b);
 }
 for (const m of MOVES) moveButton(m.id, m.label, m.badge, () => pickMove(m.id));
-for (const [id, label] of Object.entries(VERDICTS)) moveButton(id, label, id === 'all' ? '∞' : '∅', () => pickVerdict(id), ' sw-verdict');
+for (const [id, label] of Object.entries(ENDINGS)) moveButton(id, label, { one: '1', none: '∅', all: '∞' }[id], () => pickVerdict(id), ' sw-verdict');
 
 // What the line under the board says after a wrong try, while Delta says what was wrong.
 const TRY_AGAIN = {
@@ -358,15 +355,16 @@ function updateControls() {
   const { phase } = work;
   const typing = ['place', 'result'].includes(phase);
   const done = phase === 'solved';
+  const last = choosing(work);
   const ready = work.mode === 'end' && phase === 'pick' && Boolean(current(work).verdict || isolated(current(work), work.v));
   const count = typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? tryAgain() : work.msg}`
     : phase === 'review' ? 'One step needs another look.' : done ? (current(work).verdict ? 'Solved.' : 'Solved and checked.')
-      : ready ? 'Ready to check your work?' : `Step ${stepNo()}: what would you do next?`;
+      : ready ? 'Ready to check your work?' : last ? 'Final step: how many solutions does it have?' : `Step ${stepNo()}: what would you do next?`;
   $('count').textContent = keepSigns(count);
   drawChoices();
   $('moves').hidden = phase !== 'pick' || ready;
-  // Offered whenever the variable can cancel out, so the buttons don't give the answer away.
-  for (const b of document.querySelectorAll('.sw-verdict')) b.hidden = !canCancel(settings);
+  // Once the variable is gone, there is only the final step left: saying how many solutions there are.
+  for (const b of $('moves').children) b.hidden = b.classList.contains('sw-verdict') !== last;
   // The in-between lines that are only tapped or crossed out go on by themselves.
   const typed = Object.values(work.vals).some((v) => String(v).trim());
   const like = stageOf(work)?.kind === 'like' ? stageOf(work) : null;
@@ -396,7 +394,7 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : phase === 'review' ? 'Fix it' : tapping ? (stageOf(work)?.kind === 'cut' ? 'What cancels?' : 'Tap it') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : 'Pick a move');
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : tapping ? (stageOf(work)?.kind === 'cut' ? 'What cancels?' : 'Tap it') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : last ? 'How many?' : 'Pick a move');
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
@@ -406,7 +404,7 @@ function goOn() {
   $('moves').classList.remove('v4-look');
   void $('moves').offsetWidth;
   $('moves').classList.add('v4-look');
-  $('moves').querySelector('.v4-opt')?.focus();
+  $('moves').querySelector('.v4-opt:not([hidden])')?.focus();
 }
 /** Shows the work after something was done to it, and puts the keyboard where the student needs it next. */
 function refresh(writes = true) {
@@ -420,21 +418,20 @@ function refresh(writes = true) {
     if (box.closest('.sw-mline')) setTimeout(show, chalk.writingFor + FOLLOWS);
     return;
   }
-  const next = { pick: $('review').hidden ? $('moves').firstElementChild : $('review'), review: $('fix'), solved: $('new') }[work.phase];
+  const next = { pick: $('review').hidden ? $('moves').querySelector('.v4-opt:not([hidden])') : $('review'), review: $('fix'), solved: $('new') }[work.phase];
   next?.focus({ preventScroll: true });
 }
 
 // ---- The score, and keeping the work for the report ----
 const student = askName({
   dialog: $('who'), button: $('who-open'),
-  onName: (name) => {
-    $('report-link').hidden = !name;
-    $('report-link').href = `report.html#${encodeURIComponent(name)}`;
-    $('report-note').textContent = name ? `Every problem ${name} has finished in this browser. It opens in a new tab.` : 'Add a username to save your work and see your report.';
-  },
+  // Without a username nothing is saved, so there is no report.
+  onName: (name) => { $('report-open').hidden = !name; },
   // Someone else has their own problems, so theirs starts new.
   onChange: () => { if (work) newProblem(); },
 });
+const reportOf = (name) => `report.html#${encodeURIComponent(name)}`;
+$('report-open').addEventListener('click', () => window.open(reportOf(student.name), '_blank', 'noopener'));
 let full = false; // whether the browser had no room, which is said once
 /** Saves the problem for the report once it is solved. One that isn't finished is never saved. */
 function keep() {
@@ -461,7 +458,7 @@ function showScore() {
   $('total').hidden = !done;
   if (!done) return;
   $('total').innerHTML = [['sw-pts-alg', 'Algebra', algebra], ['sw-pts-num', 'Number operations', number], ['sw-pts-all', 'Overall', all]]
-    .map(([cls, name, side]) => `<div class="${cls}"><dt>${name}</dt><dd>${side.of ? `<b>${percent(side)}%</b> ${outOf(side)} ${side.of === 1 ? 'point' : 'points'}` : 'Nothing to score'}</dd></div>`).join('');
+    .map(([cls, name, side]) => `<div class="${cls}"><dt>${name}</dt><dd>${side.of ? `<b>${percent(side)}%</b> <span>${outOf(side)} ${side.of === 1 ? 'point' : 'points'}</span>` : 'Nothing to score'}</dd>${side === all && student.name ? `<dd class="sw-to-report"><a href="${reportOf(student.name)}" target="_blank" rel="noopener" title="Opens in a new tab">My report</a></dd>` : ''}</div>`).join('');
 }
 
 // ---- Doing the work ----
@@ -487,14 +484,14 @@ function pickVerdict(id) {
   if (work.phase !== 'pick') return;
   tray.tuck();
   forgetWipe();
-  conclude(work, id);
+  endWith(work, id);
   if (work.tone === 'err') {
     noteVerdict(record, work, id);
-    wrong(`You said ${VERDICTS[id].toLowerCase()}`);
+    wrong(`You said ${ENDINGS[id].toLowerCase()}`);
     return;
   }
   hush();
-  finishIfSolved(`You said ${VERDICTS[id].toLowerCase()}`);
+  finishIfSolved(`You said ${ENDINGS[id].toLowerCase()}`);
   refresh();
 }
 function wrong(why) {
