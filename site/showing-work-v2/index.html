@@ -29,6 +29,7 @@
         </fieldset>
       </div>
       <div class="v4-tools">
+        <button type="button" class="secondary" id="who-open" aria-haspopup="dialog">Username</button>
         <button type="button" class="secondary" id="settings-open" aria-haspopup="dialog">Settings</button>
         <button type="button" class="secondary" id="rules-open" aria-haspopup="dialog">Sign rules</button>
         <button type="button" class="secondary" id="print">Print</button>
@@ -41,7 +42,7 @@
       <div class="es-board-wrap" id="frame">
         <button type="button" class="es-menu" id="menu" aria-controls="tray" aria-expanded="false" aria-label="Show the menu"><span aria-hidden="true">☰</span></button>
         <!-- On paper only: a line for the student's name, and how it went. -->
-        <div class="sw-paper" aria-hidden="true"><p>Name <span></span> Date <span></span></p><p id="paper-tally"></p></div>
+        <div class="sw-paper" aria-hidden="true"><p>Name <span id="paper-name"></span> Date <span></span></p><p id="paper-tally"></p></div>
         <div class="es-strip" id="strip" role="group" aria-label="The problem"></div>
         <button type="button" class="es-colbtn" id="notes-toggle" aria-controls="board" aria-expanded="false" aria-label="Step notes"><span class="es-colbtn-word">Step notes</span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="es-colbtn-lines" d="M4,6 H20 M4,12 H20 M4,18 H13"/><path class="es-colbtn-arrow" d="M15,5 L8,12 L15,19"/></svg></button>
         <div class="es-view">
@@ -82,6 +83,9 @@
             <button type="button" class="secondary" id="new">New problem</button>
           </div>
         </div>
+        <p class="sw-score" id="score"></p>
+        <dl class="sw-total" id="total" aria-label="Your score" hidden></dl>
+        <p class="sw-score sw-save-note" id="save-note" role="alert" hidden>This browser couldn't save your work, so it won't be in your report.</p>
         <p class="v4-fb" id="feedback" role="status" hidden></p>
         <div class="v4-opts v4-opts-many" id="moves" role="group" aria-label="Moves"></div>
         <!-- What to add or subtract, and what to do instead when a sign doesn't help. -->
@@ -94,6 +98,21 @@
       </div>
     </div>
 
+    <!-- At the start: whose work this is. It is saved in this browser under that name. -->
+    <dialog class="sw-who" id="who" aria-labelledby="who-title">
+      <form method="dialog" id="who-form">
+        <h2 id="who-title">Who is working?</h2>
+        <label for="who-name">Username</label>
+        <input type="text" id="who-name" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="who-note who-error">
+        <p class="sw-who-error" id="who-error" role="alert"></p>
+        <p id="who-note">The problems you finish are saved in this browser under this name, for your report. Use the same one every time. There is no password, so don't use your full name.</p>
+        <div class="sw-who-buttons">
+          <button type="submit" id="who-start">Start</button>
+          <button type="button" class="secondary" id="who-skip">Practice without saving</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- The panels opened from the tray, over the side of the board (from the bottom on phones). -->
     <dialog class="es-drawer v4-panel" id="settings" aria-labelledby="settings-title">
       <div class="es-transcript">
@@ -102,6 +121,7 @@
           <button type="button" class="es-drawer-close" data-close aria-label="Close the settings">×</button>
         </div>
         <div class="v4-panel-body">
+          <p class="sw-report"><a class="sw-report-link" id="report-link" href="report.html" target="_blank" rel="noopener" hidden>Open my report</a><small id="report-note">Add a username to save your work and see your report.</small></p>
           <div class="es-form" id="kind-options"></div>
           <div class="es-form" id="equation-options"></div>
           <label class="es-switch">

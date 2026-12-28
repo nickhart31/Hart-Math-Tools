@@ -401,12 +401,27 @@ showing-work-v2/
   js/view.js          no DOM, unit tested: turns the work into rows for the board
   js/coach.js         no DOM, unit tested: Delta's hints and praise, and the words beside each step
   js/page.js          connects the settings, buttons, boxes and board
+  js/score.js         no DOM, unit tested: what a step or a calculation is worth, its skill, and what went wrong
+  js/record.js        no DOM, unit tested: what the student did on one problem, as scored items
+  js/store.js         no DOM, unit tested: solved problems, saved in the browser under a username
+  js/student.js       asks for the username
+  report.html         the student's report, with css/report.css
+  js/report.js        no DOM, unit tested: the report as HTML, its filters and its line graph
+  js/report-page.js   draws the report, and keeps track of what is picked and open
 ```
 
+- **Scoring** has two parts: algebra, which is the steps, and number operations, which is the arithmetic in them. Each is worth 1 point if it is right the
+  first time without a hint, and 0 if not. A move that works but brings in fractions too early, or gets no closer, is worth ½ (`rateMove`). Simplifying
+  is scored by itself: ½ for finding a common factor and ½ for simplest form. Times 1, anything with 0, and a number over itself aren't scored. Points show
+  on each finished step and under the board. The overall score is all the points over all there were.
+- **Checked only at the end:** nothing is scored until the work is right. Each time it is checked, the first step that is wrong loses its points.
+- **The report** has only solved problems (`sw2-students` in localStorage). The link in the settings opens it, with the username after the #. Equations are sorted by how they
+  are solved, and calculations by their own numbers (`sortCalc`): −8 ÷ 4 is Integers even in an equation with fractions. The positive and negative choice at
+  the top is for the whole report. Problems checked only at the end are shown separately.
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
 - **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables
-  on both sides. One-step and two-step also pick their operations, named for what is in the equation: x + 5 = 12 is Add. Longer equations are made by v4.
+  on both sides. One-step and two-step also pick their operations (`solveBy`), named for how the equation is solved: x + 5 = 12 is Subtract. Longer equations are made by v4.
 - **Tap to choose, type to answer.** In every step the student taps the term they are working on, and types what it makes. Nothing is dragged.
 - **The lines are v4's**, in v4's order: the pairs of a distribution, like terms with every sign, what is added under both sides, the LCD in
   front of every term, a fraction split into numbers that multiply, and what cancels. When v4's lines change, change `build.js` and `view.js` to match.

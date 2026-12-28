@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Showing Work report</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/report.css">
+  <script type="module" src="js/report-page.js"></script>
+</head>
+<body class="rp">
+  <header class="rp-top">
+    <div class="rp-in">
+      <a class="rp-back" href="./">‹ Showing Work</a>
+      <h1>Showing Work report</h1>
+      <p id="who-part">Username: <b id="who"></b><br><span id="when"></span></p>
+    </div>
+  </header>
+  <main class="rp-in">
+    <p id="empty" hidden>There are no finished problems yet. Solve one in Showing Work with your username, and it shows up here.</p>
+    <div id="report" hidden>
+      <div class="rp-pick">
+        <div class="rp-seg" role="group" aria-label="Positive or negative numbers">
+          <button type="button" data-sign="all">All numbers</button>
+          <button type="button" data-sign="pos">Positive only</button>
+          <button type="button" data-sign="neg">Has a negative</button>
+        </div>
+        <div class="rp-seg" id="modes" role="group" aria-label="When the work was checked" hidden>
+          <button type="button" data-mode="step">Checked after each step</button>
+          <button type="button" data-mode="end">Checked at the end</button>
+        </div>
+        <button type="button" class="rp-print" id="print">Print or save as PDF</button>
+      </div>
+      <section class="rp-scores" aria-label="Scores">
+        <div><h2><button type="button" data-jump="algebra-part">Algebraic concepts</button></h2><strong data-score="algebra"></strong><span class="rp-bar rp-alg"><u id="algebra-bar"></u></span><p class="rp-soft" id="algebra-points"></p></div>
+        <div><h2><button type="button" data-jump="number-part">Number operations</button></h2><strong data-score="number"></strong><span class="rp-bar rp-num"><u id="number-bar"></u></span><p class="rp-soft" id="number-points"></p></div>
+      </section>
+      <section id="graph-part" aria-labelledby="graph-title">
+        <h2 id="graph-title">Equations solved each day</h2>
+        <div class="rp-graph"><div id="graph"></div><p id="graph-tip" hidden></p></div>
+        <div id="graph-table"></div>
+      </section>
+      <p class="rp-soft">Pick a row to open it, all the way down to your work. "Correct the first time" means with no mistake and no hint.</p>
+      <section class="rp-sec" id="algebra-part" aria-labelledby="algebra-title">
+        <div class="rp-ban"><div><h2 id="algebra-title">Algebraic concepts</h2><p>Were the right steps chosen, in the right order? Equations are sorted by how they are solved.</p></div><strong data-score="algebra"></strong></div>
+        <div class="rp-filters" id="algebra-filters"></div>
+        <div class="rp-tools"><p id="algebra-count" role="status"></p><button type="button" id="algebra-clear" data-clear="algebra">Clear filters</button><button type="button" data-close="algebra">Close all rows</button></div>
+        <div id="algebra-table"></div>
+      </section>
+      <section class="rp-sec rp-sec-num" id="number-part" aria-labelledby="number-title">
+        <div class="rp-ban"><div><h2 id="number-title">Number operations</h2><p>Was the arithmetic done correctly? Each calculation is sorted by its own numbers, not by its equation. An equation with fractions can still need −8 ÷ 4, and that counts under Integers.</p></div><strong data-score="number"></strong></div>
+        <div class="rp-filters" id="number-filters"></div>
+        <div class="rp-tools"><p id="number-count" role="status"></p><button type="button" id="number-clear" data-clear="number">Clear filters</button><button type="button" data-close="number">Close all rows</button></div>
+        <div id="number-table"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

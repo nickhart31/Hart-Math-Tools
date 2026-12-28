@@ -21,6 +21,10 @@ import {
   MOVES, askPlace, askSplit, askZero, canRetype, couldSplit, cross, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
 } from './steps.js';
 import { allBoxes } from './sums.js';
+import { finished, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
+import { percent, pointsText, scoreOf } from './score.js';
+import { askName } from './student.js';
+import { saveProblem } from './store.js';
 import { boardRows, isMinus, sameRows, sheetLines, sideHtml } from './view.js';
 import {
   ALL_DONE, OUT_OF_HINTS, START_OVER, STILL_THERE, UNWIPED, answerRight, answerWrong, greeting, hintsFor, solvedWords,
@@ -99,6 +103,7 @@ let hinted = false; // whether a hint was given for this step
 let misses = 0; // wrong tries on this problem
 let streak = 0; // steps in a row that were right the first time
 let hint = { key: '', level: 0 };
+let record = null; // what is kept of this problem for the scores (record.js)
 let feedback = { text: '', kind: '' }; // what Delta said, shown over the moves while Delta is off
 
 // The columns are sized before the board fits its writing, which it also does when its font arrives.
@@ -223,7 +228,7 @@ function headHtml(row) {
     pill = `<span class="v4-picked${row.tries || row.hinted ? ' v4-meh' : ''}">${how}</span>`;
   }
   const name = row.no ? `step ${row.no}` : row.check ? 'the check' : 'the answer';
-  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${keepSigns(row.title)}${pill}${row.live ? '' : zoomButton(name)}`;
+  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${keepSigns(row.title)}${pill}${row.live ? '' : stepPoints(row.plain ? work.lines.length : row.no)}${row.live ? '' : zoomButton(name)}`;
 }
 
 const PHONE = window.matchMedia('(max-width: 640px)');
@@ -376,6 +381,7 @@ function updateControls() {
   $('hide').disabled = $('eraser').disabled = phase === 'pick' && work.lines.length === 1;
   $('hint').hidden = !settings.coach || done || phase === 'review';
   showLink();
+  showScore();
   $('hint').classList.toggle('v4-glow', tries > 1 && !hinted);
   $('new').classList.toggle('secondary', !done);
   $('pad').hidden = !settings.pad || !slots().length;
@@ -418,6 +424,46 @@ function refresh(writes = true) {
   next?.focus({ preventScroll: true });
 }
 
+// ---- The score, and keeping the work for the report ----
+const student = askName({
+  dialog: $('who'), button: $('who-open'),
+  onName: (name) => {
+    $('report-link').hidden = !name;
+    $('report-link').href = `report.html#${encodeURIComponent(name)}`;
+    $('report-note').textContent = name ? `Every problem ${name} has finished in this browser. It opens in a new tab.` : 'Add a username to save your work and see your report.';
+  },
+  // Someone else has their own problems, so theirs starts new.
+  onChange: () => { if (work) newProblem(); },
+});
+let full = false; // whether the browser had no room, which is said once
+/** Saves the problem for the report once it is solved. One that isn't finished is never saved. */
+function keep() {
+  const isNew = !record.done;
+  const problem = finished(record, work, new Date().toISOString());
+  if (!isNew || !problem || !student.name || saveProblem(student.name, problem) || full) return;
+  full = true;
+  $('save-note').hidden = false;
+}
+const outOf = ({ points, of }) => `${pointsText(points)} of ${of}`;
+/** What the finished step with a number earned, for its heading. */
+function stepPoints(no) {
+  const { algebra, number } = scoreOf(scoreNow(record, work).items.filter((q) => q.step === no));
+  const part = (cls, name, side) => (side.of ? `<span class="sw-pts ${cls}">${name} ${outOf(side)}</span>` : '');
+  return part('sw-pts-alg', 'Algebra', algebra) + part('sw-pts-num', 'Number', number);
+}
+/** The score under the board while the student works, and all of it once the problem is solved. */
+function showScore() {
+  const { algebra, number, all } = scoreNow(record, work);
+  const done = Boolean(record.done) && work.phase === 'solved';
+  $('score').hidden = done;
+  $('score').innerHTML = work.mode === 'end' && !record.done ? 'Your score shows after your work is checked.'
+    : [['sw-pts-alg', 'Algebra', algebra], ['sw-pts-num', 'Number operations', number]].map(([cls, name, side]) => `<span class="sw-pts ${cls}">${name} ${side.of ? outOf(side) : '\u2013'}</span>`).join('');
+  $('total').hidden = !done;
+  if (!done) return;
+  $('total').innerHTML = [['sw-pts-alg', 'Algebra', algebra], ['sw-pts-num', 'Number operations', number], ['sw-pts-all', 'Overall', all]]
+    .map(([cls, name, side]) => `<div class="${cls}"><dt>${name}</dt><dd>${side.of ? `<b>${percent(side)}%</b> ${outOf(side)} ${side.of === 1 ? 'point' : 'points'}` : 'Nothing to score'}</dd></div>`).join('');
+}
+
 // ---- Doing the work ----
 function newStep() { tries = 0; hinted = false; }
 
@@ -428,6 +474,7 @@ function pickMove(id) {
   const { label } = MOVES.find((m) => m.id === id);
   startMove(work, id);
   if (work.tone === 'err') {
+    noteMove(record, work, id);
     react('nod');
     say(`${work.msg} Pick another move.`, `You picked ${label}`, 'think', { kind: 'meh' });
     updateControls();
@@ -441,7 +488,11 @@ function pickVerdict(id) {
   tray.tuck();
   forgetWipe();
   conclude(work, id);
-  if (work.tone === 'err') { wrong(`You said ${VERDICTS[id].toLowerCase()}`); return; }
+  if (work.tone === 'err') {
+    noteVerdict(record, work, id);
+    wrong(`You said ${VERDICTS[id].toLowerCase()}`);
+    return;
+  }
   hush();
   finishIfSolved(`You said ${VERDICTS[id].toLowerCase()}`);
   refresh();
@@ -464,6 +515,7 @@ function wrong(why) {
 }
 function finishIfSolved(why) {
   if (work.phase !== 'solved') return false;
+  keep();
   check = current(work).verdict ? null : solveSteps(eq).find((s) => s.check) ?? null;
   // Once the board has been drawn, so it waits for the chalk.
   setTimeout(() => { if (work.phase === 'solved') { partyWhenWritten('party'); updateControls(); } });
@@ -476,8 +528,13 @@ function submitWork() {
   forgetWipe();
   const line = current(work);
   const phase = work.phase;
+  const was = look(work);
   const finished = submitStep(work);
-  if (work.tone === 'err') { wrong(`Step ${work.lines.length}`); return; }
+  if (work.tone === 'err') {
+    noteWrong(record, work, was);
+    wrong(`Step ${work.lines.length}`);
+    return;
+  }
   if (!finished) {
     if (work.praise) say(work.praise, 'You made 0'); else hush();
     refresh();
@@ -633,6 +690,7 @@ function nextWork(box) {
 $('review').addEventListener('click', () => {
   forgetWipe();
   review(work);
+  if (work.phase === 'review') noteReview(record, work);
   if (work.phase === 'review') { misses++; react('nod'); say(work.msg, 'You checked your work', 'think', { kind: 'wrong' }); }
   else finishIfSolved('You checked your work');
   refresh();
@@ -818,6 +876,7 @@ function giveHint() {
   if (hint.key !== key) hint = { key, level: 0 };
   const why = `You asked for ${hint.level ? 'another hint' : 'a hint'} on step ${work.phase === 'pick' ? stepNo() : work.lines.length}`;
   if (hint.level < hints.length) {
+    if (!hint.level) noteHint(record, work);
     hinted = true;
     say(hints[hint.level], why, hint.level ? 'happy' : 'think', { forward: true });
     hint.level++;
@@ -856,6 +915,7 @@ function startWork() {
 function newProblem() {
   forgetWipe();
   eq = makeEquation(settings, Math.random, eq?.text);
+  record = newRecord(eq, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
   problemNo = delta.startNotes(keepSigns(eq.text));
   startWork();
   draw(false);
@@ -907,6 +967,7 @@ for (const input of document.querySelectorAll('input[name="sw-mode"]')) {
     settings.mode = input.value;
     save();
     setMode(work, settings.mode);
+    if (work.phase === 'review') noteReview(record, work);
     if (work.phase === 'review') say(work.msg, 'You turned on checking each step', 'think', { kind: 'wrong' });
     else finishIfSolved('You checked your work');
     draw();
@@ -918,6 +979,7 @@ for (const input of document.querySelectorAll('input[name="sw-mode"]')) {
 window.addEventListener('beforeprint', () => {
   chalk.finishWriting();
   const { steps, first, hints } = tally(work);
+  $('paper-name').textContent = student.name;
   $('paper-tally').textContent = !steps || work.mode === 'end' ? '' : `${first} of ${steps} steps right the first time${hints ? `, ${hints} with a hint` : ''}`;
 });
 $('print').addEventListener('click', () => window.print());
@@ -925,3 +987,4 @@ $('print').addEventListener('click', () => window.print());
 beta.sync();
 delta.sync();
 newProblem();
+student.ask();

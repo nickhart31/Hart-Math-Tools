@@ -54,12 +54,12 @@ export function settingsForm(kindBox, restBox, settings, onChange) {
     name: 'steps', title: 'Pick one by itself', list: STEPS, type: 'radio', picked: has,
     pick: (id) => { settings.kinds = [id]; changed(); },
   });
-  const operations = Object.entries(OPERATIONS).map(([name, { step, legend: title, list }]) => ({
+  const operations = Object.entries(OPERATIONS).map(([name, { step, list }]) => ({
     step,
     ...choices({
-      name: `ops-${name}`, title: `${title}: pick one or ${list.length > 2 ? 'more' : 'both'}`, list, type: 'checkbox',
-      picked: (id) => settings.ops[name].includes(id),
-      pick: (id, on) => { settings.ops[name] = flip(settings.ops[name], id, on, list); changed(); },
+      name: `ops-${name}`, title: 'How it is solved: pick one or more', list, type: 'checkbox',
+      picked: (id) => settings.solveBy[name].includes(id),
+      pick: (id, on) => { settings.solveBy[name] = flip(settings.solveBy[name], id, on, list); changed(); },
     }),
   }));
   const under = document.createElement('div');
@@ -81,8 +81,7 @@ export function settingsForm(kindBox, restBox, settings, onChange) {
     for (const o of operations) o.box.hidden = !has(o.step);
     under.hidden = !operations.some((o) => has(o.step));
     (under.hidden ? longer.box : under).append(hint); // by the choices it is about
-    hint.textContent = has('one-step') ? 'Each equation has one of the operations you pick.'
-      : has('two-step') ? 'Each equation has one from each pair.'
+    hint.textContent = !under.hidden ? 'Each equation is solved in one of the ways you pick.'
         : 'Every equation has all the kinds you pick.';
     // The other settings depend on the kind, so v4's form is built again, without its own kinds.
     restBox.replaceChildren();
