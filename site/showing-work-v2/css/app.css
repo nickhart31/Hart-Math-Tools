@@ -106,6 +106,8 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 :is(.sw-more, .sw-same, .sw-help):empty { display: none; }
 .sw-mrow > .sw-part, .sw-mrow > .sw-bit > .sw-part { margin-left: 0.16em; }
 .sw-mrow .sw-box { --box: 2.5em; }
+.sw-mrow .sw-split .sw-box { --box: 1.7em; }
+.sw-mrow .sw-still { vertical-align: middle; }
 .sw-of-x > .sw-mline:last-child .sw-mrow > .sw-bit > .sw-box { --box: 3.1em; } /* 16/12x */
 .sw-margin .sw-mask { font-size: 0.68em; color: var(--es-note); margin: 0.5em 0 0.6em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .sw-mtiles { display: inline-flex; flex-wrap: wrap; gap: 0.5em; font-size: 1.25em; color: var(--es-ink); }

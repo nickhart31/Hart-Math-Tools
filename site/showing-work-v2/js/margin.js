@@ -49,7 +49,8 @@ function read(sheet, text, w) {
   if (!t) return null;
   return !MAKES[sheet.how] && t.k === 'n' && sheet.k !== 'n' && !isZero(t) ? { t: { k: sheet.k, v: t.v }, short: true } : { t, short: false };
 }
-const written = (t, text) => ({ t, text: /^[-\u2212]?\d+\/\d+$/.test(text.trim()) ? text.trim().replace('-', MINUS) : termText(t) });
+// A fraction stays as it was typed, but 8/1 is written 8.
+const written = (t, text) => ({ t, text: /^[-\u2212]?\d+\/(?!0*1$)\d+$/.test(text.trim()) ? text.trim().replace('-', MINUS) : termText(t) });
 // The fractions of a sheet as they were written over the same bottom, or null until every box has a number.
 function rewritten(sheet, line) {
   const whole = (key) => (/^\d{1,6}$/.test(String(line[key] ?? '').trim()) ? Number(line[key]) : NaN);
