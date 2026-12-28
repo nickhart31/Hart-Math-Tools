@@ -8,7 +8,9 @@
 // Once a line is right, a 0 that is left in it is dropped, as on the v4 board: x + 0 = 5 is written, then
 // x = 5. The line keeps what was written in `full`.
 import { MINUS, add, clean, factorOf, hasLetter, isOne, isZero, makeTerm, minusTerm, overTerm, readings, sameTerm, term, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
-import { SIDES, chooseMove, columns, current, fix, resultCells, review, setMode, setValue, submit, undo } from '../../showing-work/js/work.js';
+import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
+import { solvedState } from '../../equation-steps-v4/js/steps.js';
+import { SIDES, chooseMove, conclude, columns, current, fix, resultCells, review, setMode, setValue, submit, undo } from '../../showing-work/js/work.js';
 import { askSheet, checkSheet, isFull, isSimplifying, openLines, sumSheet, takeBack, tapNumber, totalOf, typeIn } from './margin.js';
 import { canClear, doneText, filled, pairText, sumBoxes, termAt } from './sums.js';
 import {
@@ -199,6 +201,19 @@ export const MOVES = [
   { id: '*', label: 'Multiply both sides', badge: '\u00d7' },
   { id: '/', label: 'Divide both sides', badge: '\u00f7' },
 ];
+/** What the student can say in the final step when the variable is gone, as { verdict: label }. Being by itself says it already, so then there is nothing to pick. */
+export const ENDINGS = { one: 'One solution', ...VERDICTS };
+/** Whether the variable is gone, and the final step waits for the student to say how many solutions there are. */
+export function choosing(w) {
+  const line = current(w);
+  return w.phase === 'pick' && !line.verdict && solvedState(line, w.v) === 'gone' && !likeGroups(line).length;
+}
+/** The student says how many solutions there are. */
+export function endWith(w, verdict) {
+  if (!choosing(w)) return;
+  conclude(w, verdict);
+  if (w.mode === 'end') tell(w, `${ENDINGS[verdict]}. Check your work when you\u2019re ready.`);
+}
 export const isSum = (m) => m === '+' || m === '-';
 const OTHER = { '*': '/', '/': '*' };
 /** What Delta offers instead of multiplying or dividing when that doesn't help, as buttons: { id, label, badge }. */

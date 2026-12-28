@@ -7,11 +7,10 @@
 // and op is 'simplify' for a fraction that was simplified, with factor and full for how far it got.
 // Each mark is filed under the line it was made on, so going back or starting over doesn't erase it.
 import { MINUS, clean, makeTerm, minusTerm, numberText, readings, sameTerm, termText } from '../../js/lib/terms.js';
-import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { SIDES, current, lineText, resultCells } from '../../showing-work/js/work.js';
 import { answering, canReduce, readFraction, stageOf } from './build.js';
 import { checkSheet, openLines } from './margin.js';
-import { MOVES, isSum, sheetsOf } from './steps.js';
+import { ENDINGS, MOVES, isSum, sheetsOf } from './steps.js';
 import { answerOf, counts, mistakeIn, pointsFor, rateMove, scoreOf, simplified, simplifyMistake, sortCalc } from './score.js';
 
 /** eq is from makeEquation (make.js). */
@@ -74,7 +73,7 @@ const minus = (text) => String(text ?? '').trim().replace(/-/g, MINUS);
 /** The student picked a move that can't be done on this line. */
 export const noteMove = (rec, w, move) => mark(rec, current(w), 'algebra', 'A move that can\u2019t be done here', labelOf(move));
 /** The student said there is no solution, or infinitely many, and that isn't so. */
-export const noteVerdict = (rec, w, verdict) => mark(rec, current(w), 'algebra', 'How many solutions', VERDICTS[verdict]);
+export const noteVerdict = (rec, w, verdict) => mark(rec, current(w), 'algebra', 'How many solutions', ENDINGS[verdict]);
 
 /** What is on the board before it is checked, for noteWrong. */
 export function look(w) {
@@ -151,7 +150,7 @@ export function noteWrong(rec, w, was) {
 export function noteReview(rec, w) {
   const line = w.lines[w.marked];
   const { stage, ids } = line.issue;
-  if (stage === 'verdict') mark(rec, line, 'algebra', 'How many solutions', VERDICTS[line.verdict]);
+  if (stage === 'verdict') mark(rec, line, 'algebra', 'How many solutions', ENDINGS[line.verdict]);
   else if (stage === 'place') mark(rec, line, 'algebra', 'Different on the two sides', doneText(line));
   else {
     const sheets = line.margin ?? [];
@@ -192,7 +191,7 @@ export function itemsOf(rec, w) {
   };
   w.lines.forEach((line, i) => {
     const step = i + 1;
-    if (line.verdict) { build({ side: 'algebra', step, did: VERDICTS[line.verdict] }, line, '', (...lost) => pointsFor(...lost)); return; }
+    if (line.verdict) { build({ side: 'algebra', step, did: ENDINGS[line.verdict] }, line, '', (...lost) => pointsFor(...lost)); return; }
     const next = w.lines[i + 1];
     if (!line.op || !next) return;
     const rate = rateMove(line, next, w.v);
@@ -229,7 +228,7 @@ export function finished(rec, w, at) {
   const last = current(w);
   const { kinds, method = '', numbers, level, literal, solution } = eq;
   rec.done = {
-    id, at, problem: eq.text, answer: last.verdict ? VERDICTS[last.verdict] : lineText(last), mode: w.mode, kinds, method, numbers, level, literal, solution, neg: hasNegative(eq), items: itemsOf(rec, w),
+    id, at, problem: eq.text, answer: last.verdict ? ENDINGS[last.verdict] : lineText(last), mode: w.mode, kinds, method, numbers, level, literal, solution, neg: hasNegative(eq), items: itemsOf(rec, w),
   };
   return rec.done;
 }

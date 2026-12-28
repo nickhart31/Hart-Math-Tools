@@ -7,12 +7,11 @@
 import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, sideText, termBody, termText, timesTerm, topAndBottom } from '../../js/lib/terms.js';
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { columns, current, opNote, resultCells } from '../../showing-work/js/work.js';
-import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
 import { answering, carriedOver, flipCell, helpOf, isPrime, isWorked, matches, leftOf, mostBoxes, productCell, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { isFull, isPair, joined, openLines, plainSum, sumText } from './margin.js';
-import { MOVES, amounts, isSum, needsTap, opposite, sheetsOf } from './steps.js';
+import { ENDINGS, MOVES, amounts, choosing, isSum, live, needsTap, opposite, sheetsOf } from './steps.js';
 import { canClear, doneText, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
 
@@ -515,19 +514,31 @@ export function boardRows(w, check = null) {
     if (active && w.phase === 'result' && answering(w)) add('result', { kind: 'eq', live: true, l: resultSide(w, line, 'L', n), r: resultSide(w, line, 'R', n) });
     if (next) {
       const was = move === 'combine' ? next.raw ?? full : full; // in the order it was typed
-      add('result', { kind: 'eq', answer: Boolean(next.answer), bad: issue?.stage === 'result', l: resultSide(w, line, 'L', n, was.L), r: resultSide(w, line, 'R', n, was.R) });
-      if (next.full || (move === '/' && [...full.L, ...full.R].some((t) => isX(t, w.v)))) add('tidy', { kind: 'eq', answer: Boolean(next.answer), l: plainSide(next.L), r: plainSide(next.R) });
-      const auto = w.lines[n + 2];
-      if (auto?.auto) add('auto', { kind: 'eq', answer: Boolean(auto.answer), l: plainSide(auto.L), r: plainSide(auto.R) });
+      add('result', { kind: 'eq', bad: issue?.stage === 'result', l: resultSide(w, line, 'L', n, was.L), r: resultSide(w, line, 'R', n, was.R) });
+      if (next.full || (move === '/' && [...full.L, ...full.R].some((t) => isX(t, w.v)))) add('tidy', { kind: 'eq', l: plainSide(next.L), r: plainSide(next.R) });
+      // x + 0 = 7 is written once more without the 0, as the end of the step.
+      const [l, r] = [live(next.L), live(next.R)];
+      if (w.lines[n + 2]?.auto && l.length + r.length < next.L.length + next.R.length) add('auto', { kind: 'eq', l: plainSide(l), r: plainSide(r) });
     }
   });
-  const { verdict, issue } = w.lines[last];
+  // The final step. The answer is written again by itself, but the student says it when there isn't exactly one.
+  const { verdict, issue, note = '', L, R } = w.lines[last];
+  const solved = w.phase === 'solved';
+  const end = (row) => rows.push({ key: 'final-head', part, kind: 'head', no: 0, title: 'Final answer', final: true, ...row });
   if (verdict) {
     part++;
-    const right = w.phase === 'solved';
-    rows.push({ key: `verdict-head:${verdict}`, part, kind: 'head', no: 0, title: 'How many solutions?', summary: right ? verdictSummary(w) : '', marked: w.marked === last && Boolean(issue), plain: true });
-    rows.push({ key: `verdict:${verdict}`, part, kind: 'verdict', html: VERDICTS[verdict] });
-  } else if (w.phase === 'solved' && check) {
+    end({ summary: solved ? verdictSummary(w) : '', marked: w.marked === last && Boolean(issue), plain: true });
+    rows.push({ key: `verdict:${verdict}`, part, kind: 'verdict', html: ENDINGS[verdict] });
+  } else if (choosing(w)) {
+    part++;
+    end({ live: true });
+    rows.push({ key: 'final-ask', part, kind: 'verdict', ask: true, html: 'How many solutions?' });
+  } else if (solved) {
+    part++;
+    end({ summary: /^Same as/.test(note) ? `${note}.` : '' });
+    rows.push({ key: 'final', part, kind: 'eq', answer: true, l: plainSide(L), r: plainSide(R) });
+  }
+  if (solved && !verdict && check) {
     part++;
     rows.push({ key: 'check-head', part, kind: 'head', no: 0, title: 'Check', summary: check.summary, check: true });
     check.lines.forEach((ln, i) => rows.push({ key: `check:${i}`, part, kind: 'check', l: `<span class="es-expr">${ln.l}</span>`, r: `<span class="es-expr">${ln.r}</span>`, done: ln.done }));

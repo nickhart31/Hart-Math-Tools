@@ -454,6 +454,9 @@ showing-work-v2/
 - **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.
+- **The final step** is under a dashed line of its own. When the variable is by itself, the answer is written again there and boxed, with nothing to do. When the
+  variable is gone, the moves make way for One solution, No solution and Infinitely many solutions (`choosing` and `endWith` in `steps.js`), and the problem isn't
+  finished until the student picks the right one. That is an algebra step in the score.
 - **The simpler form is written beside the work** in the margin: 19/6 − (−11/6) = 19/6 + 11/6, and 2 + (−3) = 2 − 3 (`plainSum` in `margin.js`).
   Dividing with a fraction is written as multiplying, 5/6 ÷ 2/3 = 5/6 · 3/2, and it is there that numbers are split and crossed out (`flipCell` in
   `build.js`). Each part goes on a line of its own when there is no room (`sw-bit`).
