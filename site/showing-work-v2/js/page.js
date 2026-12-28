@@ -593,7 +593,7 @@ board.addEventListener('input', (e) => {
     const now = document.createElement('div');
     now.innerHTML = sheetLines(work, sheet)[i];
     const line = e.target.closest('.sw-mline');
-    line.querySelector('.sw-mask').replaceWith(now.querySelector('.sw-mask'));
+    for (const part of ['.sw-mask', '.sw-same']) line.querySelector(part).replaceWith(now.querySelector(part));
     line.querySelector('[data-work$="c"]').value = sheet.lines[i].c;
     redrawSheet(sheet, i + 1);
   }
