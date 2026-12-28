@@ -83,8 +83,11 @@ export function sortCalc(a, how, b) {
 }
 const size = (v) => (below(v) ? neg(v) : v);
 const isOne = (v) => same(size(v), rat(1));
-/** Whether a calculation is worth a point. Times 1, a number over itself, and anything with 0 are not. */
-export const counts = (a, how, b) => (isSum(how) ? a.p !== 0 && b.p !== 0 : a.p !== 0 && !isOne(a) && !isOne(b) && !(how === '/' && same(size(a), size(b))));
+/** Whether times 1, a number divided by itself, and anything with 0 are worth a point too. Set to false to leave them out. */
+export const COUNT_EASY = true;
+const isHard = (a, how, b) => (isSum(how) ? a.p !== 0 && b.p !== 0 : a.p !== 0 && !isOne(a) && !isOne(b) && !(how === '/' && same(size(a), size(b))));
+/** Whether a calculation is worth a point. easy is for the tests. */
+export const counts = (a, how, b, easy = COUNT_EASY) => easy || isHard(a, how, b);
 /** The mistake that would make this wrong answer, or '' if it is right. */
 export function mistakeIn(a, how, b, got) {
   const want = answerOf(a, how, b);

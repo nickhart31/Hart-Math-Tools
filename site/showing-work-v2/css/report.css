@@ -65,15 +65,14 @@
 
 /* The rows. */
 .rp .rp-row { display: grid; grid-template-columns: minmax(0, 1fr) 4.6rem 6.5rem 6.5rem minmax(7.5rem, 10.6rem); gap: 0.75rem; align-items: center; width: 100%; min-height: 2.9rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--rp-line); border-radius: 0; font-variant-numeric: tabular-nums; }
-.rp button.rp-row:hover:not([disabled]) { background: var(--rp-pale); }
+.rp button.rp-row:hover { background: var(--rp-pale); }
 .rp .rp-row > :nth-child(n + 2):nth-child(-n + 4) { text-align: right; }
 .rp .rp-heads { align-items: end; color: var(--rp-soft); font-size: 0.88rem; line-height: 1.2; }
 .rp-heads > :first-child { padding-left: 1.6rem; }
 .rp-name { display: flex; gap: 0.55rem; align-items: center; }
 .rp-name::before { content: ''; flex: none; width: 0; height: 0; margin-left: 3px; border: 6px solid transparent; border-left-color: currentColor; border-right: 0; }
 .rp-row[aria-expanded='true'] .rp-name::before { transform: rotate(90deg); }
-.rp .rp-row[disabled] { color: var(--rp-soft); cursor: default; opacity: 1; }
-.rp-row[disabled] .rp-name::before { visibility: hidden; }
+.rp .rp-zero { color: var(--rp-soft); }
 .rp .rp-l0 { font-weight: 700; font-size: 1.1rem; }
 .rp .rp-l0[aria-expanded='true'] { background: var(--rp-pale); }
 .rp-l1 .rp-name { padding-left: 1.4rem; }

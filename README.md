@@ -412,7 +412,7 @@ showing-work-v2/
 
 - **Scoring** has two parts: algebra, which is the steps, and number operations, which is the arithmetic in them. Each is worth 1 point if it is right the
   first time without a hint, and 0 if not. A move that works but brings in fractions too early, or gets no closer, is worth ½ (`rateMove`). Simplifying
-  is scored by itself: ½ for finding a common factor and ½ for simplest form. Times 1, anything with 0, and a number over itself aren't scored. Points show
+  is scored by itself: ½ for finding a common factor and ½ for simplest form. Every calculation the student works out counts, even times 1, anything with 0, and a number divided by itself (`COUNT_EASY` in `score.js` leaves those out). Points show
   on each finished step and under the board. The overall score is all the points over all there were.
 - **Checked only at the end:** nothing is scored until the work is right. Each time it is checked, the first step that is wrong loses its points.
 - **The report** has only solved problems (`sw2-students` in localStorage). The link in the settings opens it, with the username after the #. Equations are sorted by how they

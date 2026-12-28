@@ -74,7 +74,9 @@ test('a wrong answer is matched to the mistake that makes it', () => {
     'subtract integers positive neg', 'add integers same', 'subtract integers negative neg', 'multiply integers same neg', 'divide fractions quotient',
     'multiply fractions one neg', 'add fractions same', 'subtract fractions different', 'multiply decimals point', 'add integers same',
   ]);
-  assert.ok(!counts(rat(4), '*', rat(1)) && !counts(rat(4), '/', rat(4)) && counts(rat(4), '+', rat(1)));
+  // The easy ones count too, and can be left out.
+  for (const calc of [[rat(4), '*', rat(1)], [rat(4), '/', rat(4)], [rat(4), '-', rat(0)]]) assert.ok(counts(...calc) && !counts(...calc, false));
+  assert.ok(counts(rat(4), '+', rat(1), false));
   assert.deepEqual([pointsFor(0, 0, 'good'), pointsFor(0, 0, 'early'), pointsFor(1, 0, 'good'), pointsFor(0, 1, 'good')], [1, 0.5, 0, 0]);
 });
 
@@ -95,7 +97,7 @@ function sit(left, right, mode = 'step') {
 }
 const brief = (items) => items.map((q) => [q.ask ?? q.did, q.misses.map((m) => m.type), q.points]);
 
-test('a problem is scored in two parts: 3 of 4 in algebra and 2 of 4 in numbers', () => {
+test('a problem is scored in two parts: 3 of 4 in algebra and 4 of 6 in numbers', () => {
   const s = sit([G(4, [X(1), N(-3)]), N(5)], [N(-15)]);
   s.move('distribute');
   s.tap('L0f', 'L0_0', 'L0_1');
@@ -121,9 +123,17 @@ test('a problem is scored in two parts: 3 of 4 in algebra and 2 of 4 in numbers'
   assert.equal(s.w.phase, 'solved', s.w.msg);
   assert.deepEqual(brief(s.items('algebra')), [['Distribute', [], 1], ['Combine like terms', [], 1], ['Add 7', ['Wrong amount to make 0'], 0], ['Divide by 4', [], 1]]);
   const sizes = 'Added when the signs are different';
-  assert.deepEqual(brief(s.items('number')), [['4 \u00d7 (\u22123)', [], 1], ['\u221212 + 5', [sizes], 0], ['\u221215 + 7', [sizes], 0], ['\u22128 \u00f7 4', [], 1]]);
+  assert.deepEqual(brief(s.items('number')), [['4 \u00d7 1', [], 1], ['4 \u00d7 (\u22123)', [], 1], ['\u221212 + 5', [sizes], 0], ['\u221215 + 7', [sizes], 0], ['4 \u00f7 4', [], 1], ['\u22128 \u00f7 4', [], 1]]);
   const now = scoreNow(s.rec, s.w);
-  assert.deepEqual([now.algebra, now.number, now.all], [{ points: 3, of: 4 }, { points: 2, of: 4 }, { points: 5, of: 8 }]);
+  assert.deepEqual([now.algebra, now.number, now.all], [{ points: 3, of: 4 }, { points: 4, of: 6 }, { points: 7, of: 10 }]);
+});
+
+test('times 1 counts: 2(x + 1) is two calculations', () => {
+  const s = sit([G(2, [X(1), N(1)])], [N(10)]);
+  s.move('distribute');
+  s.tap('L0f', 'L0_0', 'L0_1');
+  assert.ok(s.type({ L0_0: '2x', L0_1: '2' }), s.w.msg);
+  assert.deepEqual(brief(s.items('number')), [['2 \u00d7 1', [], 1], ['2 \u00d7 1', [], 1]]);
 });
 
 test('moves that can\u2019t be done, uneven sides and unlike terms are algebra', () => {
@@ -286,6 +296,21 @@ test('the report sorts equations by how they are solved, and calculations by the
   state.filters.algebra.only = ['missed'];
   assert.equal(countText('algebra', state, all.problems), 'Showing 1 of 3 equations');
   assert.equal(countText('number', state, all.calcs), '3 calculations');
+});
+
+test('every row opens, even with nothing in it yet', () => {
+  const state = { open: new Set(), filters: noFilters() };
+  // Opening every row that is shown, until there are no more.
+  for (const table of [() => algebraTable(state, []), () => numberTable(state, [])]) {
+    let size = -1;
+    while (size !== state.open.size) {
+      size = state.open.size;
+      for (const [, id] of table().matchAll(/data-open="([^"]+)"/g)) state.open.add(id);
+    }
+    assert.ok(!/disabled|aria-expanded="false"|NaN|undefined/.test(table()));
+  }
+  assert.equal(rowOf(algebraTable(state, []), 'Two step'), 'Two step 0 \u2013 \u2013 None yet');
+  assert.ok(algebraTable(state, []).includes('No equations here yet.') && numberTable(state, []).includes('No calculations here yet.'));
 });
 
 test('nothing saved in the browser can put its own HTML in the report', () => {

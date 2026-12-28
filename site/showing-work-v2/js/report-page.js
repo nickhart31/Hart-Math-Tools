@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 function nameNow() {
   try { return cleanName(decodeURIComponent(location.hash.slice(1))) || lastName(); } catch { return lastName(); }
 }
-const state = { sign: 'all', mode: '', open: new Set(['a:one', 'n:add']), filters: noFilters() };
+const state = { sign: 'all', mode: '', open: new Set(), filters: noFilters() };
 let work = { problems: [], calcs: [] };
 
 function showScore(side, { points, of }) {
@@ -31,6 +31,7 @@ function drawTables() {
     $(`${section}-count`).textContent = countText(section, state, all);
     $(`${section}-clear`).hidden = !Object.values(state.filters[section]).some((l) => l.length);
     $(`${section}-table`).innerHTML = table(state, all);
+    document.querySelector(`[data-close="${section}"]`).hidden = !$(`${section}-table`).querySelector('[aria-expanded="true"]');
   }
 }
 function draw() {
