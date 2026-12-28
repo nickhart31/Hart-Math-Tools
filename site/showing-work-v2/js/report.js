@@ -83,7 +83,7 @@ export function workHtml(p) {
 const dayText = (at) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const many = (n, one, more = `${one}s`) => (n ? `${n} ${n > 1 ? more : one}` : '');
 const upper = (text) => text && text[0].toUpperCase() + text.slice(1);
-const nothing = (what) => `<p class="rp-soft rp-half">No ${what} here yet.</p>`;
+const nothing = (what) => `<div class="rp-list"><p class="rp-soft">No ${what} here yet.</p></div>`;
 function problemList(state, problems) {
   if (!problems.length) return nothing('equations');
   return `<div class="rp-list">${[...problems].reverse().map((p) => {
