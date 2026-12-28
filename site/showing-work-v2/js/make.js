@@ -17,27 +17,33 @@ export const LONGER = [
   { id: 'both-sides', label: 'Variables on both sides', eg: '5x + 2 = 3x + 10' },
 ];
 /**
- * The operations to pick from, named for what the equation has in it: x + 5 = 12 is Add, though it is
- * solved by subtracting. A one-step equation uses one of `one`; a two-step one uses one of `times` and one of `plus`.
+ * The operations to pick from, named for how the equation is solved: x + 5 = 12 is Subtract. A two-step equation is
+ * named for both, in the order they are done. The report (report.js) sorts equations the same way.
  */
 export const OPERATIONS = {
-  one: { step: 'one-step', legend: 'Operation', list: [
-    { id: 'add', label: 'Add', eg: 'x + 5 = 12' },
-    { id: 'subtract', label: 'Subtract', eg: `x ${MINUS} 5 = 12` },
-    { id: 'multiply', label: 'Multiply', eg: '3x = 12' },
-    { id: 'divide', label: 'Divide', eg: 'x/4 = 3' },
+  one: { step: 'one-step', list: [
+    { id: 'add', label: 'Add', eg: `x ${MINUS} 5 = 12` },
+    { id: 'subtract', label: 'Subtract', eg: 'x + 5 = 12' },
+    { id: 'multiply', label: 'Multiply', eg: 'x/4 = 3' },
+    { id: 'divide', label: 'Divide', eg: '3x = 12' },
   ] },
-  times: { step: 'two-step', legend: 'Multiply or divide', list: [
-    { id: 'multiply', label: 'Multiply', eg: '3x' },
-    { id: 'divide', label: 'Divide', eg: 'x/4' },
-  ] },
-  plus: { step: 'two-step', legend: 'Add or subtract', list: [
-    { id: 'add', label: 'Add', eg: '+ 5' },
-    { id: 'subtract', label: 'Subtract', eg: `${MINUS} 5` },
+  two: { step: 'two-step', list: [
+    { id: 'add-multiply', label: 'Add, then multiply', eg: `x/4 ${MINUS} 5 = 1` },
+    { id: 'add-divide', label: 'Add, then divide', eg: `3x ${MINUS} 5 = 7` },
+    { id: 'subtract-multiply', label: 'Subtract, then multiply', eg: 'x/4 + 5 = 8' },
+    { id: 'subtract-divide', label: 'Subtract, then divide', eg: '3x + 5 = 17' },
   ] },
 };
 
 const some = (saved, list) => list.map((i) => i.id).filter((id) => Array.isArray(saved) && saved.includes(id));
+
+// Settings saved before the operations were named for how an equation is solved had ops, named for what is in it.
+const UNDO = { add: 'subtract', subtract: 'add', multiply: 'divide', divide: 'multiply' };
+function solveByFrom(ops) {
+  const undo = (ids) => (Array.isArray(ids) ? ids : []).map((id) => UNDO[id]);
+  const [plus, times] = [ops?.plus, ops?.times].map(undo);
+  return { one: undo(ops?.one), two: plus.flatMap((p) => times.map((t) => `${p}-${t}`)) };
+}
 
 /**
  * Reads saved settings. Any mix of kinds used to be allowed: one with a longer kind in it keeps only the
@@ -47,9 +53,10 @@ export function readChoices(saved) {
   const out = v4.readChoices(saved);
   const longer = some(out.kinds, LONGER);
   out.kinds = longer.length ? longer : [out.kinds.includes('two-step') ? 'two-step' : 'one-step'];
+  const solveBy = saved?.solveBy ?? solveByFrom(saved?.ops);
   for (const [name, { list }] of Object.entries(OPERATIONS)) {
-    const ids = some(saved?.ops?.[name], list);
-    out.ops = { ...out.ops, [name]: ids.length ? ids : list.map((i) => i.id) };
+    const ids = some(solveBy?.[name], list);
+    out.solveBy = { ...out.solveBy, [name]: ids.length ? ids : list.map((i) => i.id) };
   }
   return out;
 }
@@ -78,8 +85,8 @@ function partOf(rng, type, { parts, dens }, hi) {
   }
 }
 
-/** { left, right, root } with the operations in it: times is multiply, divide or none, and plus is add, subtract or none. */
-function build(rng, { times, plus }, type, { level, negatives, answers, ops, kinds }) {
+/** { left, right, root } solved by plus, which is add, subtract or none, and then by times, which is multiply, divide or none. */
+function build(rng, { times, plus }, type, { level, negatives, answers }) {
   const size = SIZES[level];
   const dec = type === 'decimals';
   const chance = (p) => rng() < p;
@@ -90,28 +97,28 @@ function build(rng, { times, plus }, type, { level, negatives, answers, ops, kin
 
   let root = signed(answers === 'any' && chance(0.7) ? part(size.root) : whole(1, size.root), 0.45);
   let coef = rat(1, 1, dec);
-  if (times === 'multiply') {
-    do coef = number(2, size.coef, 0.55); while (!dec && coef.p === 1); // x/3 is dividing
+  if (times === 'divide') {
+    // Without a number added, only a fraction times x has a fraction in it and an integer for an answer. Dividing by it undoes it.
+    const needed = type === 'fractions' && !plus && answers === 'integers';
+    do coef = needed ? part(size.coef) : dec ? number(2, size.coef, 0.55) : whole(2, size.coef); while (needed && coef.p === 1);
+    if (needed) root = mul(root, rat(coef.q));
     coef = signed(coef, level === 'a' ? 0 : 0.35);
   }
-  if (times === 'divide') {
-    const q = dec ? pick(rng, size.by) : ri(rng, 2, size.coef);
-    coef = rat(1, q); // never a decimal, so it is written x/4 and not 0.25x
-    // The answer is a multiple of q, unless there are decimals for x/4 to be.
-    if (root.q === 1 && !dec) root = mul(root, rat(q));
+  if (times === 'multiply') {
+    // x/4, or a fraction times x, which its reciprocal undoes. Never a decimal, so it is written x/4 and not 0.25x.
+    coef = type === 'fractions' && chance(0.55) ? signed(part(size.coef), level === 'a' ? 0 : 0.35) : rat(1, dec ? pick(rng, size.by) : ri(rng, 2, size.coef));
+    // The answer is a multiple of the denominator, unless there are decimals for x/4 to be.
+    if (root.q === 1 && !dec) root = mul(root, rat(coef.q));
   }
   const x = makeTerm('x', coef);
   const left = [x];
   let total = mul(coef, root);
   if (plus) {
     const size1 = number(1, size.plain, 0.6);
-    const n = makeTerm('n', plus === 'subtract' ? neg(size1) : size1);
+    const n = makeTerm('n', plus === 'add' ? neg(size1) : size1);
     total = add(total, n.v);
     left.push(n);
-    // 5 + 2x is adding, but 5 - 2x and -5 + 2x could be called either, so they need both to be picked.
-    const either = ops[kinds[0] === 'one-step' ? 'one' : 'plus'];
-    const clear = (n.v.p < 0) === (coef.p < 0);
-    if (level !== 'a' && chance(0.35) && (clear || ['add', 'subtract'].every((id) => either.includes(id)))) left.reverse();
+    if (level !== 'a' && chance(0.35)) left.reverse();
   }
   return { left, right: [makeTerm('n', total)], solveFor: 'x', root };
 }
@@ -144,59 +151,54 @@ function friendly(eq, type, { level, negatives, answers }) {
 const OTHERS = ['a', 'b', 'c', 'd', 'h', 'p', 'r'];
 
 /** x/4 + b = c, or from Level B on, x/a + b = c. */
-function literalDivide(rng, plus, type, { level }) {
+function literalOver(rng, plus, type, { level }) {
   const size = SIZES[level];
   const v = pick(rng, ['x', 'x', 'y', 'z', 't', 'w', 'k', 'm']);
   const at = ri(rng, 0, OTHERS.length - 3);
   const [a, b, c] = OTHERS.slice(at, at + 3);
   const left = [level !== 'a' && rng() < 0.6 ? makeTerm(`${v}/${a}`, rat(1)) : makeTerm(v, rat(1, ri(rng, 2, size.coef)))];
-  if (plus) left.push(makeTerm(b, rat(plus === 'add' ? 1 : -1)));
+  if (plus) left.push(makeTerm(b, rat(plus === 'subtract' ? 1 : -1)));
   return { left, right: [makeTerm(c, type === 'integers' ? rat(1) : partOf(rng, type, size, 3))], solveFor: v };
 }
 
-/** The operations in a one-step or two-step equation, as { times, plus }. Each can be 'either' when it could be called both. */
-export function operationsIn({ left, right, solveFor: v }) {
+/** How a one-step or two-step equation is solved, as { plus, times }. times is 'both' when a letter and a fraction are on the variable. */
+export function solvedBy({ left, right, solveFor: v }) {
   const isX = (t) => lettersIn([t]).includes(v);
   const side = left.some(isX) ? left : right;
   const x = side.find(isX);
   const n = side.find((t) => !isX(t));
   const [top, den = ''] = x.k.split('/');
   const over = Boolean(den) || (x.v.q > 1 && !x.v.d);
-  const by = top !== v || (over ? Math.abs(x.v.p) !== 1 : Math.abs(x.v.p) !== x.v.q);
-  const minus = n && n.v.p < 0;
-  return {
-    times: over && by ? 'either' : over ? 'divide' : by ? 'multiply' : '',
-    plus: !n ? '' : n === side[0] && minus !== (x.v.p < 0) ? 'either' : minus ? 'subtract' : 'add',
-  };
+  const by = top !== v || Math.abs(x.v.p) !== x.v.q;
+  return { plus: !n ? '' : n.v.p < 0 ? 'add' : 'subtract', times: over ? (top === v ? 'multiply' : 'both') : by ? 'divide' : '' };
 }
 
 function makeSteps(rng, settings, avoid) {
-  const { kinds, ops, level } = settings;
+  const { kinds, solveBy, level } = settings;
   const literal = settings.variables === 'literal';
   const type = pick(rng, settings.numbers);
-  const one = kinds[0] === 'one-step' ? pick(rng, ops.one) : '';
-  const want = one
-    ? { times: ['multiply', 'divide'].includes(one) ? one : '', plus: ['add', 'subtract'].includes(one) ? one : '' }
-    : { times: pick(rng, ops.times), plus: pick(rng, ops.plus) };
+  const method = pick(rng, solveBy[kinds[0] === 'one-step' ? 'one' : 'two']);
+  const is = (ids) => method.split('-').find((id) => ids.includes(id)) ?? '';
+  const want = { plus: is(['add', 'subtract']), times: is(['multiply', 'divide']) };
   for (let tries = 0; tries < 5000; tries++) {
-    if (literal && want.times !== 'divide') {
+    if (literal && want.times !== 'multiply') {
       const eq = v4.makeEquation(settings, rng, avoid);
-      const has = operationsIn(eq);
-      if (has.times === want.times && has.plus === want.plus) return eq;
+      const has = solvedBy(eq);
+      if (has.times === want.times && has.plus === want.plus) return { ...eq, method };
       continue;
     }
-    const eq = literal ? literalDivide(rng, want.plus, type, settings) : build(rng, want, type, settings);
+    const eq = literal ? literalOver(rng, want.plus, type, settings) : build(rng, want, type, settings);
     if (!literal && !friendly(eq, type, settings)) continue;
     if (level !== 'a' && rng() < 0.3) [eq.left, eq.right] = [eq.right, eq.left];
     const text = equationText(eq);
     if (text === avoid) continue;
     const letters = [...new Set([...lettersIn(eq.left), ...lettersIn(eq.right)])];
-    return { left: eq.left, right: eq.right, solveFor: eq.solveFor, letters, kinds, numbers: type, literal, level, text, ...solve(eq) };
+    return { left: eq.left, right: eq.right, solveFor: eq.solveFor, letters, kinds, numbers: type, literal, level, text, method, ...solve(eq) };
   }
   throw new Error('Could not make an equation');
 }
 
-/** Makes an equation from the settings, never the same text as `avoid`. It has the shape of v4's makeEquation. */
+/** Makes an equation from the settings, never the same text as `avoid`. It has the shape of v4's makeEquation, and method is how a one-step or two-step one is solved, as in OPERATIONS. */
 export function makeEquation(choices = {}, rng = Math.random, avoid = '') {
   const settings = readChoices(choices);
   return settings.kinds[0].endsWith('-step') ? makeSteps(rng, settings, avoid) : v4.makeEquation(settings, rng, avoid);

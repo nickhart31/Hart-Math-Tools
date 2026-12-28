@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { X, N, G } from '../site/equation-steps-v4/js/equations.js';
 import { KINDS, LEVELS, NUMBERS } from '../site/equation-steps-v4/js/make.js';
-import { LONGER, OPERATIONS, makeEquation, operationsIn, readChoices } from '../site/showing-work-v2/js/make.js';
+import { LONGER, OPERATIONS, makeEquation, solvedBy, readChoices } from '../site/showing-work-v2/js/make.js';
 import { solveSteps, nextMove, solvedState } from '../site/equation-steps-v4/js/steps.js';
 import { termText } from '../site/js/lib/terms.js';
 import { columns, conclude, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
@@ -13,6 +13,8 @@ import { canClear, sumBoxes } from '../site/showing-work-v2/js/sums.js';
 import { MOVES, amounts, canRetype, cross, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { isFull, openLines, totalOf } from '../site/showing-work-v2/js/margin.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
+import { finished, newRecord } from '../site/showing-work-v2/js/record.js';
+import { SKILLS } from '../site/showing-work-v2/js/score.js';
 import { answerRight, answerWrong, hintsFor, summaryFor } from '../site/showing-work-v2/js/coach.js';
 
 /** Goes on, and checks that everything on the board stays there, with only new rows under it. */
@@ -802,6 +804,14 @@ function solveAll(eq) {
   }
   assert.equal(w.phase, 'solved', eq.text);
   assert.ok(!/<input/.test(JSON.stringify(boardRows(w))));
+  // Work with nothing wrong in it earns every point, and has a place in the report.
+  const { items } = finished(newRecord(eq, 'a'), w, '2026-12-28T15:00:00.000Z');
+  assert.ok(items.some((q) => q.side === 'algebra'));
+  for (const q of items) {
+    assert.equal(q.points, 1, `${eq.text}: ${JSON.stringify(q)}`);
+    assert.ok(q.did && q.line && !/undefined|NaN|\[object/.test(JSON.stringify(q)));
+    if (q.side === 'number') assert.ok(q.op === 'simplify' || SKILLS[q.op][q.type][q.skill], JSON.stringify(q));
+  }
 }
 function hint(w) { for (const h of hintsFor(w)) assert.ok(h && !/undefined|NaN|<|\[object/.test(h), h); }
 
@@ -817,24 +827,25 @@ test('every kind of equation can be solved, with hints all the way', () => {
   }
 });
 
-test('one-step and two-step equations have the operations that were picked', () => {
+test('one-step and two-step equations are solved in the ways that were picked', () => {
   const picks = [
-    ...['add', 'subtract', 'multiply', 'divide'].map((id) => ['one-step', { one: [id] }, id]),
-    ...['multiply', 'divide'].flatMap((t) => ['add', 'subtract'].map((p) => ['two-step', { times: [t], plus: [p] }, `${t} ${p}`])),
+    ...OPERATIONS.one.list.map(({ id }) => ['one-step', { one: [id] }, id]),
+    ...OPERATIONS.two.list.map(({ id }) => ['two-step', { two: [id] }, id]),
   ];
-  for (const [kind, ops, want] of picks) {
+  for (const [kind, solveBy, want] of picks) {
     for (const variables of ['one', 'literal']) {
       for (const { id: level } of LEVELS) {
         for (const { id: numbers } of NUMBERS) {
           for (const negatives of ['on', 'off']) {
             let last = '';
             for (let i = 0; i < 4; i++) {
-              const eq = makeEquation({ kinds: [kind], ops, variables, level, numbers: [numbers], negatives, answers: i % 2 ? 'any' : 'integers' }, Math.random, last);
-              const has = operationsIn(eq);
+              const eq = makeEquation({ kinds: [kind], solveBy, variables, level, numbers: [numbers], negatives, answers: i % 2 ? 'any' : 'integers' }, Math.random, last);
+              const has = solvedBy(eq);
               const about = `${eq.text} (${want}, ${numbers}, ${level})`;
-              // A fraction times x, such as 2x/3, is multiplying.
-              const times = has.times === 'either' && numbers === 'fractions' ? 'multiply' : has.times;
-              assert.equal([times, has.plus].filter(Boolean).join(' '), want, about);
+              // Only a fraction times x has a fraction in it and an integer for an answer, and dividing by it works too.
+              if (want === 'divide' && numbers === 'fractions' && i % 2 === 0 && variables === 'one') has.times = 'divide';
+              assert.equal([has.plus, has.times].filter(Boolean).join('-'), want, about);
+              assert.equal(eq.method, want, about);
               assert.equal(eq.solution, 'one', about);
               if (i % 2 === 0 && variables === 'one') assert.ok(Number.isInteger(eq.answer), about);
               if (negatives === 'off' && variables === 'one') assert.ok(!/(^|= )\u2212/.test(eq.text) && eq.answer > 0, about);
@@ -857,9 +868,11 @@ test('settings saved before the kinds were split up still open', () => {
   assert.deepEqual(kinds(LONGER.map((k) => k.id)), LONGER.map((k) => k.id));
   assert.deepEqual(readChoices(null).kinds, ['two-step']);
   for (const [name, { list }] of Object.entries(OPERATIONS)) {
-    assert.deepEqual(readChoices({ type: 'two-step' }).ops[name], list.map((i) => i.id));
-    assert.deepEqual(readChoices({ ops: { [name]: ['nope', list[1].id] } }).ops[name], [list[1].id]);
+    assert.deepEqual(readChoices({ type: 'two-step' }).solveBy[name], list.map((i) => i.id));
+    assert.deepEqual(readChoices({ solveBy: { [name]: ['nope', list[1].id] } }).solveBy[name], [list[1].id]);
   }
+  // The operations were named for what is in the equation, and now for how it is solved.
+  assert.deepEqual(readChoices({ ops: { one: ['add'], times: ['multiply'], plus: ['add', 'subtract'] } }).solveBy, { one: ['subtract'], two: ['add-divide', 'subtract-divide'] });
 });
 
 test('the page has every part its script looks for', () => {

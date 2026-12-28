@@ -188,3 +188,44 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-kind .es-frac { font-size: 0.85em; }
 .sw-ops { margin: 0.6rem 0 0 0.4rem; padding-left: 0.8rem; border-left: 3px solid var(--accent); }
 .sw-ops[hidden], .sw-kind[hidden] { display: none; }
+
+/* Asking for a username at the start. */
+.sw-who { width: min(26rem, calc(100vw - 32px)); padding: 1.3rem 1.4rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.sw-who::backdrop { background: rgba(0, 0, 0, 0.45); }
+.sw-who h2 { margin: 0 0 0.8rem; }
+.sw-who label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
+.sw-who input { width: 100%; min-width: 0; font-size: 1.15rem; padding: 0.5rem 0.7rem; }
+.sw-who p { margin: 0.5rem 0; color: var(--muted); font-size: 0.93rem; }
+.sw-who .sw-who-error { color: var(--error); font-weight: 700; }
+.sw-who-error:empty { display: none; }
+.sw-who-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+
+/* The link to the report, at the top of the settings. */
+.sw-report { margin: 0 0 1rem; }
+.sw-report[hidden], .sw-report-link[hidden] { display: none; }
+.sw-report-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 1.1rem; border-radius: 10px; background: #2f4a3e; color: #fff; font-weight: 700; text-decoration: none; }
+.sw-report small { display: block; margin-top: 0.35rem; color: var(--muted); font-size: 0.88rem; }
+
+/* Points: orange for algebra and blue for number operations, the same as in the report. */
+.sw-pts { display: inline-block; margin-left: 0.4rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; vertical-align: 0.12em; color: #fff; white-space: nowrap; }
+.sw-pts-alg { --pts: #9a4708; }
+.sw-pts-num { --pts: #1f5796; }
+.sw-pts-all { --pts: #2f4a3e; }
+.sw-pts { background: var(--pts); }
+.sw-score { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; font-size: 0.88rem; color: var(--muted); }
+.sw-score .sw-pts { margin: 0; padding: 0.1rem 0.65rem; font-size: 0.85rem; }
+.sw-score[hidden], .sw-total[hidden] { display: none; }
+.sw-save-note { color: var(--error); font-weight: 700; }
+.sw-total { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+.sw-total > div { padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--pts); color: #fff; }
+.sw-total dt { font-weight: 700; font-size: 0.9rem; line-height: 1.2; }
+.sw-total dd { margin: 0; font-size: 0.88rem; line-height: 1.25; }
+.sw-total b { font-size: 1.6rem; line-height: 1.15; margin-right: 0.25rem; }
+@media (max-width: 640px) {
+  .sw-total { gap: 0.35rem; }
+  .sw-total > div { padding: 0.4rem 0.5rem; }
+  .sw-total dt { font-size: 0.78rem; }
+  .sw-total dd { font-size: 0.78rem; }
+  .sw-total b { display: block; font-size: 1.3rem; }
+}
+@media print { .sw-pts { color: #000; background: none; border: 1px solid #000; } }
