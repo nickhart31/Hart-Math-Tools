@@ -42,7 +42,7 @@ export function calcsOf(sheet, w) {
 function fractionOf(text) {
   const f = readFraction(text);
   if (f) return f;
-  const [, sign, n] = /^([-\u2212]?)(\d*)[a-z]*$/i.exec(String(text ?? '').replace(/\s/g, '')) ?? [];
+  const [, sign, n] = /^([-\u2212]?)(\d*)[a-z]*(?:\/0*1)?$/i.exec(String(text ?? '').replace(/\s/g, '')) ?? [];
   return n === undefined ? null : { minus: Boolean(sign), n: Number(n || 1), d: 1 };
 }
 // The fraction a sheet made before it was simplified, such as 30/6, and what it was simplified to. null if there was nothing to simplify.

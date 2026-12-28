@@ -484,7 +484,7 @@ test('what is left can be typed without splitting, sign and all', () => {
     const w = start([N(-16)], [X(2)], '2');
     assert.equal(stageOf(w).kind, 'cut');
     assert.match(w.msg, /Type what is left/);
-    assert.match(inPlay(w), /\u2212162 = 2 \u00b7 x2 = $/); // the sign is typed, as it is part of the answer
+    assert.match(inPlay(w), /\u2212162 = \u2212162 = 2x2 = 2 \u00b7 x2 = $/); // the sign is typed, as it is part of the answer
     submitStep(w);
     assert.ok(w.slip); // nothing typed yet
     typeAnswer(w, 'L0', '7');
@@ -639,6 +639,29 @@ test('work in the margin is written the simpler way beside it', () => {
   assert.equal(lineText(current(v)), 'x = 5/4');
   // Whole numbers stay a fraction to simplify.
   assert.match(inPlay(start([X(6)], [N(30)], '6')), /306 = $/);
+});
+
+test('a fraction stays as it was, and the copy after it is split and crossed out', () => {
+  const start = () => { const w = newWork({ left: [X(3)], right: [N(24)] }); begin(w, '/'); Object.assign(w.vals, { L0: '3', R0: '3' }); submitStep(w); return w; };
+  const w = start();
+  assert.match(inPlay(w), /243 = 243 = $/);
+  assert.equal(split(w, 'R0t0'), '');
+  Object.assign(stageOf(w).vals, { f0: '8', f1: '3' });
+  submitStep(w);
+  assert.match(inPlay(w), /243 = 8 \u00b7 33 = $/);
+  assert.equal(cross(w, 'R0t1', 'R0b0'), '');
+  assert.equal(cross(w, 'L0t0', 'L0b0'), '');
+  typeAnswer(w, 'L0', 'x');
+  typeAnswer(w, 'R0', '8/1');
+  assert.ok(submitStep(w), w.msg);
+  assert.match(plain(boardRows(w)[0].margin), /243 = 8 \u00b7 33 = 8$/); // not 8/1
+  // Typed without splitting, there is no copy left.
+  const v = start();
+  typeAnswer(v, 'L0', 'x');
+  typeAnswer(v, 'R0', '8');
+  assert.ok(submitStep(v), v.msg);
+  assert.match(plain(boardRows(v)[0].margin), /243 = 8$/);
+  assert.doesNotMatch(plain(boardRows(v)[0].margin), /243 = 243/);
 });
 
 test('the circle and arrows appear as the student taps what is distributed', () => {
@@ -1007,7 +1030,7 @@ test('each term is multiplied or divided in the margin, and parentheses stay clo
   startMove(v, '/');
   Object.assign(v.vals, { L0: '6', R0: '6' });
   submitStep(v);
-  assert.match(inPlay(v), /^Show your work66 = 456 = $/); // 6/6, without the (x + 3)
+  assert.match(inPlay(v), /^Show your work66 = 66 = 456 = 456 = $/); // 6/6, without the (x + 3)
   assert.match(plain(boardRows(v).at(-1).l), /\(x \+ 3\)/);
   typeAnswer(v, 'L0', '1');
   typeAnswer(v, 'R0', '45');

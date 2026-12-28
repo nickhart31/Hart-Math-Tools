@@ -335,6 +335,9 @@ function cutHtml(w, c, stage) {
   const minus = (t) => (t?.v.p < 0 ? `<span class="sw-sign">${MINUS}</span>` : '');
   return `<span class="sw-part">${c.minus ? MINUS : ''}${BIG(`<span class="sw-together">${minus(c.front)}${top}</span>`, minus(c.by) + list('bottoms'))}</span>`;
 }
+// 12 \u00b7 3/16, as it is in the step.
+const factorOnly = (t) => (t.v.q > 1 && !t.v.d && t.k !== 'n' && t.k !== 'g' ? `${t.v.p < 0 ? MINUS : ''}${FR(Math.abs(t.v.p), t.v.q)}${termHtml(makeTerm(t.k, rat(1)))}` : termHtml(t));
+const timesHtml = (a, b) => `${termHtml(a.t)} \u00b7 ${b.t.v.p < 0 ? `(${factorOnly(b.t)})` : factorOnly(b.t)}`;
 const isX = (t, v) => t.k === v && t.v.p === t.v.q;
 // What is left, with boxes where the student types it, or as it was typed.
 function resultSide(w, line, s, n, after) {
@@ -394,16 +397,18 @@ function lastHtml(w, own, sheet, { a, b }, answer, simple = '') {
   const stage = stageOf(w);
   const cuts = simplified(own, sheet.id);
   // What is multiplied or divided, with its numbers to split and cross out if they are a fraction.
-  const cell = own.build?.stages.find((q) => !q.extra && q.cells?.some(({ id }) => id === sheet.id))?.cells.find(({ id }) => id === sheet.id)
-    ?? (sheet.how === '*' ? productCell(sheet.id, sheet.id[0], a.t, b.t) : sheet.how === '/' ? flipCell(sheet.id, sheet.id[0], a.t, b.t) : null);
+  const splits = own.build?.stages.find((q) => !q.extra && q.cells?.some(({ id }) => id === sheet.id))?.cells.find(({ id }) => id === sheet.id);
+  const cell = splits ?? (sheet.how === '*' ? productCell(sheet.id, sheet.id[0], a.t, b.t) : sheet.how === '/' ? flipCell(sheet.id, sheet.id[0], a.t, b.t) : null);
   const plain = ({ t }) => termHtml(t);
-  // 5/6 \u00f7 2/3 is written as it is, and then as 5/6 \u00b7 3/2.
-  const says = cell?.flipped ? sumText(sheet, a, b, plain) : cell ? cutHtml(w, cell, stage) : sheet.how === '/' ? BIG(plain(a), plain(b)) : sumText(sheet, a, b, sheet.how === '*' ? plain : madeHtml);
-  const same = cell?.flipped ? cutHtml(w, cell, stage) : plainSum(sheet, [a, b], madeSize);
+  // It stays as it is, and what is split and crossed out is a copy after it: 24/3 = 8 \u00b7 3 over 3, and 5/6 \u00f7 2/3 = 5/6 \u00b7 3/2.
+  // A copy that nothing was done to isn't kept once the step is done.
+  const copy = cell?.flipped || (splits && (w.lines.at(-1) === own || isWorked(own, splits)));
+  const says = copy ? (sheet.how === '*' ? timesHtml(a, b) : cell.flipped ? sumText(sheet, a, b, plain) : BIG(plain(a), plain(b))) : cell ? cutHtml(w, cell, stage) : sheet.how === '/' ? BIG(plain(a), plain(b)) : sumText(sheet, a, b, sheet.how === '*' ? plain : madeHtml);
+  const same = copy ? cutHtml(w, cell, stage) : plainSum(sheet, [a, b], madeSize);
   const rows = cuts.map((q) => `= ${cutHtml(w, q.cells[0], stage === q ? q : null)}`);
   const help = helpOf(own, sheet.id);
   // Work that wasn't needed isn't kept once the step is done.
-  const under = help && (stage || w.lines.at(-1) === own || isWorked(own, sheet.id)) ? `<p class="sw-mrow">= ${cutHtml(w, help, stage)}</p>` : '';
+  const under = help && (stage || w.lines.at(-1) === own || isWorked(own, help)) ? `<p class="sw-mrow">= ${cutHtml(w, help, stage)}</p>` : '';
   const more = `<span class="sw-more">${simple && `= ${simple}`}</span>`; // goes on a line of its own when there is no room
   if (!cuts.includes(stage)) rows.push(`= ${answer}`);
   if (!(isPair(sheet) && sheet.lines[0].over)) rows.splice(0, 1, ...(cuts.length ? [inBits(says, same), rows[0]] : [rows[0]]));

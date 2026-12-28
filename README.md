@@ -458,6 +458,7 @@ showing-work-v2/
   variable is gone, the moves make way for One solution, No solution and Infinitely many solutions (`choosing` and `endWith` in `steps.js`), and the problem isn't
   finished until the student picks the right one. That is an algebra step in the score.
 - **The simpler form is written beside the work** in the margin: 19/6 − (−11/6) = 19/6 + 11/6, and 2 + (−3) = 2 − 3 (`plainSum` in `margin.js`).
+  A fraction with numbers to split stays as it is, and the work is on a copy after it: 24/3 = (8 · 3)/3 = 8 (`lastHtml` in `view.js`).
   Dividing with a fraction is written as multiplying, 5/6 ÷ 2/3 = 5/6 · 3/2, and it is there that numbers are split and crossed out (`flipCell` in
   `build.js`). Each part goes on a line of its own when there is no room (`sw-bit`).
 - **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms*, *Add* and

@@ -6,7 +6,7 @@ import { solveSteps } from '../site/equation-steps-v4/js/steps.js';
 import { makeEquation } from '../site/showing-work-v2/js/make.js';
 import { rat } from '../site/js/lib/terms.js';
 import { SIDES, conclude, current, newWork, resultCells, setValue } from '../site/showing-work/js/work.js';
-import { cross, fixStep, needsTap, pickTerm, review, sheetsOf, startMove, submitStep, typeAnswer, typeWork } from '../site/showing-work-v2/js/steps.js';
+import { cross, fixStep, needsTap, pickTerm, review, sheetsOf, split, startMove, submitStep, typeAnswer, typeWork } from '../site/showing-work-v2/js/steps.js';
 import { stageOf } from '../site/showing-work-v2/js/build.js';
 import { finished, hasNegative, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from '../site/showing-work-v2/js/record.js';
 import { SKILLS, counts, mistakeIn, percent, pointsFor, pointsText, rateMove, scoreOf, simplifyMistake, sortCalc } from '../site/showing-work-v2/js/score.js';
@@ -332,4 +332,32 @@ test('the report page has every part its script looks for', () => {
   const dir = new URL('../site/showing-work-v2/', import.meta.url);
   const html = readFileSync(new URL('report.html', dir), 'utf8');
   for (const [, id] of readFileSync(new URL('js/report-page.js', dir), 'utf8').matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('simplifying to 5/1 counts as simplest form, and crossing out in the margin keeps the points', () => {
+  const s = sit([X(1), N(-11, 6)], [N(19, 6)]);
+  s.move('-');
+  s.tap('L1');
+  s.type({ L1: '-11/6' });
+  s.type({ R0: '-11/6' });
+  s.cut();
+  const [sheet] = sheetsOf(s.w).filter((q) => q.id === 'R0');
+  typeWork(s.w, sheet, 0, 'c', '30/6');
+  typeWork(s.w, sheet, 0, 'r', '5/1');
+  while (s.w.phase !== 'solved') s.next();
+  assert.deepEqual(brief(s.items('number')).at(-1), ['30/6', [], 1]);
+  // 24/3 is split and crossed out in the margin, and it is one calculation.
+  const d = sit([X(3)], [N(24)]);
+  d.move('/');
+  d.tap('L0');
+  d.type({ L0: '3', R0: '3' });
+  split(d.w, 'R0t0');
+  Object.assign(stageOf(d.w).vals, { f0: '8', f1: '3' });
+  d.next();
+  assert.equal(cross(d.w, 'R0t1', 'R0b0'), '');
+  typeAnswer(d.w, 'L0', 'x');
+  typeAnswer(d.w, 'R0', '8');
+  d.next();
+  assert.equal(d.w.phase, 'solved', d.w.msg);
+  assert.deepEqual(brief(d.items('number')).at(-1), ['24 \u00f7 3', [], 1]);
 });

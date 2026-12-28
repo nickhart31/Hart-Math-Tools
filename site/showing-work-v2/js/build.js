@@ -330,8 +330,8 @@ export function openTyped(line, id, f, text) { openExtra(line, typedCell(id, f),
 const helpId = (id) => `${id}r`;
 /** The fraction under the answer of sheet id, or undefined. */
 export const helpOf = (line, id) => line.build?.stages.flatMap((q) => q.cells ?? []).find((c) => c.id === helpId(id));
-/** Whether a number in it was split or crossed out. */
-export const isWorked = (line, id) => Boolean(line.build?.stages.some((q) => q.log?.some((was) => was.id === helpId(id))));
+/** Whether a number in a fraction was split or crossed out. */
+export const isWorked = (line, { id }) => Boolean(line.build?.stages.some((q) => q.log?.some((was) => was.id === id)));
 export const isCut = (c) => Boolean(c) && c.tops.some((f) => f.to !== undefined);
 export function openHelp(line, id, f) {
   const cell = { ...typedCell(helpId(id), f), of: id };
