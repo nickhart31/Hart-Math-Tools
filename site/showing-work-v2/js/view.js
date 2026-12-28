@@ -8,10 +8,10 @@ import { MINUS, factorOf, hasLetter, htmlStyle, isOne, isZero, makeTerm, rat, si
 import { FR, V, canDropSigns, signsDropped } from '../../equation-steps-v4/js/steps.js';
 import { columns, current, opNote, resultCells } from '../../showing-work/js/work.js';
 import { VERDICTS } from '../../equation-steps-v4/js/equations.js';
-import { answering, carriedOver, helpOf, isPrime, isWorked, matches, leftOf, mostBoxes, productCell, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
+import { answering, carriedOver, flipCell, helpOf, isPrime, isWorked, matches, leftOf, mostBoxes, productCell, scratchWork, size, splitSoFar, stageOf, withOne } from './build.js';
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
-import { isFull, isPair, joined, openLines, sumText } from './margin.js';
+import { isFull, isPair, joined, openLines, plainSum, sumText } from './margin.js';
 import { MOVES, amounts, isSum, needsTap, opposite, sheetsOf } from './steps.js';
 import { canClear, doneText, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
@@ -326,7 +326,9 @@ function cutHtml(w, c, stage) {
   }).join(' \u00b7 ');
   if (c.times) {
     // A whole number is written over 1, so it is plain what is on the top: 12/1 \u00b7 3/16.
-    const part = (of, more = '') => FR(`<span class="sw-together">${list('tops', of)}</span>`, `<span class="sw-together">${list('bottoms', of)}</span>`) + more;
+    const part = (of, more = '', top = list('tops', of)) => FR(`<span class="sw-together">${top}</span>`, `<span class="sw-together">${list('bottoms', of)}</span>`) + more;
+    // The letters of what is divided stay on its top, as in 2x/3 \u00b7 1/4.
+    if (c.flipped) return `<span class="sw-part">${c.by.v.p < 0 ? MINUS : ''}${part('by', '', letters && Math.abs(c.by.v.p) === 1 ? letters : list('tops', 'by') + (letters && `<span class="sw-letters">${letters}</span>`))} \u00b7 ${c.front.v.p < 0 ? `(${MINUS}${part('t')})` : part('t')}</span>`;
     return `<span class="sw-part">${c.by.v.p < 0 ? MINUS : ''}${part('by')} \u00b7 ${c.front.v.p < 0 ? `(${MINUS}${part('t', letters)})` : part('t', letters)}</span>`;
   }
   // 3x is 3 · x, so the 3 can be crossed out by itself.
@@ -363,16 +365,26 @@ function resultSide(w, line, s, n, after) {
 }
 
 // −65 + 65 = 0, or 24 − 24 = 0.
-const zeroHtml = (terms, move) => `<span class="sw-together sw-zero">${pairText(terms, move, (q) => termHtml(q))} = 0 <span class="es-tick" aria-label="yes">✓</span></span>`;
+const zeroHtml = (terms, move) => `<span class="sw-zero">${inBits(pairText(terms, move, (q) => termHtml(q)), plainSum({ how: move, terms }, terms.map((t) => ({ t, text: termText(t) })), ({ t }) => termHtml(size(t))))} <span class="sw-bit">= 0 <span class="es-tick" aria-label="yes">✓</span></span></span>`;
 
 // ---- In the margin ----
+
+// A sum, and the same one without its parentheses after it: 2 + (\u22123) = 2 \u2212 3. Each part goes on a line of its own when
+// there is no room beside the one before it.
+const inBits = (says, same) => `<span class="sw-bit">${says}</span>${same && ` <span class="sw-bit">= ${same}</span>`}`;
 
 const madeHtml = ({ t, text }) => {
   const [, sign, n, d] = /^(\u2212?)(\d+)\/(\d+)([a-z]*)$/i.exec(text) ?? [];
   return d ? `${sign}${FR(n, d)}${t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)))}` : termHtml(t);
 };
 // 5/6 \u2212 1/2, and under it = 5/6 \u2212 3/6: fractions written over the same bottom. part gives the top or the bottom of one.
-const overHtml = (sheet, part) => `<p class="sw-mrow">${joined(sheet, sheet.terms, ({ t }) => termHtml(size(t)))}</p><p class="sw-mrow">= ${joined(sheet, sheet.terms, ({ t }, i) => `${FR(part(`n${i}`), part(`d${i}`))}${t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)))}`)}</p>`;
+const overHtml = (sheet, part) => {
+  const body = ({ t }) => termHtml(size(t));
+  const same = sheet.how ? plainSum(sheet, sheet.terms, body) : '';
+  return `<p class="sw-mrow">${inBits(joined(sheet, sheet.terms, body), same)}</p><p class="sw-mrow">= ${joined(same ? { how: '' } : sheet, sheet.terms, ({ t }, i) => `${FR(part(`n${i}`), part(`d${i}`))}${t.k === 'n' ? '' : termHtml(makeTerm(t.k, rat(1)))}`)}</p>`;
+};
+// A number as it was written, without its sign.
+const madeSize = ({ t, text }) => madeHtml({ t: size(t), text: text.replace(/^[-\u2212]/, '') });
 const madeIn = (v) => (sheet, q) => `<span class="sw-made ${ofKind(sheet.k, v)}">${madeHtml(q)}</span>`;
 const BOXES = { a: 'First number', b: 'Second number', c: 'What they make', r: 'What is left once it is simplified' };
 const simplified = (line, id) => (line.build?.stages ?? []).filter((q) => q.extra && q.cells[0].id === id);
@@ -384,17 +396,20 @@ function lastHtml(w, own, sheet, { a, b }, answer, simple = '') {
   const cuts = simplified(own, sheet.id);
   // What is multiplied or divided, with its numbers to split and cross out if they are a fraction.
   const cell = own.build?.stages.find((q) => !q.extra && q.cells?.some(({ id }) => id === sheet.id))?.cells.find(({ id }) => id === sheet.id)
-    ?? (sheet.how === '*' ? productCell(sheet.id, sheet.id[0], a.t, b.t) : null);
+    ?? (sheet.how === '*' ? productCell(sheet.id, sheet.id[0], a.t, b.t) : sheet.how === '/' ? flipCell(sheet.id, sheet.id[0], a.t, b.t) : null);
   const plain = ({ t }) => termHtml(t);
-  const says = cell ? cutHtml(w, cell, stage) : sheet.how === '/' ? BIG(plain(a), plain(b)) : sumText(sheet, a, b, sheet.how === '*' ? plain : madeHtml);
+  // 5/6 \u00f7 2/3 is written as it is, and then as 5/6 \u00b7 3/2.
+  const says = cell?.flipped ? sumText(sheet, a, b, plain) : cell ? cutHtml(w, cell, stage) : sheet.how === '/' ? BIG(plain(a), plain(b)) : sumText(sheet, a, b, sheet.how === '*' ? plain : madeHtml);
+  const same = cell?.flipped ? cutHtml(w, cell, stage) : plainSum(sheet, [a, b], madeSize);
   const rows = cuts.map((q) => `= ${cutHtml(w, q.cells[0], stage === q ? q : null)}`);
   const help = helpOf(own, sheet.id);
   // Work that wasn't needed isn't kept once the step is done.
   const under = help && (stage || w.lines.at(-1) === own || isWorked(own, sheet.id)) ? `<p class="sw-mrow">= ${cutHtml(w, help, stage)}</p>` : '';
   const more = `<span class="sw-more">${simple && `= ${simple}`}</span>`; // goes on a line of its own when there is no room
   if (!cuts.includes(stage)) rows.push(`= ${answer}`);
-  if (!(isPair(sheet) && sheet.lines[0].over)) rows.splice(0, 1, ...(cuts.length ? [says, rows[0]] : [`${says} ${rows[0]}`]));
-  return `${rows.map((html, i) => `<p class="sw-mrow">${i === rows.length - 1 ? `<span class="sw-together">${html}</span>${more}` : html}</p>`).join('')}<div class="sw-help">${under}</div>`;
+  if (!(isPair(sheet) && sheet.lines[0].over)) rows.splice(0, 1, ...(cuts.length ? [inBits(says, same), rows[0]] : [rows[0]]));
+  const first = !(isPair(sheet) && sheet.lines[0].over) && !cuts.length ? `${inBits(says, same)} ` : '';
+  return `${rows.map((html, i) => `<p class="sw-mrow">${i === rows.length - 1 ? `${first}<span class="sw-bit">${html}</span>${more}` : html}</p>`).join('')}<div class="sw-help">${under}</div>`;
 }
 /** The open lines of a sheet: the numbers left to tap, and the boxes. On the last line the two numbers are written already. */
 export function sheetLines(w, sheet, own = current(w)) {
@@ -406,7 +421,8 @@ export function sheetLines(w, sheet, own = current(w)) {
     if (line.over) return overHtml(sheet, (key) => box(key, `New ${key[0] === 'n' ? 'top' : 'bottom'} of ${termText({ k: 'n', v: size(sheet.terms[key.slice(1)].t).v })}`, ' sw-small'));
     if (last) return lastHtml(w, own, sheet, { a, b }, box('c'), line.f ? box('r') : '');
     const tiles = pool.map((n, k) => `<button type="button" class="sw-tile" data-num="${id}:${k}" aria-pressed="${at.a === k || at.b === k}" aria-label="${esc(n.text)}">${madeHtml(n)}</button>`).join('');
-    return `<p class="sw-mask">${i && !sheet.lines[i - 1].over ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow">${box('a')} + ${box('b')} = ${box('c')}</p>`;
+    const same = a && b ? plainSum(sheet, [a, b], madeSize) : '';
+    return `<p class="sw-mask">${i && !sheet.lines[i - 1].over ? 'Now add:' : 'Tap two to add:'} <span class="sw-mtiles">${tiles}</span></p><p class="sw-mrow"><span class="sw-bit">${box('a')} + ${box('b')}</span> <span class="sw-bit sw-same">${same && `= ${same}`}</span> <span class="sw-bit">= ${box('c')}</span></p>`;
   });
 }
 /** The work in the margin beside a step: boxes to type in, or once the step is done, the lines that were written. */
@@ -420,7 +436,7 @@ function marginHtml(w, line, active, { placing }, lcd) {
   return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${lcd ? `<div class="sw-sheet"><p class="sw-mlcd">${lcd}</p></div>` : ''}${zero}${sheets.map((q) => {
     const rows = active ? sheetLines(w, q).map((html, i) => `<div class="sw-mline" data-line="${q.id}:${i}">${html}</div>`)
       : openLines(q, w).map(({ line: own, last, a, b, c, r }) => own.over ? overHtml(q, (key) => esc(own[key]))
-        : last ? lastHtml(w, line, q, { a, b }, ...(r ? [madeHtml(c), made(q, r)] : [made(q, c)])) : `<p class="sw-mrow">${sumText(q, a, b, madeHtml)} = <span>${madeHtml(c)}</span></p>`);
+        : last ? lastHtml(w, line, q, { a, b }, ...(r ? [madeHtml(c), made(q, r)] : [made(q, c)])) : `<p class="sw-mrow">${inBits(sumText(q, a, b, madeHtml), plainSum(q, [a, b], madeSize))} <span class="sw-bit">= ${madeHtml(c)}</span></p>`);
     // A longer group is named, so it is plain which work goes with which. A pair names itself.
     const name = isPair(q) || sheets.length < 2 ? '' : `<p class="sw-mfor">${signsDropped(q.terms.map(({ t }) => t))}</p>`;
     return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows.join('')}</div>`;
@@ -456,7 +472,7 @@ function buildRows(w, line, n, stage, add) {
   if (count > 2 && op.cells.L[0] && op.cells.R[0]) add('each', { kind: 'eq', prod: count > 3, live: Boolean(spread), ...both((s) => (op.move === '/' ? eachOver : denSide)(w, line, s, n, spread)) });
 }
 
-const ACTIVE = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), '*': 'Multiply both sides', '/': 'Divide both sides' };
+const ACTIVE = Object.fromEntries(MOVES.map((m) => [m.id, m.label]));
 
 /**
  * Every row of the board. check: the lines that put the answer back in the problem, from the v4 solver,

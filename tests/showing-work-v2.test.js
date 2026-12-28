@@ -322,7 +322,7 @@ test('a minus in front of parentheses, or of x, needs its 1 written in', () => {
 });
 
 test('adding the opposite and subtracting each have a button, and multiplying the wrong way is explained once, with the other way offered', () => {
-  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add the opposite', 'Subtract', 'Multiply', 'Divide']);
+  assert.deepEqual(MOVES.map((m) => m.label), ['Distribute', 'Combine like terms', 'Add the opposite to both sides', 'Subtract from both sides', 'Multiply both sides', 'Divide both sides']);
   const start = () => { const v = newWork({ left: [X(6)], right: [N(30)] }); begin(v, '*'); Object.assign(v.vals, { L0: '6', R0: '6' }); submitStep(v); return v; };
   const v = start();
   assert.match(v.msg, /6x times 6 is 36x/);
@@ -496,7 +496,7 @@ test('the small work under the amounts carries into the next line', () => {
   const boxes = (w) => (JSON.stringify(boardRows(w)).match(/data-slot=\\"[LR]\d+/g) ?? []).map((q) => q.slice(-2));
   const w = start([N(-14)], [X(2), N(2)], 'R1', 'L0', '-2');
   assert.deepEqual(boxes(w), ['L0']);
-  assert.match(inPlay(w), /2 \+ \(−2\) = 0.*−14 \+ \(−2\) = $/);
+  assert.match(inPlay(w), /2 \+ \(−2\) = 2 − 2 = 0.*−14 \+ \(−2\) = −14 − 2 = $/);
   assert.ok(fill(w, { L0: '-16' }), w.msg);
   assert.deepEqual(written(w), ['−14=2x+2', '−16=2x+0', '−16=2x']);
   // x has nothing above it on the left, so it is written there and there is nothing left to type.
@@ -509,7 +509,7 @@ test('the small work under the amounts carries into the next line', () => {
   // Unlike fractions go on from the same denominator.
   const u = start([X(1), N(1, 2)], [N(5, 6)], 'L1', 'R0', '-1/2');
   const [sheet] = sheetsOf(u);
-  assert.match(inPlay(u).replace(/\s/g, ''), /56\+\(−12\)=\+\(−\)$/);
+  assert.match(inPlay(u).replace(/\s/g, ''), /56\+\(−12\)=56−12=−$/);
   const over = (parts) => Object.entries(parts).forEach(([key, text]) => typeWork(u, sheet, 0, key, text));
   submitStep(u);
   assert.ok(u.slip && /same bottom number first/.test(u.msg));
@@ -529,7 +529,7 @@ test('the small work under the amounts carries into the next line', () => {
   assert.match(u.msg, /2\/6 is right. Can it be simpler/);
   typeAnswer(u, 'R0', '1/3');
   assert.ok(submitStep(u), u.msg);
-  assert.match(plain(boardRows(u)[0].margin).replace(/\s/g, ''), /=56\+\(−36\)=13$/);
+  assert.match(plain(boardRows(u)[0].margin).replace(/\s/g, ''), /=56−36=13$/);
 });
 
 test('an answer that can be simplified has a second box after it, and its numbers under it', () => {
@@ -580,6 +580,34 @@ test('an answer that can be simplified has a second box after it, and its number
   assert.ok(submitStep(w), w.msg);
   assert.equal(lineText(current(w)), 'x = 5');
   assert.match(plain(boardRows(w)[0].margin), /= 306= 5$/);
+});
+
+test('work in the margin is written the simpler way beside it', () => {
+  // A sum without its parentheses, also while numbers are being picked.
+  const w = inMargin({ left: [X(1), N(2), N(-3), N(5)], right: [N(7)] });
+  const [sheet] = sheetsOf(w);
+  const same = () => /sw-same">([^<]*)</.exec(boardRows(w)[0].margin)[1];
+  typeWork(w, sheet, 0, 'a', '2');
+  assert.equal(same(), '');
+  typeWork(w, sheet, 0, 'b', '-3');
+  assert.equal(same(), '= 2 \u2212 3');
+  typeWork(w, sheet, 0, 'b', '5');
+  assert.equal(same(), '');
+  // Dividing with a fraction is multiplying by it flipped, with the numbers to cross out there.
+  const start = (left, right, by) => { const v = newWork({ left, right }); begin(v, '/'); Object.assign(v.vals, { L0: by, R0: by }); submitStep(v); return v; };
+  const v = start([X(2, 3)], [N(5, 6)], '2/3');
+  assert.match(inPlay(v), /2x3 \u00f7 23 = 2x3 \u00b7 32 = 56 \u00f7 23 = 56 \u00b7 32 = $/);
+  assert.equal(cross(v, 'L0t0', 'L0b1'), '');
+  assert.equal(cross(v, 'L0t1', 'L0b0'), '');
+  typeAnswer(v, 'L0', 'x');
+  typeAnswer(v, 'R0', '5/9');
+  submitStep(v);
+  assert.match(v.msg, /Dividing by 2\/3 is the same as multiplying by 3\/2/);
+  typeAnswer(v, 'R0', '5/4');
+  assert.ok(submitStep(v), v.msg);
+  assert.equal(lineText(current(v)), 'x = 5/4');
+  // Whole numbers stay a fraction to simplify.
+  assert.match(inPlay(start([X(6)], [N(30)], '6')), /306 = $/);
 });
 
 test('the circle and arrows appear as the student taps what is distributed', () => {
@@ -1089,7 +1117,7 @@ test('x terms and fractions are added in the margin the way they are written on 
   typeLine(w, sheet, 0, '6', '2', '4'); // only the numbers in front
   typeWork(w, sheet, 1, 'c', '5x');
   assert.ok(submitStep(w), w.msg);
-  assert.match(plain(boardRows(w)[0].margin), /2x \+ 4x = 6x6x \+ \(\u2212x\) = 5x/);
+  assert.match(plain(boardRows(w)[0].margin), /2x \+ 4x = 6x6x \+ \(\u2212x\) = 6x \u2212 x = 5x/);
   const v = inMargin({ left: [X(2), N(1, 2), N(-1, 3), N(5, 6)], right: [N(10)] });
   const [parts] = sheetsOf(v);
   ['3', '2', '5'].forEach((n, i) => { typeWork(v, parts, 0, `n${i}`, n); typeWork(v, parts, 0, `d${i}`, '6'); });
@@ -1145,8 +1173,8 @@ test('subtracting works the same way: the term itself, sign and all, is taken aw
   clear(v, 'R1', 'L0', '\u221265', '-');
   assert.match(summaryFor(v.lines[0]), /Subtracting \u221265 is the same as adding 65/);
   build(v, () => boardRows(v));
-  assert.match(inPlay(v), /\u221247 \u2212 \(\u221265\) = $/);
-  assert.match(inPlay(v), /\u221265 \u2212 \(\u221265\) = 0/);
+  assert.match(inPlay(v), /\u221247 \u2212 \(\u221265\) = \u221247 \+ 65 = $/);
+  assert.match(inPlay(v), /\u221265 \u2212 \(\u221265\) = \u221265 \+ 65 = 0/);
   assert.ok(fill(v, { L0: '18' }), v.msg);
   assert.equal(lineText(current(v)), '18 = 9x');
   assert.equal(boardRows(v)[0].title, 'Subtract \u221265 from both sides');

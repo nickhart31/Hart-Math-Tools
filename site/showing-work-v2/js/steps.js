@@ -194,10 +194,10 @@ function tidy(w, move) {
 export const MOVES = [
   { id: 'distribute', label: 'Distribute', badge: '( )' },
   { id: 'combine', label: 'Combine like terms', badge: '\u2261' },
-  { id: '+', label: 'Add the opposite', badge: `+0${MINUS}` },
-  { id: '-', label: 'Subtract', badge: MINUS },
-  { id: '*', label: 'Multiply', badge: '\u00d7' },
-  { id: '/', label: 'Divide', badge: '\u00f7' },
+  { id: '+', label: 'Add the opposite to both sides', badge: `+0${MINUS}` },
+  { id: '-', label: 'Subtract from both sides', badge: MINUS },
+  { id: '*', label: 'Multiply both sides', badge: '\u00d7' },
+  { id: '/', label: 'Divide both sides', badge: '\u00f7' },
 ];
 export const isSum = (m) => m === '+' || m === '-';
 const OTHER = { '*': '/', '/': '*' };

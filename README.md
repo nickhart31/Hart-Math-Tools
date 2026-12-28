@@ -439,6 +439,9 @@ showing-work-v2/
 - **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
   multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
   they share a factor with works too. No way is shown as the right one.
+- **The simpler form is written beside the work** in the margin: 19/6 − (−11/6) = 19/6 + 11/6, and 2 + (−3) = 2 − 3 (`plainSum` in `margin.js`).
+  Dividing with a fraction is written as multiplying, 5/6 ÷ 2/3 = 5/6 · 3/2, and it is there that numbers are split and crossed out (`flipCell` in
+  `build.js`). Each part goes on a line of its own when there is no room (`sw-bit`).
 - **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms*, *Add
   the opposite* and *Subtract*, for every group or term that needs adding up, and beside *Distribute*, *Multiply* and *Divide* for
   everything that is multiplied or divided (`askSheet`). With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as

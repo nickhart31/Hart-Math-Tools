@@ -65,6 +65,8 @@ export function carriedOver(line) {
 function divideCell(s, i, t, by) {
   const { front, rest } = splitTerm(t);
   const cell = { id: s + i, s, i, rest };
+  const flipped = flipCell(s + i, s, t, by);
+  if (flipped) return flipped;
   if (isOne(overTerm(front, by)) || (rest.k !== 'g' && isOne(overTerm(t, by)))) {
     // The same thing on the top and the bottom, whatever it is.
     const same = isOne(overTerm(front, by)) ? { rest } : { rest: ONE };
@@ -75,14 +77,6 @@ function divideCell(s, i, t, by) {
     const left = overTerm(t, by);
     if (left.k !== 'n' && !left.k.includes('/') && isOne({ k: 'n', v: left.v })) return { ...cell, rest: left, tops: [{ n: 1, label: by }], bottoms: [{ n: 1, label: by }], whole: true };
     return null;
-  }
-  if (by.k === 'n' && front.k === 'n' && !front.v.d && !by.v.d && !isZero(front) && !(whole(front) && whole(by))) {
-    // A fraction, or by a fraction: 2/3 over 4 is 2 over 3 \u00b7 4.
-    const many = (...ns) => { const list = ns.filter((n) => n > 1); return (list.length ? list : [1]).map((n) => ({ n })); };
-    return {
-      ...cell, front, by,
-      splits: true, tops: many(Math.abs(front.v.p), by.v.q), bottoms: many(front.v.q, Math.abs(by.v.p)),
-    };
   }
   if (by.k !== 'n' || front.k !== 'n' || !whole(front) || !whole(by) || isZero(front)) return null;
   const [top, bottom] = [Math.abs(front.v.p), Math.abs(by.v.p)];
@@ -112,6 +106,13 @@ const timesCell = (id, s, by, front, rest) => ({
 export function productCell(id, s, by, t) {
   const { front, rest } = splitTerm(t);
   return by.k !== 'n' || front.k !== 'n' || by.v.d || front.v.d || isZero(front) || (by.v.q === 1 && front.v.q === 1) ? null : timesCell(id, s, by, front, rest);
+}
+/** 1 over a number: 3/2 for 2/3. */
+export const flip = (by) => overTerm(ONE, by);
+/** A division with a fraction in it, written as multiplying: 5/6 \u00b7 3/2 for 5/6 \u00f7 2/3. null if there is no fraction. */
+export function flipCell(id, s, t, by) {
+  const cell = productCell(id, s, splitTerm(t).front, isZero(by) ? by : flip(by));
+  return cell && by.k === 'n' && (t.v.q > 1 || by.v.q > 1) ? { ...cell, rest: splitTerm(t).rest, flipped: true } : null;
 }
 function multiplyStages(line, op) {
   if (SIDES.some((s) => !op.cells[s][0])) return [];

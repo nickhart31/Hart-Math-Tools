@@ -196,6 +196,13 @@ export function sumText(sheet, a, b, write = (q) => q.text) {
   if (!isPair(sheet) || add(a.t.v, b.t.v).p <= 0) return `${write(a)} + (${write(b)})`;
   return `${write(a)} ${MINUS} ${size(b)}`;
 }
+/**
+ * The same sum without the parentheses: 19/6 + 11/6 for 19/6 \u2212 (\u221211/6), and 2 \u2212 3 for 2 + (\u22123). '' if it is
+ * written that way already, or isn't a sum. body writes a term without its sign.
+ */
+export function plainSum(sheet, items, body) {
+  return !MAKES[sheet.how] && sumText(sheet, ...items).includes('(') ? joined({ how: '' }, items, body) : '';
+}
 export const makes = (sheet, { a, b }) => (MAKES[sheet.how] ? MAKES[sheet.how](a.t, b.t) : makeTerm(sheet.k, add(a.t.v, b.t.v)));
 
 // The same for the line where fractions are written over the same bottom.
@@ -226,6 +233,7 @@ function askOff(sheet, { a, b, c }) {
   }
   if (same(minusTerm(want), got)) return `Look at the signs: ${want.v.p < 0 ? 'different signs make a negative' : 'the same signs make a positive'}.`;
   if (!over) return 'Multiply the numbers, and then look at the signs.';
+  if (a.t.v.q > 1 || b.t.v.q > 1) return `Dividing by ${b.text} is the same as multiplying by ${termText(overTerm({ k: 'n', v: rat(1) }, b.t))}. Multiply the tops, and then the bottoms.`;
   const [top, bottom] = [a, b].map((q) => (q.t.v.q === 1 ? Math.abs(q.t.v.p) : 0));
   return `${top && bottom && top % bottom === 0 ? `How many times does ${bottom} go into ${top}? You can also` : 'You can'} tap a number to split it, and cross out what matches.`;
 }
