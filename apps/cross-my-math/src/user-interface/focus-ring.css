@@ -1,0 +1,36 @@
+/*
+ * The game's one keyboard focus ring.
+ *
+ * Every button, link and input shows the same solid ring just outside its edge,
+ * and only for keyboard focus (:focus-visible), never for the mouse. Hover has
+ * its own look (a glow, a brighter fill or a lift) and never draws an outline,
+ * so a hovered button and a focused one can always be told apart.
+ *
+ * Don't write your own :focus or outline rules for a button. To suit a screen,
+ * set the tokens instead:
+ *
+ *   --focus-ring-color   the ring's colour (default: the game's yellow)
+ *   --focus-ring-width   its thickness (default 3px)
+ *   --focus-ring-offset  the gap between the button and the ring (default 3px)
+ *
+ * The ring reaches 6px outside the button. A scrolling container (overflow:
+ * auto) clips anything outside its padding box, so give it at least 6px of
+ * padding, plus any lift the button gets on hover or when chosen.
+ */
+:root {
+  --focus-ring-color: #fdd835;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 3px;
+  /* the soft glow most buttons get on hover, in place of a ring */
+  --hover-glow: 0 0 12px rgba(253, 216, 53, 0.55);
+}
+
+/*
+ * :where keeps this at the specificity of a lone :focus-visible, so a screen's tokens win.
+ * Focus the game moves on its own uses focus({focusVisible: false}), so it shows no ring
+ * until the player uses the keyboard.
+ */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

@@ -1,0 +1,99 @@
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+
+  --table: #f4f7f7;
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 1H8M0 5H8' stroke='%23fff' stroke-opacity='.35'/%3E%3Cpath d='M1 0V8M5 0V8' stroke='%23283c50' stroke-opacity='.07'/%3E%3C/svg%3E");
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence x='0' y='0' width='300' height='300' type='fractalNoise' baseFrequency='.14 .18' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='.55' lighting-color='%23fffdf9'%3E%3CfeDistantLight azimuth='50' elevation='66'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='300' height='300' filter='url%28%23p%29'/%3E%3C/svg%3E");
+  --cream: #f6e8c9;
+  --ink: #35200e;
+  --wood: #c48a52;
+  --wood-dark: #6b4320;
+  --well: #b3aca2;
+  --blue: #2478bd;
+  --magenta: #bf2c7b;
+  --gold: #f5c542;
+  --go: rgb(255 179 0 / 0.88);
+  --red: #c8321f;
+
+  /* wood grain: stretched noise, laid over any wood colour */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence x='0' y='0' width='600' height='600' type='fractalNoise' baseFrequency='.006 .16' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .14 0 0 0 0 .03 .9 .5 0 0 -.46'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23g)'/%3E%3C/svg%3E");
+
+  --focus-ring-color: #0d5f8a;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 3px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--table);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  /* a drag must never scroll, refresh or select the page */
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app {
+  position: relative;
+  /* Things fly in from past the edge, and a phone zooms out to fit whatever it finds there. Hiding it on the body doesn't stop that. */
+  overflow: hidden;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* What is on the table: one screen at a time. App sweeps it off to the left, then puts down the next. */
+.screen { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.screen--game, .screen--tutorial { animation: screen-drop 0.38s ease-in; }
+.screen--leaving { animation: screen-sweep 0.48s ease-in forwards; }
+/* a panel is gone at once, so what's under it can be seen to go */
+.screen--leaving .clipboard-backdrop { display: none; }
+@keyframes screen-drop {
+  from { transform: translateY(-50px) scale(1.2) rotate(2deg); opacity: 0; }
+  70% { transform: none; opacity: 1; }
+  82% { transform: translateY(-5px) scale(1.006); }
+}
+@keyframes screen-sweep { to { transform: translateX(-110vw) rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .screen { animation: none; } }
+
+/* On its side, the board may run under the home bar: only the wooden frame is there. */
+@media (max-height: 500px) and (orientation: landscape) { .app { padding-bottom: 0; } }
+
+/* What the board sits on. tableTops.ts lists the colours, and App sets --table and --check. */
+.table--cloth {
+  background:
+    var(--weave),
+    repeating-linear-gradient(90deg, var(--check) 0 44px, transparent 44px 88px),
+    repeating-linear-gradient(var(--check) 0 44px, transparent 44px 88px),
+    var(--table);
+}
+.table--paper { background: var(--paper), var(--table); background-blend-mode: multiply; }
+.table--linen { background: var(--weave), var(--table); }
+
+.dev-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  background: rgb(80 50 20 / 0.14);
+  font-size: 13px;
+}
+
+@keyframes shake {
+  20% { translate: -7% 0; }
+  40% { translate: 6% 0; }
+  60% { translate: -4% 0; }
+  80% { translate: 3% 0; }
+}

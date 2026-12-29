@@ -18,6 +18,7 @@ site/                 everything that gets published
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
   math-crossword/     the Math Crossword puzzle (see below)
+  cross-my-math/      Cross My Math, built from apps/cross-my-math (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
@@ -30,11 +31,13 @@ site/                 everything that gets published
   math-meet/          Math Meet Practice, questions from past meets (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
+apps/cross-my-math/   the source of Cross My Math
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
 
-There is no build step: the `site/` folder is served as is.
+There is no build step: the `site/` folder is served as is. Cross My Math is the one tool that is built
+first, and its built copy is committed.
 
 ## Integer Subtraction app
 
@@ -148,6 +151,14 @@ math-crossword/
   from scratch before it is shown (`verifyPuzzle`). Its answers stay hidden.
 - The page remembers the last 2,000 puzzles in localStorage (`mc-seen`) and never shows one of them
   again; the level is kept in `mc-settings`.
+
+## Cross My Math
+
+`site/cross-my-math/` is Jesse Hart's game, based on Math Crossword: drag wooden tiles onto the board so all
+eight lines are true, in runs of five boards, with levels, hints, medals and a tutorial. It is written in
+React and TypeScript, so the files in `site/cross-my-math/` are built ones. To change the game, edit
+`apps/cross-my-math/`, run `npm install` and `npm run build` there, and commit both folders. It is MIT
+licensed (`LICENSE.txt`). Progress is saved in localStorage under `cross-my-math/`.
 
 ## Calculus Flash Cards
 

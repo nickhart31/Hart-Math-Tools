@@ -1,0 +1,36 @@
+.run-lines { margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.run-lines dd { margin: 0; font-weight: 700; }
+.run-line { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 2px 3px; border-bottom: 1px solid #a9c4d6; }
+.run-total { display: flex; justify-content: space-between; padding: 9px 2px 5px; border-bottom: 4px double #2b2621; font-size: 22px; font-weight: 800; }
+.run-total dd { font-weight: 800; }
+.run-total dt { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+/* Pulled in above and below, so the line is no taller for it. It lands after the medal. */
+.stamp.run-best { margin: -12px 0; animation-delay: 0.9s; }
+
+.run-medal { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 14px; font-size: 18px; }
+
+.medal { flex: none; width: 54px; filter: drop-shadow(0 2px 2px rgb(50 35 20 / 0.35)); animation: medal-in 0.35s 0.3s ease-in backwards; }
+.medal-ribbon { fill: var(--blue); }
+.medal polygon { fill: #fffdf7; }
+.medal--gold .medal-edge { fill: #b57a10; }
+.medal--gold .medal-face { fill: #e0a526; }
+.medal--silver .medal-edge { fill: #747d85; }
+.medal--silver .medal-face { fill: #a3adb5; }
+.medal--bronze .medal-edge { fill: #7d4420; }
+.medal--bronze .medal-face { fill: #b56d3a; }
+
+@keyframes medal-in { from { scale: 2.6; opacity: 0; } }
+
+/* a narrow phone, where the stamp has less room */
+@media (max-width: 380px) {
+  .run-total { font-size: 18px; }
+  .run-total dt { gap: 6px; }
+  .stamp.run-best { padding: 3px 4px 2px; border-width: 2px; font-size: 11px; }
+}
+
+@media (max-height: 430px) {
+  .run-line { padding: 3px 2px 2px; }
+  .run-total { padding: 5px 2px 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .medal { animation: none; } }

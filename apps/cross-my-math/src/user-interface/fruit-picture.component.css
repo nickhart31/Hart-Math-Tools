@@ -1,0 +1,4 @@
+.fruit { stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 2px rgb(40 20 5 / 0.35)); }
+/* The same shapes again behind it, swollen and white. */
+.fruit-edge * { fill: #fff; stroke: #fff; stroke-width: 14; }
+.fruit-edge [fill='none'] { fill: none; stroke-width: 19; }
