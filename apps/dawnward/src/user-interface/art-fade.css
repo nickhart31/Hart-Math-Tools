@@ -1,0 +1,23 @@
+/*
+ * When the art changes, such as a hero dropping to low health, the old art sits
+ * over the new one in the same place and fades out.
+ */
+.art-fade-out {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  animation: art-fade-out 0.6s ease-in-out forwards;
+}
+
+@keyframes art-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-fade-out { animation-duration: 0.01s; }
+}

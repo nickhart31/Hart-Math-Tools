@@ -1,0 +1,90 @@
+/* The math settings button: left of the full screen and music buttons on every screen after the title. */
+.math-control {
+  position: absolute;
+  top: 16px;
+  right: 72px;
+  z-index: 40;
+}
+
+/* the full screen button is left out where the browser has none, so only then does this one move over for it */
+.stage:has(.fullscreen-control) .math-control {
+  right: 128px;
+}
+
+/* in battle it lines up with the others on the 44px top bar */
+.stage:has(.battlefield) .math-control {
+  top: 2px;
+  right: 68px;
+}
+
+.stage:has(.battlefield):has(.fullscreen-control) .math-control {
+  right: 120px;
+}
+
+.stage:has(.battlefield) .math-toggle {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}
+
+/* on the title screen, centered under Start */
+.math-labelled {
+  position: absolute;
+  top: 646px;
+  right: 70px;
+  width: 560px;
+  text-align: center;
+}
+
+.math-labelled .game-button {
+  min-height: 60px;
+  font-size: 26px;
+}
+
+.math-panel-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.math-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: 1040px;
+  max-height: 880px;
+  overflow-y: auto;
+  padding: 24px 44px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(10, 16, 24, 0.94);
+  color: white;
+  text-align: left;
+  font-size: 22px;
+  line-height: 1.4;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+.math-panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 44px;
+  color: #fdd835;
+}
+
+.math-panel-lede {
+  margin: 4px 0 0;
+}
+
+.math-panel-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+
+.math-panel-done {
+  margin-top: 20px;
+}

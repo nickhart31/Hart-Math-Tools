@@ -1,0 +1,79 @@
+.time-travel-panel {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 200px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 16, 24, 0.82);
+  color: white;
+  text-align: center;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-size: 16px;
+  /* above the victory and defeat screen (z-index 50), so a finished battle can still be rewound */
+  z-index: 51;
+}
+
+.time-travel-panel.active {
+  border-color: #80deea;
+  box-shadow: 0 0 12px rgba(128, 222, 234, 0.5);
+}
+
+.time-travel-title {
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #b0bec5;
+  margin-bottom: 6px;
+}
+
+.time-travel-status {
+  font-size: 18px;
+  font-weight: bold;
+  height: 26px;
+  line-height: 26px;
+  margin-bottom: 8px;
+}
+
+.time-travel-panel button {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  font-size: 16px;
+  height: 32px;
+  padding: 0 10px;
+  /* hover, focus and press come from .game-button, with a time travel cyan glow */
+  --glow-border: #80deea;
+  --glow-color: rgba(128, 222, 234, 0.5);
+  --glow-size: 8px;
+}
+
+.time-travel-panel button:disabled {
+  opacity: 0.35;
+}
+
+.time-travel-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.time-travel-live {
+  font-size: 16px;
+  font-weight: normal;
+  color: #90a4ae;
+}
+
+/* a hovered button's help, in the same row so nothing moves */
+.time-travel-hint {
+  font-size: 15px;
+  font-weight: normal;
+  color: #80deea;
+  white-space: nowrap;
+}
+
+.time-travel-panel button.resume,
+.time-travel-panel button.time-travel-start {
+  flex: 1;
+  border-color: #80deea;
+}

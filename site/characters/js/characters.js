@@ -37,18 +37,52 @@ const GLOVE_SHAPES = {
       ${capsule(-3.8, -26, 7.6, 17, 'rotate(-64 -4 -10)')}`,
     creases: 'M-4.5,-21 l-1,-5 M0,-22 v-6 M4.5,-21 l1,-5',
   },
+  // The same with longer fingers held wide apart, so it still reads as a wave when it is small.
+  wide: {
+    shapes: `<ellipse cx="0" cy="-16" rx="12.5" ry="12"/>
+      ${[[-34, 19], [-11, 24], [12, 23], [34, 18]].map(([a, len]) => capsule(-4, -(19 + len), 8, len + 8, `rotate(${a} 0 -12)`)).join('')}
+      ${capsule(-4, -32, 8, 24, 'rotate(-80 -3 -10)')}`,
+    creases: 'M-6,-9 q6,-5 12,0',
+  },
 };
 
-function glove(kind, x, y, angle = 0, { line = '#333', scale = 1 } = {}) {
+// mirror: the thumb on the other side.
+function glove(kind, x, y, angle = 0, { line = '#333', scale = 1, mirror = false } = {}) {
   const g = GLOVE_SHAPES[kind];
+  const turned = mirror ? ' transform="scale(-1 1)"' : '';
   return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
-    <g fill="${WHITE}" stroke="${line}" stroke-width="5" stroke-linejoin="round">${g.shapes}</g>
-    <g fill="${WHITE}">${g.shapes}</g>
-    <path d="${g.creases}" fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
+    <g fill="${WHITE}" stroke="${line}" stroke-width="5" stroke-linejoin="round"${turned}>${g.shapes}</g>
+    <g fill="${WHITE}"${turned}>${g.shapes}</g>
+    <path d="${g.creases}"${turned} fill="none" stroke="${CREASE}" stroke-width="1.6" stroke-linecap="round"/>
     <path d="M-8,-23 q3,-4 7,-4" fill="none" stroke="#eef1f6" stroke-width="2" stroke-linecap="round"/>
     <rect x="-10" y="-7" width="20" height="10" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
     <path d="M-7,-2 h14" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
   </g>`;
+}
+
+// A cowboy hat, tipped a little to one side, for the point of Delta's triangle at (100, 20).
+function cowboyHat(band) {
+  const edge = '#4a2c14';
+  return `<g transform="translate(0 -2) rotate(-6 100 40)">
+          <path d="M72,40 C73,24 77,8 85,4 C92,1 96,8 101,9 C106,8 110,1 117,4 C125,8 129,24 130,40 Z" fill="#a9713c" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M101,10 Q99,17 101,24 M88,12 Q86,18 87,24 M114,12 Q116,18 115,24" fill="none" stroke="${edge}" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+          <path d="M80,22 Q81,13 86,9" fill="none" stroke="#dcae78" stroke-width="3" stroke-linecap="round"/>
+          <path d="M73.4,28 Q101,35 128.6,28 L130,40 Q101,45 72,40 Z" fill="#2fb3a3" stroke="${band}" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M45,25 C52,38 76,37 101,40 C126,37 150,38 157,25 C163,41 134,52 101,52 C68,52 39,41 45,25 Z" fill="#b87d45" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M53,37 C64,43 80,44 96,45" fill="none" stroke="#dcae78" stroke-width="2.6" stroke-linecap="round"/>
+        </g>`;
+}
+
+// A hair bow around its knot at (0, 0), for the outer curve at the top left of Beta's head. The colors are the bow tie's.
+function hairBow(x, y, angle) {
+  const paint = 'fill="#e53935" stroke="#7f1414" stroke-width="2.6" stroke-linejoin="round"';
+  return `<g transform="translate(${x} ${y}) rotate(${angle})">
+          <path d="M-3,3 L-13,19 L-6,17 L-3,23 L2,5 Z M3,3 L13,19 L6,17 L3,23 L-2,5 Z" ${paint}/>
+          <path d="M0,0 C-8,-13 -21,-17 -25,-12 C-28,-6 -28,6 -25,11 C-21,15 -8,11 0,0 Z M0,0 C8,-13 21,-17 25,-12 C28,-6 28,6 25,11 C21,15 8,11 0,0 Z" ${paint}/>
+          <path d="M-8,-2 L-17,-5 M-8,2 L-16,5 M8,-2 L17,-5 M8,2 L16,5" stroke="#7f1414" stroke-width="1.7" stroke-linecap="round" opacity="0.55"/>
+          <path d="M-22,-9 Q-19,-12 -14,-10 M22,-9 Q19,-12 14,-10" fill="none" stroke="#ff8a80" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="-5.5" y="-6.5" width="11" height="13" rx="4" ${paint}/>
+        </g>`;
 }
 
 // Glove fingers drawn as thick round strokes: an outline pass, then white on top.
@@ -70,6 +104,28 @@ function restingPencilHand(pencil, line) {
       <rect x="-6" y="-9" width="11" height="18" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
       <path d="M-0.5,-6 v12" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
     </g>`;
+}
+
+// The other hand with a chalk holder, around (22, 204): a metal tube that grips a stick of chalk. It is
+// held like the pencil, with the thumb on top. The end of the chalk is CHALK_TIP. The hand turns at the wrist.
+export const CHALK_TIP = { x: 23, y: 247 };
+function chalkHolderHand(line) {
+  const palm = '<ellipse cx="23" cy="205" rx="11" ry="10.5"/>';
+  return `<g data-part="hand-front" data-pivot="23,194">${fingerStrokes([[23, 202, 9, 205], [23, 207, 9, 212], [24, 212, 12, 218]], line)}
+    <g fill="${WHITE}" stroke="${line}" stroke-width="5">${palm}</g><g fill="${WHITE}">${palm}</g>
+    <g transform="translate(13 208) rotate(-14.5) scale(1.2)">
+      <path d="M-3.8,20 h7.6 v10 q0,3 -3.8,3 q-3.8,0 -3.8,-3 z" fill="#fffdf2" stroke="#8f8a78" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M-6,8 h12 v7 l-2,7 h-8 l-2,-7 z" fill="#aeb6be" stroke="#4d545c" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="-6" y="-31" width="12" height="40" rx="3.5" fill="#dfe4e9" stroke="#4d545c" stroke-width="2"/>
+      <path d="M-2.4,-20 v26" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M3.2,-20 v26" stroke="#b4bcc5" stroke-width="2" stroke-linecap="round"/>
+      <path d="M-6,-24 h12 M-6,-1 h12" stroke="#4d545c" stroke-width="1.6"/>
+    </g>
+    ${fingerStrokes([[27, 199, 13, 207, 7.5]], line)}
+    <g transform="translate(23 194) rotate(-78)">
+      <rect x="-6" y="-9" width="11" height="18" rx="4.5" fill="${WHITE}" stroke="${line}" stroke-width="2.5"/>
+      <path d="M-0.5,-6 v12" stroke="${CREASE}" stroke-width="1.5" stroke-linecap="round"/>
+    </g></g>`;
 }
 
 // ---- Limbs ----
@@ -205,9 +261,37 @@ const delta = {
   waveArm: 'arm-front',
   waveLift: 0,
   waveHand: 'open',
-  build() {
+  // look 'coach' (the chalkboard pages): a cowboy hat, the clipboard held in front on a longer arm, and the other
+  // hand is open, ready to wave.
+  build(look) {
     const c = { color: '#2a9d8f', line: '#164a44', shoe: '#2a9d8f' };
     const L = c.line;
+    const coach = look === 'coach';
+    const board = `
+          <rect x="146" y="104" width="52" height="68" rx="4" fill="#b9814a" stroke="#5c3b1c" stroke-width="2.6"/>
+          <rect x="152" y="113" width="40" height="53" rx="1.5" fill="#fffaf0" stroke="#d9c9a8" stroke-width="1"/>
+          <path d="M167,125 h19 M167,136 h19 M167,147 h19 M167,158 h12" stroke="#9aa4ad" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M156,124 l3,3 l5,-5.5 M156,135 l3,3 l5,-5.5 M156,146 l3,3 l5,-5.5" fill="none" stroke="#2a9d8f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="156" y="157" width="7" height="7" rx="1" fill="none" stroke="#9aa4ad" stroke-width="1.8"/>
+          <path d="M160,101 h24 v8 q0,4 -4,4 h-16 q-4,0 -4,-4 z" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="172" cy="104" r="2.4" fill="#fff" stroke="#4d545c" stroke-width="1.6"/>`;
+    const clipboardArm = coach
+      ? arm('arm-back', 151, 124, 190, 188, c, `
+        <g transform="translate(-9 27) rotate(8 172 138)">${board}</g>
+        ${glove('grip', 188, 188, -72, { line: L })}`, { elbow: [226, 130] })
+      : arm('arm-back', 160, 134, 172, 150, c, `
+        <g transform="rotate(6 180 150)">${board}
+        </g>
+        ${glove('grip', 170, 158, 180 + 12, { line: L })}`);
+    const cap = `<!-- cap, tipped a little to one side -->
+        <g transform="translate(0 -6) rotate(-7 100 40)">
+        <path d="M74,40 Q74,6 101,6 Q128,6 128,40 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M101,6 L101,40 M88,10 Q83,25 85,40 M114,10 Q119,25 117,40" fill="none" stroke="${L}" stroke-width="1.6" opacity="0.5"/>
+        <path d="M82,16 Q88,10 96,10" fill="none" stroke="#c6fbf3" stroke-width="3" stroke-linecap="round"/>
+        <path d="M120,35 Q146,28 158,40 Q142,50 118,43 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M72,40 H128" stroke="${L}" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="101" cy="6" r="4.2" fill="#2fb3a3" stroke="${L}" stroke-width="2.5"/>
+        </g>`;
     return `
       <defs>${gradient('cs-delta-body', '#5fd1c2', '#2a9d8f', '#1d7a6f')}${gradient('cs-delta-cap', '#6fdccd', '#2fb3a3', '#22897c')}
         <linearGradient id="cs-delta-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef6f3"/></linearGradient>
@@ -215,17 +299,7 @@ const delta = {
       </defs>
       ${leg('leg-back', 76, 198, 250, c)}
       ${leg('leg-front', 124, 198, 250, c)}
-      ${arm('arm-back', 160, 134, 172, 150, c, `
-        <g transform="rotate(6 180 150)">
-          <rect x="146" y="104" width="52" height="68" rx="4" fill="#b9814a" stroke="#5c3b1c" stroke-width="2.6"/>
-          <rect x="152" y="113" width="40" height="53" rx="1.5" fill="#fffaf0" stroke="#d9c9a8" stroke-width="1"/>
-          <path d="M167,125 h19 M167,136 h19 M167,147 h19 M167,158 h12" stroke="#9aa4ad" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M156,124 l3,3 l5,-5.5 M156,135 l3,3 l5,-5.5 M156,146 l3,3 l5,-5.5" fill="none" stroke="#2a9d8f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="156" y="157" width="7" height="7" rx="1" fill="none" stroke="#9aa4ad" stroke-width="1.8"/>
-          <path d="M160,101 h24 v8 q0,4 -4,4 h-16 q-4,0 -4,-4 z" fill="url(#cs-steel)" stroke="#4d545c" stroke-width="2.2" stroke-linejoin="round"/>
-          <circle cx="172" cy="104" r="2.4" fill="#fff" stroke="#4d545c" stroke-width="1.6"/>
-        </g>
-        ${glove('grip', 170, 158, 180 + 12, { line: L })}`)}
+      ${coach ? '' : clipboardArm}
       <g data-part="body">
         <path d="M100,20 L196,206 L4,206 Z M92.1,59.2 L23.6,192 L160.6,192 Z" fill-rule="evenodd" fill="url(#cs-delta-body)" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
         <!-- the thick right side is a shade darker, like the side of a block -->
@@ -250,17 +324,12 @@ const delta = {
           cx: 92, eyeY: 133, gap: 28, eye: { rx: 10, ry: 12.5, iris: '#2b5a54' }, browY: 113,
           mouthY: 150, mouthW: 32, line: L, cheeks: [[64, 153], [120, 153]], drop: [124, 100],
         })}
-        <!-- cap, tipped a little to one side -->
-        <g transform="translate(0 -6) rotate(-7 100 40)">
-        <path d="M74,40 Q74,6 101,6 Q128,6 128,40 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M101,6 L101,40 M88,10 Q83,25 85,40 M114,10 Q119,25 117,40" fill="none" stroke="${L}" stroke-width="1.6" opacity="0.5"/>
-        <path d="M82,16 Q88,10 96,10" fill="none" stroke="#c6fbf3" stroke-width="3" stroke-linecap="round"/>
-        <path d="M120,35 Q146,28 158,40 Q142,50 118,43 Z" fill="url(#cs-delta-cap)" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M72,40 H128" stroke="${L}" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="101" cy="6" r="4.2" fill="#2fb3a3" stroke="${L}" stroke-width="2.5"/>
-        </g>
+        ${coach ? cowboyHat(L) : cap}
       </g>
-      ${arm('arm-front', 50, 122, 24, 114, c, glove('thumb', 22, 118, 0, { line: L }))}
+      ${coach
+        ? arm('arm-front', 50, 122, 14, 112, c, glove('wide', 12, 110, -8, { line: L, mirror: true }), { elbow: [30, 140] })
+        : arm('arm-front', 50, 122, 24, 114, c, glove('thumb', 22, 118, 0, { line: L }))}
+      ${coach ? clipboardArm : ''}
       ${arm('arm-think', 50, 124, 76, 174, c, glove('grip', 78, 178, 20, { line: L }), { elbow: [18, 184], hidden: true })}`;
   },
 };
@@ -473,7 +542,8 @@ const beta = {
   bounce: 0.8,
   waveArm: 'arm-front',
   waveLift: 150,
-  build() {
+  // look 'chalk' (the chalkboard pages): a chalk holder in the front hand, no pencil, and a hair bow.
+  build(look) {
     const c = { color: '#7b3fd1', line: '#3a1772', shoe: '#7b3fd1' };
     const L = c.line;
     const b = 'M64,216 L64,74 C64,22 150,20 150,72 C150,102 124,112 106,112 C160,112 178,138 172,174 C166,212 108,216 82,198';
@@ -485,6 +555,7 @@ const beta = {
       <path d="M-1.6,-71 L0,-75 L1.6,-71 Z" fill="#333"/>
       <rect x="-5" y="-14" width="10" height="5" fill="#c0c4c9" stroke="#6b4c00" stroke-width="1.5"/>
       <rect x="-5" y="-9" width="10" height="8" rx="2.5" fill="#f28da3" stroke="#6b4c00" stroke-width="2"/>`;
+    const chalk = look === 'chalk';
     return `
       <defs>
         <linearGradient id="cs-beta-body" gradientUnits="userSpaceOnUse" x1="40" y1="20" x2="180" y2="220">
@@ -523,9 +594,10 @@ const beta = {
           <path d="M107,193 l5,3 M135,193 l-5,3" stroke="#ff8a80" stroke-width="2" stroke-linecap="round"/>
           <rect x="116.5" y="193.5" width="9" height="9" rx="2.5" fill="#e53935" stroke="#7f1414" stroke-width="2.2"/>
         </g>
+        ${chalk ? hairBow(70, 28, -40) : ''}
       </g>
-      ${arm('arm-back', 182, 160, 190, 190, c, restingPencilHand(pencil, L), { elbow: [196, 170] })}
-      ${arm('arm-front', 46, 158, 24, 194, c, glove('open', 23, 197, 168, { line: L }), { elbow: [26, 168] })}
+      ${arm('arm-back', 182, 160, 190, 190, c, chalk ? glove('open', 191, 193, -168, { line: L }) : restingPencilHand(pencil, L), { elbow: [196, 170] })}
+      ${arm('arm-front', 46, 158, 24, 194, c, chalk ? chalkHolderHand(L) : glove('open', 23, 197, 168, { line: L }), { elbow: [26, 168] })}
       ${arm('arm-think', 46, 158, 98, 204, c, glove('grip', 100, 206, 20, { line: L }), { elbow: [40, 222], hidden: true })}`;
   },
 };
@@ -539,9 +611,10 @@ export function findCharacter(id) {
 }
 
 // The SVG markup for one character. "inner" is the group the page squashes and stretches.
-export function characterSvg(ch) {
+// look: another way to draw the character, if it has one (Delta's 'coach').
+export function characterSvg(ch, look = '') {
   return `<svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <ellipse data-part="shadow" cx="100" cy="251" rx="58" ry="7" fill="#000" opacity="0.15"/>
-    <g data-part="inner">${ch.build()}</g>
+    <g data-part="inner">${ch.build(look)}</g>
   </svg>`;
 }

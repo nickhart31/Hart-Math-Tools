@@ -1,0 +1,64 @@
+/* A smooth, solid block that sinks when pressed. Its base is a darker shade of its face. */
+.game-button {
+  --face: #3a8582;
+  --base: #245c5a;
+  --ink-on: #fff;
+  --lip: 4px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(rgb(255 255 255 / 0.14), transparent 55%), var(--face);
+  box-shadow: 0 var(--lip) 0 var(--base), 0 calc(var(--lip) + 3px) 8px rgb(50 35 20 / 0.25);
+  color: var(--ink-on);
+  font: 800 15px/1 var(--font-ui);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+
+.game-button:hover:not(:disabled) { filter: brightness(1.09); }
+
+.game-button:active:not(:disabled),
+.game-button[aria-pressed='true'] {
+  --lip: 1px;
+  transform: translateY(3px);
+}
+
+/* A paler block rather than see-through, so it keeps its place on any table top. */
+.game-button:disabled {
+  --face: #b4c3c1;
+  --base: #93a5a3;
+  --ink-on: rgb(255 255 255 / 0.9);
+  cursor: default;
+}
+
+.game-button--primary { --face: #46589b; --base: #2d3b70; }
+.game-button--primary:disabled { --face: #b7bdd3; --base: #979fbb; }
+
+.game-button--plain {
+  --face: #fff;
+  --base: #cdc5b8;
+  --ink-on: #3b3129;
+  border: 1.5px solid #d8d1c5;
+}
+
+.game-button--icon {
+  width: 42px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.game-button--small { --lip: 3px; min-height: 30px; padding: 0 10px; font-size: 13px; }
+.game-button--small:active:not(:disabled), .game-button--small[aria-pressed='true'] { --lip: 0px; transform: translateY(2px); }
+
+.game-button--large { --lip: 6px; min-height: 60px; padding: 0 44px; border-radius: 15px; font-size: 24px; }
+
+.game-button svg { width: 20px; height: 20px; }

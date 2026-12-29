@@ -1,0 +1,118 @@
+/* Class branding shared by the deck viewer and the save slots. */
+.hero-crest {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 3px solid var(--class-accent);
+  background-color: rgba(0, 0, 0, 0.35);
+  background-repeat: no-repeat;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+/*
+ * A duo's crest with no partner picked shows both faces, each on its own side of a slanted
+ * line in the class color, rather than fitted around each other. The line leans like a "/"
+ * and sits right of the middle, giving the first partner's broader face more room.
+ */
+.hero-crest-split {
+  --split-top: 66%;
+  --split-bottom: 40%;
+  --split-line: 3px;
+
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-crest-half {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+
+/* the second face covers the first right of the line */
+.hero-crest-half-second {
+  z-index: 2;
+  clip-path: polygon(var(--split-top) 0, 100% 0, 100% 100%, var(--split-bottom) 100%);
+}
+
+/* the line: the second face's shape pushed left by its width, showing between the two faces */
+.hero-crest-split::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--class-accent);
+  clip-path: polygon(
+    calc(var(--split-top) - var(--split-line)) 0, 100% 0,
+    100% 100%, calc(var(--split-bottom) - var(--split-line)) 100%
+  );
+}
+
+/* a small pill in the class color, such as "Fighter deck" */
+.class-tag {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--class-accent);
+  color: #160c05;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/*
+ * A duo's crest is a button that flips their cards to the other partner (deck-viewer.component.tsx).
+ * It keeps the crest's look and takes the shared button states: hover lifts it and glows,
+ * pressing darkens it and nudges it down, and keyboard focus gets the shared ring.
+ */
+.duo-crest {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.12s;
+}
+
+.duo-crest .hero-crest {
+  display: block;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.duo-crest:hover {
+  transform: translateY(-1px);
+}
+
+.duo-crest:hover .hero-crest {
+  border-color: #fdd835;
+  box-shadow: var(--hover-glow);
+}
+
+.duo-crest:active {
+  filter: brightness(0.8);
+  transform: translateY(1px);
+}
+
+/* the flip mark, in the corner like a chosen card's check mark, says the crest turns over */
+.duo-crest-mark {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--class-accent, white);
+  border-radius: 50%;
+  background: #1a2228;
+  color: white;
+  font-size: 18px;
+}
+
+.duo-crest:hover .duo-crest-mark {
+  border-color: #fdd835;
+}

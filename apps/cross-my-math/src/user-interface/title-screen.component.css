@@ -1,0 +1,52 @@
+.title-screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(48px, 6dvh);
+  min-height: 0;
+}
+.title-about { position: absolute; right: 12px; bottom: 14px; }
+/* back to Hart Math Tools */
+.title-tools { position: absolute; left: 12px; top: 14px; text-decoration: none; }
+
+/* The same wooden board as the game's. Everything on it is sized in em, from the size of one square. */
+.title-board {
+  --square: min(16.5vw, 12.5dvh, 104px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1em);
+  margin: 0;
+  padding: 0.26em;
+  border-radius: 0.2em;
+  background: var(--grain), linear-gradient(160deg, #d09a62, var(--wood) 45%, #b27a44);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.22), inset 0 -4px 0 rgb(0 0 0 / 0.3), 0 12px 28px rgb(80 45 10 / 0.35);
+  font-size: var(--square);
+  line-height: 1;
+}
+.title-square {
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  border: 1.5px solid var(--wood-dark);
+  background: #fffdf8;
+  color: #4a2b12;
+}
+.title-square b { font: 900 0.68em/1 var(--font-ui); }
+.title-square--unused { background: #211d1a; }
+.title-square svg { width: 0.62em; height: 0.62em; fill: none; stroke: var(--blue); stroke-width: 13; stroke-linecap: round; }
+
+.title-tile { position: absolute; width: 0.84em; height: 0.84em; rotate: var(--lean); translate: -50% -50%; }
+.title-tile .tile-face { font-size: 0.45em; animation: title-drop 0.4s calc(0.3s + var(--turn) * 0.09s) cubic-bezier(0.3, 1.25, 0.5, 1) backwards; }
+@keyframes title-drop { from { translate: 0 -120%; scale: 1.4; opacity: 0; } }
+
+/* a phone on its side */
+@media (max-height: 500px) and (orientation: landscape) {
+  .title-screen { flex-direction: row; gap: 9vw; }
+  .title-board { --square: min(15.5dvh, 10vw); }
+}
+
+@media (prefers-reduced-motion: reduce) { .title-tile .tile-face { animation: none; } }

@@ -1,0 +1,109 @@
+/*
+ * Readable without telling red from grey: the fill is much lighter than the
+ * near-black track, a white edge marks the end of the fill, and the bar has a
+ * light outline so the empty part still reads as part of the bar.
+ */
+.health-bar {
+  position: relative;
+  box-sizing: border-box;
+  width: 200px;
+  height: 18px;
+  margin: 0 auto;
+  border: 2px solid #f5f5f5;
+  border-radius: 9px;
+  background: #0b0b0b;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.health-fill {
+  height: 100%;
+  background: linear-gradient(#ff8a80, #e53935 55%, #c62828);
+  transition: width 0.5s ease-out;
+}
+
+.health-fill.with-edge {
+  border-right: 3px solid white;
+}
+
+div.health-text {
+  font-size: 16px;
+  color: white;
+  height: 20px;
+  margin-top: 2px;
+}
+
+/*
+ * Health the enemies' plans will take: a striped stretch over the end of the
+ * fill that breathes, so it reads as "about to go" rather than "gone". It sits
+ * on the track's own black, so it breathes against the dark as the fill
+ * underneath stays put.
+ */
+.health-incoming-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #0b0b0b;
+  transition: left 0.5s ease-out, width 0.5s ease-out;
+}
+
+.health-incoming-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, #ff8a80 0 4px, #8e1b1b 4px 8px);
+  animation: health-incoming-breathe 1.4s ease-in-out infinite;
+}
+
+/*
+ * Health the hero's poison will take as their next turn starts: the same breathing stripes
+ * in green. The tooltip on the hero's health says which part is which.
+ */
+.health-poison-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #0b0b0b;
+  transition: left 0.5s ease-out, width 0.5s ease-out;
+}
+
+.health-poison-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, #c5e1a5 0 4px, #33691e 4px 8px);
+  animation: health-incoming-breathe 1.4s ease-in-out infinite;
+}
+
+/*
+ * Health that might go too, if a confused enemy's attack lands on the hero: the same stripes,
+ * faint and still, over the end of the fill, just before what is sure to go.
+ */
+.health-maybe-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(-45deg, rgba(255, 138, 128, 0.55) 0 4px, rgba(142, 27, 27, 0.55) 4px 8px);
+  transition: left 0.5s ease-out, width 0.5s ease-out;
+}
+
+.health-bar-lethal {
+  border-color: #ff5252;
+  box-shadow: 0 0 8px rgba(255, 82, 82, 0.8), 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.health-incoming {
+  margin-left: 8px;
+  color: #ff8a80;
+  font-weight: bold;
+}
+
+@keyframes health-incoming-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health-incoming-bar::before,
+  .health-poison-bar::before { animation: none; }
+}

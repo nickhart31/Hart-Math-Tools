@@ -1,0 +1,55 @@
+/*
+ * The hero and the shopkeeper stand in front of the shop, drawn as in battle: the same 432px portrait,
+ * fit and ground shadow (character.component.css). Each stands on their own spot in front of the shop
+ * (see SHOPKEEPERS), the middle of their art on --stand-x and its bottom on --stand-ground. They sit under the shop's
+ * panels, so the hero walks in behind the wares.
+ */
+.shop-stage {
+  position: absolute;
+  inset: 0;
+  /* its own stacking layer, so the art's z-index stays under the panels drawn after it */
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shop-figure {
+  position: absolute;
+  left: calc(var(--stand-x) - 180px);
+  top: calc(var(--stand-ground) - 432px);
+  width: 360px;
+  height: 432px;
+  margin: 0;
+  display: flex;
+}
+
+/* the hero walks in from off the left edge as the shop opens; 0.7s is HERO_ARRIVE_MS */
+.shop-hero {
+  animation: shop-hero-arrive 0.7s ease-out both;
+}
+
+@keyframes shop-hero-arrive {
+  from { transform: translateX(calc(-1 * var(--stand-x) - 200px)); }
+}
+
+/*
+ * Where the keeper's speech bubble sits: beside their head on the side facing the hero, its tail pointing at them.
+ * The greeting waits for the hero to walk in.
+ */
+.shop-keeper-line {
+  position: absolute;
+  z-index: 2;
+  /* beside the head, which comes down as the art is scaled down from its feet */
+  top: calc(24px + 432px * (1 - var(--art-scale, 1)));
+  right: calc(100% - 64px);
+  width: 300px;
+  margin: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* reduced motion: the hero is already in place */
+@media (prefers-reduced-motion: reduce) {
+  .shop-hero {
+    animation: none;
+  }
+}

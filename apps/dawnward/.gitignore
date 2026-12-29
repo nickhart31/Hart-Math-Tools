@@ -1,0 +1,6 @@
+/node_modules/
+/dist/
+/coverage/
+
+# your own dev settings (see README.md)
+*.local

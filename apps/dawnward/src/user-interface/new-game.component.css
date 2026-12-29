@@ -1,0 +1,214 @@
+/*
+ * Hero select, in a tavern. Panels are dark stained wood with brass trim so they
+ * read against the lamplit walls; the chosen hero glows like the lanterns.
+ */
+.run-panel.new-game {
+  --wood: rgba(26, 15, 8, 0.9);
+  --wood-light: rgba(58, 36, 20, 0.92);
+  --brass: #c9a063;
+  --lamp: #ffc66b;
+  --parchment: #f6e7c4;
+  /* the tavern's focus ring is lamplight rather than the game's yellow */
+  --focus-ring-color: var(--lamp);
+  background: url('./backgrounds/tavern.webp') no-repeat center / cover;
+}
+
+.run-panel.new-game h1 {
+  margin: 8px 0 20px;
+  font-size: 48px;
+  color: var(--parchment);
+  text-shadow: 0 2px 8px black, 0 0 24px rgba(255, 170, 70, 0.35);
+}
+
+.new-game-slot {
+  margin-left: 12px;
+  font-size: 28px;
+  font-weight: normal;
+  color: #e6d2ad;
+}
+
+.new-game-columns {
+  display: flex;
+  gap: 32px;
+  height: 762px;
+  text-align: left;
+}
+
+.new-game-setup {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 560px;
+  padding: 16px 18px 18px;
+  border: 2px solid rgba(201, 160, 99, 0.55);
+  border-radius: 14px;
+  background: rgba(18, 10, 5, 0.72);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+}
+
+.run-panel .new-game-setup h2 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  color: var(--parchment);
+}
+
+/*
+ * three heroes fit as they are; a fourth or more scrolls inside the list, never pushing the name and buttons off.
+ * A scrolling list clips whatever pokes out of it, so the padding leaves room for the chosen card's 3px lift
+ * plus the 6px focus ring, and the negative margin keeps the cards where they were.
+ * The scroll padding keeps that same room when a card is scrolled into view (by tabbing to it or clicking it),
+ * so the ring isn't cut off at the edge; a card that's already in view doesn't move.
+ */
+.new-game-heroes {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -4px -14px;
+  padding: 10px 14px;
+  scroll-padding-block: 10px;
+  scroll-behavior: smooth;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-color: var(--brass) transparent;
+}
+
+.new-game-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 14px 6px 6px;
+  border: 2px solid rgba(201, 160, 99, 0.45);
+  border-radius: 12px;
+  background: var(--wood);
+  color: var(--parchment);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+/* hovering only brightens the wood a little */
+.new-game-hero:hover {
+  background: var(--wood-light);
+}
+
+/* the chosen hero is lit by the lamps and lifts slightly: brass edge, warm glow and a check mark */
+.new-game-hero[aria-pressed='true'] {
+  border-color: var(--lamp);
+  background: linear-gradient(90deg, rgba(120, 74, 28, 0.95), var(--wood-light) 70%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), 0 0 12px rgba(255, 176, 70, 0.5);
+  /* a small lift; a transform never reflows the cards around it */
+  transform: translateY(-3px);
+}
+
+.new-game-hero-check {
+  margin-left: auto;
+  align-self: flex-start;
+  font-size: 26px;
+  color: var(--lamp);
+  visibility: hidden;
+}
+
+.new-game-hero[aria-pressed='true'] .new-game-hero-check {
+  visibility: visible;
+}
+
+.new-game-hero-art {
+  flex: 0 0 auto;
+  width: 88px;
+  height: 122px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+}
+
+.new-game-hero-art > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.new-game-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 18px;
+  color: #e6d2ad;
+}
+
+.new-game-hero-text strong {
+  font-size: 25px;
+  color: var(--parchment);
+}
+
+.new-game-hero-stats {
+  display: flex;
+  gap: 24px;
+  font-weight: bold;
+  color: var(--parchment);
+}
+
+.new-game-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--parchment);
+}
+
+.new-game-name input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 14px;
+  border: 2px solid var(--brass);
+  border-radius: 8px;
+  background: var(--parchment);
+  color: #2b170a;
+  font: inherit;
+  font-size: 30px;
+}
+
+
+.new-game-name-count {
+  font-size: 17px;
+  font-weight: normal;
+  color: #d8c29a;
+}
+
+.new-game-buttons {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+/* the buttons' look comes from GameButton; Start run fills the row */
+.new-game-buttons .new-game-start {
+  flex: 1;
+}
+
+.new-game-deck {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the starting deck panel in the same dark wood */
+.new-game .deck-viewer-inline {
+  height: 100%;
+  border-color: rgba(201, 160, 99, 0.55);
+  background: rgba(18, 10, 5, 0.78);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+}
+
+/* the class accent still marks the top of the deck panel */
+.new-game .deck-viewer-branded {
+  border-top: 6px solid var(--class-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-game-heroes {
+    scroll-behavior: auto;
+  }
+}

@@ -12,13 +12,32 @@
 export const MINUS = '\u2212';
 
 export const LEVELS = {
-  1: { max: 10, big: 0, label: 'Level 1: up to 10' },
-  2: { max: 25, big: 10, label: 'Level 2: up to 25' },
-  3: { max: 50, big: 25, label: 'Level 3: up to 50' },
-  4: { max: 99, big: 50, label: 'Level 4: up to 99' },
+  1: { max: 10, big: 0, label: 'Up to 10' },
+  2: { max: 25, big: 10, label: 'Up to 25' },
+  3: { max: 50, big: 25, label: 'Up to 50' },
+  4: { max: 99, big: 50, label: 'Up to 99' },
 };
 
-export const DEFAULT_SETTINGS = { level: 1 };
+export const DEFAULT_SETTINGS = { level: 1, kind: 'A' };
+
+/**
+ * Level A uses + − × ÷. Level B also puts powers and square roots on some numbers: a small ² or ³
+ * after a number, or √ in front of it, such as 7², 2³ or √49. They work in the row and the column
+ * the number is in, and they come first, before × and ÷.
+ */
+export const KINDS = {
+  A: { label: 'Level A: + − × ÷' },
+  B: { label: 'Level B: adds powers and √' },
+};
+
+export const MODS = {
+  sq: { text: '²', apply: (v) => v * v },
+  cube: { text: '³', apply: (v) => v * v * v },
+  root: { text: '√', apply: (v) => Math.sqrt(v) },
+};
+
+/** The number a tile counts as in its square: the tile itself, or its power or square root. */
+export const applyMod = (mod, v) => (mod ? MODS[mod].apply(v) : v);
 
 /** How many numbers are blank in each puzzle (out of 16). */
 export const BLANKS = 8;
@@ -125,7 +144,8 @@ export function checkLinePlain(nums, ops) {
   const e = ops.indexOf('=');
   const [ln, ld] = evalPlain(nums.slice(0, e + 1), ops.slice(0, e));
   const [rn, rd] = evalPlain(nums.slice(e + 1), ops.slice(e + 1));
-  return ln * rd === rn * ld ? 'ok' : 'bad';
+  // A square root of a number that is not a square is not whole, so compare with a little room.
+  return Math.abs(ln * rd - rn * ld) <= 1e-9 * Math.max(1, Math.abs(ln * rd)) ? 'ok' : 'bad';
 }
 
 /** A line's text, such as "8 = 9 + 4 − 5", with ? for a null number. */
@@ -253,8 +273,8 @@ function isLively(grid, max, big) {
  * the puzzles are made with (a step below 0, a fraction on the way). A student could find such
  * an answer, and Check would call it wrong, so a puzzle must not have one.
  */
-export function countSolutions(numbers, rowOps, colOps, bank, max, limit = 2) {
-  const grid = numbers.map((row) => [...row]);
+export function countSolutions(numbers, rowOps, colOps, bank, max, limit = 2, mods = null) {
+  const grid = numbers.map((row, i) => row.map((v, j) => (v == null ? null : applyMod(mods?.[i][j], v))));
   const blanks = [];
   grid.forEach((row, i) => row.forEach((v, j) => v == null && blanks.push([i, j])));
   if (blanks.length !== bank.length) return 0;
@@ -271,7 +291,7 @@ export function countSolutions(numbers, rowOps, colOps, bank, max, limit = 2) {
       if (used[b] || tried.has(bank[b])) continue;
       tried.add(bank[b]);
       used[b] = true;
-      grid[i][j] = bank[b];
+      grid[i][j] = applyMod(mods?.[i][j], bank[b]);
       if (checkLinePlain(rowOf(grid, i), rowOps[i]) !== 'bad' && checkLinePlain(colOf(grid, j), colOps[j]) !== 'bad') place(k + 1);
       used[b] = false;
     }
@@ -289,37 +309,85 @@ export function countSolutions(numbers, rowOps, colOps, bank, max, limit = 2) {
  */
 export function makePuzzle(settings = DEFAULT_SETTINGS, rand = Math.random) {
   const level = LEVELS[settings.level] ? Number(settings.level) : DEFAULT_SETTINGS.level;
+  const kind = KINDS[settings.kind] ? settings.kind : DEFAULT_SETTINGS.kind;
   const { max, big } = LEVELS[level];
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 400; attempt++) {
     const { numbers, rowOps, colOps } = makeFilledGrid(max, rand, big);
+    // `numbers` is what each square counts as; `shown` is the number on its tile.
+    let mods = null;
+    let shown = numbers;
+    if (kind === 'B') {
+      mods = addMods(numbers, max, rand);
+      if (!mods) continue;
+      shown = numbers.map((row, i) => row.map((v, j) => tileFor(mods[i][j], v)));
+    }
     const spots = [];
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) spots.push([i, j]);
     for (let pick = 0; pick < 60; pick++) {
-      // Blanks with different numbers, so each bank number belongs to one blank.
+      // Blanks with different tiles, so each tile in the bank belongs to one blank.
       const blanks = [];
       const taken = new Set();
       for (const [i, j] of shuffle(spots, rand)) {
         if (blanks.length === BLANKS) break;
-        if (taken.has(numbers[i][j])) continue;
-        taken.add(numbers[i][j]);
+        if (taken.has(shown[i][j])) continue;
+        taken.add(shown[i][j]);
         blanks.push([i, j]);
       }
       if (blanks.length < BLANKS) break;
+      if (mods && !blanks.some(([i, j]) => mods[i][j])) continue; // Level B: a power or root to fill
       blanks.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      const holed = numbers.map((row) => [...row]);
+      const holed = shown.map((row) => [...row]);
       for (const [i, j] of blanks) holed[i][j] = null;
-      const bank = blanks.map(([i, j]) => numbers[i][j]).sort((a, b) => a - b);
+      const bank = blanks.map(([i, j]) => shown[i][j]).sort((a, b) => a - b);
       if (bank.filter((v) => v > big).length < 2) continue;
-      if (countSolutions(holed, rowOps, colOps, bank, max, 2) === 1) {
-        return withCells({ level, max, numbers, rowOps, colOps, blanks, bank });
+      if (countSolutions(holed, rowOps, colOps, bank, max, 2, mods) === 1) {
+        return withCells({ level, kind, max, numbers, shown, mods, rowOps, colOps, blanks, bank });
       }
     }
   }
   throw new Error('Could not make a puzzle');
 }
 
+/** The tile that makes `value` with this power or root: 3 for 9 with ², 49 for 7 with √. */
+function tileFor(mod, value) {
+  if (mod === 'sq') return Math.round(Math.sqrt(value));
+  if (mod === 'cube') return Math.round(Math.cbrt(value));
+  if (mod === 'root') return value * value;
+  return value;
+}
+
+/**
+ * Level B: picks 2 to 4 numbers to show as a power or a square root, such as 36 as 6², 8 as 2³ or
+ * 7 as √49. Every tile stays a whole number from 2 to max. Returns a 4×4 grid of null, 'sq',
+ * 'cube' or 'root', or null when too few numbers can take one.
+ */
+function addMods(numbers, max, rand) {
+  const options = (v) => {
+    const out = [];
+    const r = Math.round(Math.sqrt(v));
+    if (v >= 4 && r * r === v) out.push('sq');
+    const c = Math.round(Math.cbrt(v));
+    if (v >= 8 && c * c * c === v) out.push('cube');
+    if (v >= 2 && v * v <= max) out.push('root');
+    return out;
+  };
+  const mods = numbers.map((row) => row.map(() => null));
+  const want = 2 + Math.floor(rand() * 3);
+  let count = 0;
+  const spots = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) spots.push([i, j]);
+  for (const [i, j] of shuffle(spots, rand)) {
+    if (count === want) break;
+    const choices = options(numbers[i][j]);
+    if (!choices.length) continue;
+    mods[i][j] = choices[Math.floor(rand() * choices.length)];
+    count++;
+  }
+  return count >= 2 ? mods : null;
+}
+
 function withCells(puzzle) {
-  const { numbers, rowOps, colOps, blanks } = puzzle;
+  const { shown, mods, rowOps, colOps, blanks } = puzzle;
   const blank = new Set(blanks.map(([i, j]) => `${i},${j}`));
   const cells = [];
   for (let r = 0; r < 7; r++) {
@@ -327,7 +395,8 @@ function withCells(puzzle) {
       const i = r >> 1;
       const j = c >> 1;
       if (r % 2 === 0 && c % 2 === 0) {
-        cells.push(blank.has(`${i},${j}`) ? { kind: 'blank', answer: numbers[i][j] } : { kind: 'num', value: numbers[i][j] });
+        const mod = mods?.[i][j] ?? null;
+        cells.push(blank.has(`${i},${j}`) ? { kind: 'blank', answer: shown[i][j], mod } : { kind: 'num', value: shown[i][j], mod });
       } else if (r % 2 === 0) {
         cells.push({ kind: 'op', op: rowOps[i][j] });
       } else if (c % 2 === 0) {
@@ -351,6 +420,7 @@ export function puzzleKey(puzzle) {
   const text = [
     puzzle.level,
     puzzle.numbers.flat().join(','),
+    ...(puzzle.mods ? [puzzle.kind, puzzle.mods.flat().map((m) => m ?? '').join(',')] : []),
     puzzle.rowOps.flat().join(''),
     puzzle.colOps.flat().join(''),
     puzzle.blanks.map(([i, j]) => i * 4 + j).join(','),
@@ -368,10 +438,16 @@ export function puzzleKey(puzzle) {
 export function verifyPuzzle(puzzle) {
   const problems = [];
   const { max, numbers, rowOps, colOps, blanks, bank } = puzzle;
+  const mods = puzzle.mods ?? null;
+  const shown = puzzle.shown ?? numbers;
   const cap = capFor(max);
   numbers.flat().forEach((v) => {
     if (!Number.isInteger(v) || v < 1 || v > max) problems.push(`${v} is not a number from 1 to ${max}`);
   });
+  shown.forEach((row, i) => row.forEach((t, j) => {
+    if (!Number.isInteger(t) || t < 1 || t > max) problems.push(`tile ${t} is not a number from 1 to ${max}`);
+    if (applyMod(mods?.[i][j], t) !== numbers[i][j]) problems.push(`tile ${t} does not make ${numbers[i][j]}`);
+  }));
   for (const ops of [...rowOps, ...colOps]) {
     if (ops.length !== 3 || ops.filter((o) => o === '=').length !== 1) problems.push(`bad signs ${ops.join('')}`);
   }
@@ -380,13 +456,13 @@ export function verifyPuzzle(puzzle) {
     if (checkLine(rowOf(numbers, k), rowOps[k], cap) !== 'ok') problems.push(`row ${k * 2 + 1} is not true: ${lineText(rowOf(numbers, k), rowOps[k])}`);
     if (checkLine(colOf(numbers, k), colOps[k], cap) !== 'ok') problems.push(`column ${k * 2 + 1} is not true: ${lineText(colOf(numbers, k), colOps[k])}`);
   }
-  const answers = blanks.map(([i, j]) => numbers[i][j]).sort((a, b) => a - b);
+  const answers = blanks.map(([i, j]) => shown[i][j]).sort((a, b) => a - b);
   if (answers.join() !== [...bank].sort((a, b) => a - b).join()) problems.push('the bank does not match the blanks');
   if (new Set(bank).size !== bank.length) problems.push('a bank number is there twice');
   if (!problems.length) {
-    const holed = numbers.map((row) => [...row]);
+    const holed = shown.map((row) => [...row]);
     for (const [i, j] of blanks) holed[i][j] = null;
-    const n = countSolutions(holed, rowOps, colOps, bank, max, 2);
+    const n = countSolutions(holed, rowOps, colOps, bank, max, 2, mods);
     if (n !== 1) problems.push(`${n} ways to solve it`);
   }
   return { ok: problems.length === 0, problems };

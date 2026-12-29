@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LEVELS, BLANKS, SIGN_SETS, capFor, evalSide, checkLine, lineText, countSolutions, makeFilledGrid, makePuzzle,
-  verifyPuzzle, puzzleKey, makeNewPuzzle, parseAnswer, checkLinePlain,
+  verifyPuzzle, puzzleKey, makeNewPuzzle, parseAnswer, checkLinePlain, applyMod, KINDS,
 } from '../site/math-crossword/js/crossword.js';
 
 // A repeatable random number generator, so a failure can be run again.
@@ -144,4 +144,47 @@ test('puzzles the first version let through with a second, plain-math answer are
     const { numbers, rowOps, colOps } = fromText(text);
     assert.equal(countSolutions(numbers, rowOps, colOps, bank, 50), 2);
   }
+});
+
+test('Level B: powers and square roots', () => {
+  assert.equal(applyMod('sq', 7), 49);
+  assert.equal(applyMod('cube', 2), 8);
+  assert.equal(applyMod('root', 49), 7);
+  assert.equal(applyMod(null, 5), 5);
+  assert.deepEqual(Object.keys(KINDS), ['A', 'B']);
+  // √ of a tile that is not a square never makes a line true by accident.
+  assert.equal(checkLinePlain([Math.sqrt(8), 1, 2, 1], ['=', '+', '-']), 'bad');
+  const rand = seeded(21);
+  for (const level of Object.keys(LEVELS)) {
+    const { max } = LEVELS[level];
+    for (let k = 0; k < 40; k++) {
+      const puzzle = makePuzzle({ level, kind: 'B' }, rand);
+      const result = verifyPuzzle(puzzle);
+      assert.ok(result.ok, `level ${level} B: ${result.problems.join('; ')}`);
+      const mods = puzzle.mods.flat().filter(Boolean);
+      assert.ok(mods.length >= 2 && mods.length <= 4, 'two to four powers or roots');
+      assert.ok(puzzle.blanks.some(([i, j]) => puzzle.mods[i][j]), 'a power or root to fill in');
+      assert.ok(puzzle.bank.every((v) => Number.isInteger(v) && v >= 1 && v <= max));
+      puzzle.shown.forEach((row, i) => row.forEach((t, j) => assert.equal(applyMod(puzzle.mods[i][j], t), puzzle.numbers[i][j])));
+      const cellMods = puzzle.cells.filter((c) => c.mod).length;
+      assert.equal(cellMods, mods.length);
+    }
+  }
+});
+
+test('Level A has no powers or roots', () => {
+  const puzzle = makePuzzle({ level: 3, kind: 'A' }, seeded(5));
+  assert.equal(puzzle.mods, null);
+  assert.ok(puzzle.cells.every((c) => !c.mod));
+});
+
+test('a power or root on a blank counts in the uniqueness check', () => {
+  // Every row and column is "a = b × c × d", true with a 4 in the top left corner.
+  const grid = [[null, 2, 2, 1], [2, 2, 1, 1], [2, 1, 2, 1], [1, 1, 1, 1]];
+  const ops = [0, 1, 2, 3].map(() => ['=', '*', '*']);
+  const mod = (m) => [[m, null, null, null], [null, null, null, null], [null, null, null, null], [null, null, null, null]];
+  assert.equal(countSolutions(grid, ops, ops, [4], 25), 1);
+  assert.equal(countSolutions(grid, ops, ops, [2], 25, 2, mod('sq')), 1); // 2² = 4
+  assert.equal(countSolutions(grid, ops, ops, [4], 25, 2, mod('sq')), 0); // 4² is not 4
+  assert.equal(countSolutions(grid, ops, ops, [16], 25, 2, mod('root')), 1); // √16 = 4
 });

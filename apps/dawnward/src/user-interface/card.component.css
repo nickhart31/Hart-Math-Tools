@@ -1,0 +1,371 @@
+.card {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  box-sizing: border-box;
+  width: 150px;
+  height: 210px;
+  padding: 6px;
+  border-radius: 8px;
+  /* slate rather than black, so a card's edge still shows on the deck viewer's dark background */
+  border: 5px solid #5c6b7a;
+  background: white;
+  color: black;
+  font-size: 17px;
+  text-align: center;
+  overflow-wrap: break-word;
+  cursor: grab;
+  /* let pointer events drive the drag instead of scrolling or selecting text */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.card-cost {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  /* the same energy blue as the energy bar */
+  border-radius: 8px;
+  background: linear-gradient(#b3e5fc, #4fc3f7 45%, #29b6f6);
+  border: 2px solid #01579b;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+/*
+ * a chilled card costs more this turn: frost creeps in from its edges, and its cost is frozen over, an
+ * icy number on a frosted gem with a snowflake on its corner. The snowflake is a shape rather than a
+ * color, so it still shows when the card is grayed out because the chill put it out of reach.
+ */
+.card.card-chilled {
+  box-shadow: 0 0 12px rgba(129, 212, 250, 0.9), inset 0 0 22px rgba(179, 229, 252, 0.95);
+}
+
+.card-cost-chilled {
+  background: radial-gradient(circle at 35% 28%, #ffffff 0 30%, #e1f5fe 55%, #81d4fa);
+  border-color: #ffffff;
+  color: #0288d1;
+  text-shadow: 0 0 3px #ffffff, 0 0 1px #ffffff;
+  box-shadow: 0 0 0 2px #0288d1, 0 0 10px 4px rgba(79, 195, 247, 0.95);
+}
+
+/* off the gem's lower right corner, clear of the number */
+.card-cost-flake {
+  position: absolute;
+  right: -11px;
+  bottom: -9px;
+  width: 12px;
+  height: 12px;
+  padding: 1.5px;
+  border-radius: 50%;
+  background: #0277bd;
+  color: #ffffff;
+  stroke-width: 2.6;
+  box-shadow: 0 0 0 1.5px #ffffff;
+}
+
+.card-name {
+  /* the box keeps its height whatever the title's size, so the rules below never move */
+  box-sizing: border-box;
+  height: 41px;
+  margin: 4px 0 10px;
+  /* clear of the cost badge on the left */
+  padding: 0 4px 0 34px;
+  font-size: 17px;
+  font-weight: bold;
+  line-height: 20px;
+  /* one line, shrunk to fit (see card-title.component); wraps only as a last resort */
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.card-name.card-name-wrap {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.card-text {
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Light tints by card kind. The icons carry the meaning too, so color is only a helper. */
+.card-attack { background: #ffe4e1; }
+.card-defend { background: #e1efff; }
+.card-debuff { background: #efe4ff; }
+.card-skill { background: #e3f6e3; }
+.card-curse { background: #d8dcc8; }
+
+/* a box of effects that belong together, such as a run that hits every enemy: usually just one */
+.card-effect-box {
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* one row per effect: big icon and number, then a short word */
+/* a line too wide for the card, such as Brawl's 2–5×3, puts its label on a second row */
+.card-effect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 5px;
+  white-space: nowrap;
+}
+
+.card-effect-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.card-effect-amount {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.card-effect-label {
+  font-size: 14px;
+  color: #333;
+}
+
+/* on a card where only some effects hit every enemy, their box says so once, under them */
+.card-effect-scope {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  color: #555;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.card-kind {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+/* the card left behind in the hand while its ghost follows the pointer */
+.card-dragging {
+  opacity: 0.3;
+  cursor: grabbing;
+}
+
+.card-unplayable {
+  filter: grayscale(1) brightness(0.8);
+}
+
+/*
+ * The ghost is drawn outside the scaled stage (in a portal on <body>), at the
+ * pointer, and scaled to match the stage. Selector is .card.card-ghost so it
+ * always wins over .card.
+ */
+.card.card-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  transform-origin: 0 0;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+.card.card-ghost.on-target {
+  border-color: white;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.75), 0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+.card-effect-times {
+  margin-left: 1px;
+  font-size: 0.75em;
+}
+
+/* room for the class gem, so a long name wraps instead of running under it */
+/*
+ * Class cards: the frame is in the hero's color (the same colors as heroArt's
+ * class accents), with a gem set into the frame at the top center. The gem may
+ * poke out past the edge, like a jewel set in the frame.
+ */
+.card-class-fighter { --class-accent: #d9534f; }
+.card-class-rogue { --class-accent: #4cae4c; }
+.card-class-sorceress { --class-accent: #9b6fd0; }
+.card-class-trickster { --class-accent: #d6488f; }
+.card-class-brawler { --class-accent: #b8692e; }
+.card-class-oathbound { --class-accent: #2f5bb7; }
+
+.card.card-class {
+  border-color: var(--class-accent);
+}
+
+/*
+ * A duo's card: the face of the partner who plays it, across from the cost (see card-face.component).
+ * Like the gem, it sits on the frame, so it takes little room from the title.
+ */
+.card-partner {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+}
+
+.card-partner .hero-crest {
+  display: block;
+  border-width: 2px;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.45);
+}
+
+/* its title keeps clear of the crest, as it does of the cost */
+.card-partnered .card-name {
+  padding-right: 20px;
+}
+
+.card-class-gem {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 3px;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.75), transparent 55%), var(--class-accent);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+}
+
+/* a duo's flip card: its Flip keyword is in the class color */
+.card-keyword.card-flip {
+  color: var(--class-accent);
+}
+
+/* a class rare keeps its gold frame; the gem still says whose card it is */
+.card.card-rare .card-class-gem {
+  border-color: #8d6e00;
+}
+
+/*
+ * Rare cards pop: a gold frame with a soft glow, a light that sweeps across
+ * now and then, and a gold "Rare" mark above the play hint.
+ */
+.card.card-rare {
+  border-color: #b8860b;
+  background-image: linear-gradient(160deg, rgba(255, 236, 160, 0.75), rgba(255, 255, 255, 0) 45%);
+  box-shadow: inset 0 0 0 2px #ffe082, 0 0 14px rgba(255, 200, 40, 0.75);
+}
+
+/*
+ * A duo's card that Teamwork adds to if it's played now: it glows in the duo's color (gold is for
+ * rares, pale blue for Chill), and its raised numbers are green.
+ */
+.card.card-teamwork {
+  box-shadow: 0 0 10px 3px var(--class-accent);
+}
+
+.card-effect-teamwork .card-effect-amount {
+  color: #2e7d32;
+}
+
+/* a rare card that Teamwork adds to keeps its gold edge inside the glow */
+.card.card-rare.card-teamwork {
+  box-shadow: inset 0 0 0 2px #ffe082, 0 0 10px 3px var(--class-accent);
+}
+
+.card.card-rare::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  animation: card-rare-sheen 3.2s ease-in-out infinite;
+}
+
+@keyframes card-rare-sheen {
+  0%, 55% { background-position: 150% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.card-rarity {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe082, #f9a825);
+  border: 1px solid #8d6e00;
+  color: #4e3400;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.card-rare::after { animation: none; }
+}
+
+/*
+ * A card to pick, as a button: a fight's reward cards and Bag of Tricks' picks. The button is just
+ * the card, drawn 1.4 times its size, so the focus ring follows its rounded corners and is drawn
+ * thinner to match the rest.
+ */
+.reward-card {
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 0;
+  cursor: pointer;
+  color: black;
+  transform: scale(1.4);
+  transition: transform 120ms;
+}
+
+.reward-card:hover {
+  transform: scale(1.5) translateY(-6px);
+}
+
+.reward-card .card {
+  cursor: pointer;
+}
+
+/* a rule under the card's effects, such as Ethereal or Unique */
+.card-keyword {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4a3a66;
+}
+
+/* an Ethereal card is a ghost of a card: see-through, with a cold shimmer at its edge */
+.card.card-ethereal {
+  border-style: solid;
+  background-color: rgba(236, 230, 255, 0.72);
+  box-shadow: 0 0 12px rgba(190, 220, 255, 0.85), inset 0 0 18px rgba(180, 200, 255, 0.6);
+  opacity: 0.88;
+}

@@ -1,0 +1,26 @@
+.badge { flex: none; width: 84px; overflow: visible; filter: drop-shadow(0 2px 3px rgb(50 35 20 / 0.35)); }
+.badge--wood { --rim: #b67d3b; --edge: #7d4d1b; }
+.badge--bronze { --rim: #b56d3a; --edge: #7d4420; }
+.badge--silver { --rim: #a3adb5; --edge: #747d85; }
+.badge--gold { --rim: #e0a526; --edge: #a06c0c; }
+.badge-edge { fill: var(--edge); }
+.badge-rim { fill: var(--rim); stroke: var(--edge); }
+.badge-ray { fill: var(--gold); stroke: #a06c0c; }
+.badge-face { fill: #f1d6a2; stroke: var(--edge); stroke-width: 2; }
+.badge-number { fill: #2c1705; font-family: var(--font-ui); font-weight: 800; text-anchor: middle; }
+/* the signs still to come */
+.badge-gap { fill: rgb(40 20 5 / 0.4); }
+.badge-sign circle { fill: #fffdf7; stroke: var(--edge); }
+.badge-sign path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.badge-sign--0 { color: var(--blue); }
+.badge-sign--1 { color: #a96205; }
+.badge-sign--2 { color: var(--magenta); }
+.badge-sign--3 { color: #2f7a4b; }
+
+/* The new badge on the level panel: it swells in, then its new sign is pressed into place. */
+.level-panel .badge { width: 172px; animation: badge-in 0.6s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.level-panel .badge-sign--new { animation: badge-sign-in 0.35s 0.75s ease-in backwards; }
+@keyframes badge-in { from { scale: 0.3; opacity: 0; } }
+@keyframes badge-sign-in { from { scale: 4; opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .level-panel .badge, .level-panel .badge-sign--new { animation: none; } }

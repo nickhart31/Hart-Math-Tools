@@ -1,0 +1,65 @@
+/*
+ * While time traveling, the battlefield behind this layer turns old-photo sepia,
+ * with a soft vignette and faint scanlines. It sits above the characters but below
+ * the bottom strip, so the hand and every control stay crisp. It never takes the
+ * pointer, so drags and drop targets see straight through it.
+ */
+.time-travel-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease-out, visibility 0s linear 0.4s;
+  backdrop-filter: sepia(0.65) saturate(0.6) brightness(0.85) contrast(1.05);
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 3px, rgba(0, 0, 0, 0.12) 3px 4px),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 45%, rgba(30, 18, 6, 0.65) 100%);
+}
+
+.time-travel-overlay.active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s ease-out, visibility 0s;
+}
+
+/* on entering: one ripple sweeps out from the time travel panel across the screen */
+.time-travel-overlay::after {
+  content: '';
+  position: absolute;
+  /* centered on the time travel panel, big enough to reach the far corner */
+  left: calc(1471px - 1800px);
+  top: calc(829px - 1800px);
+  width: 3600px;
+  height: 3600px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 236, 179, 0) 62%,
+    rgba(255, 236, 179, 0.55) 68%,
+    rgba(255, 255, 255, 0.25) 69%,
+    rgba(255, 236, 179, 0) 72%);
+  transform: scale(0);
+  opacity: 0;
+}
+
+.time-travel-overlay.active::after {
+  animation: time-ripple 0.7s ease-out;
+}
+
+@keyframes time-ripple {
+  from { transform: scale(0); opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-travel-overlay,
+  .time-travel-overlay.active {
+    transition: none;
+  }
+
+  .time-travel-overlay.active::after {
+    animation: none;
+  }
+}

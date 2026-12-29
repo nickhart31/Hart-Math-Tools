@@ -1,0 +1,162 @@
+.save-slots-screen h1 {
+  margin: 80px 0 48px;
+  font-size: 56px;
+}
+
+.save-slots {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.save-slot {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  height: 520px;
+  padding: 52px 28px 28px;
+  border: 3px solid white;
+  border-radius: 14px;
+  background: rgba(20, 28, 34, 0.92);
+  text-align: left;
+}
+
+.save-slot-label {
+  position: absolute;
+  top: 14px;
+  left: 28px;
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e0e0e0;
+}
+
+/* the hero's crest and class beside their name */
+.save-slot-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.run-panel .save-slot-name {
+  margin: 0 0 6px;
+  font-size: 36px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.save-slot-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 26px;
+}
+
+.save-slot-stats-pair {
+  display: flex;
+  gap: 28px;
+}
+
+.run-panel p.save-slot-time,
+.run-panel p.save-slot-unreadable {
+  margin: 18px 0 0;
+  font-size: 20px;
+  color: #e0e0e0;
+}
+
+.run-panel p.save-slot-unreadable {
+  font-size: 24px;
+  color: white;
+}
+
+.save-slot-buttons {
+  display: flex;
+  gap: 16px;
+  margin-top: auto;
+}
+
+/* the buttons' look comes from GameButton; Continue fills the row */
+.save-slot-buttons .save-slot-primary {
+  flex: 1;
+}
+
+.save-slot-new:hover {
+  box-shadow: var(--hover-glow);
+  filter: brightness(1.15);
+}
+
+.save-slot-confirm {
+  margin-top: auto;
+}
+
+.run-panel .save-slot-confirm p {
+  margin: 0 0 14px;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.save-slot-empty {
+  border-style: dashed;
+  background: rgba(20, 28, 34, 0.7);
+}
+
+.save-slot-new {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: white;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.save-slot-new .icon {
+  font-size: 72px;
+}
+
+/* the save slots sit in the tavern, like hero select */
+.run-panel.save-slots-screen {
+  background: url('./backgrounds/tavern.webp') no-repeat center / cover;
+}
+
+.run-panel.save-slots-screen h1 {
+  color: #f6e7c4;
+  text-shadow: 0 2px 8px black, 0 0 24px rgba(255, 170, 70, 0.35);
+}
+
+/* dark stained wood and brass, matching the hero select panels */
+.save-slots-screen .save-slot {
+  border: 2px solid rgba(201, 160, 99, 0.7);
+  background: rgba(26, 15, 8, 0.9);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  color: #f6e7c4;
+}
+
+.save-slots-screen .save-slot-empty {
+  border-style: dashed;
+  background: rgba(26, 15, 8, 0.72);
+}
+
+.save-slots-screen .save-slot-label,
+.save-slots-screen p.save-slot-time {
+  color: #d8c29a;
+}
+
+.save-slots-screen .save-slot-new {
+  color: #f6e7c4;
+}

@@ -1,0 +1,33 @@
+.lcd {
+  position: relative;
+  padding: 8px 11px;
+  border: 3px solid #3d3a36;
+  border-radius: 9px;
+  background: linear-gradient(170deg, #b4c0a6, #c9d3ba);
+  box-shadow: inset 0 2px 5px rgb(20 30 10 / 0.45), 0 2px 0 #1f1d1b, 0 5px 10px rgb(60 45 30 / 0.25);
+  transition: background-color 0.4s;
+}
+
+.lcd svg { display: block; height: 22px; }
+.lcd-lit { fill: #1c241a; }
+.lcd-unlit { fill: rgb(28 36 26 / 0.06); }
+
+/* The text a screen reader reads, since the digits are drawn. */
+.lcd-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* A hint's cost landing: the backlight flares red. */
+.lcd--rushing { background: #ff7a63; box-shadow: inset 0 2px 5px rgb(90 10 0 / 0.5), 0 2px 0 #1f1d1b, 0 0 18px rgb(255 90 60 / 0.8); }
+
+/* On and off with no fade. The unlit bars stay, as they do on a real one. */
+.lcd--blinking .lcd-lit { animation: lcd-blink 1s step-end infinite; }
+
+@keyframes lcd-blink { 50% { fill: rgb(28 36 26 / 0.06); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lcd--blinking .lcd-lit { animation: none; }
+}
+
+@media (max-width: 420px) {
+  .lcd { padding: 7px 8px; }
+  .lcd svg { height: 19px; }
+}

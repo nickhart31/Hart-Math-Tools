@@ -1,0 +1,147 @@
+/* The map is drawn in ink on the parchment of the map screen. */
+.run-map {
+  position: relative;
+  margin: 0 auto;
+}
+
+.run-map-paths {
+  position: absolute;
+  inset: 0;
+}
+
+.run-map-paths line {
+  stroke: rgba(74, 46, 24, 0.45);
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+}
+
+.run-map-paths line.open {
+  stroke: rgba(52, 30, 14, 0.95);
+  stroke-width: 4;
+}
+
+/* the road already travelled, in red ink */
+.run-map-paths line.walked {
+  stroke: #8e2318;
+  stroke-width: 5;
+  stroke-dasharray: none;
+}
+
+/*
+ * Each node is an ink-ringed parchment disc with the kind of stop on it. Behind
+ * the parchment is a window onto the place itself: it shows while you hover or
+ * focus a stop you can go to, and stays open on the places you've cleared.
+ */
+.map-node {
+  position: absolute;
+  /* the game's yellow ring is faint on parchment, so the map's ring is in its red ink */
+  --focus-ring-color: #8e2318;
+  border-radius: 50%;
+  border: 3px solid rgba(74, 46, 24, 0.6);
+  background: #ead7ad;
+  color: #4a2e18;
+  font-size: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0.6;
+}
+
+.map-node-window {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+/*
+ * The kind of stop, on a parchment seal. On a covered node the seal is lost in
+ * the parchment; once the place shows, it shrinks to the bottom of the window.
+ */
+.map-node > .icon {
+  position: relative;
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(246, 231, 196, 0.92);
+  transition: transform 0.25s;
+}
+
+.map-node.available {
+  opacity: 1;
+  border-color: #2b170a;
+  background: #f6e7c4;
+  cursor: pointer;
+  animation: map-node-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.map-node.available:hover {
+  box-shadow: 0 0 12px rgba(142, 35, 24, 0.6);
+}
+
+/*
+ * Uncovered: the place you're about to choose, by mouse or by keyboard (two
+ * rules, since hover and focus never share one), and every place you've cleared.
+ */
+.map-node.available:hover .map-node-window,
+.map-node.visited .map-node-window {
+  opacity: 1;
+}
+
+.map-node.available:focus-visible .map-node-window {
+  opacity: 1;
+}
+
+.map-node.available:hover > .icon,
+.map-node.visited > .icon {
+  transform: translateY(20px) scale(0.65);
+}
+
+.map-node.available:focus-visible > .icon {
+  transform: translateY(20px) scale(0.65);
+}
+
+/* the road already travelled is in red ink: the ring, and the seal of each place on it */
+.map-node.visited {
+  opacity: 1;
+  border-color: #8e2318;
+}
+
+.map-node.visited > .icon {
+  background: #8e2318;
+  color: #fbe9c6;
+}
+
+/* cleared: a red ink tick stamped on the ring */
+.map-node-cleared {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #8e2318;
+  border: 2px solid #f6e7c4;
+  color: #fbe9c6;
+  font-size: 14px;
+}
+
+.map-node-boss {
+  font-size: 34px;
+}
+
+/* each kind of stop keeps a hint of its old color, deepened to read as ink */
+.node-icon-elite { color: #9c2a1c; }
+.node-icon-rest { color: #b35f00; }
+.node-icon-shop { color: #2e6b3a; }
+.node-icon-boss { color: #8a6400; }
+
+@keyframes map-node-pulse {
+  from { box-shadow: 0 0 0 0 rgba(43, 23, 10, 0.55); }
+  to { box-shadow: 0 0 0 8px rgba(43, 23, 10, 0); }
+}

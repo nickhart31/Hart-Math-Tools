@@ -17,21 +17,32 @@ site/                 everything that gets published
   integer-subtraction/ the Integer Subtraction app (see below)
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
+  ghost-hop/          the Ghost Hop game (see below)
+  imposter-numbers/   the Imposter Numbers game (see below)
   math-crossword/     the Math Crossword puzzle (see below)
+  block-factory/      the Block Factory squares and cubes game (see below)
+  cross-my-math/      Cross My Math, built by the deploy (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
+  equation-steps-v4/  v4 Equation Steps, where the new chalkboard is being built (see below)
   showing-work/       Showing Work, equations the student solves by typing each step (see below)
+  showing-work-v2/    Showing Work on the v4 chalkboard (see below)
+  factoring/          Factoring, quadratics the student factors step by step (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   math-meet/          Math Meet Practice, questions from past meets (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
+apps/cross-my-math/   Cross My Math, built into site/cross-my-math by the deploy (see its README)
+apps/dawnward/        Dawnward, the math card battle, built into site/dawnward by the deploy (see its README)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
 
-There is no build step: the `site/` folder is served as is.
+There is no build step: the `site/` folder is served as is. The two exceptions are Dawnward, the card
+battle in `apps/dawnward/`, and Cross My Math in `apps/cross-my-math/`. The deploy workflow builds them
+into `site/dawnward/` and `site/cross-my-math/` (not kept in git).
 
 ## Integer Subtraction app
 
@@ -111,6 +122,58 @@ and each box has one right answer. Every new maze is solved again from its start
 is shown (`verifyMaze`), and its answers stay hidden. The page remembers the last 2,000 mazes in
 localStorage (`nm-seen`) and never shows one of them again; a new maze comes on every visit.
 
+## Ghost Hop
+
+`site/ghost-hop/` is a number line game where the student teams up with their own past runs. They pick a
+hop size and hop to the treasure, then rewind: a ghost replays that run while they go again from another
+start. The chest opens only when everyone lands on it on the same hop, so start + hops × hop size has to
+match for every run. The next runs' starts and hops show from the beginning, so it can be planned.
+
+```
+ghost-hop/
+  index.html          the game
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/game.js          no DOM, unit tested: the rules, the solver, the hints and the surprise levels
+  js/levels.js        the 30 levels, six in each world
+  js/stage.js         draws the scene and moves the runners (uses ../characters/js)
+  js/page.js          picking levels, runs, ghosts, digging, the table of hops
+```
+
+- Worlds: First ghosts (forward hops), Hop back (negatives), Ghost crew (two or three ghosts), Little hops
+  (fractions) and Buried treasure (two ghosts' starts and hops are given, and the student digs where they
+  will land together). Each world has surprise levels that never run out.
+- Every team level has exactly one answer, and its first run has a hop that reaches the treasure but can't
+  be matched later. The tests check both, for the surprise levels too.
+- Numbers are whole counts of 1/den, so fractions are exact. To add a level, add it to `levels.js`.
+- Three stars with no misses, two with one or two, then one. An erased ghost counts as a miss; hints don't.
+  Stars, the character and the sound switch are saved in localStorage (`gh-progress`).
+
+## Imposter Numbers
+
+`site/imposter-numbers/` is a party where every number has a partner except one. All the pairs in a room make
+the same total (or product), but the student isn't told what it is. They pair guests up or go straight to
+accusing one. The five imposters they catch are the guests of the last room, where the one without a partner
+is the mastermind.
+
+```
+imposter-numbers/
+  index.html          the game
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/game.js          no DOM, unit tested: the levels, making a case, the one-imposter check
+  js/guests.js        draws the guests: nine costumes for each room and five for the last one, dealt at random
+                      so they are never a clue
+  js/scenes.js        draws the room behind them, at any size
+  js/page.js          pairing, accusing, hints, moving from room to room (uses ../characters/js)
+```
+
+- Adding and Multiplying, each Easy (5 numbers in a room), Medium (7) and Hard (9). The number ranges are
+  in `MODES`.
+- A case is made backwards: the last room first, then a room for each of its numbers. A room is only used if
+  exactly one number could be the imposter (`suspects`).
+- A wrong guess shows two pairs that wouldn't match if that number left. Three stars with no wrong guesses in
+  the case, two with one or two, then one. Hints don't count. The best stars are saved in localStorage
+  (`in-progress`).
+
 ## Math Crossword
 
 `site/math-crossword/` makes crossword-style equation puzzles on a 7×7 grid. Rows 1, 3, 5 and 7 and
@@ -128,8 +191,14 @@ math-crossword/
   js/page.js          draws the puzzle and the bank, typing, tapping, dragging and checking
 ```
 
-- Levels: numbers up to 10, 25, 50 or 99. From level 2 on, at least two bank numbers are bigger
-  than the level below allows.
+- Numbers: up to 10, 25, 50 or 99. Above 10, at least two bank numbers are bigger than the
+  setting below allows.
+- Level A uses + − × ÷. Level B also puts a power or a square root on 2 to 4 numbers (`7²`, `2³`,
+  `√49`), at least one of them on a blank. The tile is the number under the mark, it counts in both
+  its row and its column, and it is worked out first. Settings are saved in `mc-settings`
+  (`level` for the numbers, `kind` for A or B).
+- The board is wooden, with a tile rack: a tile leaves the rack once it is on the board (dragged,
+  tapped or typed) and comes back when its square is cleared or it is dragged back.
 - Every step is a whole number from 0 up: divisions come out even and a subtraction never goes
   below 0. In a × or ÷ step, one of the two numbers (or the answer of a ÷) is 12 or less.
 - The first three rows are made on their own; then every way to finish each column is listed and
@@ -139,6 +208,39 @@ math-crossword/
   from scratch before it is shown (`verifyPuzzle`). Its answers stay hidden.
 - The page remembers the last 2,000 puzzles in localStorage (`mc-seen`) and never shows one of them
   again; the level is kept in `mc-settings`.
+
+## Cross My Math
+
+`apps/cross-my-math/` is Jesse Hart's game, based on Math Crossword: drag wooden tiles onto the board so all
+eight lines are true, in runs of five boards, with levels, hints, medals and a tutorial. It is written in
+React and TypeScript, and is MIT licensed. Its README says how to run and test it. Progress is saved in
+localStorage under `cross-my-math/`.
+
+## Block Factory
+
+`site/block-factory/` is a building game for recognizing perfect squares up to N² and perfect cubes up to P³.
+Piles of loose blocks ride in on a belt. The student stretches a frame to the side length they think fits and
+presses Build, and the blocks fly in row by row (or layer by layer) with a running count. Leftovers go in a bin
+that holds 10, and saved blocks can fill the gap in a pile that is a little short: 47 and 2 make 7².
+
+```
+block-factory/
+  index.html          the settings, the stage and its controls, the summary
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/game.js          no DOM, unit tested: piles, what a frame does, the bin, points, hints, what comes back
+  js/stage.js         draws the factory on a canvas, moves the blocks, dragging the frame
+  js/page.js          the turn from pile to pile, buttons and keys, saving (uses ../characters/js/audio.js)
+```
+
+- N is 5 to 30 and P is 3 to 12, or either one off. The belt moves (and speeds up), stands still, or stands still
+  while the blocks fill the frame as it stretches. Saved in `bf-settings`.
+- A shift is 12 piles (`PILES`). Every pile can be built with the bin as it is; the tests play whole shifts at
+  eight sizes to check it.
+- A frame that comes up short, or leaves more than the bin has room for, is a jam. The page says why and gives one
+  more try, then shows a build that works. A pile costs at most one jam, and three jams end a shift on a moving belt.
+- A missed number comes back two piles later, and is more likely in later shifts. A number that is both a square
+  and a cube (64, 729) turns golden once it is built, with a bonus for the other shape.
+- What has been built, how well each one is known and the best scores are saved in `bf-progress`.
 
 ## Calculus Flash Cards
 
@@ -217,8 +319,10 @@ New equation write each new line in chalk from left to right, one piece after an
 step waits for the chalk to finish the last one). With it off, lines appear at once. The switch
 is saved with the other settings, and starts off on devices set to reduce motion.
 Under it, **Beta does the writing** (off by default, and only with the chalk switch on) brings in
-Beta from Meet the Helpers (`site/characters/js/characters.js`, the same drawing): she walks to
-each piece and the tip of her pencil follows the chalk as it writes, then steps aside.
+Beta from Meet the Helpers (`site/characters/js/characters.js`): she goes to each piece and the tip
+of her chalk follows the writing, then steps aside. In v4 the helpers have their own look, the second
+argument of `characterSvg`: Beta has a chalk holder and no pencil, and Delta holds the clipboard in front and
+has an open hand.
 
 **Delta coaches** (on by default) puts Delta, the coach from Meet the Helpers, in the lower left
 corner of the board with a speech bubble, a **Hint** button under the board, and **Delta's
@@ -251,6 +355,90 @@ Tapping the bubble hides it.
   a last line writes it with x first.
 - The settings are saved in localStorage (`es-settings`). Easy, Medium and Hard from before are read
   as Levels A, B and C.
+
+## v4 Equation Steps
+
+`site/equation-steps-v4/` started as a copy of v3 Equation Steps and is where the new chalkboard is
+being built. v3 and the other applets don't change until the look here is final. Its settings are
+saved on their own (`es4-settings`).
+
+```
+equation-steps-v4/
+  css/chalkboard.css  the board: frame, chalk writing, Beta, Delta and the notes
+  css/app.css         styles for this page only
+  js/choices.js       unit tested: the moves to pick from, at each level of support
+  js/board/           the board itself. It knows nothing about equations, so other tools can use it
+    chalkboard.js     pieces of work in a grid, shown a line at a time and written in chalk
+    beta.js           Beta, taking the chalk along each line and writing it
+    ink.js            unit tested: when each piece is written, and how long each line and swing back takes
+    moves.js          unit tested: the helpers' waves, jumps, nods and celebration
+    swing.js          Beta's swing; how its ropes hang is unit tested
+    strokes.js        unit tested: how Beta's hand moves while she writes
+    walk.js           unit tested: the helpers' paths, and their legs while they walk
+    delta.js          Delta, the speech bubble, and the notes drawer opened from the tab on the board
+    notes.js          no DOM, unit tested: the notes for each problem, and going back to them
+    ink.js            unit tested: how long writing takes and when each piece starts
+    reading.js        no DOM, unit tested: when finished steps are muted, and when the student is looking back
+    follow.js         no DOM, unit tested: where to scroll so the line being written shows
+    zoom.js           a step opened large in a popover, with its marks drawn again at that size
+    place.js          no DOM, unit tested: where the popover goes
+    tray.js           the tray, its menu button, the panels it opens, and fullscreen
+    box.js            the hand-drawn box around the answer
+  js/marks.js         the rings and arrows drawn over the work
+  js/page.js          the page: picking moves, reading the solution, hints and settings
+  js/steps.js, make.js, equations.js, coach.js, form.js   as in v3
+```
+
+The solving screen fills the window: the tray at the top, the board, then Delta and the controls. The
+tray holds the way back to all tools, how to solve, Settings, Sign rules and Fullscreen (where the
+browser has it). It shows on the first visit with a tip, tucks away when the student starts working, and
+the menu button in the corner of the board brings it back. Settings and Sign rules open in a panel over
+the side of the board. The
+problem stays pinned in a strip at the top of the board. The work scrolls under it and follows the
+chalk, so nothing is erased. On wide windows the math takes about two thirds of the board, in writing
+that grows with the window, and the explanations wrap in the last third. Long lines are written smaller to fit, and scroll sideways only if they
+still don't.
+The board hangs on a classroom wall, a little off the board's green. A strip of wall is kept free for the
+helpers (`#margin`): at the side on wide screens and under the board on upright tablets, with a strip for Beta's
+shelf (`#shelf`) at the side when she is on. Phones have
+no wall. Delta stands there, on the ledge that holds the chalk and the eraser. Delta's
+notes open from a tab in the middle of the board's bottom edge.
+Beta waits on a wooden shelf halfway up the wall at the left of the board (at the end of the problem's strip on
+phones), rides a small swing over to write with a chalk holder (its
+pulley rolls along the top of the frame), crosses each line in one steady glide, swings back for the next (a slider on the ledge sets Beta's speed from 0.1 to 1, in the settings on phones; going on finishes the line being written), and stays on the empty side of the line, so neither helper stands
+over the current work. She is smaller while she writes, so she covers less of it. Both walk in for a new problem. With **The helpers move** on (it starts off on devices set to reduce motion) both also wave for
+a new problem, jump for a good pick, nod to encourage after a wrong one, and celebrate with stars when it is solved
+(`js/board/moves.js`). Beta does hers after writing, so nothing waits for them. With it off, Beta still writes,
+because whoever turns that switch on is asking for it. Delta's praise names the math (`praiseFor` in `js/coach.js`),
+counts steps right in a row, says so when a student gets a step after a wrong try, and offers a hint after two
+wrong picks or a quiet minute. The chalk writes the next line (or goes
+to the moves to pick from). The eraser starts the problem over, like **Start over**, and an Undo on the
+board brings the work back until the student goes on.
+**Support when picking a step** in Settings sets how much the choices say (`js/choices.js`). Level A, the default,
+has four moves that each say what they give ("Combine like terms to get 7x + 3"), Level B has four that name the
+terms but not the result, and Level C has the whole list of moves, the same on every step, then asks what to add,
+subtract, multiply or divide by. In A and B the mistakes come from a big pool of real ones and keep changing, and
+the tests check that none of them happens to be right. A move that keeps both sides equal is never called wrong:
+it is made and can be undone, or Delta says what is easier first.
+In the work, a number multiplied into parentheses is ringed with the one sign in front of it. The sign
+rules (+ × − = −) are hidden: a tap on a result with a dotted line shows the rule under it.
+Distributing and combining like terms are worked out inside the equation: a full line with its = sign, the
+answers under it. Like terms are first written with every sign, such as (+8x + −3x), and then with only the signs
+they need: (8x − 3x) when what comes before is larger, and (3x + (−8x)) when it isn't. The first of the two lines is
+left out when every term is negative, since no + sign goes away. What the step leaves alone stays under itself. 
+Adding or subtracting on both sides shows its scratch work in small writing, −14 − 2 = −16 and 2 − 2 = 0, before the next line
+(`scratchWork` in `js/steps.js`). Fractions with different denominators show the common denominator there.
+Dividing shows how the fraction simplifies: 252/28 is written (4 · 7 · 9)/(4 · 7) with the 4s and the 7s crossed
+out. It uses common facts first (up to 12 × 12), breaks a number down only as far as it helps, and takes out bigger
+primes when it must: 78/52 is (2 · 3 · 13)/(4 · 13), where the 13s cancel and the 2 over 4 becomes 1 over 2.
+In all the words, a sign stays on the same line as its number (`keepSigns` in `js/coach.js`).
+The notes beside the steps are a column that starts closed. "Step notes" on the board opens and closes it
+(`js/board/column.js`), and the setting is remembered. On phones the notes go under each step's heading.
+Finished steps are muted. When the student scrolls back, everything returns to full strength and the
+view stays put until they press **Back to current** or scroll down again. The helpers' bubbles do the
+same as the buttons: Delta's gives the next hint, and Beta's writes the next line (or goes to the
+moves to pick from) and hides while she is writing. The magnifier in a step's heading opens
+that step large, in a plain font, with its whole explanation; the board stays where it was.
 
 ## Showing Work
 
@@ -285,6 +473,146 @@ css/work-board.css    its styles
 The work board knows nothing about equations. A page describes each line (its columns, what is
 written or typed under them, the notes) and gets back what was typed, so other tools can use it for
 their own kind of work. The format is at the top of `work-board.js`.
+
+## Showing Work v2
+
+`site/showing-work-v2/` is Showing Work on the v4 Equation Steps chalkboard. The first version stays as it is.
+
+```
+showing-work-v2/
+  index.html          the solving screen, laid out like v4 Equation Steps
+  css/app.css         the boxes, what can be tapped, the number pad and the printed page, on top of v4's chalkboard.css and app.css
+  js/make.js          no DOM, unit tested: the kind of equation, and the one-step and two-step equations
+  js/form.js          the settings for the kind of equation, above v4's settings for the rest
+  js/steps.js         no DOM, unit tested: this version's moves, tapping a term, going on and back, the tally
+  js/build.js         no DOM, unit tested: the lines between a move and what is left, as stages the student does
+  js/sums.js          no DOM, unit tested: which boxes adding the opposite opens, and how it is written
+  js/match.js         no DOM, unit tested: the step v4 takes for the same move, for its title, words and side work
+  js/cancels.js       no DOM, unit tested: which pairs add to 0
+  js/margin.js        the "Show your work" space beside a step: adding two numbers at a time, and what is wrong with a line
+  js/cross.js         tapping two numbers that cancel; it knows nothing about equations
+  js/view.js          no DOM, unit tested: turns the work into rows for the board
+  js/coach.js         no DOM, unit tested: Delta's hints and praise, and the words beside each step
+  js/page.js          connects the settings, buttons, boxes and board
+  js/score.js         no DOM, unit tested: what a step or a calculation is worth, its skill, and what went wrong
+  js/record.js        no DOM, unit tested: what the student did on one problem, as scored items
+  js/store.js         no DOM, unit tested: solved problems, saved in the browser under a username
+  js/student.js       asks for the username
+  report.html         the student's report, with css/report.css
+  js/look.js          no DOM, unit tested: what is saved of a finished board, and the rows that show it again
+  js/report.js        no DOM, unit tested: the report as HTML, its filters and its line graph
+  js/report-page.js   draws the report, and keeps track of what is picked and open
+```
+
+- **Scoring** has two parts: algebra, which is the steps, and number operations, which is the arithmetic in them. Each is worth 1 point if it is right the
+  first time without a hint, and 0 if not. A move that works but brings in fractions too early, or gets no closer, is worth ½ (`rateMove`). Simplifying
+  is scored by itself: ½ for finding a common factor and ½ for simplest form. Every calculation the student works out counts, even times 1, anything with 0, and a number divided by itself (`COUNT_EASY` in `score.js` leaves those out). Points show
+  on each finished step and under the board. The overall score is all the points over all there were.
+  The three boxes under the board have this problem's score once it is solved. Until then they have the scores of every saved problem, as at the top of the report (`soFar` in `page.js`).
+- **Checked only at the end:** nothing is scored until the work is right. Each time it is checked, the first step that is wrong loses its points.
+- **The report** has only solved problems (`sw2-students` in localStorage). My report in the top row and by the overall score opens it, with the username after the #. Equations are sorted by how they
+  are solved, and calculations by their own numbers (`sortCalc`): −8 ÷ 4 is Integers even in an equation with fractions. The positive and negative choice at
+  the top is for the whole report. Problems checked only at the end are shown separately.
+- **Looking back:** Back and Forward put a finished problem on the board, only to look at. The work in progress isn't touched: `page.js` draws `looking` in its place.
+  Each solved board is saved as the work itself, not as HTML (`boardOf` in `look.js`), under its own `sw2-board` key, about 3 KB each. The newest 500 in the browser are kept, and the oldest
+  go first when it runs out of room, never the scores. A problem with no saved board is put together from its scores.
+- **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
+  are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
+- **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables
+  on both sides. One-step and two-step also pick their operations (`solveBy`), named for how the equation is solved: x + 5 = 12 is Subtract. Longer equations are made by v4.
+- **Tap to choose, type to answer.** In every step the student taps the term they are working on, and types what it makes. Nothing is dragged.
+- **The lines are v4's**, in v4's order: the pairs of a distribution, like terms with every sign, what is added under both sides, the LCD in
+  front of every term, a fraction split into numbers that multiply, and what cancels. When v4's lines change, change `build.js` and `view.js` to match.
+- **Add** and **Subtract** work the same way. The student taps the term to turn into 0. To add, they
+  type its opposite, and to subtract, they type the term itself, with its sign. They see −65 + 65 = 0, or 24 − 24 = 0. Then a box opens on the other side (`sums.js`), under the like term or at the end. The opposite of 6 is written + (−6), and
+  Delta says it is the same as subtracting 6. Subtracting −65 is written − (−65), the same as adding 65. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
+- **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
+  draws the circle and one arrow at a time. After the last arrow, the pairs are written under it, and the next line under that with a box for each pair (`pairsSide` and
+  `nextSide` in `view.js`). What each pair makes is worked out in the margin: (−10)(−24) = with a box, in the pair's color. A wrong sign gets its
+  reason (`askOff` in `margin.js`). When the number outside or inside is a fraction, its numbers can be split and crossed out there.
+- **Combining** opens with the plain equation, with nothing around its terms. Tapping a term circles it (x terms) or boxes it (numbers), and tapping it
+  again lets go (`pick` in `build.js`). Next checks the group (`checkPicked`): terms that aren't alike can be picked together, and Delta then says why
+  they don't go together. It asks for the next group until there are none left. Then the ( + ) line is written under it, and the next line under
+  that with a box for each group, as close under its group as it fits (`combinedSide` in `view.js`). A group, its box and its work in the margin are
+  one color. The arithmetic is in the margin, so there is no row for it here: if the margin goes, that row has to come back.
+- **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`), and all of it is in the margin. The answer boxes are open
+  the whole time (`canType` in `build.js`), and the student types the sign as part of the answer: each term after dividing, a
+  number times a fraction when clearing or distributing, and any answer that can be simplified, such as 18/12, all use
+  the same factor boxes (`cutHtml` in `view.js`). A right answer that isn't simplified is offered them once.
+- **Under both sides**, the pair that makes 0 is crossed out, and the next line opens under the bar with the 0 already in it and a box for each term
+  that changed (`carriedOver` in `build.js`, `resultSide` in `view.js`). The arithmetic is in the margin: 24 + (−24) = 0, already done, and then
+  −6 + (−24) = with a box (`scratchWork` in `build.js`). It is written the way it was done, so Subtract has −6 − 24. If the margin goes, the side work under
+  the amounts has to come back.
+- **Multiplying and dividing** start with a tap on the number to clear: the one next to the variable, or the bottom of a fraction (`needsTap`). Then
+  a box opens for the whole side: in front of it, with parentheses, or under one fraction line. Any number can be typed, except 0. With more
+  than one term on a side, the student then types it for every term. A move that doesn't leave 1x is explained once, with a button for the
+  other one, and can still be done. The next line then opens with a box right under each term (`nextSide` in `view.js`), and 30/6 is worked out in the
+  margin, with its numbers to split and cross out. A whole number that multiplies a fraction is written over 1, 12/1 · 3/16
+  (`productCell` in `build.js`). In front of parentheses only the number is worked out. The multiples v4 lists for the LCD are there too. The 1 in −(x − 3) and −x is left for the student to write.
+- **Splitting:** a fraction starts plain, and tapping a number on the top or bottom splits it into numbers that
+  multiply. Another box appears, with the · written in, until they make the number, and any of them can be split again. Numbers that match light up. Tapping one number and then another
+  they share a factor with works too. No way is shown as the right one.
+- **The final step** is under a dashed line of its own. When the variable is by itself, the answer is written again there and boxed, with nothing to do. When the
+  variable is gone, the moves make way for One solution, No solution and Infinitely many solutions (`choosing` and `endWith` in `steps.js`), and the problem isn't
+  finished until the student picks the right one. That is an algebra step in the score.
+- **The simpler form is written beside the work** in the margin: 19/6 − (−11/6) = 19/6 + 11/6, and 2 + (−3) = 2 − 3 (`plainSum` in `margin.js`).
+  A fraction with numbers to split stays as it is, and the work is on a copy after it: 24/3 = (8 · 3)/3 = 8 (`lastHtml` in `view.js`).
+  Dividing with a fraction is written as multiplying, 5/6 ÷ 2/3 = 5/6 · 3/2, and it is there that numbers are split and crossed out (`flipCell` in
+  `build.js`). Each part goes on a line of its own when there is no room (`sw-bit`).
+- **Show your work** (`margin.js`) is a space in the right margin for the arithmetic behind the algebra. It opens beside *Combine like terms*, *Add* and
+  *Subtract*, for every group or term that needs adding up, and beside *Distribute*, *Multiply* and *Divide* for
+  everything that is multiplied or divided (`askSheet`). With two terms, the student types what they make. With more, they tap or type two numbers at a time, and the next line opens as
+  soon as a line is filled in. On the last line only two numbers are left, so they are written already. Its answer and the box in the step always say the same,
+  whichever one is typed in (`typeWork` and `typeAnswer` in `steps.js`). Nothing is checked until the step is: one press checks every line and box
+  (`checkMargin`), and marks all that is wrong. Changing a number that a later line used empties that line's answer. It is optional: unfinished work
+  is left out once the step is right. Fractions with different bottoms are written over the same one first, with a box for each top and bottom (a line with
+  `over`). An answer there that can be simplified gets a second box after it as soon as it is typed, 30/6 = 5, with its numbers
+  to split and cross out under it (`offerHelp` in `steps.js`, `openHelp` in `build.js`). What is typed there goes in the step. 5 or 7/6 opens nothing and
+  goes in the step as it is. The step's note goes above it, and it stays
+  when the notes are closed. There is room for it from the start of a problem (`sw-room`), and it takes no height of its own
+  (`fitMargins` in `page.js`), so the algebra doesn't move. On a phone it is under the step. To give another step this space, make its sheets in
+  `openMargin` in `steps.js`: a sheet is the terms to add and the id of the box the answer goes in.
+- **Finished work stays put:** each step has a heading, the line it starts from, what is written under both sides, and what is left. A row
+  keeps its key from when it is first shown, so going on writes only what is new under it (`sameRows`). A box that is done turns into chalk that takes
+  up the same room (`settled` in `view.js`). Rows of a step
+  share columns, which `alignColumns` in `page.js` sizes, so a term stays over what is typed under it.
+- The rings, arrows and slashes are v4's. A canceled pair is slashed only once its step is finished, and a leftover 0
+  is written and then dropped (`dropZeros`).
+- **Step notes:** the sentences beside the finished steps are v4's column (`createColumn`), closed to start and remembered. Opening or
+  closing it sizes the step columns again. Prompts and what Delta says are elsewhere, so nothing needed is hidden.
+- Delta gives two hints for whatever the student is doing: picking a move, each of the lines in between, or
+  working out one box. The second hint for a box says what goes in it.
+- When every step is checked, each heading says how it went: First try, Got it on try 2, or With a hint. When the work
+  is checked at the end, nothing is said until Check my work.
+- **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from
+  covering the board. **Print** prints the work in black on white, with lines for a name and date.
+- Settings are saved in localStorage (`sw2-settings`). The first visit starts with the first version's.
+
+## Factoring
+
+`site/factoring/` has the student factor ax² + bx + c on the v4 chalkboard, one step at a time.
+
+```
+factoring/
+  index.html          the solving screen, laid out like Showing Work v2
+  css/app.css         the lines, the table of pairs and the boxed answer
+  js/factor.js        no DOM, unit tested: the steps, the checks and what they say, reading what is typed
+  js/make.js          no DOM, unit tested: the kinds of problem and the quadratics made for them
+  js/view.js          no DOM, unit tested: turns the work into rows for the board
+  js/coach.js         no DOM, unit tested: headings, prompts, step notes and Delta's hints
+  js/page.js          connects the settings, buttons, boxes and board
+```
+
+- **Steps:** a common factor (or No common factor), then the primes of c, then factor pairs with their sums until one
+  adds to b, then the factors. When the number in front of x² isn't 1, the pair multiplies to a · c instead, and the
+  middle term is split and factored in two groups before the factors are written.
+- A common factor that isn't the greatest is accepted, and the step comes again until nothing is left to take out.
+- Any pair that multiplies to the right number can be listed, with any signs. The student taps the one that works.
+- The answer is checked by multiplying it back, and a wrong one is told what it multiplies to.
+- **Shared code:** the board, Delta, Beta and the tray are imported from `equation-steps-v4/js/board/`, and the boxes and
+  number pad use the styles in `showing-work-v2/css/app.css`. Test this page after changing either.
+- `?q=2,7,3` on the address opens 2x² + 7x + 3 first. It has to factor with whole numbers, with a above 0 and c not 0.
+- Settings are saved in localStorage (`fa-settings`).
 
 ## Calculus Steps
 
