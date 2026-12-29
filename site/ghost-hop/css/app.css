@@ -1,0 +1,122 @@
+/* Ghost Hop (on top of ../css/style.css). The stage is a night scene in light and dark mode. */
+.gh-panel {
+  --gh-gold: #b57900; --gh-good: #23803f;
+  --gh-r0: #1c7fa8; --gh-r1: #b0449c; --gh-r2: #3f8a45; --gh-r3: #b57900;
+  text-align: center;
+}
+@media (prefers-color-scheme: dark) {
+  .gh-panel { --gh-gold: #ffd34d; --gh-good: #4cc073; --gh-r0: #7fdcff; --gh-r1: #ffa9ea; --gh-r2: #a4f0a0; --gh-r3: #ffd34d; }
+}
+
+.gh-worlds, .gh-levels, .gh-extras, .gh-heroes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.gh-worlds button, .gh-heroes button {
+  padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: 600;
+  background: transparent; color: var(--text); border: 1px solid var(--border);
+}
+.gh-worlds button[aria-pressed="true"], .gh-heroes button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.gh-worlds .gh-count { color: var(--muted); font-weight: 500; font-size: 0.85rem; margin-left: 0.35rem; }
+
+.gh-levels { margin-top: 0.75rem; }
+.gh-levels button {
+  min-width: 3.1rem; padding: 0.3rem 0.5rem; line-height: 1.15; font-weight: 700;
+  background: transparent; color: var(--text); border: 2px solid var(--border);
+}
+.gh-levels button[aria-current="true"] { border-color: var(--accent); }
+.gh-levels .gh-stars { display: block; font-size: 0.72rem; letter-spacing: 1px; color: var(--gh-gold); min-height: 0.85rem; }
+
+.gh-goal { scroll-margin-top: 0.5rem; margin: 1rem 0 0.6rem; font-size: 1.15rem; font-weight: 700; }
+
+/* ---- The stage ---- */
+.gh-stage {
+  position: relative; height: 320px; border-radius: 16px; overflow: hidden; user-select: none;
+  background: linear-gradient(#171a45, #3a2f72 62%, #5b4390);
+}
+.gh-stage svg.gh-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gh-stage.digging { cursor: pointer; }
+.gh-line { stroke: #f3efff; stroke-width: 3; stroke-linecap: round; }
+.gh-tick { stroke: #f3efff; stroke-width: 2; stroke-linecap: round; }
+.gh-tick.small { opacity: 0.65; }
+.gh-num { fill: #e6e0ff; font-size: 13px; font-weight: 600; text-anchor: middle; }
+.gh-num.small { font-size: 12px; fill: #c4bbea; }
+.gh-num.key { fill: #ffd34d; font-size: 17px; font-weight: 800; }
+.gh-num.from { fill: #ffffff; font-size: 16px; font-weight: 800; }
+.gh-arc { fill: none; stroke-width: 3; stroke-linecap: round; }
+.gh-arc.ghost { stroke-dasharray: 2 7; opacity: 0.85; }
+.gh-x { stroke: #ffd34d; stroke-width: 6; stroke-linecap: round; }
+.gh-beat {
+  position: absolute; top: 0.6rem; right: 0.8rem; color: #fff; font-weight: 800; font-size: 1.05rem;
+  background: rgb(10 8 40 / 0.45); border-radius: 999px; padding: 0.1rem 0.75rem;
+}
+.gh-beat:empty { display: none; }
+
+.gh-runner { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+.gh-runner .gh-body { display: block; transform-origin: 50% 96%; }
+.gh-runner .gh-body svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gh-runner.ghost .gh-body { opacity: 0.6; filter: grayscale(0.75) brightness(1.55) drop-shadow(0 0 5px var(--tint)); }
+.gh-runner.gone { opacity: 0.18; }
+.gh-tag {
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap;
+  background: var(--tint); color: #17143a; font-weight: 800; font-size: 0.85rem; line-height: 1.35;
+  border-radius: 999px; padding: 0 0.5rem;
+}
+.gh-tag:empty { display: none; }
+.gh-gem { position: absolute; left: 0; top: 0; width: 11px; height: 11px; border-radius: 3px; pointer-events: none; }
+
+.gh-say { min-height: 3.2rem; margin: 0.8rem auto 0.4rem; max-width: 40rem; font-size: 1.08rem; font-weight: 600; }
+.gh-say.good { color: var(--gh-good); }
+.gh-say.miss { color: var(--error); }
+.gh-say .gh-math { display: block; font-size: 1.05rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ---- Controls ---- */
+.gh-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.75rem 1.25rem; min-height: 3.6rem; }
+.gh-cards { display: flex; gap: 0.5rem; }
+.gh-cards:empty { display: none; }
+.gh-cards button {
+  min-width: 3.6rem; padding: 0.45rem 0.6rem; font-size: 1.4rem; font-weight: 800;
+  background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 12px;
+}
+.gh-cards button:not(:disabled):hover { border-color: var(--accent); }
+.gh-cards button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; opacity: 1; }
+@media (prefers-color-scheme: dark) { .gh-cards button[aria-pressed="true"] { color: #14141a; } .gh-go { color: #14141a; } }
+.gh-go { min-width: 9.5rem; font-size: 1.25rem; font-weight: 800; padding: 0.65rem 1.4rem; border-radius: 12px; }
+.gh-dig { display: flex; align-items: center; gap: 0.6rem; }
+.gh-dig[hidden] { display: none; }
+.gh-dig-spot { min-width: 4rem; font-size: 1.6rem; font-weight: 800; }
+.gh-extras { margin-top: 0.75rem; }
+.gh-extras button { padding: 0.35rem 0.85rem; font-size: 0.95rem; }
+.gh-extras [hidden] { display: none; }
+
+/* ---- Where everyone was after each hop ---- */
+.gh-table-wrap { overflow-x: auto; margin-top: 1.1rem; }
+.gh-table { margin: 0 auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.gh-table th, .gh-table td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; }
+.gh-table thead th { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.gh-table tbody th { text-align: left; color: var(--who); font-weight: 800; }
+.gh-table td { min-width: 2.4rem; font-weight: 700; }
+.gh-table td.hit { background: color-mix(in srgb, var(--gh-gold) 24%, transparent); border-radius: 6px; }
+.gh-table tr.next th, .gh-table tr.next td { color: var(--muted); font-weight: 500; }
+.gh-table td.wide { text-align: left; }
+
+.gh-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 1.25rem; }
+.gh-heroes { align-items: center; }
+.gh-heroes span { color: var(--muted); font-size: 0.95rem; }
+.gh-heroes button { padding: 0.25rem 0.75rem; }
+.gh-sound { flex-direction: row; align-items: center; gap: 0.4rem; font-size: 1rem; cursor: pointer; }
+.gh-sound input { min-width: 0; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+
+@media (max-width: 560px) {
+  .gh-panel { padding: 0.9rem 0.7rem; }
+  .gh-stage { height: 250px; margin: 0 -0.2rem; }
+  .gh-worlds { gap: 0.35rem; }
+  .gh-worlds button { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  .gh-worlds .gh-count { display: none; }
+  .gh-levels { gap: 0.25rem; }
+  .gh-levels button { min-width: 2.2rem; padding: 0.25rem 0.2rem; font-size: 0.9rem; }
+  .gh-levels .gh-stars { font-size: 0.58rem; letter-spacing: 0; }
+  .gh-table th, .gh-table td { padding: 0.3rem 0.28rem; font-size: 0.88rem; }
+  .gh-table thead th { font-size: 0.75rem; }
+  .gh-table td { min-width: 0; }
+  .gh-goal { font-size: 1.05rem; }
+  .gh-say { font-size: 1rem; min-height: 4.5rem; }
+  .gh-cards button { min-width: 3.3rem; font-size: 1.25rem; }
+}
