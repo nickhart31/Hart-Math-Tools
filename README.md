@@ -19,6 +19,7 @@ site/                 everything that gets published
   number-maze/        the Number Maze puzzle (see below)
   ghost-hop/          the Ghost Hop game (see below)
   imposter-numbers/   the Imposter Numbers game (see below)
+  power-pop/          the Power Pop squares and cubes game (see below)
   math-crossword/     the Math Crossword puzzle (see below)
   cross-my-math/      Cross My Math, built by the deploy (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
@@ -170,6 +171,30 @@ imposter-numbers/
 - A wrong guess shows two pairs that wouldn't match if that number left. Three stars with no wrong guesses in
   the case, two with one or two, then one. Hints don't count. The best stars are saved in localStorage
   (`in-progress`).
+
+## Power Pop
+
+`site/power-pop/` is a tile game for recognizing perfect squares up to N² and perfect cubes up to P³. The
+student drags through touching tiles (or taps them and presses Check). When the total is a square or a cube,
+they type its root to pop it: a square clears its chain, a cube also clears the tiles around it, and a number
+that is both (such as 64) clears the board. Any other total says how far it is from the closest one.
+
+```
+power-pop/
+  index.html          the settings, the game and the summary
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/game.js          no DOM, unit tested: targets, tiles, orders, points, the move that is always there
+  js/shapes.js        no DOM: the n × n square and n × n × n cube shown after a pop
+  js/page.js          dragging, tapping and keys, naming the root, the chart
+```
+
+- N is 5 to 30 and P is 3 to 12, or either one off (`pp-settings`). Tiles grow with them.
+- A game is 15 pops (`POPS`), with no timer. Bigger targets, longer chains and filled orders score more;
+  making the same number again scores less, and a hint or a wrong name halves the points.
+- The board can always fill the current order with 2 to 4 tiles. The tests play whole games at eight sizes
+  to check it.
+- The chart fills in each square and cube the first time it is made, and stays between games (`pp-chart`).
+  Best scores are kept for each pair of settings (`pp-best`).
 
 ## Math Crossword
 
