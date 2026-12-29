@@ -1,0 +1,52 @@
+.fact-choice {
+  margin-top: 12px;
+}
+
+.fact-choice h3,
+.fact-scores h3 {
+  margin: 0 0 8px;
+  color: #b0bec5;
+  font-size: 20px;
+  font-weight: normal;
+}
+
+.fact-choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fact-choice-options .game-button {
+  min-height: 60px;
+  font-size: 26px;
+}
+
+.fact-mode-name {
+  margin: 8px 0 0;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.fact-scores {
+  margin-top: 14px;
+}
+
+.fact-scores ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact-scores li {
+  display: flex;
+  justify-content: space-between;
+}
+
+.fact-note {
+  margin: 8px 0 0;
+  color: #b0bec5;
+  font-size: 18px;
+}

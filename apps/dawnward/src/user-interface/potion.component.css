@@ -1,0 +1,18 @@
+.potion-art {
+  width: auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+  user-select: none;
+}
+
+/* the potions on the hero's belt, in the status bar beside the purse and sized like it */
+.potion-belt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.potion-belt .potion-art {
+  display: block;
+  height: 1.6em;
+  margin: -0.3em 0;
+}

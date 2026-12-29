@@ -1,0 +1,147 @@
+/*
+ * The credits button sits left of the full screen and music buttons, in the
+ * title screen's top right corner. It's only on the title screen; once a game
+ * starts, the corner is theirs alone. Its round shape, hover, press and focus
+ * come from GameButton's icon variant.
+ */
+.credits-control {
+  position: absolute;
+  top: 16px;
+  right: 72px;
+  z-index: 40;
+}
+
+/* the full screen button is left out where the browser has none, so only then does credits move over for it */
+.stage:has(.fullscreen-control) .credits-control {
+  right: 128px;
+}
+
+/* Above the title screen, with everything behind it inert while it's open (useModal). */
+.credits-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  animation: credits-fade 150ms ease;
+}
+
+/* The game's dark glass plate, as on the battle's panels and the volume slider. */
+.credits-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: 680px;
+  max-height: 820px;
+  overflow-y: auto;
+  padding: 32px 40px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(10, 16, 24, 0.9);
+  color: white;
+  text-align: left;
+  font-size: 18px;
+  line-height: 1.45;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+.credits-panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  letter-spacing: 0.04em;
+  color: #fdd835;
+  text-shadow: none;
+}
+
+.credits-tagline {
+  margin: 2px 0 20px;
+  color: #b0bec5;
+  font-size: 18px;
+}
+
+.credits-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  /* a round icon button, like the deck viewer's close */
+}
+
+.credits-list {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.credits-list dt {
+  color: #b0bec5;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding-top: 3px;
+}
+
+.credits-list dd {
+  margin: 0;
+}
+
+.credits-links {
+  display: flex;
+  gap: 20px;
+  margin-top: 4px;
+}
+
+.credits-music-group h3 {
+  margin: 0;
+  color: #b0bec5;
+  font-size: 15px;
+  font-weight: normal;
+}
+
+.credits-tracks {
+  margin: 0 0 6px;
+  padding-left: 20px;
+}
+
+.credits-track-role {
+  color: #b0bec5;
+}
+
+.credits-panel a {
+  color: #ffe57f;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 229, 127, 0.45);
+  text-underline-offset: 3px;
+}
+
+.credits-panel a:hover {
+  color: white;
+  text-decoration-color: white;
+}
+
+/* keyboard focus is the shared ring, drawn snug to the line of text */
+.credits-panel a {
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  border-radius: 2px;
+}
+
+.credits-panel a .icon,
+.credits-panel a svg {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.05em;
+}
+
+@keyframes credits-fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .credits-backdrop {
+    animation: none;
+  }
+}

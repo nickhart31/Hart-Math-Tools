@@ -1,9 +1,8 @@
 # Cross My Math
 
 This is the source of [Cross My Math](https://github.com/JESShEart/math-crossword-game) by Jesse Hart, copied
-from commit `941ab16` (version 1.1.0) into Hart Math Tools. What the site serves is the built copy in
-`site/cross-my-math/`. Never edit that one by hand: change the source here, then run `npm install` and
-`npm run build` in this folder, and commit both.
+from commit `941ab16` (version 1.1.0) into Hart Math Tools. The site's deploy builds it into
+`site/cross-my-math/`.
 
 Changed from Jesse's copy: an "All tools" link on the title screen, and the build settings in `vite.config.ts`.
 

@@ -12,14 +12,8 @@ export default defineConfig({
   plugins: [react()],
   // for src/build.ts
   define: {__VERSION__: JSON.stringify(game.version), __COMMIT__: JSON.stringify(COPIED_FROM)},
-  build: {
-    // the site has no build step, so the built game is committed where the site serves it
-    outDir: '../../site/cross-my-math',
-    emptyOutDir: true,
-    license: {fileName: 'third-party-licenses.md'},
-    // plain names: the site's deploy adds its own version tag to them
-    rolldownOptions: {output: {entryFileNames: 'assets/app.js', assetFileNames: 'assets/app[extname]'}},
-  },
+  // the licenses of the packages in the built game, kept beside it
+  build: {license: {fileName: 'third-party-licenses.md'}},
   server: {
     // listen on the local network so the game can be tested on a phone
     host: true,

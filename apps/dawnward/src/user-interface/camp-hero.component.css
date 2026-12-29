@@ -1,0 +1,56 @@
+/*
+ * The hero stands on the camp's ground beside the fire, the battle portrait
+ * scaled down a little as they are further back than in a fight. Its ground
+ * shadow and fit come from character.component.css, as in battle. Each camp
+ * sets the spot their feet stand on (see CAMP_SPOT), --camp-x and --camp-ground.
+ */
+.camp-hero {
+  position: absolute;
+  left: calc(var(--camp-x) - 180px);
+  top: calc(var(--camp-ground) - 432px);
+  width: 360px;
+  height: 432px;
+  margin: 0;
+  display: flex;
+  scale: 0.8;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+/*
+ * A rest's heal: a green number rises over the hero, like the ones in battle,
+ * while a soft green glow washes over them. The number's 1.6s is REST_HEAL_MS,
+ * how long the camp stays on screen for it.
+ */
+.camp-hero img.camp-hero-healed {
+  animation: camp-hero-heal-glow 1.4s ease-out;
+}
+
+@keyframes camp-hero-heal-glow {
+  25% { filter: drop-shadow(0 0 18px rgba(105, 240, 174, 0.95)) brightness(1.15); }
+}
+
+.camp-heal-pop.effect-amount {
+  animation: camp-heal-rise 1.6s ease-out forwards;
+}
+
+@keyframes camp-heal-rise {
+  0% { bottom: 40%; opacity: 0; transform: scale(0.7); }
+  15% { opacity: 1; transform: scale(1.1); }
+  30% { transform: scale(1); }
+  75% { opacity: 1; }
+  100% { bottom: 62%; opacity: 0; }
+}
+
+/* no movement for reduced motion: the number fades in and out where it stands */
+@media (prefers-reduced-motion: reduce) {
+  .camp-heal-pop.effect-amount {
+    animation-name: camp-heal-fade;
+    bottom: 50%;
+  }
+
+  @keyframes camp-heal-fade {
+    0%, 100% { opacity: 0; }
+    15%, 75% { opacity: 1; }
+  }
+}

@@ -1,0 +1,24 @@
+/*
+ * The full screen button, just left of the music button in the stage's top
+ * right corner. Like the music button, it sits above every overlay and useModal
+ * keeps it usable while one is open. Its round shape, hover, press and focus
+ * come from GameButton's icon variant.
+ */
+.fullscreen-control {
+  position: absolute;
+  top: 16px;
+  right: 72px;
+  z-index: 80;
+}
+
+/* in battle it lines up with the music button on the 44px top bar */
+.stage:has(.battlefield) .fullscreen-control {
+  top: 2px;
+  right: 68px;
+}
+
+.stage:has(.battlefield) .fullscreen-toggle {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}

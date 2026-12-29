@@ -1,0 +1,65 @@
+.purse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffd54f;
+  white-space: nowrap;
+  /* even digits, so the count doesn't jiggle as it runs up */
+  font-variant-numeric: tabular-nums;
+}
+
+/* room for three digits, the most the purse holds (MAX_GOLD), so the status bar never reflows */
+.purse-count {
+  display: inline-block;
+  min-width: 3ch;
+}
+
+/*
+ * An amount inside a sentence ("You found 16 gold") flows with the text, so the
+ * number sits on the sentence's baseline and the coin is centred on its letters.
+ */
+.gold-amount {
+  color: #ffd54f;
+  white-space: nowrap;
+}
+
+.purse img {
+  height: 1.6em;
+  margin: -0.3em 0;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+  user-select: none;
+}
+
+.gold-amount img {
+  height: 1em;
+  margin-right: 0.2em;
+  vertical-align: -0.14em;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+  user-select: none;
+}
+
+/* gold coming in: the purse hops and the count shines */
+.purse-gained img {
+  animation: purse-hop 700ms ease-out;
+}
+
+.purse-gained > span {
+  animation: purse-shine 1.4s ease-out;
+}
+
+@keyframes purse-hop {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-6px) scale(1.12); }
+  60% { transform: translateY(1px) scale(0.98); }
+}
+
+@keyframes purse-shine {
+  0%, 100% { text-shadow: none; }
+  25% { color: #fff8e1; text-shadow: 0 0 10px rgba(255, 213, 79, 0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .purse-gained img {
+    animation: none;
+  }
+}

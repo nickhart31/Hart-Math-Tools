@@ -1,0 +1,48 @@
+/*
+ * The battle's background picture, on a layer of its own so the Brawler's Drunk can blur
+ * and sway it (see drunkHaze.ts for the thresholds). Only the picture changes: characters,
+ * cards, numbers and health bars sit above it and stay sharp. The layer reaches past the
+ * battlefield's edges, so neither the blur nor the sway ever shows a hard edge.
+ */
+.battle-backdrop {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  pointer-events: none;
+  background: #1a0f08 url('./backgrounds/field.webp') no-repeat center / cover;
+  transition: filter 1.2s ease-in-out, opacity 0.4s ease-out;
+}
+
+/* a picture that wasn't fetched ahead (see preload.ts) waits unseen, then fades in instead of popping in */
+.battle-backdrop.art-pending {
+  opacity: 0;
+}
+
+.battle-backdrop.tipsy {
+  filter: blur(2.5px);
+}
+
+.battle-backdrop.reeling {
+  filter: blur(5px);
+  animation: drunk-sway 7s ease-in-out infinite;
+}
+
+/* a slow lurch, like the room won't hold still */
+@keyframes drunk-sway {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1.02); }
+  25% { transform: translate(14px, -6px) rotate(0.6deg) scale(1.03); }
+  50% { transform: translate(0, 4px) rotate(0deg) scale(1.02); }
+  75% { transform: translate(-14px, -6px) rotate(-0.6deg) scale(1.03); }
+}
+
+/* no sway, and never more than the light blur */
+@media (prefers-reduced-motion: reduce) {
+  .battle-backdrop {
+    transition: none;
+  }
+
+  .battle-backdrop.reeling {
+    filter: blur(2.5px);
+    animation: none;
+  }
+}

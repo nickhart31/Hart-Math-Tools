@@ -1,0 +1,183 @@
+.deck-viewer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.deck-viewer {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 1480px;
+  height: 820px;
+  padding: 20px 24px;
+  border: 3px solid white;
+  border-radius: 12px;
+  background: #1a2228;
+  color: white;
+  text-align: left;
+}
+
+.deck-viewer-inline {
+  width: 100%;
+  height: 100%;
+  border-width: 2px;
+}
+
+.deck-viewer-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.deck-viewer-title {
+  flex: 1;
+}
+
+.deck-viewer-header h2 {
+  margin: 0;
+  font-size: 34px;
+  text-shadow: none;
+}
+
+.deck-viewer-count {
+  margin-left: 12px;
+  font-size: 24px;
+  font-weight: normal;
+  color: #e0e0e0;
+}
+
+.deck-viewer-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+}
+
+
+.deck-viewer-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 170px);
+  grid-auto-rows: 262px;
+  justify-content: center;
+  gap: 16px;
+  /* room inside the scrolling grid for the focus ring (6px out) on a lifted card (6px), which it would clip */
+  margin: -4px;
+  padding: 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.deck-viewer-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
+}
+
+.deck-viewer-grid .card {
+  cursor: default;
+}
+
+.deck-viewer-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* the copy count sits under the card so it never covers the name */
+.deck-viewer-copies {
+  margin-top: 6px;
+  z-index: 1;
+  min-width: 40px;
+  padding: 2px 8px;
+  border: 3px solid black;
+  border-radius: 16px;
+  background: white;
+  color: black;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.deck-viewer-pick {
+  position: relative;
+  padding: 0;
+  border: none;
+  /* the button is just the card, so the focus ring follows the card's rounded corners */
+  border-radius: 8px;
+  background: none;
+  transition: transform 120ms;
+}
+
+.deck-viewer-pick .card {
+  cursor: pointer;
+}
+
+.deck-viewer-pick:hover {
+  transform: translateY(-6px);
+}
+
+/* the chosen card is marked like a chosen toggle: a yellow edge, and a check mark so it doesn't rely on hue */
+.deck-viewer-grid li.chosen .card {
+  border-color: #fdd835;
+}
+
+.deck-viewer-chosen-mark {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid black;
+  background: #fdd835;
+  color: black;
+  font-size: 22px;
+}
+
+.deck-viewer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 56px;
+  margin-top: 12px;
+  font-size: 24px;
+}
+
+
+.deck-viewer p.deck-viewer-limits {
+  margin: 4px 0 0;
+  font-size: 20px;
+  color: #e0e0e0;
+}
+
+.deck-viewer-pick:disabled .card {
+  cursor: default;
+}
+
+/* Class branding: the class's accent color along the top (crest and tag in hero-crest.component.css). */
+.deck-viewer-branded {
+  border-top: 6px solid var(--class-accent);
+}
+
+.deck-viewer-class {
+  margin-bottom: 4px;
+}
+
+.deck-viewer p.deck-viewer-empty {
+  margin: 48px 0;
+  font-size: 22px;
+  color: #e0e0e0;
+  text-align: center;
+}

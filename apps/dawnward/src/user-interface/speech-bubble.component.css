@@ -1,0 +1,70 @@
+/*
+ * A line someone says (speech-bubble.component.tsx), its tail on the right pointing at them.
+ * It pops in after --bubble-wait, stays up for --bubble-ms (lineMs) and fades out at the end of it by itself.
+ * The pop and the fade take the same time however long the line stays up.
+ */
+.speech-bubble {
+  position: relative;
+  padding: 12px 18px;
+  border: 3px solid #2b1a0e;
+  border-radius: 20px;
+  background: #fff8e7;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: #2b1a0e;
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  transform-origin: 100% 50%;
+  animation:
+    speech-bubble-in 250ms ease-out var(--bubble-wait) both,
+    speech-bubble-out 400ms ease-in calc(var(--bubble-wait) + var(--bubble-ms) - 400ms) forwards;
+}
+
+/* the tail: a dark triangle with a cream one inside it, pointing right at whoever says it */
+.speech-bubble::before,
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  border-style: solid;
+  border-color: transparent;
+}
+
+.speech-bubble::before {
+  right: -20px;
+  margin-top: -12px;
+  border-width: 12px 0 12px 20px;
+  border-left-color: #2b1a0e;
+}
+
+.speech-bubble::after {
+  right: -14px;
+  margin-top: -8px;
+  border-width: 8px 0 8px 14px;
+  border-left-color: #fff8e7;
+}
+
+@keyframes speech-bubble-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes speech-bubble-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* reduced motion: the bubble only fades in and out */
+@media (prefers-reduced-motion: reduce) {
+  .speech-bubble {
+    animation-name: speech-bubble-fade-in, speech-bubble-out;
+  }
+
+  @keyframes speech-bubble-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}

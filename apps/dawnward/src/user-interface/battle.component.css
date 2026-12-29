@@ -1,0 +1,241 @@
+/* The battle fills the 1600x900 stage. Every region has a fixed size. */
+.battlefield {
+  position: relative;
+  width: 1600px;
+  height: 900px;
+  overflow: hidden;
+  /* keeps the background layer (drunk-haze.css) behind everything here but inside the battlefield */
+  isolation: isolate;
+}
+
+.battle-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  /* the right padding leaves room for the math, full screen and music buttons after the turn counter */
+  padding: 0 188px 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 24px;
+  font-weight: bold;
+  text-shadow: 0 2px 4px black;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+}
+
+.characters {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  height: 590px;
+  display: flex;
+  /* hero and enemies face off as one group in the middle; three enemies spread it to the edges */
+  justify-content: center;
+  gap: 72px;
+  /* its own layer, so the hero's feet and shadow pass behind the controls in the bottom strip */
+  z-index: 0;
+}
+
+.hero-zone {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+
+.enemy-zone {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.battle-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 266px;
+}
+
+.control-panel {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  /* one column: every block is the same width */
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.control-panel > * {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.control-panel .end-turn {
+  height: 56px;
+  font-size: 24px;
+  font-weight: bold;
+  padding: 8px 28px;
+  border-radius: 10px;
+  border: 3px solid #fdd835;
+  /* hover, focus and press come from .game-button */
+  --glow-border: #fdd835;
+  --glow-size: 14px;
+  --glow-lift: 1px;
+}
+
+.control-panel .end-turn:disabled {
+  border-color: #555;
+  color: #888;
+}
+
+/*
+ * The potion belt: square slots as tall as End Turn, out to its right, with a gap wide enough
+ * that a slightly wide press on a potion can't end the turn.
+ */
+.control-panel .potion-slots {
+  position: absolute;
+  left: calc(100% + 20px);
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  width: auto;
+}
+
+.potion-slots .potion-slot {
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+}
+
+.potion-slots .potion-slot.game-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 3px solid #fdd835;
+  --glow-border: #fdd835;
+  --glow-size: 14px;
+  --glow-lift: 1px;
+}
+
+.potion-slots .potion-slot.game-button:disabled {
+  border-color: #555;
+}
+
+.potion-slots .potion-slot.game-button:disabled .potion-art {
+  opacity: 0.6;
+}
+
+.potion-slot .potion-art {
+  height: 40px;
+}
+
+
+/*
+ * The draw and discard piles are two buttons that share the column's width, each
+ * opening its pile. Each count sits in a slot two digits wide (a deck holds at
+ * most 40 cards) with digits all one width, so neither the icons nor the numbers
+ * move as the counts change.
+ */
+.pile-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pile-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pile-count-number {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.outcome {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  z-index: 50;
+}
+
+.outcome-note {
+  margin: 0;
+  font-size: 30px;
+}
+
+.outcome-title {
+  font-family: var(--font-display);
+  font-size: 96px;
+  font-weight: bold;
+}
+
+
+/*
+ * While a play-anywhere card is dragged: a line across the screen at the top of
+ * the bottom strip. Above it the card plays; the line turns solid and the area
+ * lights up once the card is over it.
+ */
+.play-zone {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  height: 590px;
+  pointer-events: none;
+  z-index: 5;
+  transition: background 0.15s;
+}
+
+.play-zone.armed {
+  background: linear-gradient(to top, rgba(128, 222, 234, 0.22), rgba(128, 222, 234, 0) 55%);
+}
+
+.play-zone-line {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  border-top: 3px dashed rgba(255, 255, 255, 0.6);
+}
+
+.play-zone.armed .play-zone-line {
+  border-top: 3px solid #80deea;
+  box-shadow: 0 0 12px rgba(128, 222, 234, 0.8);
+}
+
+.play-zone-label {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(10, 16, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.play-zone.armed .play-zone-label {
+  border-color: #80deea;
+}

@@ -1,0 +1,28 @@
+/* the page itself is just a frame for the game stage */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+/*
+ * Cascade layers, lowest first: the reset, then the shared button look from
+ * game-button.css. Any rule outside a layer beats both, so a component's own
+ * class can always size or place a button without a specificity fight.
+ */
+@layer reset, buttons;
+
+@layer reset {
+  button {
+    font: inherit;
+  }
+}
+
+/* every enabled button shows the hand cursor, disabled ones the plain arrow */
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
