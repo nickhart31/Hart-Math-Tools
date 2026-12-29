@@ -74,7 +74,8 @@
   border-radius: 14px; background: color-mix(in srgb, var(--surface) 97%, transparent); text-align: center;
 }
 .pp-shape div { display: flex; gap: 1.2rem; justify-content: center; }
-.pp-shape svg { width: min(11rem, 38vw); height: auto; }
+.pp-shape div { width: 100%; }
+.pp-shape svg { flex: 0 1 11rem; min-width: 0; max-width: 42%; height: auto; }
 .pp-shape p { margin: 0; font-size: 1.7rem; font-weight: 800; }
 .pp-shape .pp-points { font-size: 1.05rem; font-weight: 600; color: var(--muted); padding: 0 0.75rem; }
 .pp-face-a { fill: #f7b51d; } .pp-face-b { fill: #d98a0b; } .pp-face-c { fill: #ec9f12; }
@@ -82,7 +83,7 @@
 
 /* Naming the root. */
 .pp-name {
-  position: absolute; inset: 0 0 auto; min-height: 100%; z-index: 4; border-radius: 14px; background: var(--surface); border: 2px solid var(--gold);
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max(100%, 20.5rem); min-height: 100%; z-index: 4; border-radius: 14px; background: var(--surface); border: 2px solid var(--gold);
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem; text-align: center;
 }
 .pp-name p { margin: 0; }
@@ -95,7 +96,7 @@
 .pp-name-line sup { font-size: 1.4rem; margin-left: 0.15rem; }
 .pp-name-note { min-height: 1.5rem; font-weight: 600; color: var(--error); font-size: 0.98rem; }
 .pp-pad { display: grid; grid-template-columns: repeat(3, 4.4rem); gap: 0.35rem; margin-top: 0.3rem; }
-.pp-pad button { padding: 0; height: 2.75rem; font-size: 1.25rem; font-weight: 700; background: var(--accent-soft); color: var(--text); }
+.pp-pad button { padding: 0; height: 2.5rem; font-size: 1.25rem; font-weight: 700; background: var(--accent-soft); color: var(--text); }
 .pp-pad button.go { background: var(--accent); color: #fff; }
 
 .pp-message { min-height: 3rem; margin: 0.6rem 0 0.4rem; text-align: center; font-weight: 600; }
