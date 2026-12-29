@@ -33,12 +33,15 @@
 .pp-total { margin: 0.4rem 0; min-height: 2.4rem; line-height: 2.4rem; text-align: center; font-size: 1.05rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pp-total b { font-size: 1.8rem; color: var(--text); margin-left: 0.4rem; }
 
-.pp-frame { position: relative; }
+/* As wide as it can be with the buttons still on screen. --rest is the height of everything else. */
+.pp-frame { --rest: 23rem; position: relative; margin: 0 auto; width: max(17rem, min(100%, 100dvh - var(--rest))); }
 .pp-board {
   position: relative; aspect-ratio: 1; border-radius: 14px; background: var(--board); overflow: hidden;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   container-type: inline-size;
 }
+.pp-board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pp-line { fill: none; stroke: var(--gold); stroke-width: 0.2; stroke-linecap: round; stroke-linejoin: round; }
 .pp-tile {
   position: absolute; width: 16.6667%; height: 16.6667%; padding: 0; border: 0; background: none;
   transition: top 0.38s cubic-bezier(0.3, 0, 0.6, 1.25); outline: none; touch-action: none;
@@ -79,7 +82,7 @@
 
 /* Naming the root. */
 .pp-name {
-  position: absolute; inset: 0; z-index: 4; border-radius: 14px; background: var(--surface); border: 2px solid var(--gold);
+  position: absolute; inset: 0 0 auto; min-height: 100%; z-index: 4; border-radius: 14px; background: var(--surface); border: 2px solid var(--gold);
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem; text-align: center;
 }
 .pp-name p { margin: 0; }
@@ -99,13 +102,13 @@
 .pp-message.good { color: var(--ok); }
 .pp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 
-/* The chart: every square and cube in the round, marked off as it is found. */
+/* The chart: every square and cube in the round, highlighted as it is found. */
 .pp-chart h3 { font-size: 1rem; margin: 0.9rem 0 0.4rem; display: flex; justify-content: space-between; }
 .pp-chart h3 span { color: var(--muted); font-weight: 600; }
 .pp-chart ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(3.9rem, 1fr)); gap: 0.45rem; }
 .pp-chart li {
-  position: relative; border: 2px dashed var(--muted); border-radius: 8px; min-height: 3rem; line-height: 1.15;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted);
+  position: relative; border: 2px solid var(--border); border-radius: 8px; min-height: 3rem; line-height: 1.15; background: var(--surface);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text);
 }
 .pp-chart li b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .pp-chart li small { font-size: 0.8rem; }
@@ -116,7 +119,7 @@
   display: grid; place-items: center; background: var(--gold); color: #1d1d1f; font-size: 0.8rem; font-weight: 800;
 }
 .pp-chart li.new { animation: pp-found 0.6s ease-out; }
-.pp-chart li.missed { border-color: var(--miss); color: var(--miss); }
+.pp-chart li.missed { border-style: dashed; border-color: var(--miss); color: var(--miss); }
 @keyframes pp-found { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } }
 .pp-squares { --c: var(--square); } .pp-cubes { --c: var(--cube); }
 
@@ -132,14 +135,16 @@
   .pp-main.playing h1 { position: absolute; clip-path: inset(50%); }
   .pp-play { gap: 0.6rem; }
   .pp-play .pp-chart h2 { display: none; }
-  .pp-play .pp-chart h3 { margin: 0.35rem 0 0.2rem; font-size: 0.85rem; }
-  .pp-play .pp-chart ul { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.25rem; }
-  .pp-play .pp-chart li { min-height: 2.15rem; }
-  .pp-play .pp-chart li b { font-size: 0.85rem; }
-  .pp-play .pp-chart li small { font-size: 0.65rem; }
-  /* No room for the badge here: the check mark goes beside the root. */
+  .pp-play .pp-chart { order: -1; }
+  .pp-play .pp-chart h3 { margin: 0.1rem 0; font-size: 0.8rem; }
+  .pp-play .pp-chart ul { gap: 0.2rem; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .pp-play .pp-chart .pp-squares { grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
+  .pp-play .pp-chart li { min-height: 2.05rem; border-width: 1px; border-radius: 6px; }
+  .pp-play .pp-chart li b { font-size: 0.78rem; letter-spacing: -0.02em; }
+  .pp-play .pp-chart li small { font-size: 0.68rem; }
+  /* No room for the badge here: the color and the root mark it off. */
   .pp-play .pp-chart li.got::after { content: none; }
-  .pp-play .pp-chart li.got small::after { content: ' ✓'; font-weight: 800; }
+  .pp-frame { --rest: calc(16.2rem + var(--rows) * 2.3rem); }
   body:has(.pp-main.playing) .site-header { padding-top: 0.6rem; padding-bottom: 0.3rem; }
   .pp-total { margin: 0.15rem 0; }
   .pp-play .pp-actions { gap: 0.4rem; }

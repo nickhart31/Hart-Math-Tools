@@ -178,8 +178,8 @@ imposter-numbers/
 ## Power Pop
 
 `site/power-pop/` is a tile game for recognizing perfect squares up to N² and perfect cubes up to P³. The
-student taps any tiles on the board to add them up and presses Check. When the total is a square or a cube,
-they type its root to pop it: a square clears its tiles, a cube also clears the tiles around them, and a number
+student drags through touching tiles (corners count), or taps them and presses Check. When the total is a square or a cube,
+they type its root to pop it: a square clears its chain, a cube also clears the tiles around it, and a number
 that is both (such as 64) clears the board. Any other total says how far it is from the closest one.
 
 ```
@@ -188,16 +188,18 @@ power-pop/
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/game.js          no DOM, unit tested: targets, tiles, points, the move that is always there
   js/shapes.js        no DOM: the n × n square and n × n × n cube shown after a pop
-  js/page.js          picking tiles by tap, swipe or keys, naming the root, the chart
+  js/page.js          dragging, tapping and keys, naming the root, the chart
 ```
 
 - N is 5 to 30 and P is 3 to 12, or either one off (`pp-settings`). Tiles grow with them.
 - A round ends when every square and cube on the chart is found, or the student gives up, which shows the
-  ones they missed. There is no timer. 1² and 1³ start out marked, since two tiles can't add up to 1.
-- Bigger targets and more tiles (up to 6) score more, a hint or a wrong name halves the points, and each
+  ones they missed. The chart shows
+  every value from the start, and its root only once it is found. There is no timer. A single tile counts, so a 1 tile is 1² and 1³.
+- Bigger targets and longer chains (up to 6 tiles) score more, a hint or a wrong name halves the points, and each
   number scores once a round.
 - The game never says which number to look for. A hint lights up tiles one at a time.
-- Until the round is complete, the board can always make a missing number from 2 to 4 tiles. The tests play
+- Until the round is complete, the board can always make a missing number from a chain of 2 to 4 tiles,
+  and it has a 1 while 1 is missing. Few other tiles are a square or a cube by themselves. The tests play
   whole rounds at eight sizes to check it.
 - A round in progress is saved after every pop (`pp-round`), and best scores for each pair of settings
   (`pp-bests`).

@@ -17,7 +17,7 @@ export function cleanSettings(saved) {
 
 /**
  * The totals that pop: [{ value, square, cube }], smallest first. `square` and `cube` are the
- * roots, or 0. Roots start at 2, since a pick has at least two tiles and can't add up to 1.
+ * roots, or 0.
  */
 export function targetsFor({ squares, cubes }) {
   const byValue = new Map();
@@ -25,17 +25,17 @@ export function targetsFor({ squares, cubes }) {
     if (!byValue.has(value)) byValue.set(value, { value, square: 0, cube: 0 });
     return byValue.get(value);
   };
-  for (let n = 2; n <= squares; n += 1) at(n ** 2).square = n;
-  for (let n = 2; n <= cubes; n += 1) at(n ** 3).cube = n;
+  for (let n = 1; n <= squares; n += 1) at(n ** 2).square = n;
+  for (let n = 1; n <= cubes; n += 1) at(n ** 3).cube = n;
   return [...byValue.values()].sort((a, b) => a.value - b.value);
 }
 
 /** A target as powers: '5²', '3³' or '8² and 4³'. */
 export const powerText = (t) => [...(t.square ? [`${t.square}²`] : []), ...(t.cube ? [`${t.cube}³`] : [])].join(' and ');
 
-// ---------- Picks ----------
+// ---------- Chains ----------
 
-// Any tiles on the board can be added together. Neighbors only matter for a cube's blast.
+// The tiles around each tile, corners too.
 export const NEIGHBORS = Array.from({ length: SIZE * SIZE }, (_, i) => {
   const [r, c] = [Math.floor(i / SIZE), i % SIZE];
   const out = [];
@@ -48,22 +48,24 @@ export const NEIGHBORS = Array.from({ length: SIZE * SIZE }, (_, i) => {
   return out;
 });
 
-/** Two or more different tiles, anywhere on the board. */
-export const isPick = (path) => path.length >= 2 && new Set(path).size === path.length
-  && path.every((cell) => cell in NEIGHBORS);
+/** One tile, or more different tiles, each touching the one before it. */
+export const isChain = (path) => path.length >= 1 && new Set(path).size === path.length
+  && path.every((cell, i) => cell in NEIGHBORS && (i === 0 || NEIGHBORS[path[i - 1]].includes(cell)));
 
 export const totalOf = (board, path) => path.reduce((sum, i) => sum + board[i].n, 0);
 
-/** The fewest tiles (up to HINT_LENGTH) for every total that `accepts`: Map total → cells. */
-export function findMoves(board, accepts) {
+/** The shortest chain (up to HINT_LENGTH tiles) for every total that `accepts`: Map total → cells. */
+export function findMoves(board, accepts, fewest = 1) {
   const found = new Map();
   const walk = (path, sum) => {
-    if (path.length >= 2 && accepts(sum) && !(found.get(sum)?.length <= path.length)) found.set(sum, [...path]);
+    if (path.length >= fewest && accepts(sum) && !(found.get(sum)?.length <= path.length)) found.set(sum, [...path]);
     if (path.length === HINT_LENGTH) return;
-    for (let next = path.at(-1) + 1; next < board.length; next += 1) {
-      path.push(next);
-      walk(path, sum + board[next].n);
-      path.pop();
+    for (const next of NEIGHBORS[path.at(-1)]) {
+      if (!path.includes(next)) {
+        path.push(next);
+        walk(path, sum + board[next].n);
+        path.pop();
+      }
     }
   };
   board.forEach((tile, i) => walk([i], tile.n));
@@ -74,10 +76,16 @@ export function findMoves(board, accepts) {
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
-/** A tile is about a half, a third or a quarter of some target, so tiles grow with N and P. */
+/**
+ * A tile is about a half, a third or a quarter of some target, so tiles grow with N and P. Few
+ * tiles bigger than 1 are a target by themselves, so most numbers take some adding.
+ */
 export function rollTile(targets, rng = Math.random) {
-  const share = pick(targets, rng).value / (2 + Math.floor(rng() * 3));
-  return Math.max(1, Math.round(share * (0.5 + rng())));
+  for (;;) {
+    const share = pick(targets, rng).value / (2 + Math.floor(rng() * 3));
+    const n = Math.max(1, Math.round(share * (0.5 + rng())));
+    if (n === 1 || !targets.some((t) => t.value === n) || rng() < 0.1) return n;
+  }
 }
 
 let nextId = 1;
@@ -95,27 +103,32 @@ function split(total, count, rng) {
 }
 
 /**
- * Change new tiles (the cells in `fresh`) so that some tiles add up to one of `values`.
- * Usually one new tile goes with tiles already there. Returns whether it worked.
+ * Change new tiles (the cells in `fresh`) so that some chain adds up to one of `values`.
+ * Usually one new tile completes a chain with tiles already there. It is never one of `targets`
+ * by itself. Returns whether it worked.
  */
-export function plant(board, fresh, values, rng = Math.random) {
+export function plant(board, fresh, values, targets, rng = Math.random) {
+  const alone = (n) => n > 1 && targets.some((t) => t.value === n);
   const cap = Math.max(...values);
   for (let tries = 0; tries < 600; tries += 1) {
     const value = pick(values, rng);
     const path = [pick(fresh, rng)];
     const length = 2 + Math.floor(rng() * (HINT_LENGTH - 1));
     while (path.length < length) {
-      const open = ALL_CELLS.filter((i) => !path.includes(i));
+      const open = NEIGHBORS[path.at(-1)].filter((i) => !path.includes(i));
       path.push(pick(open, rng));
     }
     const needed = value - totalOf(board, path.slice(1));
-    if (needed >= 1 && needed <= cap * 0.8) {
+    if (needed >= 1 && needed <= cap * 0.8 && !alone(needed)) {
       board[path[0]] = newTile(needed);
       return true;
     }
     if (value >= length && path.every((i) => fresh.includes(i))) {
-      split(value, length, rng).forEach((n, i) => { board[path[i]] = newTile(n); });
-      return true;
+      const parts = split(value, length, rng);
+      if (!parts.some(alone)) {
+        parts.forEach((n, i) => { board[path[i]] = newTile(n); });
+        return true;
+      }
     }
   }
   return false;
@@ -123,11 +136,29 @@ export function plant(board, fresh, values, rng = Math.random) {
 
 const ALL_CELLS = Array.from({ length: SIZE * SIZE }, (_, i) => i);
 
-/** A whole new board. Some tiles are chosen so that numbers in `wanted` can be made. */
-function freshBoard(targets, wanted, rng) {
-  const board = ALL_CELLS.map(() => newTile(rollTile(targets, rng)));
-  for (let i = 0; i < 5; i += 1) plant(board, ALL_CELLS, [pick(wanted, rng).value], rng);
-  return board;
+/**
+ * Choose some of the new tiles (the cells in `fresh`) so that the board can go on: two or more
+ * touching tiles add up to a missing number, and there is a 1 while 1 is missing. Returns whether
+ * it can.
+ */
+export function stock(board, fresh, targets, missing, rng = Math.random) {
+  const sums = new Set(missing.map((t) => t.value).filter((v) => v > 1));
+  const needsOne = missing.some((t) => t.value === 1);
+  for (let tries = 0; tries < 20; tries += 1) {
+    // A few chains, so the last numbers don't take too long to find.
+    for (let i = 0; i < 3 && sums.size; i += 1) plant(board, fresh, [pick([...sums], rng)], targets, rng);
+    if (needsOne && !board.some((t) => t.n === 1)) board[pick(fresh, rng)] = newTile(1);
+    if (!sums.size || findMoves(board, (sum) => sums.has(sum), 2).size) return true;
+  }
+  return false;
+}
+
+/** A whole new board that can make numbers in `missing`. */
+function freshBoard(targets, missing, rng) {
+  for (;;) {
+    const board = ALL_CELLS.map(() => newTile(rollTile(targets, rng)));
+    if (stock(board, ALL_CELLS, targets, missing, rng)) return board;
+  }
 }
 
 /** Take out the `cleared` cells, let the tiles above fall, and fill the top with new tiles. */
@@ -169,7 +200,7 @@ export function checkTotal(total, targets, settings) {
   return { hit: false, text: `${total} is ${close.join(' and ')}.` };
 }
 
-/** Everything a pop clears: the picked tiles, the tiles around them for a cube, the whole board for both. */
+/** Everything a pop clears: the chain, the tiles around it for a cube, the whole board for both. */
 export function clearedBy(path, target) {
   if (target.square && target.cube) return new Set(ALL_CELLS);
   return new Set(target.cube ? [...path, ...path.flatMap((i) => NEIGHBORS[i])] : path);
@@ -183,7 +214,7 @@ export function clearedBy(path, target) {
 export function pointsFor({ target, tiles, blasted = 0, again = false, halved = false }) {
   const parts = {
     target: target.square * 10 + target.cube * 20,
-    extra: Math.min(tiles - 2, 4) * 15,
+    extra: Math.min(Math.max(tiles - 2, 0), 4) * 15,
     blast: blasted * 2,
   };
   const sum = parts.target + parts.extra + parts.blast;
@@ -199,14 +230,11 @@ export function newGame(settings, rng = Math.random) {
 export const missingFrom = (game) => game.targets.filter((t) => !game.found.includes(t.value));
 export const isComplete = (game) => missingFrom(game).length === 0;
 
-/**
- * The chart: { squares, cubes }, each [{ root, value, found }] from 1 up. 1² and 1³ start out
- * found, since two tiles can't add up to 1.
- */
+/** The chart: { squares, cubes }, each [{ root, value, found }] from 1 up. */
 export function chartOf({ settings, found }) {
   const row = (max, power) => Array.from({ length: max }, (_, i) => {
     const value = (i + 1) ** power;
-    return { root: i + 1, value, found: value === 1 || found.includes(value) };
+    return { root: i + 1, value, found: found.includes(value) };
   });
   return { squares: row(settings.squares, 2), cubes: row(settings.cubes, 3) };
 }
@@ -221,14 +249,14 @@ export function movesOn(board, targets) {
 export const hintFor = (game, rng = Math.random) => pick(movesOn(game.board, missingFrom(game)), rng);
 
 /**
- * Pop named tiles. Returns { game, cleared, points }. Until the round is complete, the new board
- * can always make a missing number: if the tiles left don't, a new tile is chosen so that they do.
+ * Pop a named chain. Returns { game, cleared, points }. Until the round is complete, `stock` makes
+ * sure that the new board can make a missing number.
  */
 export function pop(game, path, { halved = false } = {}, rng = Math.random) {
   const { targets } = game;
   const total = totalOf(game.board, path);
   const target = targets.find((t) => t.value === total);
-  if (!isPick(path) || !target) throw new Error('Those tiles do not pop.');
+  if (!isChain(path) || !target) throw new Error('That chain does not pop.');
   const cleared = clearedBy(path, target);
   const again = game.found.includes(total);
   const points = pointsFor({ target, tiles: path.length, blasted: cleared.size - path.length, again, halved });
@@ -239,15 +267,9 @@ export function pop(game, path, { halved = false } = {}, rng = Math.random) {
     found: again ? game.found : [...game.found, total],
   };
 
-  const { board, fresh } = dropTiles(game.board, cleared, targets, rng);
-  next.board = board;
+  const dropped = dropTiles(game.board, cleared, targets, rng);
   const missing = missingFrom(next);
-  if (missing.length) {
-    plant(board, fresh, [pick(missing, rng).value], rng);
-    if (!movesOn(board, missing).length && !plant(board, fresh, missing.map((t) => t.value), rng)) {
-      next.board = freshBoard(targets, missing, rng);
-    }
-  }
+  next.board = stock(dropped.board, dropped.fresh, targets, missing, rng) ? dropped.board : freshBoard(targets, missing, rng);
   return { game: next, cleared, points };
 }
 
