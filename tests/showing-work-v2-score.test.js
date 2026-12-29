@@ -11,7 +11,9 @@ import { stageOf } from '../site/showing-work-v2/js/build.js';
 import { finished, hasNegative, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from '../site/showing-work-v2/js/record.js';
 import { SKILLS, counts, mistakeIn, percent, pointsFor, pointsText, rateMove, scoreOf, simplifyMistake, sortCalc } from '../site/showing-work-v2/js/score.js';
 import { algebraTable, countText, dayGraph, daysOf, mathHtml, noFilters, numberTable, pickWork, scoresOf, workHtml } from '../site/showing-work-v2/js/report.js';
-import { cleanName, problemsOf, saveProblem } from '../site/showing-work-v2/js/store.js';
+import { MOST_BOARDS, cleanName, loadBoard, problemsOf, saveBoard, saveProblem } from '../site/showing-work-v2/js/store.js';
+import { boardOf, checkOf, lookAt } from '../site/showing-work-v2/js/look.js';
+import { boardRows } from '../site/showing-work-v2/js/view.js';
 
 const line = (L, R) => ({ L, R });
 
@@ -360,4 +362,60 @@ test('simplifying to 5/1 counts as simplest form, and crossing out in the margin
   d.next();
   assert.equal(d.w.phase, 'solved', d.w.msg);
   assert.deepEqual(brief(d.items('number')).at(-1), ['24 \u00f7 3', [], 1]);
+});
+
+/** A browser's storage in memory, with room for so many characters. */
+function memory(room = Infinity) {
+  const all = new Map();
+  const size = () => [...all].reduce((n, [k, v]) => n + k.length + v.length, 0);
+  return {
+    all, getItem: (k) => all.get(k) ?? null, removeItem: (k) => all.delete(k), key: (i) => [...all.keys()][i] ?? null, get length() { return all.size; },
+    setItem(k, v) { const was = all.get(k); all.set(k, v); if (size() > room) { if (was === undefined) all.delete(k); else all.set(k, was); throw new Error('full'); } },
+  };
+}
+const minute = (n) => new Date(Date.UTC(2026, 11, 1, 0, n)).toISOString();
+
+test('a finished board is saved, and shows the same rows again', () => {
+  const eq = { left: [X(1), N(5)], right: [N(12)], solveFor: 'x', text: 'x + 5 = 12', kinds: ['one-step'] };
+  const w = newWork(eq);
+  startMove(w, '-');
+  pickTerm(w, 'L1');
+  setValue(w, 'L1', '5');
+  submitStep(w);
+  setValue(w, 'R0', '5');
+  submitStep(w);
+  cross(w, 'L1t', 'L1u');
+  for (const { id } of sheetsOf(w)) typeAnswer(w, id, '7');
+  submitStep(w);
+  assert.equal(w.phase, 'solved');
+  const problem = finished(newRecord(eq, 'a'), w, minute(1));
+  const storage = memory();
+  assert.ok(saveBoard(problem, boardOf(eq, w), storage));
+  const seen = lookAt(problem, loadBoard(problem, storage));
+  assert.ok(seen.whole);
+  assert.deepEqual(seen.rows, boardRows(w, checkOf(eq, w)));
+  // One that was changed to have HTML in it, or is broken, isn't drawn. Its steps come from the scores.
+  const bad = boardOf(eq, w);
+  for (const board of [null, { eq }, { ...bad, work: { ...bad.work, v: '<img src=x>' } }]) {
+    const old = lookAt(problem, board);
+    assert.equal(old.whole, false);
+    assert.deepEqual(old.rows.map((r) => r.kind), ['head', 'eq', 'head', 'eq']);
+    assert.match(old.rows[0].margin, /12 \u2212 5 = 7/);
+    assert.match(old.rows.at(-1).r, /7/);
+    assert.doesNotMatch(JSON.stringify(old.rows), /<img/);
+  }
+});
+
+test('the oldest boards make room, and scores are never dropped for them', () => {
+  const problem = (n) => ({ id: `p${n}`, at: minute(n), problem: 'x + 3 = 7', items: [] });
+  const board = { work: 'y'.repeat(300) };
+  const kept = (storage, n) => Array.from({ length: n }, (_, i) => i).filter((i) => loadBoard(problem(i), storage));
+  const small = memory(9000);
+  for (let i = 0; i < 60; i++) { assert.ok(saveProblem('maple', problem(i), small)); saveBoard(problem(i), board, small); }
+  assert.equal(problemsOf('maple', small).length, 60);
+  const left = kept(small, 60);
+  assert.ok(left.length > 0 && left.length < 30 && left.at(-1) === 59 && left[0] === 60 - left.length);
+  const big = memory();
+  for (let i = 0; i < MOST_BOARDS + 3; i++) saveBoard(problem(i), {}, big);
+  assert.deepEqual([kept(big, MOST_BOARDS + 3).length, kept(big, 4)], [MOST_BOARDS, [3]]);
 });

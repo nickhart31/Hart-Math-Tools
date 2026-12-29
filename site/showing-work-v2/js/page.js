@@ -1,7 +1,6 @@
 // Showing Work v2: the student solves an equation by picking a move and typing each step on the v4
 // chalkboard. The rules are the first version's (../../showing-work/js/work.js). The board, the helpers
 // and most equation settings are v4 Equation Steps' own files, so changes there reach this page too.
-import { solveSteps } from '../../equation-steps-v4/js/steps.js';
 import { keepSigns, taskFor } from '../../equation-steps-v4/js/coach.js';
 import { drawKey, drawMarks } from '../../equation-steps-v4/js/marks.js';
 import { createBeta } from '../../equation-steps-v4/js/board/beta.js';
@@ -22,7 +21,8 @@ import { allBoxes } from './sums.js';
 import { finished, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
 import { percent, pointsText, scoreOf } from './score.js';
 import { askName } from './student.js';
-import { problemsOf, saveProblem } from './store.js';
+import { boardOf, checkOf, lookAt } from './look.js';
+import { loadBoard, problemsOf, saveBoard, saveProblem } from './store.js';
 import { pickWork, scoresOf } from './report.js';
 import { boardRows, isMinus, sameRows, sheetLines, sideHtml } from './view.js';
 import {
@@ -103,6 +103,8 @@ let misses = 0; // wrong tries on this problem
 let streak = 0; // steps in a row that were right the first time
 let hint = { key: '', level: 0 };
 let record = null; // what is kept of this problem for the scores (record.js)
+let seen = null; // the finished problems there are to look back at, until that changes
+let looking = null; // a finished problem that is on the board to look at (look.js). The work above waits as it is
 let feedback = { text: '', kind: '' }; // what Delta said, shown over the moves while Delta is off
 
 // The columns are sized before the board fits its writing, which it also does when its font arrives.
@@ -120,7 +122,7 @@ const chalk = createChalkboard({
   isWriting: () => settings.write,
   marks: (el, waitFor) => { fitMargins(); drawMarks(el, waitFor); },
   back: $('back'),
-  isDone: () => work?.phase === 'solved',
+  isDone: () => Boolean(looking) || work?.phase === 'solved',
   ink: '.es-expr',
 });
 // The notes beside the steps: closed until the student opens them, and remembered.
@@ -226,22 +228,24 @@ function headHtml(row) {
     const how = row.hinted ? 'With a hint' : row.tries ? `Got it on try ${row.tries + 1}` : 'First try';
     pill = `<span class="v4-picked${row.tries || row.hinted ? ' v4-meh' : ''}">${how}</span>`;
   }
+  const w = looking?.work ?? work;
   const name = row.no ? `step ${row.no}` : row.check ? 'the check' : 'the answer';
-  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${keepSigns(row.title)}${pill}${row.live ? '' : stepPoints(row.plain ? work.lines.length : row.no)}${row.live ? '' : zoomButton(name)}`;
+  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${keepSigns(row.title)}${pill}${row.live ? '' : stepPoints(row.plain ? w.lines.length : row.no)}${row.live ? '' : zoomButton(name)}`;
 }
 
 const PHONE = window.matchMedia('(max-width: 640px)');
 /** Draws the work. writes: whether the chalk writes the rows that are new, or they appear at once. */
 function draw(writes = true) {
   const before = rows;
-  rows = boardRows(work, check);
+  rows = looking?.rows ?? boardRows(work, check);
+  const { left, right, solveFor } = looking ?? { left: sideHtml(eq.left), right: sideHtml(eq.right), solveFor: eq.solveFor };
   crossing.drop();
   chalk.clear();
   chalk.startPart(0);
-  chalk.pin('es-task v4-task', `<span class="v4-no">${problemNo}</span><span>${taskFor(eq).replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
-  chalk.pin('es-l', `<span class="es-expr">${sideHtml(eq.left)}</span>`);
+  chalk.pin('es-task v4-task', `<span class="v4-no">${looking?.no ?? problemNo}</span><span>${(solveFor ? taskFor({ solveFor }) : 'Your work').replace(/(\w)\.$/, '<i class="es-var">$1</i>.')}</span>`);
+  chalk.pin('es-l', `<span class="es-expr">${left}</span>`);
   chalk.pin('es-eq', '=');
-  chalk.pin('es-r', `<span class="es-expr">${sideHtml(eq.right)}</span>`);
+  chalk.pin('es-r', `<span class="es-expr">${right}</span>`);
   rows.forEach((row, i) => {
     const u = i + 1;
     chalk.startPart(row.part);
@@ -353,6 +357,8 @@ function drawChoices() {
 const stepNo = () => work.lines.filter((q) => q.op).length + 1;
 let finishTimer = 0; // until there is nothing left to finish
 function updateControls() {
+  showLooking();
+  if (looking) return;
   const { phase } = work;
   const typing = ['place', 'result'].includes(phase);
   const done = phase === 'solved';
@@ -399,6 +405,7 @@ function updateControls() {
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
+  if (looking) return;
   const main = ['submit', 'review', 'fix'].map($).find((b) => !b.hidden);
   if (main) { main.click(); return; }
   if (work.phase === 'result') { submitWork(); return; }
@@ -427,7 +434,7 @@ function refresh(writes = true) {
 const student = askName({
   dialog: $('who'), button: $('who-open'),
   // Without a username nothing is saved, so there is no report.
-  onName: (name) => { $('report-open').hidden = !name; past = null; if (work) showScore(); },
+  onName: (name) => { $('report-open').hidden = !name; past = seen = null; if (work) { showLooking(); showScore(); } },
   // Someone else has their own problems, so theirs starts new.
   onChange: () => { if (work) newProblem(); },
 });
@@ -437,16 +444,20 @@ let full = false; // whether the browser had no room, which is said once
 /** Saves the problem for the report once it is solved. One that isn't finished is never saved. */
 function keep() {
   const isNew = !record.done;
-  past = null;
+  past = seen = null;
   const problem = finished(record, work, new Date().toISOString());
-  if (!isNew || !problem || !student.name || saveProblem(student.name, problem) || full) return;
+  if (!isNew || !problem || !student.name) return;
+  if (saveProblem(student.name, problem)) { saveBoard(problem, boardOf(eq, work)); return; }
+  if (full) return;
   full = true;
   $('save-note').hidden = false;
 }
 const outOf = ({ points, of }) => `${pointsText(points)} of ${of}`;
+/** The scores of the problem that is on the board. */
+const scores = () => (looking ? { items: looking.problem.items, ...scoreOf(looking.problem.items) } : scoreNow(record, work));
 /** What the finished step with a number earned, for its heading. */
 function stepPoints(no) {
-  const { algebra, number } = scoreOf(scoreNow(record, work).items.filter((q) => q.step === no));
+  const { algebra, number } = scoreOf(scores().items.filter((q) => q.step === no));
   const part = (cls, name, side) => (side.of ? `<span class="sw-pts ${cls}">${name} ${outOf(side)}</span>` : '');
   return part('sw-pts-alg', 'Algebra', algebra) + part('sw-pts-num', 'Number', number);
 }
@@ -466,8 +477,8 @@ function soFar() {
 const PARTS = [['sw-pts-alg', 'Algebra', 'algebra'], ['sw-pts-num', 'Number operations', 'number'], ['sw-pts-all', 'Overall', 'all']];
 /** The score of this problem as it goes, and the three boxes: this problem once it is solved, and until then every problem before it. */
 function showScore() {
-  const now = scoreNow(record, work);
-  const done = Boolean(record.done) && work.phase === 'solved';
+  const now = scores();
+  const done = Boolean(looking) || (Boolean(record.done) && work.phase === 'solved');
   const saved = done ? null : soFar();
   $('score').hidden = done;
   $('score').innerHTML = work.mode === 'end' && !record.done ? 'Your score shows after your work is checked.'
@@ -535,9 +546,9 @@ function wrong(why) {
 function finishIfSolved(why) {
   if (work.phase !== 'solved') return false;
   keep();
-  check = current(work).verdict ? null : solveSteps(eq).find((s) => s.check) ?? null;
+  check = checkOf(eq, work);
   // Once the board has been drawn, so it waits for the chalk.
-  setTimeout(() => { if (work.phase === 'solved') { partyWhenWritten('party'); updateControls(); } });
+  setTimeout(() => { if (work.phase === 'solved' && !looking) { partyWhenWritten('party'); updateControls(); } });
   const other = /You could also write it as .*$/.exec(work.msg)?.[0] ?? '';
   say(`${solvedWords(work, misses)} ${other}`.trim(), why);
   return true;
@@ -886,6 +897,7 @@ pad.addEventListener('click', (e) => {
 
 // ---- Hints ----
 function giveHint() {
+  if (looking) return;
   tray.tuck();
   if (work.phase === 'solved') { say(ALL_DONE, 'You asked for a hint'); return; }
   if (work.phase === 'review') return;
@@ -910,7 +922,7 @@ function waitForPause() {
   clearTimeout(pauseTimer);
   pauseTimer = setTimeout(() => {
     const now = `${problemNo} ${work.lines.length}`;
-    if (work.phase === 'solved' || offered === now || hinted || document.hidden || document.querySelector('dialog[open]')) return;
+    if (looking || work.phase === 'solved' || offered === now || hinted || document.hidden || document.querySelector('dialog[open]')) return;
     offered = now;
     delta.play('wave');
     say(STILL_THERE, 'A quiet minute');
@@ -932,7 +944,7 @@ function startWork() {
   hint = { key: '', level: 0 };
 }
 function newProblem() {
-  past = null;
+  past = looking = seen = null;
   forgetWipe();
   eq = makeEquation(settings, Math.random, eq?.text);
   record = newRecord(eq, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
@@ -986,6 +998,7 @@ for (const input of document.querySelectorAll('input[name="sw-mode"]')) {
   input.addEventListener('change', () => {
     settings.mode = input.value;
     save();
+    looking = null; // back to the work it is about
     setMode(work, settings.mode);
     past = null;
     if (work.phase === 'review') noteReview(record, work);
@@ -996,12 +1009,64 @@ for (const input of document.querySelectorAll('input[name="sw-mode"]')) {
   });
 }
 
+// ---- Looking back at finished problems ----
+// The work that isn't finished stays as it is underneath: nothing here changes it, its scores or what is saved.
+/** The finished problems there are to look at, oldest first. The one that is still on the board is not one to go back to. */
+const finishedOnes = () => (student.name ? problemsOf(student.name) : []).map((p, i, all) => ({ p, no: i + 1, of: all.length })).filter(({ p }) => p.id !== record?.id);
+/** Goes back (-1) or forward (1) from what is on the board. After the newest finished problem comes the student's own work. */
+function turnTo(by) {
+  const list = finishedOnes();
+  const from = looking ? list.findIndex(({ p }) => p.id === looking.problem.id) : list.length;
+  const to = list[from + by];
+  if (!to && by < 0) return;
+  chalk.finishWriting();
+  clearTimeout(partyTimer);
+  party = '';
+  tray.tuck();
+  delta.hideBubble();
+  looking = to ? { ...lookAt(to.p, loadBoard(to.p)), no: to.no, of: to.of } : null;
+  chalk.reset();
+  rows = [];
+  if (looking) {
+    draw(false);
+    updateControls();
+    // From its first step, also once the board has its new size.
+    const top = () => { if (looking) $('scroll').scrollTop = 0; };
+    top();
+    afterResize(top);
+  } else refresh(false);
+  if (looking) (by < 0 && !$('before').disabled ? $('before') : $('after')).focus({ preventScroll: true });
+}
+/** The two buttons, and what is put away while a finished problem is on the board. */
+function showLooking() {
+  seen ??= finishedOnes();
+  const on = Boolean(looking);
+  $('before').disabled = !seen.length || (on && looking.problem.id === seen[0].p.id);
+  $('after').disabled = !on;
+  const newest = on && looking.problem.id === seen.at(-1)?.p.id;
+  $('after').querySelector('span').textContent = newest ? 'My problem' : 'Forward';
+  $('look-note').hidden = !on || looking.whole;
+  for (const id of ['hide', 'new']) $(id).hidden = on;
+  $('unwipe').hidden = on || !wiped;
+  if (!on) return;
+  const day = new Date(looking.problem.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  $('count').textContent = `Finished problem ${looking.no} of ${looking.of}, ${day}`;
+  for (const id of ['hint', 'finish', 'undo', 'moves', 'choices', 'pad', 'submit', 'review', 'fix', 'feedback']) $(id).hidden = true;
+  $('chalk').disabled = $('eraser').disabled = true;
+  clearTimeout(finishTimer);
+  delta.offerHint(false);
+  beta.think('');
+  showScore();
+}
+$('before').addEventListener('click', () => turnTo(-1));
+$('after').addEventListener('click', () => turnTo(1));
+
 // ---- On paper ----
 window.addEventListener('beforeprint', () => {
   chalk.finishWriting();
-  const { steps, first, hints } = tally(work);
+  const { steps, first, hints } = tally(looking?.work ?? work);
   $('paper-name').textContent = student.name;
-  $('paper-tally').textContent = !steps || work.mode === 'end' ? '' : `${first} of ${steps} steps right the first time${hints ? `, ${hints} with a hint` : ''}`;
+  $('paper-tally').textContent = !steps || (looking?.work ?? work).mode === 'end' ? '' : `${first} of ${steps} steps right the first time${hints ? `, ${hints} with a hint` : ''}`;
 });
 $('print').addEventListener('click', () => window.print());
 

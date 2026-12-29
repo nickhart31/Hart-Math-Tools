@@ -26,7 +26,37 @@ export function saveProblem(name, problem, storage = globalThis.localStorage) {
   const key = nameKey(name);
   const problems = (all[key]?.problems ?? []).filter((p) => p.id !== problem.id);
   all[key] = { name: all[key]?.name ?? cleanName(name), problems: [...problems, problem] };
-  try { storage.setItem(KEY, JSON.stringify(all)); return true; } catch { return false; }
+  return put(KEY, JSON.stringify(all), storage);
+}
+
+// ---- The boards, to look back at ----
+// A board has a key of its own, with when its problem was solved, so the oldest come first in order. Only the newest
+// are kept: that leaves room for the scores, and for the other tools on this site, which share it.
+const BOARD = 'sw2-board ';
+export const MOST_BOARDS = 500;
+const boardKey = ({ at, id }) => `${BOARD}${at} ${id}`;
+const boardKeys = (storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key) => key?.startsWith(BOARD)).sort();
+/** Saves something, and makes room for it by dropping the oldest boards when the browser has none left. */
+function put(key, value, storage) {
+  for (;;) {
+    try { storage.setItem(key, value); return true; } catch {
+      try {
+        const old = boardKeys(storage).filter((k) => k !== key).slice(0, 10);
+        if (!old.length) return false;
+        for (const k of old) storage.removeItem(k);
+      } catch { return false; }
+    }
+  }
+}
+/** Saves the board of a problem that was solved (boardOf in look.js). */
+export function saveBoard(problem, board, storage = globalThis.localStorage) {
+  if (!put(boardKey(problem), JSON.stringify(board), storage)) return false;
+  for (const key of boardKeys(storage).slice(0, -MOST_BOARDS)) storage.removeItem(key);
+  return true;
+}
+/** The board of a saved problem, or null when it isn't there any more, or never was. */
+export function loadBoard(problem, storage = globalThis.localStorage) {
+  try { return JSON.parse(storage.getItem(boardKey(problem))); } catch { return null; }
 }
 export function rememberName(name, storage = globalThis.localStorage) {
   try { storage.setItem(LAST, cleanName(name)); } catch { /* private mode */ }
