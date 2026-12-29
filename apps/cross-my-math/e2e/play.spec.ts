@@ -400,6 +400,24 @@ test('a line that does not add up is marked, and stays spoiled once mended', asy
   await expect(page.locator('[data-look="clean"]')).toHaveCount(8 - badLines.length);
 });
 
+test('a line turns green when it is filled and true, and goes back when a tile leaves', async ({page}) => {
+  await open(page);
+  const {puzzle, solution} = board(1);
+  const line = linesOf(puzzle, 0)[0];
+  const blanks = puzzle.blanks.flatMap(([row], blank) => (row === line ? [blank] : []));
+  const green = page.locator('.square--true');
+  await expect(green).toHaveCount(0);
+  for (const blank of blanks) { await dragToBlank(page, solution[blank]!, blank); }
+  await expect(page.locator(`[data-line="${line}"]`)).toHaveAttribute('data-look', 'clean');
+  await expect(green).toHaveCount(7);
+  await expect(page.locator('.tile--true')).toHaveCount(blanks.length);
+  await page.waitForTimeout(450);
+  await page.screenshot({path: 'test-results/green-line.png'});
+  await page.getByRole('button', {name: 'Undo'}).click();
+  await expect(green).toHaveCount(0);
+  await expect(page.locator('.tile--true')).toHaveCount(0);
+});
+
 test('a hint sends back clashing tiles, places one, and adds time', async ({page}) => {
   await open(page);
   const {solution} = board(1);

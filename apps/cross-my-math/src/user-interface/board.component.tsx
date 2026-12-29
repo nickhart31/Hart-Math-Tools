@@ -6,7 +6,7 @@ import './board.component.css';
 import CleanMark from './clean-mark.component';
 import {ILayout, squareCentre, TILE, tileSpot} from './layout';
 import {FRUIT_NAME, fruitWorth} from './fruit';
-import {STUD_TIP, StudLook} from './studs';
+import {isTrue, STUD_TIP, StudLook} from './studs';
 import {tip} from './tooltip';
 
 const MOD_NAME = {sq: 'squared', cube: 'cubed', root: 'square root'};
@@ -102,15 +102,17 @@ function Board({puzzle, fruits, layout, looks, open, target}: IProps) {
       const line = row % 2 ? 4 + j : i;
       const op = row % 2 ? puzzle.colOps[j][i] : puzzle.rowOps[i][j];
       return (
-        <div key={k} className={`square op ${looks[line] === 'bad' ? 'op--bad' : ''}`} style={style}>
+        <div key={k} className={`square op ${looks[line] === 'bad' ? 'op--bad' : isTrue(looks[line]) ? 'square--true' : ''}`} style={style}>
           {SYMBOLS[op]}
         </div>
       );
     }
     const value = puzzle.givens[i][j];
     const mod = puzzle.mods[i][j];
+    // a number is green if either of its lines is true
+    const green = isTrue(looks[i]) || isTrue(looks[4 + j]) ? 'square--true' : '';
     if (value !== null) {
-      return <div key={k} className='square given' style={style}><Printed value={value} mod={mod}/></div>;
+      return <div key={k} className={`square given ${green}`} style={style}><Printed value={value} mod={mod}/></div>;
     }
     const blank = puzzle.blanks.findIndex(([a, b]) => a === i && b === j);
     const fruit = fruits[blank];
@@ -122,7 +124,7 @@ function Board({puzzle, fruits, layout, looks, open, target}: IProps) {
     return (
       <div
         key={k}
-        className={`square well ${
+        className={`square well ${green} ${
           open?.includes(blank) ? 'well--open' : ''} ${target === blank ? 'well--target' : ''}`}
         style={style} role='img' aria-label={name} {...about}
       >

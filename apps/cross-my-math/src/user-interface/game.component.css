@@ -111,6 +111,13 @@
 
 @keyframes mystery-flip { from { transform: rotateY(-90deg); } }
 
+.tile--true .tile-face {
+  --tile-side: #4f9a45;
+  --tile-edge: #2f6a2a;
+  background: linear-gradient(150deg, rgb(205 242 188 / 0.86), rgb(142 212 126 / 0.8)), var(--grain), #8fd07f;
+}
+.tile--true .tile-face--mystery { background: linear-gradient(150deg, rgb(52 116 56 / 0.84), rgb(34 84 40 / 0.84)), var(--grain), #2f6a2a; }
+
 .tile--held { z-index: 5; cursor: grabbing; transition: none; }
 
 .tile--held .tile-face {

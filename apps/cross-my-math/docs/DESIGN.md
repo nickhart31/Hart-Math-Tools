@@ -34,6 +34,7 @@ A polished version of Nick Hart's [Math Crossword](https://nickhart31.github.io/
   - plain wood: solved after a mistake
   - red with ≠: invalid now
   - Tooltips: "Clean so far", "Was wrong once", "The math works out!" or "Oops, check your math!". Only a line solved clean adds a "Clean" badge, with the same ticked gold star as its stud. The scorecard's line for clean equations has that star too.
+- **Green squares** (Hart Math Tools only): every square and tile of a line that is filled and true turns green, by any solution. A number in a true line and an invalid one is green, and the invalid line's signs are red.
 - **Hints** (`src/engine/hint.ts`):
   1. Find every solution. Boards nearly always have one, and sometimes two (at most two in 800 random boards), so there is no single "right place" to assume.
   2. Head for the solution that keeps the most tiles already placed.
