@@ -413,6 +413,7 @@ export default function Game({
               const at = held ? drag.at : homeOf(tile);
               const scale = held ? 1.14 : blank < 0 ? layout.slotSize / layout.cell : blanks[blank].scale;
               const wrong = blank >= 0 && linesOf(puzzle, blank).some((line) => states[line] === 'bad');
+              const right = blank >= 0 && linesOf(puzzle, blank).some((line) => states[line] === 'ok');
               const wave = blank >= 0 ? puzzle.blanks[blank][0] * 2 + puzzle.blanks[blank][1] * 2 : 0;
               const pinned = blank >= 0 && game.pinned.includes(blank);
               const isMystery = value === MYSTERY;
@@ -421,6 +422,7 @@ export default function Game({
                   key={tile} data-tile={tile} role='img' aria-label={isMystery ? mysteryLabel : `Tile ${value}`}
                   className={[
                     'tile', held && 'tile--held', !held && blank >= 0 && 'tile--placed', !held && wrong && 'tile--wrong',
+                    !held && right && 'tile--true',
                     pinned && 'tile--pinned', solved && 'tile--solved', allDealt && onlyMove?.tile === tile && 'tile--wanted',
                   ].filter(Boolean).join(' ')}
                   style={{

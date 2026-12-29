@@ -15,6 +15,9 @@ export const STUD_TIP: Record<StudLook, string> = {
   bad: 'Oops, check your math!',
 };
 
+/** Whether the line is filled and true, so its squares are green. */
+export const isTrue = (look: StudLook) => look === 'clean' || look === 'mended';
+
 export function studLook(state: LineState, spoiled: boolean): StudLook {
   if (state === 'open') { return spoiled ? 'cracked' : 'open'; }
   if (state === 'bad') { return 'bad'; }

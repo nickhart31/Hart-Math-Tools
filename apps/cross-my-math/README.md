@@ -4,7 +4,8 @@ This is the source of [Cross My Math](https://github.com/JESShEart/math-crosswor
 from commit `941ab16` (version 1.1.0) into Hart Math Tools. The site's deploy builds it into
 `site/cross-my-math/`.
 
-Changed from Jesse's copy: an "All tools" link on the title screen, and the build settings in `vite.config.ts`.
+Changed from Jesse's copy: an "All tools" link on the title screen, green squares on every filled and true
+row or column, and the build settings in `vite.config.ts`.
 
 A single-player number puzzle: part Scrabble, part solitaire, part sudoku. Drag wooden number tiles onto the board so that every row and column is a true equation.
 
