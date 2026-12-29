@@ -18,6 +18,7 @@ site/                 everything that gets published
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
   ghost-hop/          the Ghost Hop game (see below)
+  imposter-numbers/   the Imposter Numbers game (see below)
   math-crossword/     the Math Crossword puzzle (see below)
   cross-my-math/      Cross My Math, built by the deploy (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
@@ -145,6 +146,30 @@ ghost-hop/
 - Numbers are whole counts of 1/den, so fractions are exact. To add a level, add it to `levels.js`.
 - Three stars with no misses, two with one or two, then one. An erased ghost counts as a miss; hints don't.
   Stars, the character and the sound switch are saved in localStorage (`gh-progress`).
+
+## Imposter Numbers
+
+`site/imposter-numbers/` is a party where every number has a partner except one. All the pairs in a room make
+the same total (or product), but the student isn't told what it is. They pair guests up or go straight to
+accusing one. The five imposters they catch are the guests of the last room, where the one without a partner
+is the mastermind.
+
+```
+imposter-numbers/
+  index.html          the game
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/game.js          no DOM, unit tested: the levels, making a case, the one-imposter check
+  js/guests.js        draws the guests (their costumes are random, so never a clue)
+  js/page.js          pairing, accusing, hints, moving from room to room (uses ../characters/js)
+```
+
+- Adding and Multiplying, each Easy (5 numbers in a room), Medium (7) and Hard (9). The number ranges are
+  in `MODES`.
+- A case is made backwards: the last room first, then a room for each of its numbers. A room is only used if
+  exactly one number could be the imposter (`suspects`).
+- A wrong guess shows two pairs that wouldn't match if that number left. Three stars with no wrong guesses in
+  the case, two with one or two, then one. Hints don't count. The best stars are saved in localStorage
+  (`in-progress`).
 
 ## Math Crossword
 
