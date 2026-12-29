@@ -1,0 +1,168 @@
+/*
+ * The music button, in the stage's top right corner above every screen.
+ * It sits above every overlay too (the deck viewer, the credits, the battle's
+ * victory and defeat screen, all at z-index 50 to 70), and useModal keeps it
+ * out of what an overlay makes inert, so the music can always be changed.
+ */
+.music-control {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 80;
+}
+
+/*
+ * In battle the button lines up with the turn counter on the 44px top bar,
+ * which leaves it room on its right, so it stays clear of the enemies' status.
+ */
+.stage:has(.battlefield) .music-control {
+  top: 2px;
+}
+
+.stage:has(.battlefield) .music-toggle {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}
+
+/* the round shape, hover, press and focus come from GameButton's icon variant */
+
+.music-control-muted .music-toggle {
+  color: rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/*
+ * The volume slider drops down below the button while the button is hovered or
+ * keyboard-focused, without moving anything else. It sits on the same dark
+ * glass plate as the battle's other panels. The panel's box starts right at the
+ * button's bottom edge, with the gap as padding, so the pointer never leaves the
+ * control on its way down to the slider.
+ */
+.music-volume-panel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  padding-top: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -8px);
+  transition: opacity 150ms ease, transform 150ms ease, visibility 0s linear 150ms;
+}
+
+.music-volume-plate {
+  position: relative;
+  width: 44px;
+  height: 150px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(10, 16, 24, 0.82);
+}
+
+.music-control:hover .music-volume-panel,
+.music-control:has(:focus-visible) .music-volume-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 150ms ease, transform 150ms ease, visibility 0s;
+}
+
+/*
+ * A plain horizontal range turned on its side, so it looks the same in every
+ * browser: loudest at the top. The track is exactly as long as the thumb can
+ * travel plus the thumb itself, so the thumb reaches both rounded ends, and
+ * the yellow fill (--level, 0 to 1, set by the component) stops at its centre.
+ */
+.music-volume {
+  --thumb: 18px;
+  --length: 124px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--length);
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.music-volume:focus {
+  outline: none;
+}
+
+.music-volume::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    #fdd835 calc(var(--thumb) / 2 + var(--level) * (var(--length) - var(--thumb))),
+    rgba(255, 255, 255, 0.25) 0
+  );
+}
+
+.music-volume::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    #fdd835 calc(var(--thumb) / 2 + var(--level) * (var(--length) - var(--thumb))),
+    rgba(255, 255, 255, 0.25) 0
+  );
+}
+
+.music-volume::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
+  border: 2px solid rgba(10, 16, 24, 0.9);
+  border-radius: 50%;
+  background: #fdd835;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.music-volume::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid rgba(10, 16, 24, 0.9);
+  border-radius: 50%;
+  background: #fdd835;
+}
+
+/* a quiet glow on the thumb for keyboard focus, instead of a ring round the panel */
+.music-volume:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(253, 216, 53, 0.45);
+}
+
+.music-volume:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px rgba(253, 216, 53, 0.45);
+}
+
+.music-control-muted .music-volume {
+  filter: grayscale(1) brightness(0.8);
+}
+
+/*
+ * Without motion the panel still waits a moment before it hides. Tabbing from
+ * the button to the slider blurs the button a frame before the slider takes
+ * focus, and a panel that hid at once in between would take the slider's
+ * focus with it, dropping keyboard focus back to the page.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .music-volume-panel {
+    transform: translate(-50%, 0);
+    transition: visibility 0s linear 150ms;
+  }
+
+  .music-control:hover .music-volume-panel,
+  .music-control:has(:focus-visible) .music-volume-panel {
+    transform: translate(-50%, 0);
+    transition: none;
+  }
+}

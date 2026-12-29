@@ -1,0 +1,262 @@
+/*
+ * The bounty board: the tavern's notice board, with a wanted poster pinned up
+ * for every bounty. Buttons use the tavern's wood skin and lamplight focus ring.
+ */
+.run-panel.bounty-board-screen {
+  background: #1a0f08 url('./backgrounds/bounty-board.webp') no-repeat center / cover;
+}
+
+.bounty-board-screen .run-status {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  gap: 28px;
+  padding: 4px 20px;
+  border-radius: 12px;
+  font-size: 22px;
+  background: rgba(28, 17, 9, 0.86);
+  border: 1px solid rgba(255, 214, 150, 0.35);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  color: #fbe9c6;
+}
+
+/*
+ * The screen's title is a wooden sign hanging on chains from the top of the
+ * screen, behind the status bar, over the board's top rail.
+ */
+.run-panel.bounty-board-screen h1.bounty-board-sign {
+  position: absolute;
+  /* the chains run off the top of the screen, which lifts the plank clear of a hovered poster */
+  top: -16px;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  line-height: 0;
+}
+
+.bounty-board-sign img {
+  width: 340px;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+  user-select: none;
+}
+
+/* the status bar stays in front of the sign's chains */
+.bounty-board-screen .run-status {
+  z-index: 1;
+}
+
+/* once a bounty is cleared: how much harder foes fight now, quieter than the note below it */
+.bounty-board-danger {
+  margin: 22px auto 0;
+  max-width: 1000px;
+  font-size: 16px;
+  font-style: italic;
+  color: #f0c890;
+  text-align: center;
+  text-shadow: 0 2px 4px black;
+}
+
+/* a note under the posters, such as what the last bounty paid */
+.run-panel.bounty-board-screen .run-message {
+  margin: 26px auto 0;
+  max-width: 1000px;
+  font-size: 22px;
+  text-shadow: 0 2px 4px black;
+}
+
+.bounty-board {
+  display: flex;
+  justify-content: center;
+  gap: 56px;
+  /* clear of the hanging sign */
+  margin: 186px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* each poster hangs a little crooked, each its own way */
+.bounty-board li:nth-child(3n + 1) { --tilt: -2.5deg; }
+.bounty-board li:nth-child(3n + 2) { --tilt: 1.5deg; }
+.bounty-board li:nth-child(3n + 3) { --tilt: -1deg; }
+
+/* a sheet of old parchment, pinned at the top */
+.bounty-poster {
+  --focus-ring-color: #ffcc80;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 290px;
+  height: 500px;
+  box-sizing: border-box;
+  padding: 26px 20px 20px;
+  border: none;
+  border-radius: 4px 6px 3px 5px;
+  background:
+    radial-gradient(ellipse at center, rgba(255, 248, 225, 0.6), rgba(255, 248, 225, 0) 70%),
+    linear-gradient(170deg, #ecd9ad, #dcc08a 60%, #c9a86b);
+  box-shadow: inset 0 0 26px rgba(120, 76, 30, 0.45), 0 10px 18px rgba(0, 0, 0, 0.55);
+  color: #3e2410;
+  font-size: 20px;
+  cursor: pointer;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 140ms, box-shadow 140ms;
+}
+
+.bounty-poster:hover:not(:disabled) {
+  transform: rotate(0deg) translateY(-6px) scale(1.03);
+  box-shadow: inset 0 0 26px rgba(120, 76, 30, 0.45), 0 16px 26px rgba(0, 0, 0, 0.6), 0 0 22px rgba(255, 204, 128, 0.55);
+}
+
+.bounty-poster:active:not(:disabled) {
+  transform: rotate(0deg) translateY(-2px) scale(1.01);
+  filter: brightness(0.94);
+}
+
+/* the iron nail that holds it up */
+.bounty-poster-nail {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #9e9e9e, #424242 60%, #212121);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+
+.bounty-poster-wanted {
+  font-family: var(--font-display);
+  font-size: 42px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #5d2a0f;
+}
+
+.bounty-poster .boss-portrait {
+  --portrait-size: 150px;
+}
+
+.bounty-poster-hint {
+  min-height: 2.6em;
+  font-style: italic;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.bounty-poster-reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: auto;
+  font-weight: bold;
+}
+
+.bounty-poster-reward > span:first-child {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.bounty-poster-reward .gold-amount {
+  font-size: 30px;
+  color: #6d4c00;
+}
+
+/* a cleared bounty stays up, faded, crossed out and stamped */
+.bounty-poster-cleared {
+  cursor: default;
+  filter: sepia(0.35) brightness(0.82);
+}
+
+.bounty-poster-stamp {
+  position: absolute;
+  bottom: 120px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border: 4px solid #c62828;
+  border-radius: 8px;
+  color: #c62828;
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transform: translateX(-50%) rotate(-12deg);
+  background: rgba(255, 236, 200, 0.4);
+}
+
+.run-panel.bounty-board-screen h2 {
+  margin-top: 30px;
+  color: #f6e7c4;
+}
+
+/* every bounty cleared: a word on the win under the posters, and the way on into endless mode */
+.bounty-board-won {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 22px auto 0;
+  max-width: 1000px;
+  font-size: 22px;
+  text-shadow: 0 2px 4px black;
+}
+
+.bounty-board-won p {
+  margin: 0;
+}
+
+.run-panel.bounty-board-screen .bounty-board-won .run-message {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* what going on means, quieter than the win */
+.bounty-board-won .bounty-board-won-note {
+  font-size: 16px;
+  font-style: italic;
+  color: #f0c890;
+}
+
+/*
+ * Endless mode swaps a cleared board for a new one (see boardRefill.ts, whose timings these match):
+ * each poster is torn off its nail and falls away in turn, then each new one is slammed onto the
+ * board in turn. With reduced motion the new board just appears.
+ */
+.bounty-board-tearing li {
+  animation: bounty-poster-tear 450ms ease-in calc(var(--order, 0) * 220ms) both;
+}
+
+.bounty-board-landing li {
+  animation: bounty-poster-land 380ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--order, 0) * 260ms) both;
+}
+
+/* a jerk as the paper catches on the nail, then it rips free and drops */
+@keyframes bounty-poster-tear {
+  0% { transform: none; opacity: 1; }
+  25% { transform: translateY(6px) rotate(-3deg); opacity: 1; }
+  100% { transform: translateY(160px) rotate(16deg); opacity: 0; }
+}
+
+/* thrown at the board from in front of it, hitting at three quarters, then settling */
+@keyframes bounty-poster-land {
+  0% { transform: scale(1.35) translateY(-30px); opacity: 0; }
+  75% { transform: scale(0.97); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bounty-board-tearing li,
+  .bounty-board-landing li {
+    animation: none;
+  }
+}

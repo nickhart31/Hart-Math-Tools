@@ -1,0 +1,44 @@
+/* The battle's top bar title: the fight's name, then small tags for its kind, stage and difficulty. */
+.encounter-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.encounter-name {
+  margin-right: 4px;
+}
+
+.encounter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(10, 16, 24, 0.7);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #e4e0d6;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.encounter-tag-elite {
+  border-color: rgba(230, 110, 90, 0.7);
+  color: #f2a596;
+}
+
+.encounter-tag-boss {
+  border-color: rgba(230, 180, 70, 0.75);
+  color: #f3cf7a;
+}
+
+/* the extra toughness from bounties cleared, in the warm tone of the board's danger note */
+.encounter-tag-danger {
+  border-color: rgba(240, 150, 80, 0.7);
+  background: rgba(60, 20, 8, 0.75);
+  color: #f0c890;
+}

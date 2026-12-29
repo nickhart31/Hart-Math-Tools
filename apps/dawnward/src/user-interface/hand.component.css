@@ -1,0 +1,36 @@
+/* centered in the space right of the control panel */
+.hand-container {
+  position: absolute;
+  left: 340px;
+  right: 250px;
+  bottom: 20px;
+  height: 220px;
+  display: flex;
+  justify-content: center;
+}
+
+.hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  max-width: 1200px;
+}
+
+.card-container {
+  position: relative;
+  flex: 0 0 auto;
+  transition: margin 200ms, filter 150ms;
+}
+
+.card-container:hover {
+  z-index: 5;
+}
+
+/* while the last card is still resolving, the hand dims a little and can't be picked up */
+.hand-resolving .card-container {
+  filter: brightness(0.7);
+}
+
+.hand-resolving .card {
+  cursor: default;
+}

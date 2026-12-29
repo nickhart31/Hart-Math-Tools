@@ -1,0 +1,124 @@
+/*
+ * Weather over a battle's background (see BACKGROUND_WEATHER in data/Backgrounds.ts): rain,
+ * light snow or a sandstorm, drawn above the picture and behind the fighters and cards. Each layer is a
+ * repeating tile of streaks or flakes that slides down by exactly one tile and starts again,
+ * so the loop never shows a seam. Only transforms and opacity move, so phones keep up.
+ */
+.weather {
+  position: absolute;
+  /* reaches past the battlefield, so the slant of the rain never shows a bare corner */
+  inset: -200px;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  animation: weather-arrive 2s ease-out both;
+}
+
+.weather-layer {
+  position: absolute;
+  /* one tile taller than the area, so sliding down a whole tile never uncovers the top */
+  inset: calc(-1 * var(--tile)) 0 0;
+  background-repeat: repeat;
+  background-size: var(--tile) var(--tile);
+  will-change: transform;
+  animation: weather-fall var(--fall) linear infinite;
+}
+
+/* rain slants in from the left, and the sky behind it greys a little */
+.weather-rain {
+  transform: rotate(12deg);
+  background: linear-gradient(rgba(70, 82, 95, 0.28), rgba(70, 82, 95, 0.12) 60%, transparent);
+}
+
+.weather-rain .weather-near {
+  --tile: 320px;
+  --fall: 0.55s;
+  background-image: url('./weather/rain-near.svg');
+}
+
+.weather-rain .weather-far {
+  --tile: 200px;
+  --fall: 0.8s;
+  background-image: url('./weather/rain-far.svg');
+}
+
+/* light snow drifts down slowly, swaying from side to side */
+.weather-snow .weather-near {
+  --tile: 320px;
+  --fall: 9s;
+  background-image: url('./weather/snow-near.svg');
+}
+
+.weather-snow .weather-far {
+  --tile: 200px;
+  --fall: 12s;
+  background-image: url('./weather/snow-far.svg');
+}
+
+.weather-snow .weather-drift {
+  position: absolute;
+  inset: 0;
+  animation: weather-drift 7s ease-in-out infinite alternate;
+}
+
+.weather-snow .weather-drift + .weather-drift {
+  animation-duration: 9s;
+  animation-direction: alternate-reverse;
+}
+
+/* a sandstorm blows in from the right: streaks and grains of sand slide across, under a dusty haze */
+.weather-sandstorm {
+  background: linear-gradient(rgba(196, 160, 100, 0.34), rgba(196, 160, 100, 0.18) 70%, rgba(196, 160, 100, 0.1));
+}
+
+.weather-sandstorm .weather-layer {
+  /* one tile wider than the area, so sliding left a whole tile never uncovers the right edge */
+  inset: 0 calc(-1 * var(--tile)) 0 0;
+  animation-name: weather-blow;
+}
+
+.weather-sandstorm .weather-near {
+  --tile: 320px;
+  --fall: 0.9s;
+  background-image: url('./weather/sand-near.svg');
+}
+
+.weather-sandstorm .weather-far {
+  --tile: 200px;
+  --fall: 1.6s;
+  background-image: url('./weather/sand-far.svg');
+}
+
+@keyframes weather-blow {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-1 * var(--tile))); }
+}
+
+@keyframes weather-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--tile)); }
+}
+
+@keyframes weather-drift {
+  from { transform: translateX(-24px); }
+  to { transform: translateX(24px); }
+}
+
+/* the weather sets in as the battle opens, rather than being there already */
+@keyframes weather-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* the weather holds still: a quiet picture of it, with nothing moving */
+@media (prefers-reduced-motion: reduce) {
+  .weather,
+  .weather-layer,
+  .weather-snow .weather-drift {
+    animation: none;
+  }
+
+  .weather-rain .weather-layer {
+    opacity: 0.6;
+  }
+}

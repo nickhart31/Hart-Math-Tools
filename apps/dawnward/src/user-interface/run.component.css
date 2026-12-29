@@ -1,0 +1,373 @@
+.run {
+  width: 1600px;
+  height: 900px;
+  color: white;
+}
+
+.run-panel {
+  position: relative;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+  background: #1a0f08 url('./backgrounds/tavern.webp') no-repeat center / cover;
+}
+
+/*
+ * A screen between fights shows a place behind it, softly blurred and dimmed so
+ * the cards and buttons in front stay easy to read: the battle just won behind
+ * the card reward, the tavern by default. The picture sits on its own layer so
+ * the blur doesn't touch the content, and overhangs the edges so the blur
+ * doesn't fade them out.
+ *
+ * The panel must not start its own stacking context (no isolation, z-index or
+ * transform): the deck viewer opens inside it, and has to stack against the
+ * whole stage so it covers the music button in the corner. Without one, the
+ * picture's z-index of -1 puts it just above the stage's own background, and
+ * the panel has no background of its own to hide it.
+ */
+.run-panel.run-backdrop {
+  overflow: hidden;
+  background: none;
+}
+
+.run-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  background: var(--backdrop, url('./backgrounds/tavern.webp')) no-repeat center / cover, #1a0f08;
+  filter: blur(var(--backdrop-blur, 6px)) brightness(var(--backdrop-dim, 0.5)) saturate(0.85);
+}
+
+.run-backdrop.run-lost {
+  --backdrop-dim: 0.35;
+}
+
+/* how an endless run measures up to the hero's best */
+.run-lost .run-lost-best {
+  font-size: 22px;
+  color: #ffcc80;
+}
+
+/* screen titles are in the display font, like the title screen and the map */
+.run-panel > h1,
+.run-panel > h2 {
+  font-family: var(--font-display);
+}
+
+.run-panel h1 {
+  font-size: 64px;
+  margin: 200px 0 24px;
+  text-shadow: 0 2px 6px black;
+}
+
+.run-panel h2 {
+  font-size: 34px;
+  margin: 8px 0 12px;
+  text-shadow: 0 2px 4px black;
+}
+
+/*
+ * A screen's heading gets room to breathe: right under the status bar it sits as
+ * far down as the reward screen's gold line, and under that line a little less.
+ */
+.run-panel > h2 {
+  margin-top: 20px;
+}
+
+.run-panel > .run-status + h2 {
+  margin-top: 28px;
+}
+
+.run-panel p {
+  font-size: 26px;
+}
+
+.run-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 36px;
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.run-panel .reward-gold {
+  margin: 28px 0 0;
+  font-weight: bold;
+  text-shadow: 0 2px 4px black;
+}
+
+.run-message {
+  color: #fff59d;
+  margin: 0 0 8px;
+}
+
+.map-legend {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 12px;
+  font-size: 20px;
+}
+
+.reward-choices {
+  display: flex;
+  justify-content: center;
+  gap: 130px;
+  margin: 110px 0 60px;
+}
+
+.run-panel .skip,
+.run-end-buttons {
+  margin-top: 40px;
+}
+
+/* the status bar's text is bold, and so is the card count on its button */
+.run-deck-button {
+  font-weight: inherit;
+}
+
+.run-deck-button-hint {
+  font-size: 18px;
+  font-weight: normal;
+  color: #cfd8dc;
+}
+
+/* the camp shows clearly, with its campfire in the middle, and the choices sit below the fire */
+.run-backdrop.run-rest-screen {
+  --backdrop-blur: 1px;
+  --backdrop-dim: 0.8;
+  display: flex;
+  flex-direction: column;
+}
+
+.rest-choices {
+  display: flex;
+  justify-content: center;
+  gap: 80px;
+  margin-top: auto;
+  margin-bottom: 24px;
+}
+
+.rest-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 360px;
+  padding: 32px 24px;
+  border: 3px solid white;
+  border-radius: 14px;
+  background: rgba(20, 28, 34, 0.9);
+  color: white;
+  font-size: 22px;
+}
+
+.rest-choice .icon {
+  font-size: 64px;
+}
+
+.rest-choice strong {
+  font-size: 34px;
+}
+
+.rest-choice:hover:not(:disabled) {
+  box-shadow: var(--hover-glow);
+  transform: translateY(-4px);
+}
+
+.rest-choice:disabled {
+  border-style: dashed;
+  color: #bdbdbd;
+}
+
+.deck-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 12px 24px;
+  border: 3px solid white;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.run-panel .deck-full p {
+  margin: 0;
+  font-size: 24px;
+  text-align: left;
+}
+
+
+.reward-choices-full {
+  margin-top: 70px;
+}
+
+/* a full deck can't take a card: the rewards fade and stop lifting on hover */
+.reward-choices-full .reward-card {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.reward-choices-full .reward-card:hover {
+  transform: scale(1.4);
+}
+
+.reward-choices-full .reward-card .card {
+  cursor: default;
+}
+
+.run-end-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.run-hero-name {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/*
+ * The map screen: a parchment scroll on a desk. The map is inked onto the
+ * parchment; the run's status and the legend sit in dark plaques on the wood.
+ */
+.run-map-screen {
+  padding: 0;
+  background: url('./backgrounds/map-parchment.webp') no-repeat center / cover;
+}
+
+/* centre of the flat part of the parchment, a little right of the stage centre */
+.run-map-screen {
+  --parchment-center: 812px;
+}
+
+.run-map-screen .run-status,
+.run-map-screen .map-legend {
+  position: absolute;
+  left: var(--parchment-center);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 4px 20px;
+  border-radius: 12px;
+  background: rgba(28, 17, 9, 0.86);
+  border: 1px solid rgba(255, 214, 150, 0.35);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  color: #fbe9c6;
+}
+
+.run-map-screen .run-status {
+  top: 6px;
+  gap: 28px;
+  font-size: 22px;
+}
+
+.run-map-screen .run-deck-button {
+  border-color: rgba(251, 233, 198, 0.8);
+  color: inherit;
+}
+
+.run-map-screen .map-legend {
+  bottom: 8px;
+  margin: 0;
+  font-size: 18px;
+}
+
+/* the legend's icons keep their map colours, brightened for the dark plaque */
+.run-map-screen .map-legend .node-icon-elite { color: #ff8a80; }
+.run-map-screen .map-legend .node-icon-rest { color: #ffb74d; }
+.run-map-screen .map-legend .node-icon-shop { color: #a5d6a7; }
+.run-map-screen .map-legend .node-icon-boss { color: #ffd54f; }
+
+.run-map-screen > h2 {
+  position: absolute;
+  top: 70px;
+  left: var(--parchment-center);
+  transform: translateX(-50%);
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 34px;
+  color: #3b2210;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.6);
+}
+
+.run-map-screen > .run-message {
+  position: absolute;
+  top: 114px;
+  left: var(--parchment-center);
+  transform: translateX(-50%);
+  margin: 0;
+  white-space: nowrap;
+  font-size: 20px;
+  font-weight: bold;
+  color: #7a1d12;
+}
+
+.run-map-screen .run-map {
+  position: absolute;
+  top: 146px;
+  left: var(--parchment-center);
+  transform: translateX(-50%);
+  margin: 0;
+}
+
+/* the boss, the run's goal, waits in the top right corner of the scroll */
+.run-map-screen .boss-portrait {
+  position: absolute;
+  top: 110px;
+  right: 316px;
+  /* above the map's box, whose corner it overlaps, so its tooltip can be hovered */
+  z-index: 1;
+}
+
+/*
+ * The chosen hero stands on the desk, over the left end of the scroll. Every hero's
+ * art is cropped to their full height, so all of them are drawn at the same height
+ * and their width follows, centered on the column.
+ */
+.run-map-hero {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 360px;
+  height: 720px;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* a duo stands closer together on the map, and right enough that her staff clears the screen edge */
+.run-map-hero .duo-art {
+  --duo-spread: 8cqh;
+  translate: 58px 0;
+}
+
+.run-map-hero img {
+  height: 100%;
+  filter: drop-shadow(6px 10px 12px rgba(0, 0, 0, 0.6));
+  user-select: none;
+}
+
+/* a rest's heal flashes the HP readout green while it plays on the hero at the camp */
+.run-hp-healed {
+  animation: run-hp-heal 1.4s ease-out;
+}
+
+@keyframes run-hp-heal {
+  0%, 100% { color: inherit; text-shadow: none; }
+  25% { color: #69f0ae; text-shadow: 0 0 10px rgba(105, 240, 174, 0.8); }
+}
+
+/* the running count in endless mode, in place of the board's count */
+.run-endless {
+  color: #ffb36b;
+}

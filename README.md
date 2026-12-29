@@ -30,11 +30,13 @@ site/                 everything that gets published
   math-meet/          Math Meet Practice, questions from past meets (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
+apps/dawnward/        Dawnward, the math card battle, built into site/dawnward by the deploy (see its README)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
 
-There is no build step: the `site/` folder is served as is.
+There is no build step: the `site/` folder is served as is. The one exception is Dawnward, the card
+battle in `apps/dawnward/`, which the deploy workflow builds into `site/dawnward/` (not kept in git).
 
 ## Integer Subtraction app
 

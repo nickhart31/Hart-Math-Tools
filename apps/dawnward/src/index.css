@@ -1,0 +1,17 @@
+/*
+ * The game's two fonts:
+ *   --font-ui       everything you read or press: text, numbers, buttons, cards
+ *   --font-display  screen titles and the game's name, for a storybook feel
+ */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans',
+    'Droid Sans', 'Helvetica Neue', sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

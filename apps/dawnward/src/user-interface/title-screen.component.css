@@ -1,0 +1,242 @@
+/*
+ * The title screen: the heroes stand on the left of the art; the title and the
+ * start button sit in the open sky and mountains on the right.
+ */
+.title-screen {
+  position: relative;
+  background: url('./backgrounds/title.webp') no-repeat center / cover;
+}
+
+.title-screen-side {
+  position: absolute;
+  top: 150px;
+  right: 70px;
+  width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.title-screen-logo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 112px;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+  color: #fff4d6;
+  text-shadow:
+    0 3px 0 #8a5a1c,
+    0 6px 14px rgba(60, 30, 5, 0.65),
+    0 0 40px rgba(255, 200, 110, 0.55);
+}
+
+.title-screen-tagline {
+  margin: 6px 0 0;
+  font-size: 26px;
+  font-weight: bold;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff4d6;
+  text-shadow: 0 2px 8px rgba(60, 30, 5, 0.8);
+}
+
+/* the way back to the site, in the top left corner */
+.title-screen-home {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(10, 16, 24, 0.6);
+  color: white;
+  font-size: 24px;
+  text-decoration: none;
+}
+
+.title-screen-home:hover {
+  background: rgba(10, 16, 24, 0.85);
+}
+
+/* the bottom right corner: the version */
+.title-screen-corner {
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* the version, small, so a player can say which build they're on */
+.title-screen-version {
+  margin: 0;
+  font-size: 16px;
+  color: rgba(255, 244, 214, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/*
+ * A brass plaque that glows like the sunrise. Every state change is a transform,
+ * filter or shadow, so nothing around it reflows:
+ * - hover: it rises, brightens and a glint sweeps across it;
+ * - keyboard focus: the shared ring, set wide enough to clear the plaque's edge;
+ * - mouse down: it sinks into the page, its shadow tucks in and the glint dims;
+ * - release: it pops back up and a ring of light bursts out as the screen fades.
+ */
+.title-screen-start {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 220px;
+  padding: 14px 64px;
+  border: 3px solid #fff0c8;
+  border-radius: 14px;
+  background: linear-gradient(#ffd98f, #e09b3d 60%, #b8711f);
+  box-shadow: 0 6px 0 #7a4512, 0 10px 20px rgba(60, 30, 5, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+  color: #2b170a;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  /* the ring sits below the plaque's 6px 3D edge instead of behind it */
+  --focus-ring-offset: 10px;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.18s, box-shadow 0.18s;
+}
+
+/* the breathing sunrise halo, on its own layer so the button's shadow can change freely */
+.title-screen-start::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 14px;
+  box-shadow: 0 0 32px 4px rgba(255, 210, 120, 0.9);
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  animation: title-start-glow 2.4s ease-in-out infinite;
+}
+
+/* the glint: a soft diagonal band that sweeps across on hover */
+.title-screen-start::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  pointer-events: none;
+}
+
+.title-screen-start:hover {
+  filter: brightness(1.1) saturate(1.1);
+  transform: translateY(-4px) scale(1.04);
+  box-shadow: 0 10px 0 #7a4512, 0 18px 28px rgba(60, 30, 5, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+.title-screen-start:hover::after {
+  animation: title-start-glint 0.9s ease-out;
+}
+
+/* mouse down: press it into the page; quick in so it feels like a real button */
+.title-screen-start:active {
+  filter: brightness(0.95);
+  transform: translateY(5px) scale(0.97);
+  box-shadow: 0 1px 0 #7a4512, 0 3px 6px rgba(60, 30, 5, 0.6), inset 0 3px 8px rgba(90, 45, 5, 0.55);
+  transition-duration: 0.06s;
+}
+
+/* released: it springs back with a burst of light while the sunrise fills the screen */
+.title-screen-leaving .title-screen-start {
+  cursor: default;
+  animation: title-start-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
+}
+
+.title-screen-leaving .title-screen-start::before {
+  inset: -24px;
+  border-radius: 50%;
+  box-shadow: none;
+  background: radial-gradient(closest-side, rgba(255, 245, 200, 0.95), rgba(255, 220, 140, 0.5) 60%, transparent);
+  animation: title-start-burst 0.6s ease-out forwards;
+}
+
+/* the warm flash the title screen dissolves into; the save slots fade in out of the same colour */
+.title-screen-sunrise,
+.sunrise-reveal {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 78% 72%, #fffbe8 0%, #ffe2a0 35%, #f0a04a 100%);
+  pointer-events: none;
+}
+
+.title-screen-sunrise {
+  opacity: 0;
+}
+
+.title-screen-leaving .title-screen-sunrise {
+  animation: sunrise-in 0.65s ease-in forwards;
+}
+
+.sunrise-reveal {
+  z-index: 5;
+  animation: sunrise-out 0.9s ease-in-out forwards;
+}
+
+.title-screen-leaving .title-screen-side {
+  animation: title-side-rise 0.65s ease-in forwards;
+}
+
+@keyframes title-start-glow {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes title-start-glint {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+@keyframes title-start-pop {
+  0% { transform: translateY(5px) scale(0.97); }
+  60% { transform: translateY(-6px) scale(1.08); filter: brightness(1.25); }
+  100% { transform: translateY(-4px) scale(1.05); filter: brightness(1.2); }
+}
+
+@keyframes title-start-burst {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5, 2.4); }
+}
+
+@keyframes title-side-rise {
+  to { transform: translateY(-24px); opacity: 0.4; }
+}
+
+@keyframes sunrise-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sunrise-out {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-screen-start,
+  .title-screen-start::before,
+  .title-screen-start::after,
+  .sunrise-reveal {
+    animation: none !important;
+    transition: none;
+  }
+
+  .sunrise-reveal { display: none; }
+}

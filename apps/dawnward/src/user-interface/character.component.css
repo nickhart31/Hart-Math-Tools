@@ -1,0 +1,567 @@
+/*
+ * Every part of a character has a fixed height, so a new intent, block or
+ * status never pushes the portrait around.
+ */
+.character {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* the slot's width, as a token so an enemy can slide in or out from it */
+  --slot-width: 340px;
+  width: var(--slot-width);
+  height: 590px;
+  text-align: center;
+  color: white;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.character-hero {
+  --slot-width: 360px;
+}
+
+/* an elite or boss has room for wide art */
+.character-large {
+  --slot-width: 480px;
+}
+
+/* beside a large enemy, a small one takes a narrower slot, so a boss and two of them fit like three enemies */
+.enemy-zone:has(.character-large) .character-small {
+  --slot-width: 270px;
+}
+
+.character-info {
+  position: relative;
+  /* above a large enemy's art, which can rise into this space */
+  z-index: 3;
+  flex: 0 0 158px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  text-shadow: 0 1px 3px black;
+}
+
+/*
+ * The header reads on any stage, from bright sky to dark cave: the plan sits in
+ * a dark pill, the name and health on a dark glass plate, and statuses in
+ * matching chips. Every row has a fixed height, so nothing shifts as they
+ * change.
+ */
+.character .intent-row {
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.character .intent {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 36px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 230, 190, 0.35);
+  border-radius: 18px;
+  background: rgba(12, 9, 7, 0.78);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  font-size: 24px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.intent-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.intent-times {
+  margin-left: 1px;
+  font-size: 0.8em;
+  opacity: 0.9;
+}
+
+/* the colour says what kind of move it is */
+.intent-attack { color: #ff8a80; }
+.intent-block { color: #90caf9; }
+.intent-heal { color: #a5d6a7; }
+.intent-summon { color: #ffd180; }
+.intent-curse { color: #b39ddb; }
+.intent-status-chill { color: #b3e5fc; }
+.intent-status-weak { color: #cfd8dc; }
+.intent-status-vulnerable { color: #ffab91; }
+.intent-status-poison { color: #c5e1a5; }
+.intent-status-blast { color: #ffcc80; }
+.intent-status-sharpen { color: #eeeeee; }
+.intent-status-confuse { color: #f8bbd0; }
+
+/* the "?" after a confused enemy's attack: it may hit anyone */
+.intent-random {
+  margin-left: 2px;
+  color: #f48fb1;
+}
+
+.character .vitals {
+  width: fit-content;
+  min-width: 220px;
+  height: 76px;
+  margin: 0 auto;
+  padding: 2px 12px 0;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: rgba(12, 9, 7, 0.55);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.character-name {
+  font-size: 22px;
+  font-weight: 600;
+  height: 30px;
+  line-height: 30px;
+  text-shadow: 0 1px 2px black, 0 0 4px black;
+}
+
+.character-tags {
+  height: 38px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.character .tag {
+  padding: 1px 8px;
+  border: 1px solid rgba(255, 230, 190, 0.3);
+  border-radius: 12px;
+  background: rgba(12, 9, 7, 0.78);
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.tag-block { color: #90caf9; }
+.status-vulnerable { color: #ff8a80; }
+.status-weak { color: #b0bec5; }
+.status-poison { color: #aed581; }
+.status-blast { color: #ffb74d; }
+.status-sharpen { color: #e0e0e0; }
+.status-confuse { color: #f48fb1; }
+.status-vanish { color: #b3e5fc; }
+.status-drunk { color: #ffcc66; }
+.status-regenerate { color: #a5d6a7; }
+.status-chill { color: #81d4fa; }
+.tag-tethered { color: #ffd180; }
+
+.portrait {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  /* everyone stands on the same ground line, at the bottom of the portrait */
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.portrait img {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/*
+ * Targeting reticle: corner brackets around the whole character, which is the
+ * area the pointer has to reach. Faint on every enemy a dragged card can hit,
+ * bright and pulled in on the one under the pointer.
+ */
+.target-reticle {
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  z-index: 2;
+  transition: inset 0.15s ease-out;
+}
+
+.target-reticle .corner {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 0 solid rgba(255, 255, 255, 0.5);
+  transition: border-color 0.15s, filter 0.15s;
+}
+
+.target-reticle .top-left { top: 0; left: 0; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 12px; }
+.target-reticle .top-right { top: 0; right: 0; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 12px; }
+.target-reticle .bottom-left { bottom: 0; left: 0; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 12px; }
+.target-reticle .bottom-right { bottom: 0; right: 0; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 12px; }
+
+.target-locked .target-reticle {
+  inset: 2px;
+}
+
+.target-locked .target-reticle .corner {
+  border-color: #ffab40;
+  border-width: 0;
+  filter: drop-shadow(0 0 6px rgba(255, 171, 64, 0.9));
+}
+
+.target-locked .target-reticle .top-left { border-top-width: 6px; border-left-width: 6px; }
+.target-locked .target-reticle .top-right { border-top-width: 6px; border-right-width: 6px; }
+.target-locked .target-reticle .bottom-left { border-bottom-width: 6px; border-left-width: 6px; }
+.target-locked .target-reticle .bottom-right { border-bottom-width: 6px; border-right-width: 6px; }
+
+.target-locked .portrait img {
+  filter: drop-shadow(0 0 14px rgba(255, 171, 64, 0.55));
+}
+
+.target-label {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(10, 16, 24, 0.85);
+  border: 1px solid #ffab40;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .target-reticle, .target-reticle .corner { transition: none; }
+}
+
+.character.defeated {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+/*
+ * A downed enemy, such as the Siren's sailor, slumps where it fell, dim and still tethered, until its
+ * summoner raises it (it gets back up) or falls (it greys out and leaves like the defeated).
+ */
+.character-enemy.downed .character-info {
+  opacity: 0.6;
+}
+
+.character-enemy.downed .portrait img {
+  transform-origin: 50% 100%;
+  transform: rotate(-9deg) scaleY(0.84);
+  filter: grayscale(0.85) brightness(0.5);
+  animation: enemy-slump 0.6s ease-in;
+}
+
+.portrait img.motion-rise {
+  transform-origin: 50% 100%;
+  animation: enemy-rise 0.6s ease-out;
+}
+
+@keyframes enemy-slump {
+  from { transform: none; filter: none; }
+}
+
+@keyframes enemy-rise {
+  from { transform: rotate(-9deg) scaleY(0.84); filter: grayscale(0.85) brightness(0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character-enemy.downed .portrait img, .portrait img.motion-rise { animation: none; }
+}
+
+/*
+ * A defeated enemy greys out, then fades away while its slot closes, so the
+ * others glide together. A summoned enemy's slot opens as it fades in. Neither
+ * holds up the fight. The negative margin takes back the row's gap beside it.
+ */
+.character-enemy.arriving {
+  animation: enemy-arrive 0.6s ease-out;
+}
+
+/* after .arriving, so a summoned enemy that falls leaves too */
+.character-enemy.leaving {
+  pointer-events: none;
+  animation: enemy-leave 0.6s ease-in-out 0.6s forwards;
+}
+
+@keyframes enemy-leave {
+  to { width: 0; margin-right: -16px; opacity: 0; visibility: hidden; }
+}
+
+@keyframes enemy-arrive {
+  from { width: 0; margin-right: -16px; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* no sliding: the defeated are simply gone once they have greyed out */
+  .character-enemy.arriving { animation: none; }
+  .character-enemy.leaving { animation: enemy-leave 1ms 0.6s forwards; }
+}
+
+/*
+ * Battle motions, one per effect (each lasts less than an effect's 750ms turn).
+ * An attacker lunges toward its target and back; the target of a direct hit
+ * shakes and flashes; poison pulses green without a shake; a hit that block
+ * fully soaks up flashes a shield glow.
+ */
+.portrait img.motion-lunge-right {
+  animation: lunge-right 0.45s ease-in-out;
+}
+
+.portrait img.motion-lunge-left {
+  animation: lunge-left 0.45s ease-in-out;
+}
+
+@keyframes lunge-right {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(70px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes lunge-left {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(-70px); }
+  100% { transform: translateX(0); }
+}
+
+.portrait img.motion-hit {
+  animation: hit-shake 0.4s ease-out 0.12s, hit-flash 0.4s ease-out 0.12s;
+}
+
+@keyframes hit-shake {
+  0%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-10px); }
+  40% { transform: translateY(8px); }
+  60% { transform: translateY(-6px); }
+  80% { transform: translateY(3px); }
+}
+
+@keyframes hit-flash {
+  0% { filter: brightness(1); }
+  15% { filter: brightness(2.2) drop-shadow(0 0 12px rgba(255, 255, 255, 0.9)); }
+  100% { filter: brightness(1); }
+}
+
+.portrait img.motion-poison {
+  animation: poison-pulse 0.6s ease-in-out;
+}
+
+@keyframes poison-pulse {
+  0%, 100% { filter: none; }
+  45% { filter: sepia(0.6) hue-rotate(60deg) saturate(2.5) drop-shadow(0 0 16px rgba(102, 187, 106, 0.9)); }
+}
+
+.portrait img.motion-sacrifice {
+  animation: sacrifice-pulse 0.6s ease-in-out;
+}
+
+@keyframes sacrifice-pulse {
+  0%, 100% { filter: none; transform: translateY(0); }
+  45% { filter: drop-shadow(0 0 16px rgba(229, 57, 53, 0.9)) saturate(1.3); transform: translateY(6px); }
+}
+
+@keyframes sacrifice-glow {
+  45% { filter: drop-shadow(0 0 16px rgba(229, 57, 53, 0.9)) saturate(1.3); }
+}
+
+.portrait img.motion-blocked {
+  animation: blocked-flash 0.45s ease-out 0.12s;
+}
+
+@keyframes blocked-flash {
+  0%, 100% { filter: none; transform: scale(1); }
+  30% { filter: drop-shadow(0 0 18px rgba(128, 222, 234, 0.95)); transform: scale(1.02); }
+}
+
+/*
+ * A soft oval shadow on the ground under each character, old-console style, so
+ * the cutouts stand in the scene. It slides along with a lunge and shrinks a
+ * little while a hit lifts the character, but never leaves the ground.
+ */
+.ground-shadow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -16px;
+  margin: 0 auto;
+  width: 240px;
+  height: 44px;
+  border-radius: 50%;
+  --ground-shadow-fill: radial-gradient(ellipse closest-side, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.55) 50%, rgba(0, 0, 0, 0) 100%);
+  background: var(--ground-shadow-fill);
+  pointer-events: none;
+}
+
+.character-hero .ground-shadow {
+  width: 190px;
+}
+
+/*
+ * Each character's art is tuned in enemyArt.ts and heroArt.ts: --art-scale sizes it from its feet,
+ * and the shadow moves to where its feet meet the ground (--shadow-x and --shadow-y, in pixels
+ * of the 880-tall art, which the 432px portrait draws at about half size) and
+ * grows with it. The scale and translate properties compose with the lunge and
+ * hit animations, which use transform.
+ */
+.portrait img {
+  scale: var(--art-scale, 1);
+  translate: 0 calc(var(--lift, 0) * -432px / 880);
+  transform-origin: 50% 100%;
+}
+
+/* art that wasn't fetched ahead (see preload.ts) waits unseen, then fades in instead of popping in */
+.portrait img {
+  transition: opacity 0.4s ease-out;
+}
+
+.portrait img.art-pending {
+  opacity: 0;
+}
+
+.ground-shadow {
+  translate:
+    calc(var(--shadow-x, 0) * var(--art-scale, 1) * 432px / 880)
+    calc(var(--shadow-y, 0) * var(--art-scale, 1) * -432px / 880);
+  scale: calc(var(--art-scale, 1) * var(--shadow-width, 1)) var(--art-scale, 1);
+}
+
+/* a flier hovers well above the ground, so its shadow is smaller and fainter */
+.character-flying .portrait img {
+  margin-bottom: 70px;
+  max-height: calc(100% - 70px);
+}
+
+.character-flying .ground-shadow {
+  width: 150px;
+  height: 30px;
+  bottom: -8px;
+  opacity: 0.5;
+}
+
+.ground-shadow.motion-lunge-right,
+.duo-shadow-oval.motion-lunge-right {
+  animation: lunge-right 0.45s ease-in-out;
+}
+
+.ground-shadow.motion-lunge-left,
+.duo-shadow-oval.motion-lunge-left {
+  animation: lunge-left 0.45s ease-in-out;
+}
+
+.ground-shadow.motion-hit,
+.duo-shadow-oval.motion-hit {
+  animation: shadow-hit 0.4s ease-out 0.12s;
+}
+
+@keyframes shadow-hit {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  20% { transform: scale(0.88); opacity: 0.8; }
+  40% { transform: scale(1.04); opacity: 1; }
+  60% { transform: scale(0.93); opacity: 0.9; }
+}
+
+/* no movement for reduced motion; the glows still say what happened */
+@media (prefers-reduced-motion: reduce) {
+  .portrait img {
+    transition: none;
+  }
+
+  .portrait img.motion-lunge-right,
+  .portrait img.motion-lunge-left,
+  .ground-shadow[class*='motion-'],
+  .duo-shadow-oval[class*='motion-'] {
+    animation: none;
+  }
+
+  .portrait img.motion-hit {
+    animation: hit-flash 0.4s ease-out 0.12s;
+  }
+
+  .portrait img.motion-sacrifice {
+    animation: sacrifice-glow 0.6s ease-in-out;
+  }
+
+  .portrait img.motion-blocked {
+    animation-name: blocked-flash-still;
+  }
+
+  @keyframes blocked-flash-still {
+    0%, 100% { filter: none; }
+    30% { filter: drop-shadow(0 0 18px rgba(128, 222, 234, 0.95)); }
+  }
+}
+
+/*
+ * On the enemies' turn the plan that fires next breathes, and the one firing
+ * now flares, so it's clear whose move is coming and whose is landing.
+ * Transforms and shadows only: nothing around it moves.
+ */
+.character .intent-next {
+  animation: intent-ready 0.8s ease-in-out infinite;
+}
+
+.character .intent-acting {
+  border-color: #ffe0a3;
+  box-shadow: 0 0 0 2px rgba(255, 224, 163, 0.55), 0 0 18px rgba(255, 170, 90, 0.85);
+  animation: intent-fire 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform: scale(1.1);
+}
+
+@keyframes intent-ready {
+  0%, 100% { transform: scale(1); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+  50% { transform: scale(1.06); box-shadow: 0 0 14px rgba(255, 200, 120, 0.6); }
+}
+
+@keyframes intent-fire {
+  0% { transform: scale(1); }
+  60% { transform: scale(1.22); }
+  100% { transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character .intent-next,
+  .character .intent-acting { animation: none; }
+}
+
+/*
+ * Foresight: the plan for the turn after this one, smaller and faded beside the
+ * current plan, so the current one still reads first.
+ */
+.character .intent-row {
+  gap: 6px;
+}
+
+.character .intent.intent-later {
+  height: 28px;
+  gap: 8px;
+  padding: 0 10px;
+  font-size: 18px;
+  opacity: 0.72;
+  border-style: dashed;
+  border-color: rgba(200, 170, 255, 0.6);
+  background: rgba(30, 16, 48, 0.78);
+}
+
+.intent-then {
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d1b3ff;
+}
+
+/* a vanished hero is still there, but ghostly: see-through with a cold glow, until their next turn */
+.character-vanished .portrait > img,
+.character-vanished .art-fade-out {
+  opacity: 0.35;
+  filter: drop-shadow(0 0 12px rgba(179, 229, 252, 0.9));
+  transition: opacity 0.4s, filter 0.4s;
+}

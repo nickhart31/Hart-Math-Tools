@@ -1,0 +1,91 @@
+/* The boss's portrait on the map, framed like the class crests, in the boss's gold. */
+.boss-portrait {
+  --portrait-size: 132px;
+  --boss-gold: #d4a017;
+  position: relative;
+  width: var(--portrait-size);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.boss-portrait-window {
+  position: relative;
+  width: var(--portrait-size);
+  height: var(--portrait-size);
+  border-radius: 50%;
+  border: 4px solid var(--boss-gold);
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #1a0f08 center / cover no-repeat;
+  box-shadow: 0 0 0 2px #2b170a, 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+/* the boss's head and shoulders, framed for each boss by enemyArt's portraitStyle */
+.boss-portrait-window img {
+  position: absolute;
+  height: var(--portrait-art-height);
+  left: var(--portrait-art-left);
+  top: var(--portrait-art-top);
+  user-select: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+
+/*
+ * The map's boss crown, set on the rim at the top right: turn out to the rim's
+ * angle, step out by the radius, then turn back so the crown stands upright.
+ */
+.boss-portrait-crown {
+  --angle: 45deg;
+  position: absolute;
+  top: calc(var(--portrait-size) / 2);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--boss-gold);
+  box-sizing: border-box;
+  background: #2b170a;
+  color: #ffd54f;
+  font-size: 22px;
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(var(--portrait-size) / -2)) rotate(calc(-1 * var(--angle)));
+}
+
+.boss-portrait figcaption {
+  padding: 2px 14px;
+  border-radius: 10px;
+  background: rgba(28, 17, 9, 0.86);
+  border: 1px solid rgba(255, 214, 150, 0.35);
+  color: #ffd54f;
+  font-family: var(--font-display);
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+/*
+ * A cleared bounty's boss, crossed out in red ink: two thick brush strokes over
+ * the portrait. Each stroke is drawn in with its dash, one after the other.
+ */
+.boss-portrait-cross {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: calc(var(--portrait-size) + 16px);
+  height: calc(var(--portrait-size) + 16px);
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+.boss-portrait-cross path {
+  fill: none;
+  stroke: #c62828;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
