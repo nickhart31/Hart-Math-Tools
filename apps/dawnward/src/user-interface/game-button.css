@@ -1,0 +1,139 @@
+/*
+ * The game's buttons. Render them with <GameButton> (game-button.component.tsx),
+ * which picks these classes for you; see "Buttons" in CLAUDE.md.
+ *
+ *   hover     lightens the fill, glows in the accent colour and may lift a little
+ *   pressed   darkens the fill and nudges it down
+ *   focus     the shared keyboard ring from focus-ring.css, never a hover look
+ *   selected  a toggle shows a check mark and an accent edge
+ *   disabled  the plain arrow cursor; a primary button also goes dashed and muted
+ *
+ * Variants: standard (no modifier), --primary, --danger, --icon, --toggle.
+ * Sizes: --small, medium (no modifier), --large.
+ *
+ * The base look and the variants sit in the "buttons" cascade layer (see
+ * App.css), so a button's own class (its position, size or border) wins
+ * without a fight. A screen can reskin every button in it
+ * by setting the --btn-* tokens, as the tavern screens do with .wood-buttons.
+ * Tune the hover glow with:
+ *
+ *   --glow-color   the glow's colour (default: the game's yellow)
+ *   --glow-size    how far the glow spreads (default 12px)
+ *   --glow-border  the border colour while lit (default: the text colour)
+ *   --glow-lift    how far it rises while lit (default 0)
+ */
+@layer reset, buttons;
+
+@layer buttons {
+  .game-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 20px;
+    border: 2px solid var(--btn-border, rgba(255, 255, 255, 0.85));
+    border-radius: 8px;
+    background: var(--btn-bg, #263238);
+    color: var(--btn-color, white);
+    font-size: 22px;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, box-shadow 0.12s, transform 0.12s;
+  }
+
+  /* sizes */
+  .game-button--small {
+    padding: 4px 14px;
+    font-size: 20px;
+  }
+
+  .game-button--large {
+    padding: 10px 40px;
+    font-size: 26px;
+  }
+
+  /* primary: the one gold call to action on a screen, like Continue or Start run */
+  .game-button--primary {
+    --btn-bg: linear-gradient(#ffd58a, #e0a24a);
+    --btn-bg-hover: linear-gradient(#ffe2a8, #eab063);
+    --btn-bg-active: linear-gradient(#e8b866, #c98a36);
+    --btn-border: #ffc66b;
+    --btn-color: #2b170a;
+    --glow-border: #fff0c8;
+    --glow-color: rgba(255, 198, 107, 0.65);
+    font-weight: bold;
+  }
+
+  /* a disabled primary goes flat and dashed, the game's sign for "not available" */
+  .game-button--primary:disabled {
+    --btn-bg: #5d4a3a;
+    --btn-color: #cdbba0;
+    border-style: dashed;
+  }
+
+  /* danger: marked by its words, its bin icon and a red edge, not by colour alone */
+  .game-button--danger {
+    --btn-border: #ef5350;
+    --glow-border: #ff8a80;
+    --glow-color: rgba(239, 83, 80, 0.55);
+    border-width: 3px;
+    font-weight: bold;
+  }
+
+  /* icon: a round button holding one icon, like music, info and every dialog's close */
+  .game-button--icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 22px;
+    --glow-border: #fdd835;
+    --glow-size: 14px;
+    --glow-lift: 1px;
+  }
+
+  /* toggle: one of a set, like Sort by; the chosen one has a check mark and an accent edge */
+  .game-button--toggle[aria-pressed='true'] {
+    --btn-border: #fdd835;
+    font-weight: bold;
+  }
+}
+
+.game-button:not(:disabled):hover {
+  background: var(--btn-bg-hover, #37474f);
+  border-color: var(--glow-border, currentColor);
+  box-shadow: 0 0 var(--glow-size, 12px) var(--glow-color, rgba(253, 216, 53, 0.55));
+  transform: translateY(calc(-1 * var(--glow-lift, 0px)));
+}
+
+.game-button:not(:disabled):active {
+  background: var(--btn-bg-active, #1c262b);
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.game-button:disabled {
+  cursor: default;
+}
+
+.game-button .game-button-check {
+  display: none;
+}
+
+.game-button--toggle[aria-pressed='true'] .game-button-check {
+  display: inline-block;
+  color: #fdd835;
+}
+
+/* the tavern screens' dark stained wood and brass */
+.wood-buttons {
+  --btn-bg: rgba(26, 15, 8, 0.9);
+  --btn-bg-hover: rgba(58, 36, 20, 0.95);
+  --btn-bg-active: rgba(14, 8, 4, 0.95);
+  --btn-border: #c9a063;
+  --btn-color: #f6e7c4;
+  --glow-border: #ffc66b;
+  --glow-color: rgba(255, 176, 70, 0.6);
+}

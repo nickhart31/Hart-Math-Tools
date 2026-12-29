@@ -1,0 +1,164 @@
+/* The math problem over the battle, with the card as it is on the left and powered up on the right. */
+.card-question {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 50px;
+  background: rgba(10, 4, 20, 0.72);
+  color: white;
+}
+
+.question-panel {
+  box-sizing: border-box;
+  width: 760px;
+  min-height: 420px;
+  padding: 24px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 16px;
+  background: rgba(10, 16, 24, 0.94);
+}
+
+.question-panel h2 {
+  margin: 0;
+  color: #b0bec5;
+  font-size: 28px;
+  font-weight: normal;
+}
+
+.question-problem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 64px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* negatives in parentheses, such as (−25) × (−25), take more room */
+.question-problem-long {
+  gap: 12px;
+  font-size: 50px;
+}
+
+.question-answer {
+  box-sizing: border-box;
+  width: 160px;
+  height: 92px;
+  padding: 0 8px;
+  border: 4px solid #fdd835;
+  border-radius: 12px;
+  background: white;
+  color: #102027;
+  font: inherit;
+  text-align: center;
+}
+
+.question-right .question-answer {
+  border-color: #43a047;
+  background: #e8f5e9;
+}
+
+.question-wrong .question-answer {
+  border-color: #ef5350;
+  background: #ffebee;
+}
+
+.question-feedback {
+  min-height: 44px;
+  margin: 12px 0;
+  font-size: 30px;
+  text-align: center;
+}
+
+.question-right .question-feedback strong { color: #a5d6a7; }
+.question-wrong .question-feedback strong { color: #ffab91; }
+
+.question-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 150px);
+  gap: 12px;
+}
+
+.question-pad .game-button {
+  height: 92px;
+  font-size: 42px;
+  font-weight: bold;
+  touch-action: manipulation;
+}
+
+.question-pad .game-button:disabled {
+  opacity: 0.45;
+}
+
+.question-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 474px;
+  margin-top: 20px;
+}
+
+.question-actions .game-button,
+.question-play.game-button {
+  height: 84px;
+  font-size: 28px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.question-play.game-button {
+  width: 474px;
+  margin-top: 40px;
+}
+
+.question-card {
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 86px;
+  text-align: center;
+  transition: opacity 200ms, transform 200ms;
+}
+
+.question-card p {
+  margin: 0;
+  font-size: 30px;
+  font-weight: bold;
+}
+
+.question-card .card {
+  transform: scale(1.5);
+  cursor: default;
+}
+
+.question-card-powered p {
+  color: #fdd835;
+}
+
+.question-card-powered .card {
+  box-shadow: 0 0 22px 6px rgba(253, 216, 53, 0.75);
+}
+
+/* once it's checked, the card that will be played stands out */
+.question-right .question-card-plain,
+.question-wrong .question-card-powered {
+  opacity: 0.25;
+}
+
+.question-right .question-card-powered {
+  transform: scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question-card { transition: none; }
+}

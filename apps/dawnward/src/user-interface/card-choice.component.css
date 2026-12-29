@@ -1,0 +1,35 @@
+/* the picks sit over the battle like the Victory screen, raised clear of the hand so it stays in view below */
+.card-choice {
+  position: absolute;
+  inset: 0;
+  padding-bottom: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(10, 4, 20, 0.7);
+  color: white;
+  z-index: 50;
+}
+
+.card-choice-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 56px;
+}
+
+.card-choice-help {
+  margin: 0 0 72px;
+  font-size: 20px;
+  color: #e6dcf5;
+}
+
+.card-choice-cards {
+  display: flex;
+  gap: 96px;
+}
+
+.card-choice-cancel {
+  margin-top: 48px;
+}

@@ -1,0 +1,236 @@
+/*
+ * The shop screen: the shop stands front and center in its picture, shown clearly,
+ * with its wares and services in dark panels on either side so they don't cover it.
+ */
+.run-panel.shop-screen {
+  padding: 0;
+  background: #1a0f08 no-repeat center / cover;
+}
+
+.shop-screen .run-status {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 4px 20px;
+  border-radius: 12px;
+  background: rgba(28, 17, 9, 0.86);
+  border: 1px solid rgba(255, 214, 150, 0.35);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  color: #fbe9c6;
+  gap: 28px;
+  font-size: 22px;
+}
+
+.shop-panel {
+  position: absolute;
+  top: 84px;
+  box-sizing: border-box;
+  padding: 16px 20px 20px;
+  border-radius: 16px;
+  background: rgba(28, 17, 9, 0.84);
+  border: 1px solid rgba(255, 214, 150, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  color: #fbe9c6;
+}
+
+.shop-wares {
+  left: 28px;
+}
+
+.shop-services {
+  right: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  /* wide enough for every potion's name, and "Remove a card", to fit on one line beside its price, with room to spare */
+  width: 440px;
+  /* short enough to end above the shopkeeper's head (see SHOPKEEPERS) */
+  padding-bottom: 16px;
+}
+
+.run-panel .shop-wares h2 {
+  margin: 0 0 20px;
+  font-family: var(--font-display);
+}
+
+.run-panel .shop-note {
+  max-width: 400px;
+  margin: 0 auto 8px;
+  font-size: 18px;
+}
+
+.shop-offers {
+  display: grid;
+  grid-template-columns: repeat(2, 196px);
+  /* tall enough for the top card's price tag to hang clear of the card under it */
+  gap: 34px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* a card at 1.2 times its size, with its price tag */
+.shop-offer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 300px;
+}
+
+.shop-offer .reward-card {
+  position: relative;
+  margin-top: 21px;
+  transform: scale(1.2);
+}
+
+.shop-offer .reward-card:hover:not(:disabled) {
+  transform: scale(1.28) translateY(-4px);
+}
+
+/* a card the hero can't buy right now fades and stops lifting; its price tag stays clear, to say why */
+.shop-offer .reward-card:disabled {
+  cursor: default;
+}
+
+.shop-offer .reward-card:disabled .card {
+  opacity: 0.5;
+}
+
+.shop-offer .reward-card:disabled .card {
+  cursor: default;
+}
+
+/* a bought card leaves an empty, dashed spot on the counter */
+.shop-sold {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 180px;
+  height: 252px;
+  border: 3px dashed rgba(251, 233, 198, 0.45);
+  border-radius: 10px;
+  font-size: 24px;
+  font-weight: bold;
+  color: rgba(251, 233, 198, 0.6);
+}
+
+/*
+ * A coin price tag pinned over the card's bottom edge. It sits inside the card's button,
+ * so it lifts and grows with the card; its size is divided by the card's 1.2 to match the other prices.
+ */
+.shop-price-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 78%);
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #2a1a0d;
+  border: 1px solid rgba(255, 214, 150, 0.6);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.shop-price {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+/* more than the purse holds */
+.shop-price-short .gold-amount {
+  color: #ef9a9a;
+}
+
+/*
+ * The potion and the card removal, each a compact choice card so both fit above the shopkeeper:
+ * its picture on the left, its name with its price beside it, and what it does under them.
+ */
+.shop-service.rest-choice {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  box-sizing: border-box;
+  row-gap: 2px;
+  width: 100%;
+  padding: 8px 14px;
+  font-size: 16px;
+  text-align: left;
+}
+
+.shop-service.rest-choice > :first-child {
+  grid-row: 1 / span 2;
+  justify-self: center;
+}
+
+.shop-service.rest-choice > span:not(.shop-price) {
+  grid-column: 2 / -1;
+}
+
+.shop-service.rest-choice .shop-price {
+  grid-row: 1;
+  grid-column: 3;
+  font-size: 20px;
+}
+
+.shop-service.rest-choice strong {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.shop-service.rest-choice .icon {
+  font-size: 44px;
+}
+
+.shop-service .potion-art {
+  height: 52px;
+}
+
+/* what was just bought, in a pill under the status bar, so the services panel never grows down onto the shopkeeper */
+.run-panel .shop-message {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: 12px;
+  background: rgba(28, 17, 9, 0.86);
+  border: 1px solid rgba(255, 214, 150, 0.35);
+  white-space: nowrap;
+  font-size: 20px;
+}
+
+/* the way out spans the panel, the same width as the choices above it */
+.shop-leave {
+  align-self: stretch;
+}
+
+/*
+ * The potion card stays one height whatever it shows, so buying it doesn't shrink it: tall enough for
+ * its fullest state (a one-line name, an effect that may wrap to two lines and "Replaces your ..."),
+ * which still ends above every shopkeeper's head. Shorter states sit in its middle.
+ */
+.shop-service.shop-potion {
+  flex-shrink: 0;
+  height: 110px;
+  align-content: center;
+}
+
+/* buying with a full belt pours out the potion carried: its name and picture, in a warning amber */
+.shop-potion-swap {
+  color: #ffcc80;
+  font-size: 15px;
+}
+
+.shop-potion-swap .potion-art {
+  height: 1.3em;
+  margin: -0.2em 0;
+  vertical-align: middle;
+}

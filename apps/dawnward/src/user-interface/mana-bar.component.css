@@ -1,0 +1,85 @@
+/* matches the phase tracker panel */
+.mana-bar {
+  box-sizing: border-box;
+  min-width: 168px;
+  padding: 8px 12px 10px;
+  border-radius: 12px;
+  background: rgba(10, 16, 24, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: white;
+}
+
+.mana-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.mana-title {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b0bec5;
+}
+
+.mana-count {
+  font-size: 22px;
+  font-weight: bold;
+  color: #4fc3f7;
+}
+
+.mana-max {
+  font-size: 16px;
+  font-weight: normal;
+  color: #90a4ae;
+}
+
+/* the pills share the full width evenly, however many there are: more energy, narrower pills */
+.mana-segments {
+  display: flex;
+  gap: var(--mana-gap, 8px);
+}
+
+/*
+ * Full and empty differ by brightness and fill, not only by color. The fill
+ * is its own layer so spending or regaining energy can ease instead of snap.
+ */
+.mana-segment {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 20px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.5);
+  border: 2px solid #455a64;
+  transition: border-color 0.25s ease var(--mana-delay, 0s), box-shadow 0.25s ease var(--mana-delay, 0s);
+}
+
+.mana-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#b3e5fc, #4fc3f7 45%, #0288d1);
+  transform-origin: left center;
+  transition: transform 0.25s ease var(--mana-delay, 0s), opacity 0.25s ease var(--mana-delay, 0s);
+}
+
+.mana-segment.full {
+  border-color: #e1f5fe;
+  box-shadow: 0 0 8px rgba(79, 195, 247, 0.6);
+}
+
+.mana-segment.empty .mana-fill {
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mana-segment,
+  .mana-fill {
+    transition: none;
+  }
+}
