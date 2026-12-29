@@ -1,7 +1,6 @@
 // Power Pop: the targets, the board and the scoring. No DOM, unit tested.
 
 export const SIZE = 6; // the board is SIZE × SIZE
-export const POPS = 15; // pops in one game
 export const HINT_LENGTH = 4; // the move that is always there uses at most this many tiles
 
 export const SQUARE_MAXES = Array.from({ length: 26 }, (_, i) => i + 5); // N: 5 to 30
@@ -30,9 +29,6 @@ export function targetsFor({ squares, cubes }) {
   for (let n = 2; n <= cubes; n += 1) at(n ** 3).cube = n;
   return [...byValue.values()].sort((a, b) => a.value - b.value);
 }
-
-/** The chart entries a target fills in: 64 can be both 's8' and 'c4'. */
-export const chartKeys = (t) => [...(t.square ? [`s${t.square}`] : []), ...(t.cube ? [`c${t.cube}`] : [])];
 
 /** A target as powers: '5²', '3³' or '8² and 4³'. */
 export const powerText = (t) => [...(t.square ? [`${t.square}²`] : []), ...(t.cube ? [`${t.cube}³`] : [])].join(' and ');
@@ -127,9 +123,10 @@ export function plant(board, fresh, values, rng = Math.random) {
 
 const ALL_CELLS = Array.from({ length: SIZE * SIZE }, (_, i) => i);
 
-function freshBoard(targets, rng) {
+/** A whole new board. Some tiles are chosen so that numbers in `wanted` can be made. */
+function freshBoard(targets, wanted, rng) {
   const board = ALL_CELLS.map(() => newTile(rollTile(targets, rng)));
-  for (let i = 0; i < 5; i += 1) plant(board, ALL_CELLS, [pick(targets, rng).value], rng);
+  for (let i = 0; i < 5; i += 1) plant(board, ALL_CELLS, [pick(wanted, rng).value], rng);
   return board;
 }
 
@@ -180,22 +177,38 @@ export function clearedBy(path, target) {
 
 /**
  * The points for a pop, part by part. The target is worth 10 × a square's root and 20 × a cube's
- * root; making the same one again in a game is worth a half, then a quarter. Extra tiles (up to
- * 4 past the first two) and blown up tiles add to it. A hint or a wrong name halves the total.
+ * root. Extra tiles (up to 4 past the first two) and blown up tiles add to it. A hint or a wrong
+ * name halves the total, and a number that was already found this round scores nothing.
  */
-export function pointsFor({ target, tiles, blasted = 0, repeats = 0, halved = false }) {
+export function pointsFor({ target, tiles, blasted = 0, again = false, halved = false }) {
   const parts = {
-    target: Math.round((target.square * 10 + target.cube * 20) / [1, 2, 4][Math.min(repeats, 2)]),
+    target: target.square * 10 + target.cube * 20,
     extra: Math.min(tiles - 2, 4) * 15,
     blast: blasted * 2,
   };
   const sum = parts.target + parts.extra + parts.blast;
-  return { ...parts, halved, total: halved ? Math.round(sum / 2) : sum };
+  return { ...parts, again, halved, total: again ? 0 : halved ? Math.round(sum / 2) : sum };
 }
 
+/** A round: `found` holds the totals popped so far. */
 export function newGame(settings, rng = Math.random) {
   const targets = targetsFor(settings);
-  return { settings, targets, board: freshBoard(targets, rng), score: 0, popsLeft: POPS, made: {}, best: null };
+  return { settings, targets, board: freshBoard(targets, targets, rng), score: 0, pops: 0, found: [] };
+}
+
+export const missingFrom = (game) => game.targets.filter((t) => !game.found.includes(t.value));
+export const isComplete = (game) => missingFrom(game).length === 0;
+
+/**
+ * The chart: { squares, cubes }, each [{ root, value, found }] from 1 up. 1² and 1³ start out
+ * found, since two tiles can't add up to 1.
+ */
+export function chartOf({ settings, found }) {
+  const row = (max, power) => Array.from({ length: max }, (_, i) => {
+    const value = (i + 1) ** power;
+    return { root: i + 1, value, found: value === 1 || found.includes(value) };
+  });
+  return { squares: row(settings.squares, 2), cubes: row(settings.cubes, 3) };
 }
 
 /** Every total the board can pop with up to HINT_LENGTH tiles: [{ target, path }]. */
@@ -204,16 +217,12 @@ export function movesOn(board, targets) {
   return [...findMoves(board, (sum) => byValue.has(sum))].map(([value, path]) => ({ target: byValue.get(value), path }));
 }
 
-/** The tiles a hint shows: any move, but one that is missing from the chart when there is one. */
-export function hintFor(game, collected = new Set(), rng = Math.random) {
-  const moves = movesOn(game.board, game.targets);
-  const missing = moves.filter((m) => chartKeys(m.target).some((k) => !collected.has(k)));
-  return pick(missing.length ? missing : moves, rng);
-}
+/** The tiles a hint shows: they make a number that is still missing. */
+export const hintFor = (game, rng = Math.random) => pick(movesOn(game.board, missingFrom(game)), rng);
 
 /**
- * Pop named tiles. Returns { game, cleared, points }. The new board always has a move: if the
- * tiles left don't make one, a new tile is chosen so that they do.
+ * Pop named tiles. Returns { game, cleared, points }. Until the round is complete, the new board
+ * can always make a missing number: if the tiles left don't, a new tile is chosen so that they do.
  */
 export function pop(game, path, { halved = false } = {}, rng = Math.random) {
   const { targets } = game;
@@ -221,26 +230,38 @@ export function pop(game, path, { halved = false } = {}, rng = Math.random) {
   const target = targets.find((t) => t.value === total);
   if (!isPick(path) || !target) throw new Error('Those tiles do not pop.');
   const cleared = clearedBy(path, target);
-  const repeats = game.made[total] ?? 0;
-  const points = pointsFor({ target, tiles: path.length, blasted: cleared.size - path.length, repeats, halved });
-
-  const dropped = dropTiles(game.board, cleared, targets, rng);
-  const { fresh } = dropped;
-  let { board } = dropped;
-  plant(board, fresh, [pick(targets, rng).value], rng);
-  if (!movesOn(board, targets).length && !plant(board, fresh, targets.map((t) => t.value), rng)) board = freshBoard(targets, rng);
-
-  const result = { value: total, power: powerText(target), tiles: path.length, points: points.total };
-  return {
-    cleared, points,
-    game: {
-      ...game, board,
-      score: game.score + points.total,
-      popsLeft: game.popsLeft - 1,
-      made: { ...game.made, [total]: repeats + 1 },
-      best: game.best && game.best.points >= points.total ? game.best : result,
-    },
+  const again = game.found.includes(total);
+  const points = pointsFor({ target, tiles: path.length, blasted: cleared.size - path.length, again, halved });
+  const next = {
+    ...game,
+    score: game.score + points.total,
+    pops: game.pops + 1,
+    found: again ? game.found : [...game.found, total],
   };
+
+  const { board, fresh } = dropTiles(game.board, cleared, targets, rng);
+  next.board = board;
+  const missing = missingFrom(next);
+  if (missing.length) {
+    plant(board, fresh, [pick(missing, rng).value], rng);
+    if (!movesOn(board, missing).length && !plant(board, fresh, missing.map((t) => t.value), rng)) {
+      next.board = freshBoard(targets, missing, rng);
+    }
+  }
+  return { game: next, cleared, points };
+}
+
+/** A round as plain data to save, and back again. A saved round that isn't usable gives null. */
+export const packGame = ({ settings, board, score, pops, found }) => ({ settings, tiles: board.map((t) => t.n), score, pops, found });
+export function unpackGame(saved) {
+  const count = (n) => Number.isInteger(n) && n >= 0;
+  if (!saved || !Array.isArray(saved.tiles) || !Array.isArray(saved.found) || !count(saved.score) || !count(saved.pops)) return null;
+  const settings = cleanSettings(saved.settings);
+  const targets = targetsFor(settings);
+  const known = saved.found.every((v) => targets.some((t) => t.value === v));
+  if (!known || saved.tiles.length !== SIZE * SIZE || !saved.tiles.every((n) => count(n) && n > 0)) return null;
+  const game = { settings, targets, board: saved.tiles.map((n) => newTile(n)), score: saved.score, pops: saved.pops, found: [...new Set(saved.found)] };
+  return isComplete(game) || !movesOn(game.board, missingFrom(game)).length ? null : game;
 }
 
 /** Check a root typed for `value`: right, or a line that shows what the typed root really makes. */

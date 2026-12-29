@@ -189,13 +189,15 @@ power-pop/
 ```
 
 - N is 5 to 30 and P is 3 to 12, or either one off (`pp-settings`). Tiles grow with them.
-- A game is 15 pops (`POPS`), with no timer. Bigger targets and more tiles (up to 6) score more;
-  making the same number again scores less, and a hint or a wrong name halves the points.
+- A round ends when every square and cube on the chart is found, or the student gives up, which shows the
+  ones they missed. There is no timer. 1² and 1³ start out marked, since two tiles can't add up to 1.
+- Bigger targets and more tiles (up to 6) score more, a hint or a wrong name halves the points, and each
+  number scores once a round.
 - The game never says which number to look for. A hint lights up tiles one at a time.
-- The board always has a square or a cube to make from 2 to 4 tiles. The tests play whole games at eight
-  sizes to check it.
-- The chart fills in each square and cube the first time it is made, and stays between games (`pp-chart`).
-  Best scores are kept for each pair of settings (`pp-best`).
+- Until the round is complete, the board can always make a missing number from 2 to 4 tiles. The tests play
+  whole rounds at eight sizes to check it.
+- A round in progress is saved after every pop (`pp-round`), and best scores for each pair of settings
+  (`pp-bests`).
 
 ## Math Crossword
 

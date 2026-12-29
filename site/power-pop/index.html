@@ -27,7 +27,10 @@
           <label for="cubes">Perfect cubes up to <select id="cubes"></select></label>
         </div>
         <p class="pp-range" id="range" aria-live="polite"></p>
-        <button type="button" class="pp-start" id="start">Play</button>
+        <div class="pp-go">
+          <button type="button" class="pp-start" id="start">Play</button>
+          <button type="button" class="secondary" id="continue" hidden></button>
+        </div>
         <p class="pp-best" id="best"></p>
       </div>
       <div class="panel pp-rules">
@@ -36,9 +39,9 @@
           <li><b>Tap two or more tiles,</b> anywhere on the board, to add them up. Tap one again to take it back. Press Check when you like the total.</li>
           <li><b>Name it to claim it.</b> If the total is a square or a cube, type its root. For 49, type 7.</li>
           <li><b>Squares</b> pop their tiles. <b>Cubes</b> also blow up the tiles around them. A number that is both clears the whole board.</li>
-          <li><b>Score more</b> with bigger numbers and more tiles (up to 6). Making the same number again scores less.</li>
+          <li><b>Score more</b> with bigger numbers and more tiles (up to 6). Each number scores once a round.</li>
           <li><b>Stuck?</b> Hint lights up one tile at a time. That number then scores half.</li>
-          <li>A game is <span id="pops-count"></span> pops. There is no timer, and a total that misses costs nothing.</li>
+          <li>The round ends when you find every square and cube on the chart, or give up. There is no timer.</li>
         </ul>
       </div>
     </section>
@@ -48,7 +51,7 @@
       <div class="pp-game">
         <dl class="pp-stats">
           <div><dt>Score</dt><dd id="score">0</dd></div>
-          <div><dt>Pops left</dt><dd id="left">0</dd></div>
+          <div><dd id="found"></dd></div>
         </dl>
         <p class="pp-total" id="total" aria-hidden="true"></p>
 
@@ -69,12 +72,12 @@
           <button type="button" id="check" disabled>Check</button>
           <button type="button" class="secondary" id="clear" disabled>Clear</button>
           <button type="button" class="secondary" id="hint">Hint</button>
-          <button type="button" class="secondary" id="quit">End game</button>
+          <button type="button" class="secondary" id="quit">Give up</button>
         </div>
       </div>
 
       <aside class="pp-chart" aria-labelledby="chart-title">
-        <h2 id="chart-title">Your chart</h2>
+        <h2 id="chart-title">Find them all</h2>
         <div id="chart"></div>
       </aside>
     </section>
@@ -88,7 +91,6 @@
       <div class="pp-actions">
         <button type="button" id="again">Play again</button>
         <button type="button" class="secondary" id="change">Change settings</button>
-        <button type="button" class="secondary" id="clear-chart">Clear my chart</button>
       </div>
     </section>
   </main>

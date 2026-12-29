@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SIZE, POPS, DEFAULTS, NEIGHBORS, cleanSettings, targetsFor, powerText, chartKeys, isPick, totalOf, findMoves,
-  checkTotal, clearedBy, pointsFor, newGame, movesOn, hintFor, pop, checkRoot, dropTiles,
+  SIZE, DEFAULTS, NEIGHBORS, cleanSettings, targetsFor, powerText, isPick, totalOf, findMoves,
+  checkTotal, clearedBy, pointsFor, newGame, movesOn, missingFrom, isComplete,
+  chartOf, packGame, unpackGame, hintFor, pop, checkRoot, dropTiles,
 } from '../site/power-pop/js/game.js';
 
 function seeded(seed = 1) {
@@ -25,7 +26,6 @@ test('targets go up to N squared and P cubed, and 64 is both', () => {
   assert.deepEqual(t.filter((x) => x.cube).map((x) => x.value), [8, 27, 64, 125]);
   const both = find({ squares: 12, cubes: 5 }, 64);
   assert.equal(powerText(both), '8² and 4³');
-  assert.deepEqual(chartKeys(both), ['s8', 'c4']);
   assert.ok(targetsFor({ squares: 0, cubes: 5 }).every((x) => x.cube && !x.square));
 });
 
@@ -62,15 +62,14 @@ test('a square clears its tiles, a cube the tiles around them too, both the whol
   assert.equal(clearedBy([0, 1], find(s, 64)).size, SIZE * SIZE);
 });
 
-test('points: more tiles and bigger targets score more, repeats and hints less', () => {
+test('points: more tiles and bigger targets score more, hints less, repeats nothing', () => {
   const s = { squares: 12, cubes: 5 };
   const points = (value, rest) => pointsFor({ target: find(s, value), tiles: 2, ...rest }).total;
   assert.ok(points(36, { tiles: 4 }) > points(9));
   assert.ok(points(144) > points(121));
   assert.equal(points(144, { tiles: 20 }), points(144, { tiles: 6 }), 'extra tiles stop paying at 6');
   assert.equal(points(49), 70);
-  assert.equal(points(49, { repeats: 1 }), 35);
-  assert.equal(points(49, { repeats: 9 }), points(49, { repeats: 2 }));
+  assert.equal(points(49, { again: true, tiles: 5 }), 0);
   assert.equal(points(49, { halved: true }), 35);
 });
 
@@ -90,38 +89,47 @@ test('naming: a wrong root shows what it really makes', () => {
   assert.equal(checkRoot(27, 3, 9).text, "9 × 9 × 9 = 729. That's too big.");
 });
 
-test('every board, at every size of game, has a move, and hints show one', () => {
+test('a whole round, at every size: the board can always make a missing number, until all are found', () => {
   const sizes = [DEFAULTS, { squares: 5, cubes: 0 }, { squares: 0, cubes: 3 }, { squares: 5, cubes: 3 },
     { squares: 30, cubes: 12 }, { squares: 0, cubes: 12 }, { squares: 20, cubes: 0 }, { squares: 5, cubes: 12 }];
   for (const settings of sizes) {
-    for (let seed = 1; seed <= 12; seed += 1) {
+    for (let seed = 1; seed <= 4; seed += 1) {
       const rng = seeded(seed * 97);
       let game = newGame(settings, rng);
-      while (game.popsLeft) {
-        const hint = hintFor(game, new Set(), rng);
-        assert.ok(hint, JSON.stringify(settings));
+      while (!isComplete(game)) {
+        const missing = missingFrom(game);
+        const hint = hintFor(game, rng);
+        assert.ok(hint && missing.includes(hint.target), JSON.stringify(settings));
         assert.ok(isPick(hint.path) && totalOf(game.board, hint.path) === hint.target.value);
         assert.ok(game.board.every((t) => Number.isInteger(t.n) && t.n >= 1));
         assert.equal(new Set(game.board.map((t) => t.id)).size, SIZE * SIZE);
-        const before = game;
-        const result = pop(game, hint.path, {}, rng);
+        assert.deepEqual(unpackGame(JSON.parse(JSON.stringify(packGame(game)))).found, game.found);
+        // Now and then make one that was found before: it pops, and nothing is lost.
+        const old = rng() < 0.3 && movesOn(game.board, game.targets).find((m) => !missing.includes(m.target));
+        const result = pop(game, (old || hint).path, {}, rng);
+        assert.equal(result.points.total === 0, !!old);
+        assert.equal(missingFrom(result.game).length, missing.length - (old ? 0 : 1));
         game = result.game;
-        assert.equal(game.score, before.score + result.points.total);
       }
-      assert.equal(Object.values(game.made).reduce((a, b) => a + b, 0), POPS);
+      const chart = chartOf(game);
+      assert.ok([...chart.squares, ...chart.cubes].every((e) => e.found));
     }
   }
 });
 
-test('a hint goes for something missing from the chart when it can', () => {
-  const game = newGame(DEFAULTS, seeded(5));
-  const all = game.targets.flatMap(chartKeys);
-  const moves = new Set(movesOn(game.board, game.targets).map((m) => m.target));
-  const [one] = moves;
-  const key = chartKeys(one)[0];
-  const collected = new Set(all.filter((k) => k !== key));
-  assert.equal(hintFor(game, collected, seeded(1)).target, one);
-  assert.ok(moves.has(hintFor(game, new Set(all), seeded(1)).target));
+test('the chart starts with only 1² and 1³ found, and 64 marks off both 8² and 4³', () => {
+  const roots = (row) => row.filter((e) => e.found).map((e) => e.root);
+  const start = chartOf({ settings: DEFAULTS, found: [] });
+  assert.deepEqual([start.squares.length, start.cubes.length], [12, 5]);
+  assert.deepEqual([roots(start.squares), roots(start.cubes)], [[1], [1]]);
+  const after = chartOf({ settings: DEFAULTS, found: [64] });
+  assert.deepEqual([roots(after.squares), roots(after.cubes)], [[1, 8], [1, 4]]);
+});
+
+test('a saved round that makes no sense is dropped', () => {
+  const good = packGame(newGame(DEFAULTS, seeded(2)));
+  assert.ok(unpackGame(good));
+  for (const bad of [null, {}, { ...good, tiles: [1, 2] }, { ...good, found: [50] }, { ...good, score: 'x' }]) assert.equal(unpackGame(bad), null);
 });
 
 test('neighbors: corners touch 3 tiles, the middle 8', () => {

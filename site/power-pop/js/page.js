@@ -1,13 +1,13 @@
-// The Power Pop page: settings, picking tiles, naming the root, and the chart.
+// The Power Pop page: settings, picking tiles, naming the root, and the chart of what is found.
 import {
-  SIZE, POPS, SQUARE_MAXES, CUBE_MAXES, cleanSettings, targetsFor, chartKeys, powerText, isPick, totalOf,
-  checkTotal, newGame, hintFor, pop, checkRoot,
+  SIZE, SQUARE_MAXES, CUBE_MAXES, cleanSettings, targetsFor, powerText, isPick, totalOf, checkTotal,
+  newGame, isComplete, chartOf, hintFor, pop, checkRoot, packGame, unpackGame,
 } from './game.js';
 import { squareSvg, cubeSvg } from './shapes.js';
 
 const SETTINGS_KEY = 'pp-settings';
-const CHART_KEY = 'pp-chart';
-const BEST_KEY = 'pp-best';
+const ROUND_KEY = 'pp-round';
+const BEST_KEY = 'pp-bests';
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
@@ -27,8 +27,6 @@ function save(key, value) {
 }
 
 let settings = cleanSettings(load(SETTINGS_KEY));
-const savedChart = load(CHART_KEY);
-let collected = new Set(Array.isArray(savedChart) ? savedChart : []);
 const savedBest = load(BEST_KEY);
 const bests = savedBest && typeof savedBest === 'object' ? savedBest : {};
 const bestKey = () => `${settings.squares}-${settings.cubes}`;
@@ -40,7 +38,6 @@ let busy = false; // naming a number, or tiles are moving
 let naming = null;
 let hint = null; // { target, path, shown }
 let shaky = new Set(); // totals named wrong: they score half until they are claimed
-let newKeys = []; // chart entries this game filled in
 const tileNodes = new Map();
 
 // ---------- Screens and settings ----------
@@ -59,7 +56,10 @@ function showSettings() {
   $('squares').value = settings.squares;
   $('cubes').value = settings.cubes;
   const all = targetsFor(settings);
-  $('range').textContent = `${all.length} numbers to collect, from ${all[0].value} to ${all.at(-1).value.toLocaleString('en-US')}. The tiles get bigger as you go higher.`;
+  $('range').textContent = `${all.length} numbers to find, from ${all[0].value} to ${all.at(-1).value.toLocaleString('en-US')}. The tiles get bigger as you go higher.`;
+  const saved = unpackGame(load(ROUND_KEY));
+  $('continue').hidden = !saved;
+  if (saved) $('continue').textContent = `Continue my round (${foundText(saved)})`;
   const best = bests[bestKey()];
   $('best').textContent = best ? `Best score with these settings: ${best}` : '';
 }
@@ -136,23 +136,31 @@ function drawPicks() {
   $('hint').disabled = busy;
 }
 
-function drawStats() {
-  $('score').textContent = game.score;
-  $('left').textContent = game.popsLeft;
+function foundText(round) {
+  const { squares, cubes } = chartOf(round);
+  const all = [...squares, ...cubes];
+  return `${all.filter((e) => e.found).length} of ${all.length} found`;
 }
 
-function drawChart(box, fresh = []) {
-  const group = (title, cls, key, power, max) => {
-    if (!max) return '';
-    const items = Array.from({ length: max }, (_, i) => i + 1).map((n) => {
-      const id = `${key}${n}`;
-      const got = n === 1 || collected.has(id);
-      const value = n ** (power === '²' ? 2 : 3);
-      return `<li class="${got ? 'got' : ''}${fresh.includes(id) ? ' new' : ''}"><b>${got ? value.toLocaleString('en-US') : '?'}</b>${n}${power}</li>`;
+function drawStats() {
+  $('score').textContent = game.score;
+  $('found').textContent = foundText(game);
+}
+
+/** The chart: found ones are filled in and marked off. `reveal` shows the missed ones too. */
+function drawChart(box, fresh = 0, reveal = false) {
+  const { squares, cubes } = chartOf(game);
+  const row = (title, cls, mark, entries) => {
+    if (!entries.length) return '';
+    const items = entries.map(({ root, value, found }) => {
+      const state = found ? `got${value === fresh ? ' new' : ''}` : reveal ? 'missed' : '';
+      const said = found ? `${root}${mark} = ${value}, found` : reveal ? `${root}${mark} = ${value}, missed` : `${root}${mark}, not found yet`;
+      const power = `${root}<sup>${mark === '²' ? 2 : 3}</sup>`;
+      return `<li class="${state}" aria-label="${said}">${found || reveal ? `<b>${value}</b><small>${power}</small>` : `<b>${power}</b>`}</li>`;
     });
-    return `<h3>${title}</h3><ul class="${cls}">${items.join('')}</ul>`;
+    return `<h3>${title} <span>${entries.filter((e) => e.found).length} of ${entries.length}</span></h3><ul class="${cls}">${items.join('')}</ul>`;
   };
-  box.innerHTML = group('Squares', 'pp-squares', 's', '²', settings.squares) + group('Cubes', 'pp-cubes', 'c', '³', settings.cubes);
+  box.innerHTML = row('Squares', 'pp-squares', '²', squares) + row('Cubes', 'pp-cubes', '³', cubes);
 }
 
 function say(text, good = false) {
@@ -337,7 +345,8 @@ document.addEventListener('keydown', (event) => {
 
 // ---------- Popping ----------
 
-function pointsText({ target, extra, blast, halved, total }) {
+function pointsText({ target, extra, blast, again, halved, total }) {
+  if (again) return 'You already found this one, so it scores no more points.';
   const parts = [`${target} for the number`];
   if (extra) parts.push(`${extra} for extra tiles`);
   if (blast) parts.push(`${blast} for the blast`);
@@ -347,10 +356,6 @@ function pointsText({ target, extra, blast, halved, total }) {
 async function popPicks(target) {
   const now = round;
   const helped = hint?.target.value === target.value;
-  const keys = chartKeys(target).filter((k) => !collected.has(k));
-  for (const k of keys) collected.add(k);
-  newKeys.push(...keys);
-  if (keys.length) save(CHART_KEY, [...collected]);
   const picked = path;
   const result = pop(game, picked, { halved: helped || shaky.has(target.value) });
   shaky.delete(target.value);
@@ -364,20 +369,19 @@ async function popPicks(target) {
   $('shape').hidden = false;
   path = [];
   game = result.game;
-  $('score').textContent = game.score;
-  $('left').textContent = game.popsLeft;
-  drawChart($('chart'), keys);
-  const news = keys.length ? ` New on your chart: ${powerText(target)}.` : '';
+  drawStats();
+  drawChart($('chart'), result.points.again ? 0 : target.value);
+  save(ROUND_KEY, isComplete(game) ? null : packGame(game));
   await wait(1900);
   if (now !== round) return;
   $('shape').hidden = true;
-  if (!game.popsLeft) {
+  if (isComplete(game)) {
     finish();
     return;
   }
   drawBoard();
   drawStats();
-  say(`Popped! +${result.points.total}.${news}`, true);
+  say(result.points.again ? `You already found ${target.value}.` : `Found ${target.value}! +${result.points.total}`, true);
   await wait(380);
   if (now !== round) return;
   busy = false;
@@ -387,7 +391,7 @@ async function popPicks(target) {
 
 $('hint').addEventListener('click', () => {
   if (busy) return;
-  hint ??= { ...hintFor(game, collected), shown: 0 };
+  hint ??= { ...hintFor(game), shown: 0 };
   hint.shown = Math.min(hint.shown + 1, hint.path.length);
   const glow = hint.shown === 1 ? 'The glowing tile is' : `The ${hint.shown} glowing tiles are`;
   say(hint.shown === hint.path.length
@@ -400,18 +404,21 @@ $('clear').addEventListener('click', clearPick);
 
 // ---------- Games ----------
 
-function start() {
+/** Play a new round, or go on with a saved one. */
+function start(saved = null) {
   round += 1;
-  game = newGame(settings);
+  game = saved ?? newGame(settings);
+  settings = game.settings;
   path = [];
   hint = null;
   busy = false;
   shaky = new Set();
-  newKeys = [];
   closeNaming();
+  resetQuit();
   $('shape').hidden = true;
   $('board').replaceChildren();
   tileNodes.clear();
+  save(ROUND_KEY, packGame(game));
   show('play');
   say('');
   drawBoard();
@@ -422,51 +429,43 @@ function start() {
 function finish() {
   round += 1;
   closeNaming();
-  const popped = POPS - game.popsLeft;
-  if (!popped) {
-    showSettings();
-    show('setup');
-    return;
-  }
+  save(ROUND_KEY, null);
+  const all = isComplete(game);
   const before = bests[bestKey()] ?? 0;
   if (game.score > before) {
     bests[bestKey()] = game.score;
     save(BEST_KEY, bests);
   }
-  $('summary-title').textContent = before && game.score > before ? 'New best score!' : 'Game over';
+  $('summary-title').textContent = all ? 'You found them all!' : foundText(game);
   $('final').textContent = `${game.score} points`;
-  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  $('summary-note').textContent = `${count(popped, 'pop')}, ${newKeys.length} new on your chart. `
-    + `Best pop: ${game.best.power} = ${game.best.value} with ${game.best.tiles} tiles, ${game.best.points} points.`
-    + (before && game.score <= before ? ` Your best score is ${before}.` : '');
-  drawChart($('summary-chart'), newKeys);
-  resetClear();
+  $('summary-note').textContent = [
+    all ? `It took ${game.pops} pops.` : 'The dashed red ones are the ones you missed.',
+    before && game.score > before ? 'That is your new best score!' : before ? `Your best score is ${before}.` : '',
+  ].join(' ');
+  drawChart($('summary-chart'), 0, true);
   show('summary');
   $('summary-title').focus({ preventScroll: true });
 }
 
-// Clearing the chart takes two presses, so one slip doesn't lose it.
+// Giving up takes two presses, so one slip doesn't end the round.
 let sure = false;
-function resetClear() {
+function resetQuit() {
   sure = false;
-  $('clear-chart').textContent = 'Clear my chart';
+  $('quit').textContent = 'Give up';
 }
-$('clear-chart').addEventListener('click', () => {
-  if (!sure) {
-    sure = true;
-    $('clear-chart').textContent = 'Press again to clear it';
+$('quit').addEventListener('click', () => {
+  if (sure) {
+    finish();
     return;
   }
-  collected = new Set();
-  newKeys = [];
-  save(CHART_KEY, []);
-  drawChart($('summary-chart'));
-  resetClear();
+  sure = true;
+  $('quit').textContent = 'Really give up?';
 });
+$('quit').addEventListener('blur', resetQuit);
 
-$('start').addEventListener('click', start);
-$('again').addEventListener('click', start);
-$('quit').addEventListener('click', finish);
+$('start').addEventListener('click', () => start());
+$('again').addEventListener('click', () => start());
+$('continue').addEventListener('click', () => start(unpackGame(load(ROUND_KEY))));
 $('change').addEventListener('click', () => {
   showSettings();
   show('setup');
@@ -476,6 +475,5 @@ $('cubes').addEventListener('change', changeSettings);
 
 fillSelect('squares', SQUARE_MAXES, '²', 'No squares');
 fillSelect('cubes', CUBE_MAXES, '³', 'No cubes');
-$('pops-count').textContent = POPS;
 showSettings();
 show('setup');
