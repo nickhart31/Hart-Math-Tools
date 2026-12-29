@@ -1,7 +1,7 @@
-// The Power Pop page: settings, dragging and tapping chains, naming the root, and the chart.
+// The Power Pop page: settings, picking tiles, naming the root, and the chart.
 import {
-  SIZE, POPS, NEIGHBORS, SQUARE_MAXES, CUBE_MAXES, cleanSettings, targetsFor, chartKeys, powerText, isChain, totalOf,
-  checkTotal, orderText, newGame, hintFor, pop, checkRoot,
+  SIZE, POPS, SQUARE_MAXES, CUBE_MAXES, cleanSettings, targetsFor, chartKeys, powerText, isPick, totalOf,
+  checkTotal, newGame, hintFor, pop, checkRoot,
 } from './game.js';
 import { squareSvg, cubeSvg } from './shapes.js';
 
@@ -38,7 +38,7 @@ let round = 0; // goes up with every game, so an animation from an ended game st
 let path = [];
 let busy = false; // naming a number, or tiles are moving
 let naming = null;
-let hint = null; // { value, path, shown }
+let hint = null; // { target, path, shown }
 let shaky = new Set(); // totals named wrong: they score half until they are claimed
 let newKeys = []; // chart entries this game filled in
 const tileNodes = new Map();
@@ -108,12 +108,12 @@ function drawBoard() {
     node.style.top = `${(r * 100) / SIZE}%`;
   });
   game.board.forEach((tile, i) => { tileNodes.get(tile.id).tabIndex = i === 0 ? 0 : -1; });
-  drawChain();
+  drawPicks();
 }
 
 const nodeAt = (cell) => tileNodes.get(game.board[cell].id);
 
-function drawChain() {
+function drawPicks() {
   const total = totalOf(game.board, path);
   game.board.forEach((tile, i) => {
     const node = tileNodes.get(tile.id);
@@ -121,11 +121,10 @@ function drawChain() {
     node.classList.toggle('tip', !!hint && hint.path.slice(0, hint.shown).includes(i) && !path.includes(i));
     node.setAttribute('aria-pressed', path.includes(i));
   });
-  const points = path.map((i) => `${(i % SIZE) + 0.5},${Math.floor(i / SIZE) + 0.5}`).join(' ');
-  $('board').querySelector('svg')?.remove();
-  $('board').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true"><polyline class="pp-line" points="${points}"/></svg>`);
   const line = $('total');
-  line.textContent = path.length ? path.map((i) => game.board[i].n).join(' + ') : 'Connect tiles to add them up';
+  const sumText = path.map((i) => game.board[i].n).join(' + ');
+  // A long sum would run onto a second line and move the board.
+  line.textContent = !path.length ? 'Tap tiles to add them up' : sumText.length > 26 ? `${path.length} tiles` : sumText;
   if (path.length > 1) {
     line.append(' =');
     const sum = document.createElement('b');
@@ -133,13 +132,13 @@ function drawChain() {
     line.append(sum);
   }
   $('check').disabled = busy || path.length < 2;
+  $('clear').disabled = busy || !path.length;
   $('hint').disabled = busy;
 }
 
 function drawStats() {
   $('score').textContent = game.score;
   $('left').textContent = game.popsLeft;
-  $('order').textContent = orderText(game.order);
 }
 
 function drawChart(box, fresh = []) {
@@ -161,38 +160,24 @@ function say(text, good = false) {
   $('message').classList.toggle('good', good);
 }
 
-// ---------- Chains ----------
+// ---------- Picking tiles ----------
 
-/** Add a cell to the chain, or go back to it when it is already there. Returns whether it changed. */
-function reach(cell) {
-  const at = path.indexOf(cell);
-  if (at === path.length - 1 && at >= 0) return false;
-  if (at >= 0) path = path.slice(0, at + 1);
-  else if (path.length && NEIGHBORS[path.at(-1)].includes(cell)) path = [...path, cell];
-  else return false;
-  drawChain();
-  return true;
-}
-
-/** A tap, or Enter on a tile: add it, take the chain back to it, or start again from it. */
-function tap(cell) {
+/** A tap, or Enter on a tile: add it to the sum, or take it back. */
+function toggle(cell) {
   if (busy) return;
-  if (path.at(-1) === cell) {
-    path = path.slice(0, -1);
-    drawChain();
-  } else if (!reach(cell)) {
-    path = [cell];
-    drawChain();
-  }
+  path = path.includes(cell) ? path.filter((i) => i !== cell) : [...path, cell];
+  say('');
+  drawPicks();
 }
 
-function clearChain() {
+function clearPick() {
   path = [];
-  drawChain();
+  drawPicks();
 }
 
+/** Check the total. After a miss the tiles stay picked, so the student can fix the sum. */
 function submit() {
-  if (busy || !isChain(path)) return;
+  if (busy || !isPick(path)) return;
   const total = totalOf(game.board, path);
   const result = checkTotal(total, game.targets, settings);
   if (result.hit) {
@@ -203,10 +188,9 @@ function submit() {
   $('board').classList.remove('miss');
   void $('board').offsetWidth;
   $('board').classList.add('miss');
-  clearChain();
 }
 
-// Where the finger is, in cells. Only the middle of a tile counts, so diagonals are easy to hit.
+// Where the finger is, in cells. Only the middle of a tile counts, so a swipe can pass between tiles.
 function cellAt(x, y) {
   const box = $('board').getBoundingClientRect();
   const [c, r] = [((x - box.left) / box.width) * SIZE, ((y - box.top) / box.height) * SIZE];
@@ -215,7 +199,8 @@ function cellAt(x, y) {
   return Math.floor(r) * SIZE + Math.floor(c);
 }
 
-let drag = null; // { id, start, x, y, moved }
+// A press adds a tile or takes it back. Swiping on from there does the same to the tiles it passes.
+let drag = null; // { id, adding, x, y }
 
 $('board').addEventListener('pointerdown', (event) => {
   const tile = event.target.closest('.pp-tile');
@@ -223,42 +208,30 @@ $('board').addEventListener('pointerdown', (event) => {
   event.preventDefault();
   $('board').setPointerCapture(event.pointerId);
   const cell = Number(tile.dataset.cell);
-  drag = { id: event.pointerId, start: cell, x: event.clientX, y: event.clientY, moved: false };
-  tap(cell);
+  toggle(cell);
+  drag = { id: event.pointerId, adding: path.includes(cell), x: event.clientX, y: event.clientY };
 });
 
 $('board').addEventListener('pointermove', (event) => {
-  if (drag?.id !== event.pointerId) return;
-  // A fast drag can jump over a tile between two events, so walk the line between them.
+  if (drag?.id !== event.pointerId || busy) return;
+  // A fast swipe can jump over a tile between two events, so walk the line between them.
   const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
   for (let i = 1; i <= steps; i += 1) {
     const cell = cellAt(drag.x + (dx * i) / steps, drag.y + (dy * i) / steps);
-    if (cell >= 0 && (cell !== drag.start || drag.moved)) {
-      // Dragging off a tile that the press just took away starts from that tile again.
-      if (!drag.moved && path.at(-1) !== drag.start) path = [drag.start];
-      drag.moved = true;
-      reach(cell);
-    }
+    if (cell >= 0 && path.includes(cell) !== drag.adding) toggle(cell);
   }
   drag.x = event.clientX;
   drag.y = event.clientY;
 });
 
-function endDrag(event) {
-  if (drag?.id !== event.pointerId) return;
-  const { moved } = drag;
-  drag = null;
-  if (!moved) return;
-  if (event.type === 'pointerup' && path.length > 1) submit();
-  else clearChain();
+for (const type of ['pointerup', 'pointercancel']) {
+  $('board').addEventListener(type, (event) => { if (drag?.id === event.pointerId) drag = null; });
 }
-$('board').addEventListener('pointerup', endDrag);
-$('board').addEventListener('pointercancel', endDrag);
-// Screen readers click without a pointer.
+// Enter, Space and screen readers click without a pointer.
 $('board').addEventListener('click', (event) => {
   const tile = event.target.closest('.pp-tile');
-  if (tile && event.detail === 0) tap(Number(tile.dataset.cell));
+  if (tile && event.detail === 0) toggle(Number(tile.dataset.cell));
 });
 
 const STEPS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
@@ -266,7 +239,7 @@ $('board').addEventListener('keydown', (event) => {
   const tile = event.target.closest('.pp-tile');
   if (!tile || busy) return;
   if (event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey) submit();
-  if (event.key === 'Escape') clearChain();
+  if (event.key === 'Escape') clearPick();
   const step = STEPS[event.key];
   if (!step) return;
   event.preventDefault();
@@ -286,7 +259,7 @@ function startNaming(target) {
   naming = { target, asks, step: 0, tries: 0, typed: '' };
   $('name').hidden = false;
   say('');
-  drawChain();
+  drawPicks();
   ask();
   $('pad').querySelector('.go').focus({ preventScroll: true });
 }
@@ -327,7 +300,7 @@ function nameIt() {
       return;
     }
     closeNaming();
-    popChain(target);
+    popPicks(target);
     return;
   }
   shaky.add(target.value);
@@ -338,8 +311,8 @@ function nameIt() {
   if (naming.tries < 2) return;
   closeNaming();
   busy = false;
-  clearChain();
-  say(`${result.text} ${Array(power).fill(root).join(' × ')} = ${target.value}, so it's ${root}${power === 2 ? '²' : '³'}. Make ${target.value} again to claim it.`);
+  clearPick();
+  say(`${result.text} ${Array(power).fill(root).join(' × ')} = ${target.value}, so it's ${root}${power === 2 ? '²' : '³'}. The tiles stay on the board.`);
   nodeAt(0).focus({ preventScroll: true });
 }
 
@@ -364,29 +337,27 @@ document.addEventListener('keydown', (event) => {
 
 // ---------- Popping ----------
 
-function pointsText({ target, chain, blast, order, halved, total }) {
+function pointsText({ target, extra, blast, halved, total }) {
   const parts = [`${target} for the number`];
-  if (chain) parts.push(`${chain} for a long chain`);
+  if (extra) parts.push(`${extra} for extra tiles`);
   if (blast) parts.push(`${blast} for the blast`);
-  if (order) parts.push(`${order} for the order`);
   return `+${total} points: ${parts.join(', ')}${halved ? ', then half for the help' : ''}`;
 }
 
-async function popChain(target) {
+async function popPicks(target) {
   const now = round;
-  const helped = hint?.value === target.value;
+  const helped = hint?.target.value === target.value;
   const keys = chartKeys(target).filter((k) => !collected.has(k));
   for (const k of keys) collected.add(k);
   newKeys.push(...keys);
   if (keys.length) save(CHART_KEY, [...collected]);
-  const chain = path;
-  const result = pop(game, chain, { halved: helped || shaky.has(target.value), collected });
+  const picked = path;
+  const result = pop(game, picked, { halved: helped || shaky.has(target.value) });
   shaky.delete(target.value);
   hint = null;
 
-  for (const cell of result.cleared) nodeAt(cell).classList.add(chain.includes(cell) ? 'pop' : 'blast');
-  $('board').querySelector('svg')?.remove();
-  await wait(result.cleared.size > chain.length ? 500 : 340);
+  for (const cell of result.cleared) nodeAt(cell).classList.add(picked.includes(cell) ? 'pop' : 'blast');
+  await wait(result.cleared.size > picked.length ? 500 : 340);
   if (now !== round) return;
   const pictures = (target.square ? squareSvg(target.square) : '') + (target.cube ? cubeSvg(target.cube) : '');
   $('shape').innerHTML = `<div>${pictures}</div><p>${powerText(target).replace(' and ', ' = ')} = ${target.value}</p><p class="pp-points">${pointsText(result.points)}</p>`;
@@ -406,33 +377,32 @@ async function popChain(target) {
   }
   drawBoard();
   drawStats();
-  $('order').parentElement.classList.toggle('filled', result.filled);
-  say(`${result.filled ? 'Order filled!' : 'Popped!'} +${result.points.total}.${news}`, true);
+  say(`Popped! +${result.points.total}.${news}`, true);
   await wait(380);
   if (now !== round) return;
   busy = false;
-  drawChain();
+  drawPicks();
   nodeAt(0).focus({ preventScroll: true });
 }
 
 $('hint').addEventListener('click', () => {
   if (busy) return;
-  if (!hint) {
-    hint = { ...hintFor(game), shown: 0 };
-    say(`Aim for ${hint.value}. Press Hint again to see where to start. A hint halves the points for ${hint.value}.`);
-  } else {
-    hint.shown = Math.min(hint.shown + 1, hint.path.length);
-    say(hint.shown === hint.path.length ? `These ${hint.shown} tiles make ${hint.value}.` : `The glowing tiles are part of a chain that makes ${hint.value}.`);
-  }
-  drawChain();
+  hint ??= { ...hintFor(game, collected), shown: 0 };
+  hint.shown = Math.min(hint.shown + 1, hint.path.length);
+  const glow = hint.shown === 1 ? 'The glowing tile is' : `The ${hint.shown} glowing tiles are`;
+  say(hint.shown === hint.path.length
+    ? `The ${hint.shown} glowing tiles add up to a square or a cube.`
+    : `${glow} part of a square or a cube worth half points.`);
+  drawPicks();
 });
 $('check').addEventListener('click', submit);
+$('clear').addEventListener('click', clearPick);
 
 // ---------- Games ----------
 
 function start() {
   round += 1;
-  game = newGame(settings, collected);
+  game = newGame(settings);
   path = [];
   hint = null;
   busy = false;
@@ -466,7 +436,7 @@ function finish() {
   $('summary-title').textContent = before && game.score > before ? 'New best score!' : 'Game over';
   $('final').textContent = `${game.score} points`;
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  $('summary-note').textContent = `${count(popped, 'pop')}, ${count(game.orders, 'order')} filled, ${newKeys.length} new on your chart. `
+  $('summary-note').textContent = `${count(popped, 'pop')}, ${newKeys.length} new on your chart. `
     + `Best pop: ${game.best.power} = ${game.best.value} with ${game.best.tiles} tiles, ${game.best.points} points.`
     + (before && game.score <= before ? ` Your best score is ${before}.` : '');
   drawChart($('summary-chart'), newKeys);

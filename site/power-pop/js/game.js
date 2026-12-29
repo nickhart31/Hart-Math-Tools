@@ -1,4 +1,4 @@
-// Power Pop: the targets, the board, the orders and the scoring. No DOM, unit tested.
+// Power Pop: the targets, the board and the scoring. No DOM, unit tested.
 
 export const SIZE = 6; // the board is SIZE × SIZE
 export const POPS = 15; // pops in one game
@@ -18,7 +18,7 @@ export function cleanSettings(saved) {
 
 /**
  * The totals that pop: [{ value, square, cube }], smallest first. `square` and `cube` are the
- * roots, or 0. Roots start at 2, since a chain has at least two tiles and can't add up to 1.
+ * roots, or 0. Roots start at 2, since a pick has at least two tiles and can't add up to 1.
  */
 export function targetsFor({ squares, cubes }) {
   const byValue = new Map();
@@ -37,8 +37,9 @@ export const chartKeys = (t) => [...(t.square ? [`s${t.square}`] : []), ...(t.cu
 /** A target as powers: '5²', '3³' or '8² and 4³'. */
 export const powerText = (t) => [...(t.square ? [`${t.square}²`] : []), ...(t.cube ? [`${t.cube}³`] : [])].join(' and ');
 
-// ---------- Chains ----------
+// ---------- Picks ----------
 
+// Any tiles on the board can be added together. Neighbors only matter for a cube's blast.
 export const NEIGHBORS = Array.from({ length: SIZE * SIZE }, (_, i) => {
   const [r, c] = [Math.floor(i / SIZE), i % SIZE];
   const out = [];
@@ -51,23 +52,22 @@ export const NEIGHBORS = Array.from({ length: SIZE * SIZE }, (_, i) => {
   return out;
 });
 
-export const isChain = (path) => path.length >= 2 && new Set(path).size === path.length
-  && path.every((cell, i) => i === 0 || NEIGHBORS[path[i - 1]]?.includes(cell));
+/** Two or more different tiles, anywhere on the board. */
+export const isPick = (path) => path.length >= 2 && new Set(path).size === path.length
+  && path.every((cell) => cell in NEIGHBORS);
 
 export const totalOf = (board, path) => path.reduce((sum, i) => sum + board[i].n, 0);
 
-/** The shortest chain (up to HINT_LENGTH tiles) for every total that `accepts`: Map total → path. */
+/** The fewest tiles (up to HINT_LENGTH) for every total that `accepts`: Map total → cells. */
 export function findMoves(board, accepts) {
   const found = new Map();
   const walk = (path, sum) => {
     if (path.length >= 2 && accepts(sum) && !(found.get(sum)?.length <= path.length)) found.set(sum, [...path]);
     if (path.length === HINT_LENGTH) return;
-    for (const next of NEIGHBORS[path.at(-1)]) {
-      if (!path.includes(next)) {
-        path.push(next);
-        walk(path, sum + board[next].n);
-        path.pop();
-      }
+    for (let next = path.at(-1) + 1; next < board.length; next += 1) {
+      path.push(next);
+      walk(path, sum + board[next].n);
+      path.pop();
     }
   };
   board.forEach((tile, i) => walk([i], tile.n));
@@ -99,8 +99,8 @@ function split(total, count, rng) {
 }
 
 /**
- * Change new tiles (the cells in `fresh`) so that some chain adds up to one of `values`.
- * Usually one new tile completes a chain with tiles already there. Returns whether it worked.
+ * Change new tiles (the cells in `fresh`) so that some tiles add up to one of `values`.
+ * Usually one new tile goes with tiles already there. Returns whether it worked.
  */
 export function plant(board, fresh, values, rng = Math.random) {
   const cap = Math.max(...values);
@@ -109,7 +109,7 @@ export function plant(board, fresh, values, rng = Math.random) {
     const path = [pick(fresh, rng)];
     const length = 2 + Math.floor(rng() * (HINT_LENGTH - 1));
     while (path.length < length) {
-      const open = NEIGHBORS[path.at(-1)].filter((i) => !path.includes(i));
+      const open = ALL_CELLS.filter((i) => !path.includes(i));
       path.push(pick(open, rng));
     }
     const needed = value - totalOf(board, path.slice(1));
@@ -152,55 +152,9 @@ export function dropTiles(board, cleared, targets, rng = Math.random) {
   return { board: next, fresh };
 }
 
-// ---------- Orders ----------
-
-/** An order is { kind: 'square' | 'cube' | 'both', min, max }: the target's kind and its size. */
-export const fillsOrder = (order, t) => t.value >= order.min && t.value <= order.max
-  && (order.kind === 'cube' || t.square > 0) && (order.kind === 'square' || t.cube > 0);
-
-export function orderText({ kind, min, max }) {
-  if (kind === 'both') return 'Make a number that is a square and a cube';
-  if (min === max) return kind === 'square' ? `Make ${Math.round(Math.sqrt(min))} squared` : `Make ${Math.round(Math.cbrt(min))} cubed`;
-  if (min <= 1 && max === Infinity) return `Make any ${kind}`;
-  if (max === Infinity) return `Make a ${kind} over ${min - 1}`;
-  return `Make a ${kind} between ${min} and ${max}`;
-}
-
-const sameOrder = (a, b) => !!a && !!b && a.kind === b.kind && a.min === b.min && a.max === b.max;
-
-/**
- * A new order that the board can fill right now. Targets missing from the chart come up more
- * often, and so do bigger ones.
- */
-export function makeOrder(board, targets, collected = new Set(), previous = null, rng = Math.random) {
-  const values = findMoves(board, (sum) => targets.some((t) => t.value === sum));
-  const ready = targets.filter((t) => values.has(t.value));
-  if (!ready.length) return null;
-  const weighted = ready.flatMap((t) => {
-    const missing = chartKeys(t).some((k) => !collected.has(k));
-    return Array((missing ? 3 : 1) + (t.value > targets.at(-1).value / 4 ? 1 : 0)).fill(t);
-  });
-  let order;
-  for (let tries = 0; tries < 30; tries += 1) {
-    const t = pick(weighted, rng);
-    const kind = t.square && t.cube ? pick(['square', 'cube', 'both'], rng) : t.square ? 'square' : 'cube';
-    const root = kind === 'square' ? t.square : t.cube;
-    const style = rng();
-    const step = [10, 50, 100, 500].findLast((s) => s <= t.value / 2);
-    const under = step ? Math.floor((t.value - 1) / step) * step : 0;
-    if (kind === 'both') order = { kind, min: 1, max: Infinity };
-    else if (style < 0.35) order = { kind, min: t.value, max: t.value };
-    else if (style < 0.65 && under) order = { kind, min: under + 1, max: Infinity };
-    else if (style < 0.85 && under && kind === 'square' && root > 3) order = { kind, min: under, max: Math.ceil((t.value + 1) / step) * step };
-    else order = kind === 'cube' ? { kind, min: 1, max: Infinity } : { kind, min: t.value, max: t.value };
-    if (!sameOrder(order, previous)) return order;
-  }
-  return order;
-}
-
 // ---------- Playing ----------
 
-/** What a finished chain is: a hit on a target, or how close it came. */
+/** What a checked total is: a hit on a target, or how close it came. */
 export function checkTotal(total, targets, settings) {
   const target = targets.find((t) => t.value === total);
   if (target) return { hit: true, target };
@@ -218,7 +172,7 @@ export function checkTotal(total, targets, settings) {
   return { hit: false, text: `${total} is ${close.join(' and ')}.` };
 }
 
-/** Everything a pop clears: the chain, the tiles around it for a cube, the whole board for both. */
+/** Everything a pop clears: the picked tiles, the tiles around them for a cube, the whole board for both. */
 export function clearedBy(path, target) {
   if (target.square && target.cube) return new Set(ALL_CELLS);
   return new Set(target.cube ? [...path, ...path.flatMap((i) => NEIGHBORS[i])] : path);
@@ -226,70 +180,64 @@ export function clearedBy(path, target) {
 
 /**
  * The points for a pop, part by part. The target is worth 10 × a square's root and 20 × a cube's
- * root; making the same one again in a game is worth a half, then a quarter. Longer chains, blown
- * up tiles and orders add to it. A hint or a wrong name halves the total.
+ * root; making the same one again in a game is worth a half, then a quarter. Extra tiles (up to
+ * 4 past the first two) and blown up tiles add to it. A hint or a wrong name halves the total.
  */
-export function pointsFor({ target, tiles, blasted = 0, repeats = 0, order = false, halved = false }) {
+export function pointsFor({ target, tiles, blasted = 0, repeats = 0, halved = false }) {
   const parts = {
     target: Math.round((target.square * 10 + target.cube * 20) / [1, 2, 4][Math.min(repeats, 2)]),
-    chain: (tiles - 2) * 15,
+    extra: Math.min(tiles - 2, 4) * 15,
     blast: blasted * 2,
-    order: order ? 50 : 0,
   };
-  const sum = parts.target + parts.chain + parts.blast + parts.order;
+  const sum = parts.target + parts.extra + parts.blast;
   return { ...parts, halved, total: halved ? Math.round(sum / 2) : sum };
 }
 
-export function newGame(settings, collected = new Set(), rng = Math.random) {
+export function newGame(settings, rng = Math.random) {
   const targets = targetsFor(settings);
-  const board = freshBoard(targets, rng);
-  return {
-    settings, targets, board, order: makeOrder(board, targets, collected, null, rng),
-    score: 0, popsLeft: POPS, made: {}, orders: 0, best: null,
-  };
+  return { settings, targets, board: freshBoard(targets, rng), score: 0, popsLeft: POPS, made: {}, best: null };
 }
 
-/** The chain a hint shows: one that fills the order. */
-export function hintFor(game) {
-  const moves = findMoves(game.board, (sum) => game.targets.some((t) => t.value === sum && fillsOrder(game.order, t)));
-  return [...moves].map(([value, path]) => ({ value, path })).sort((a, b) => a.path.length - b.path.length)[0] ?? null;
+/** Every total the board can pop with up to HINT_LENGTH tiles: [{ target, path }]. */
+export function movesOn(board, targets) {
+  const byValue = new Map(targets.map((t) => [t.value, t]));
+  return [...findMoves(board, (sum) => byValue.has(sum))].map(([value, path]) => ({ target: byValue.get(value), path }));
+}
+
+/** The tiles a hint shows: any move, but one that is missing from the chart when there is one. */
+export function hintFor(game, collected = new Set(), rng = Math.random) {
+  const moves = movesOn(game.board, game.targets);
+  const missing = moves.filter((m) => chartKeys(m.target).some((k) => !collected.has(k)));
+  return pick(missing.length ? missing : moves, rng);
 }
 
 /**
- * Pop a named chain. Returns { game, cleared, points, filled }. The new board can always fill the
- * order: if the tiles left can't, one of the new tiles is chosen so that they can.
+ * Pop named tiles. Returns { game, cleared, points }. The new board always has a move: if the
+ * tiles left don't make one, a new tile is chosen so that they do.
  */
-export function pop(game, path, { halved = false, collected = new Set() } = {}, rng = Math.random) {
+export function pop(game, path, { halved = false } = {}, rng = Math.random) {
   const { targets } = game;
   const total = totalOf(game.board, path);
   const target = targets.find((t) => t.value === total);
-  if (!isChain(path) || !target) throw new Error('That chain does not pop.');
+  if (!isPick(path) || !target) throw new Error('Those tiles do not pop.');
   const cleared = clearedBy(path, target);
-  const filled = fillsOrder(game.order, target);
   const repeats = game.made[total] ?? 0;
-  const points = pointsFor({ target, tiles: path.length, blasted: cleared.size - path.length, repeats, order: filled, halved });
+  const points = pointsFor({ target, tiles: path.length, blasted: cleared.size - path.length, repeats, halved });
 
-  let { board, fresh } = dropTiles(game.board, cleared, targets, rng);
+  const dropped = dropTiles(game.board, cleared, targets, rng);
+  const { fresh } = dropped;
+  let { board } = dropped;
   plant(board, fresh, [pick(targets, rng).value], rng);
-  let order = filled ? makeOrder(board, targets, collected, game.order, rng) : game.order;
-  const next = { ...game, board, order };
-  if (!order || !hintFor(next)) {
-    const wanted = targets.filter((t) => !order || fillsOrder(order, t)).map((t) => t.value);
-    if (!plant(board, fresh, wanted, rng)) {
-      board = freshBoard(targets, rng);
-      plant(board, ALL_CELLS, wanted, rng);
-    }
-    order ??= makeOrder(board, targets, collected, game.order, rng);
-  }
+  if (!movesOn(board, targets).length && !plant(board, fresh, targets.map((t) => t.value), rng)) board = freshBoard(targets, rng);
+
   const result = { value: total, power: powerText(target), tiles: path.length, points: points.total };
   return {
-    cleared, points, filled,
+    cleared, points,
     game: {
-      ...next, board, order,
+      ...game, board,
       score: game.score + points.total,
       popsLeft: game.popsLeft - 1,
       made: { ...game.made, [total]: repeats + 1 },
-      orders: game.orders + (filled ? 1 : 0),
       best: game.best && game.best.points >= points.total ? game.best : result,
     },
   };

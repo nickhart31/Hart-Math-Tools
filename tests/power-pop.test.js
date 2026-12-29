@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SIZE, POPS, DEFAULTS, NEIGHBORS, cleanSettings, targetsFor, powerText, chartKeys, isChain, totalOf, findMoves,
-  fillsOrder, orderText, checkTotal, clearedBy, pointsFor, newGame, hintFor, pop, checkRoot, dropTiles,
+  SIZE, POPS, DEFAULTS, NEIGHBORS, cleanSettings, targetsFor, powerText, chartKeys, isPick, totalOf, findMoves,
+  checkTotal, clearedBy, pointsFor, newGame, movesOn, hintFor, pop, checkRoot, dropTiles,
 } from '../site/power-pop/js/game.js';
 
 function seeded(seed = 1) {
@@ -29,12 +29,20 @@ test('targets go up to N squared and P cubed, and 64 is both', () => {
   assert.ok(targetsFor({ squares: 0, cubes: 5 }).every((x) => x.cube && !x.square));
 });
 
-test('a chain is two or more different tiles, each touching the last', () => {
-  assert.ok(isChain([0, 1, SIZE + 2]));
-  assert.ok(!isChain([0]));
-  assert.ok(!isChain([0, 2]));
-  assert.ok(!isChain([0, 1, 0]));
-  assert.ok(!isChain([SIZE - 1, SIZE]), 'the end of a row does not touch the start of the next');
+test('a pick is two or more different tiles, anywhere on the board', () => {
+  assert.ok(isPick([0, 1]));
+  assert.ok(isPick([35, 0, 14]), 'the tiles do not have to touch');
+  assert.ok(!isPick([0]));
+  assert.ok(!isPick([0, 1, 0]));
+  assert.ok(!isPick([0, SIZE * SIZE]));
+});
+
+test('moves are found across the board, with the fewest tiles', () => {
+  const board = Array.from({ length: SIZE * SIZE }, (_, i) => ({ id: i, n: 1000 }));
+  board[0].n = 20;
+  board[35].n = 5;
+  board[14].n = 11;
+  assert.deepEqual(findMoves(board, (n) => n < 1000), new Map([[31, [0, 14]], [36, [0, 14, 35]], [25, [0, 35]], [16, [14, 35]]]));
 });
 
 test('near misses say how far off and from what', () => {
@@ -47,31 +55,23 @@ test('near misses say how far off and from what', () => {
   assert.equal(checkTotal(49, targetsFor(s), s).target.square, 7);
 });
 
-test('a square clears its chain, a cube the tiles around it too, both the whole board', () => {
+test('a square clears its tiles, a cube the tiles around them too, both the whole board', () => {
   const s = { squares: 12, cubes: 5 };
   assert.deepEqual([...clearedBy([0, 1], find(s, 25))], [0, 1]);
   assert.deepEqual([...clearedBy([0, 1], find(s, 27))].sort((a, b) => a - b), [0, 1, 2, SIZE, SIZE + 1, SIZE + 2]);
   assert.equal(clearedBy([0, 1], find(s, 64)).size, SIZE * SIZE);
 });
 
-test('points: longer chains and bigger targets score more, repeats and hints less', () => {
+test('points: more tiles and bigger targets score more, repeats and hints less', () => {
   const s = { squares: 12, cubes: 5 };
   const points = (value, rest) => pointsFor({ target: find(s, value), tiles: 2, ...rest }).total;
   assert.ok(points(36, { tiles: 4 }) > points(9));
   assert.ok(points(144) > points(121));
+  assert.equal(points(144, { tiles: 20 }), points(144, { tiles: 6 }), 'extra tiles stop paying at 6');
   assert.equal(points(49), 70);
   assert.equal(points(49, { repeats: 1 }), 35);
   assert.equal(points(49, { repeats: 9 }), points(49, { repeats: 2 }));
   assert.equal(points(49, { halved: true }), 35);
-  assert.equal(points(49, { order: true }), 120);
-});
-
-test('orders read clearly', () => {
-  assert.equal(orderText({ kind: 'square', min: 49, max: 49 }), 'Make 7 squared');
-  assert.equal(orderText({ kind: 'cube', min: 125, max: 125 }), 'Make 5 cubed');
-  assert.equal(orderText({ kind: 'square', min: 101, max: Infinity }), 'Make a square over 100');
-  assert.equal(orderText({ kind: 'cube', min: 1, max: Infinity }), 'Make any cube');
-  assert.equal(orderText({ kind: 'square', min: 40, max: 50 }), 'Make a square between 40 and 50');
 });
 
 test('tiles above a gap fall, keep their order, and new ones fill the top', () => {
@@ -90,31 +90,38 @@ test('naming: a wrong root shows what it really makes', () => {
   assert.equal(checkRoot(27, 3, 9).text, "9 × 9 × 9 = 729. That's too big.");
 });
 
-test('every board, at every size of game, has a move that fills the order', () => {
+test('every board, at every size of game, has a move, and hints show one', () => {
   const sizes = [DEFAULTS, { squares: 5, cubes: 0 }, { squares: 0, cubes: 3 }, { squares: 5, cubes: 3 },
     { squares: 30, cubes: 12 }, { squares: 0, cubes: 12 }, { squares: 20, cubes: 0 }, { squares: 5, cubes: 12 }];
   for (const settings of sizes) {
     for (let seed = 1; seed <= 12; seed += 1) {
       const rng = seeded(seed * 97);
-      let game = newGame(settings, new Set(), rng);
+      let game = newGame(settings, rng);
       while (game.popsLeft) {
-        const hint = hintFor(game);
-        assert.ok(hint, `${JSON.stringify(settings)} ${orderText(game.order)}`);
-        assert.ok(isChain(hint.path) && totalOf(game.board, hint.path) === hint.value);
+        const hint = hintFor(game, new Set(), rng);
+        assert.ok(hint, JSON.stringify(settings));
+        assert.ok(isPick(hint.path) && totalOf(game.board, hint.path) === hint.target.value);
         assert.ok(game.board.every((t) => Number.isInteger(t.n) && t.n >= 1));
         assert.equal(new Set(game.board.map((t) => t.id)).size, SIZE * SIZE);
-        // Half the time play some other move, so an order has to outlive pops that ignore it.
-        const moves = [...findMoves(game.board, (n) => game.targets.some((t) => t.value === n)).values()];
-        const path = rng() < 0.5 ? hint.path : moves[Math.floor(rng() * moves.length)];
         const before = game;
-        const result = pop(game, path, {}, rng);
+        const result = pop(game, hint.path, {}, rng);
         game = result.game;
         assert.equal(game.score, before.score + result.points.total);
-        assert.equal(result.filled, fillsOrder(before.order, game.targets.find((t) => t.value === totalOf(before.board, path))));
       }
       assert.equal(Object.values(game.made).reduce((a, b) => a + b, 0), POPS);
     }
   }
+});
+
+test('a hint goes for something missing from the chart when it can', () => {
+  const game = newGame(DEFAULTS, seeded(5));
+  const all = game.targets.flatMap(chartKeys);
+  const moves = new Set(movesOn(game.board, game.targets).map((m) => m.target));
+  const [one] = moves;
+  const key = chartKeys(one)[0];
+  const collected = new Set(all.filter((k) => k !== key));
+  assert.equal(hintFor(game, collected, seeded(1)).target, one);
+  assert.ok(moves.has(hintFor(game, new Set(all), seeded(1)).target));
 });
 
 test('neighbors: corners touch 3 tiles, the middle 8', () => {

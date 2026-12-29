@@ -20,7 +20,7 @@
 
     <!-- Before a game -->
     <section id="setup">
-      <p class="lede">Connect number tiles that add up to a perfect square or a perfect cube, then name it to pop it.</p>
+      <p class="lede">Pick number tiles that add up to a perfect square or a perfect cube, then name it to pop it.</p>
       <div class="panel">
         <div class="pp-settings">
           <label for="squares">Perfect squares up to <select id="squares"></select></label>
@@ -33,10 +33,11 @@
       <div class="panel pp-rules">
         <h2>How to play</h2>
         <ul>
-          <li><b>Drag through touching tiles,</b> or tap them one at a time and press Check. Diagonals count.</li>
+          <li><b>Tap two or more tiles,</b> anywhere on the board, to add them up. Tap one again to take it back. Press Check when you like the total.</li>
           <li><b>Name it to claim it.</b> If the total is a square or a cube, type its root. For 49, type 7.</li>
           <li><b>Squares</b> pop their tiles. <b>Cubes</b> also blow up the tiles around them. A number that is both clears the whole board.</li>
-          <li><b>Score more</b> with bigger numbers, longer chains and the order at the top. Making the same number again scores less.</li>
+          <li><b>Score more</b> with bigger numbers and more tiles (up to 6). Making the same number again scores less.</li>
+          <li><b>Stuck?</b> Hint lights up one tile at a time. That number then scores half.</li>
           <li>A game is <span id="pops-count"></span> pops. There is no timer, and a total that misses costs nothing.</li>
         </ul>
       </div>
@@ -49,11 +50,10 @@
           <div><dt>Score</dt><dd id="score">0</dd></div>
           <div><dt>Pops left</dt><dd id="left">0</dd></div>
         </dl>
-        <p class="pp-order"><span>Order +50</span> <b id="order" aria-live="polite"></b></p>
         <p class="pp-total" id="total" aria-hidden="true"></p>
 
         <div class="pp-frame">
-          <div class="pp-board" id="board" role="group" aria-label="Number tiles. Arrow keys move, Enter adds a tile to your chain, C checks it, Escape clears it."></div>
+          <div class="pp-board" id="board" role="group" aria-label="Number tiles. Arrow keys move, Enter adds a tile or takes it back, C checks the total, Escape clears it."></div>
           <div class="pp-shape" id="shape" hidden></div>
 
           <form class="pp-name" id="name" role="dialog" aria-labelledby="name-title" autocomplete="off" hidden>
@@ -67,6 +67,7 @@
         <p class="pp-message" id="message" role="status" aria-live="polite"></p>
         <div class="pp-actions">
           <button type="button" id="check" disabled>Check</button>
+          <button type="button" class="secondary" id="clear" disabled>Clear</button>
           <button type="button" class="secondary" id="hint">Hint</button>
           <button type="button" class="secondary" id="quit">End game</button>
         </div>
