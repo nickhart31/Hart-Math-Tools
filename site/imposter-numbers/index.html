@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Imposter Numbers · Hart Math Tools</title>
+  <meta name="description" content="Every number at the party has a partner except one. Find the imposter, then the mastermind.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Imposter Numbers</h1>
+    <p class="lede">Every guest at the party came with a partner, except one. Catch the imposter in all five rooms,
+      then find the mastermind.</p>
+
+    <section class="panel in-panel">
+      <div class="in-menus">
+        <div class="in-chips" id="modes" role="group" aria-label="Kind of math"></div>
+        <div class="in-chips" id="levels" role="group" aria-label="Level"></div>
+      </div>
+
+      <h2 class="in-room" id="room"></h2>
+      <p class="in-rule" id="rule"></p>
+      <div class="in-party" id="party" role="group" aria-label="Guests"></div>
+      <div class="in-couples" id="couples" role="group" aria-label="Pairs"></div>
+
+      <div class="in-talk">
+        <div class="in-detective" id="detective" aria-hidden="true"></div>
+        <p class="in-say" id="say" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="in-controls">
+        <button type="button" class="in-go" id="accuse">Accuse</button>
+        <button type="button" class="in-go" id="next" hidden>Next room</button>
+        <button type="button" class="secondary" id="hint">Hint</button>
+      </div>
+
+      <div class="in-gang-wrap">
+        <span id="gang-label">Caught so far</span>
+        <ol class="in-gang" id="gang" aria-labelledby="gang-label"></ol>
+      </div>
+
+      <div class="in-foot">
+        <button type="button" class="secondary" id="restart">New case</button>
+        <label class="in-sound"><input type="checkbox" id="sound"> Sound</label>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>
