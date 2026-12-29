@@ -19,6 +19,8 @@ export const DEFAULTS = Object.freeze({
     steps: { compare: true, sign: true, sum: true },
     autoFill: true,
     sessionLength: 0,
+    // Show each step only once the one before it is right (progressive disclosure).
+    progressive: true,
   },
   // Modules 1 to 4: both numbers and the answer stay within this.
   basicRange: 20,
@@ -47,6 +49,7 @@ export function cleanSettings(saved) {
       steps: { compare: steps.compare !== false, sign: steps.sign !== false, sum: steps.sum !== false },
       autoFill: f.autoFill !== false,
       sessionLength: pick(f.sessionLength, SESSION_LENGTHS, d.sessionLength),
+      progressive: f.progressive !== false,
     },
     basicRange: pick(s.basicRange, SIZES, DEFAULTS.basicRange),
     wordLevels: pickList(s.wordLevels, WORD_LEVELS, DEFAULTS.wordLevels),

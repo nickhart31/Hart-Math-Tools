@@ -21,6 +21,8 @@
     <p class="lede">For each problem, compare the two numbers and predict the sign of the answer. Then the bar appears: the arrow goes from the first number to the second, and the slider splits the bar into two pieces. Add the pieces to find the distance between the numbers, then give it its sign. A teacher can change the settings on the <a href="config.html">Configurations</a> page.</p>
 
     <section class="panel nl-panel" id="practice">
+      <!-- The problem and the number line stay pinned at the top while the student works the steps. -->
+      <div class="is-pinned" id="pinned">
       <div class="nl-head">
         <span class="nl-count" id="problem-count" aria-label="Problem number">#1</span>
         <div class="equation nl-problem-row" aria-label="Problem">
@@ -36,6 +38,7 @@
           <title id="nl-title">Number line</title>
         </svg>
         <div class="nl-pieces" id="pieces"></div>
+      </div>
       </div>
 
       <div class="nl-predict">
