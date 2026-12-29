@@ -46,6 +46,43 @@ const stepNumber = (step) => Object.keys(STEP_IDS).filter((s) => shownSteps[s]).
 const autoFilling = () => autoFill && shownSteps.sum;
 // Which set-ups ((+) − (+), (+) − (−), (−) − (+), (−) − (−)) problems are drawn from.
 const allowedTypes = settings.problemTypes;
+// Progressive disclosure: each step (and the final answer) appears only once the step before it is
+// right. Otherwise every step is on screen from the start, with later ones greyed out and locked.
+const progressive = settings.progressive;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Show or hide a step when steps come one at a time; a step that appears slides in and scrolls into view.
+// The problem and number line stay pinned at the top of the screen (see app.css). Steps that
+// scroll into view stop below them, and on a short screen, such as a phone with its keyboard open,
+// the pinned part gets compact: the flags above the line are trimmed off (the problem above the
+// line still shows both numbers).
+const pinned = $('pinned');
+const COMPACT_BELOW = 620; // px of visible height
+function fitPinned() {
+  const visible = window.visualViewport?.height ?? window.innerHeight;
+  document.body.classList.toggle('is-compact', visible < COMPACT_BELOW);
+  document.documentElement.style.setProperty('--pinned-h', `${pinned.offsetHeight}px`);
+}
+window.visualViewport?.addEventListener('resize', fitPinned);
+window.addEventListener('resize', fitPinned);
+new ResizeObserver(fitPinned).observe(pinned);
+fitPinned();
+// Typing in a step (often with the phone keyboard open) keeps that whole step in view below the
+// pinned problem and line, not under them.
+$('practice').addEventListener('focusin', (event) => {
+  const step = event.target.closest('.nl-step');
+  if (!step || pinned.contains(event.target)) return;
+  requestAnimationFrame(() => step.scrollIntoView({ block: 'nearest', behavior: 'auto' }));
+});
+function disclose(node, shown) {
+  if (!progressive) return;
+  const appearing = shown && node.hidden;
+  node.hidden = !shown;
+  if (!appearing) return;
+  node.classList.remove('is-reveal');
+  void node.offsetWidth; // restart the animation
+  node.classList.add('is-reveal');
+  node.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+}
 let view; // { lo, hi, width, x(n), n(px) } for the current drawing
 // Before solving, the student makes two predictions: how a compares with b, then whether the
 // answer is positive, negative or neither (zero). The bar, arrow and slider stay hidden, and the answer box
@@ -138,6 +175,11 @@ function updateSum() {
   const waiting = !single && !sliderMoved;
   const typedRight = [...pieces.querySelectorAll('input')].every((input) => input.classList.contains('right'));
   const ready = stage === 'solve' && (single || waiting || pieceMode === 'show' || typedRight);
+  if (ready && row.hidden && progressive) {
+    row.classList.remove('is-reveal');
+    void row.offsetWidth;
+    row.classList.add('is-reveal');
+  }
   row.hidden = !ready;
   if (!ready) return;
   const key = single ? 'single' : waiting ? 'waiting' : `${left}+${right}`;
@@ -303,12 +345,15 @@ function newProblem() {
 function setSolving(on) {
   for (const control of [answer, $('flip-sign'), form.querySelector('button[type=submit]')]) control.disabled = !on;
   form.classList.toggle('locked', !on);
+  disclose($('final-step'), on); // one step at a time: the final answer comes last
 }
 
-// Step 2 is shown from the start but greyed out and locked until step 1 is right.
+// Step 2 waits until step 1 is right: hidden when steps come one at a time, otherwise shown
+// greyed out and locked.
 function setStepWaiting(waiting) {
   $('sign-step').classList.toggle('waiting', waiting);
   for (const button of $('sign-step').querySelectorAll('.nl-choice')) button.disabled = waiting;
+  if (shownSteps.sign) disclose($('sign-step'), !waiting);
 }
 
 function startPredictions() {

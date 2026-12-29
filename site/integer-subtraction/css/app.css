@@ -186,3 +186,27 @@
   .is-story-row { flex-direction: column; align-items: stretch; }
   .is-picture { width: 100%; max-width: 15rem; align-self: center; }
 }
+
+/* Full problem, one step at a time: a step that appears slides in. */
+.is-reveal { animation: is-reveal 0.35s ease-out; }
+@keyframes is-reveal { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .is-reveal { animation: none; } }
+
+/* Full problem: the problem and the number line stay pinned at the top while the steps scroll,
+   so the student can keep using the picture. */
+.is-pinned {
+  position: sticky; top: 0; z-index: 5; background: var(--surface);
+  margin: 0 -1.25rem; padding: 0.5rem 1.25rem 0; box-shadow: 0 8px 8px -8px rgb(0 0 0 / 0.25);
+}
+.is-pinned .nl-head { margin-bottom: 0.25rem; }
+.is-pinned .nl-wrap { margin-bottom: 0.25rem; }
+.nl-panel .nl-step, .nl-panel .dot-feedback { scroll-margin-top: calc(var(--pinned-h, 0px) + 0.75rem); scroll-margin-bottom: 0.75rem; }
+/* Short screens (a phone held sideways, or with its keyboard open): trim the flags off the top of
+   the line and shrink the problem, so the steps still have room. */
+body.is-compact .is-pinned { padding-top: 0.25rem; }
+body.is-compact .is-pinned .nl-head { margin-bottom: 0; }
+body.is-compact .is-pinned .nl-problem-row { font-size: 1.6rem; }
+body.is-compact .is-pinned .nl-count { font-size: 1rem; padding: 0 0.6rem; }
+body.is-compact .is-pinned .nl-wrap { height: 128px; overflow: hidden; margin: 0; }
+body.is-compact .is-pinned .nl-wrap svg { margin-top: -98px; }
+body.is-compact .is-pinned .nl-pieces { top: -98px; }
