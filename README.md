@@ -20,6 +20,7 @@ site/                 everything that gets published
   ghost-hop/          the Ghost Hop game (see below)
   imposter-numbers/   the Imposter Numbers game (see below)
   math-crossword/     the Math Crossword puzzle (see below)
+  block-factory/      the Block Factory squares and cubes game (see below)
   cross-my-math/      Cross My Math, built by the deploy (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
@@ -214,6 +215,32 @@ math-crossword/
 eight lines are true, in runs of five boards, with levels, hints, medals and a tutorial. It is written in
 React and TypeScript, and is MIT licensed. Its README says how to run and test it. Progress is saved in
 localStorage under `cross-my-math/`.
+
+## Block Factory
+
+`site/block-factory/` is a building game for recognizing perfect squares up to N² and perfect cubes up to P³.
+Piles of loose blocks ride in on a belt. The student stretches a frame to the side length they think fits and
+presses Build, and the blocks fly in row by row (or layer by layer) with a running count. Leftovers go in a bin
+that holds 10, and saved blocks can fill the gap in a pile that is a little short: 47 and 2 make 7².
+
+```
+block-factory/
+  index.html          the settings, the stage and its controls, the summary
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/game.js          no DOM, unit tested: piles, what a frame does, the bin, points, hints, what comes back
+  js/stage.js         draws the factory on a canvas, moves the blocks, dragging the frame
+  js/page.js          the turn from pile to pile, buttons and keys, saving (uses ../characters/js/audio.js)
+```
+
+- N is 5 to 30 and P is 3 to 12, or either one off. The belt moves (and speeds up), stands still, or stands still
+  while the blocks fill the frame as it stretches. Saved in `bf-settings`.
+- A shift is 12 piles (`PILES`). Every pile can be built with the bin as it is; the tests play whole shifts at
+  eight sizes to check it.
+- A frame that comes up short, or leaves more than the bin has room for, is a jam. The page says why and gives one
+  more try, then shows a build that works. A pile costs at most one jam, and three jams end a shift on a moving belt.
+- A missed number comes back two piles later, and is more likely in later shifts. A number that is both a square
+  and a cube (64, 729) turns golden once it is built, with a bonus for the other shape.
+- What has been built, how well each one is known and the best scores are saved in `bf-progress`.
 
 ## Calculus Flash Cards
 

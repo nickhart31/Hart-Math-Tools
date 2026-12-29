@@ -1,0 +1,85 @@
+/* Block Factory (on top of ../css/style.css). The stage itself is drawn in js/stage.js. */
+.bf-main { --ok: #237a3d; --square: #b3540a; --cube: #0f766c; --gold: #ffc629; }
+@media (prefers-color-scheme: dark) { .bf-main { --ok: #5fce82; --square: #ffa95c; --cube: #4fd1c3; } }
+.bf-main [hidden] { display: none; }
+
+/* Setup */
+.bf-settings { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-bottom: 1.1rem; }
+.bf-settings label { max-width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: 1.05rem; font-weight: 600; color: var(--text); }
+.bf-settings select {
+  font: inherit; font-weight: 400; min-width: 0; max-width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); color: var(--text);
+}
+.bf-start { font-size: 1.2rem; font-weight: 700; padding: 0.7rem 2rem; }
+.bf-best { margin: 0.75rem 0 0; font-weight: 600; }
+.bf-best:empty { display: none; }
+.bf-rules h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.bf-rules ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+
+/* Playing */
+.bf-play { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0.9rem 1.75rem; }
+.bf-play canvas {
+  grid-column: 1; grid-row: 1 / 3; display: block; width: 100%; border-radius: 14px; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.bf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 1rem; margin: 0; }
+.bf-stats div { display: flex; align-items: baseline; gap: 0.5rem; }
+.bf-stats dt { color: var(--muted); font-size: 0.95rem; }
+.bf-stats dd { margin: 0; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bf-panel { display: grid; gap: 0.8rem; align-content: start; }
+.bf-message { margin: 0; min-height: 6.4rem; font-size: 1.12rem; font-weight: 600; line-height: 1.4; }
+.bf-message.good { color: var(--ok); }
+.bf-message.bad { color: var(--error); }
+.bf-controls { display: grid; gap: 0.8rem; }
+.bf-shapes { display: flex; border: 2px solid var(--accent); border-radius: 10px; overflow: hidden; }
+.bf-shapes button { flex: 1; min-height: 2.75rem; border-radius: 0; background: transparent; color: var(--text); font-weight: 700; }
+.bf-shapes button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.bf-side { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bf-side output { font-size: 1.6rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bf-side button { width: 2.9rem; height: 2.9rem; padding: 0; font-size: 1.6rem; line-height: 1; font-weight: 700; background: var(--accent-soft); color: var(--text); }
+.bf-build { font-size: 1.25rem; font-weight: 800; min-height: 3.2rem; background: var(--gold); color: #1d1d1f; }
+.bf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; }
+.bf-actions .secondary { padding: 0.45rem 0.8rem; }
+.bf-sound { flex-direction: row; align-items: center; gap: 0.35rem; font-size: 1rem; cursor: pointer; }
+.bf-sound input { min-width: 0; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
+.bf-main button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { .bf-main button[aria-pressed="true"], .bf-start, #again { color: #10131c; } }
+
+/* After a shift */
+.bf-summary h2 { margin: 0; outline: none; }
+.bf-summary h3 { margin: 1.4rem 0 0.4rem; font-size: 1.1rem; }
+.bf-stars { margin: 0.3rem 0 0; font-size: 2.6rem; line-height: 1.1; color: var(--border); }
+.bf-stars b { color: #e5a50a; }
+.bf-final { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.bf-muted { color: var(--muted); margin: 0 0 0.6rem; }
+.bf-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+.bf-list li { padding: 0.3rem 0.8rem; border-radius: 8px; background: var(--accent-soft); font-size: 1.15rem; font-weight: 700; }
+.bf-chart { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 0.35rem; }
+.bf-chart li { border: 1.5px dashed var(--border); border-radius: 8px; padding: 0.25rem 0; text-align: center; line-height: 1.25; font-size: 0.9rem; color: var(--muted); }
+.bf-chart li b { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.bf-chart li.got { border: 1.5px solid var(--c); color: var(--text); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.bf-chart li.got b { color: var(--c); }
+.bf-squares { --c: var(--square); } .bf-cubes { --c: var(--cube); }
+.bf-summary .bf-actions { margin-top: 1.25rem; }
+
+@media (max-width: 860px) {
+  .bf-play { grid-template-columns: minmax(0, 34rem); grid-template-rows: none; justify-content: center; gap: 0.55rem; }
+  .bf-play canvas { grid-row: auto; }
+  .bf-stats { display: flex; justify-content: space-between; gap: 0.5rem; }
+  .bf-stats div { gap: 0.3rem; }
+  .bf-stats dt { font-size: 0.85rem; }
+  .bf-stats dd { font-size: 1.05rem; }
+  .bf-panel { gap: 0.55rem; }
+  .bf-message { min-height: 2.8rem; font-size: 1rem; text-align: center; }
+  .bf-controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .bf-shapes button { padding: 0 0.2rem; font-size: 0.95rem; }
+  .bf-side { gap: 0.35rem; }
+  .bf-side button { width: 2.6rem; }
+  .bf-side output.long { font-size: 1rem; }
+  .bf-side output { font-size: 1.25rem; }
+  .bf-actions { justify-content: center; }
+  /* Room for the stage and its buttons on a phone. */
+  .bf-main.playing h1 { font-size: 1.1rem; margin: 0 0 0.2rem; }
+  body:has(.bf-main.playing) .site-header { padding-top: 0.6rem; padding-bottom: 0.2rem; }
+}
+@media (max-width: 340px) { .bf-controls { grid-template-columns: 1fr; } }
