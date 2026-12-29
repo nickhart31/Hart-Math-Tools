@@ -19,6 +19,7 @@ function fill() {
   for (const b of radios('show-step')) b.checked = f.steps[b.value];
   for (const r of radios('auto-fill')) r.checked = (r.value === 'on') === f.autoFill;
   for (const r of radios('session-length')) r.checked = Number(r.value) === f.sessionLength;
+  for (const r of radios('step-display')) r.checked = (r.value === 'one') === f.progressive;
   for (const b of radios('word-level')) b.checked = settings.wordLevels.includes(b.value);
   notes();
 }
@@ -48,6 +49,7 @@ form.addEventListener('change', (event) => {
       steps,
       autoFill: checkedValues('auto-fill')[0] !== 'off',
       sessionLength: Number(checkedValues('session-length')[0]),
+      progressive: checkedValues('step-display')[0] !== 'all',
     },
     basicRange: Number(checkedValues('basic-range')[0]),
     wordLevels: checkedValues('word-level'),

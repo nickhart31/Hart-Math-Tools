@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   MODES, ROOMS, findMode, suspects, outerPairs, pairsWithout, mismatch, allPairs, makeCase, combine, equation, starsFor,
 } from '../site/imposter-numbers/js/game.js';
+import { guestSvg, costumeCount } from '../site/imposter-numbers/js/guests.js';
+import { sceneSvg } from '../site/imposter-numbers/js/scenes.js';
 
 const [add, mul] = MODES;
 
@@ -69,6 +71,26 @@ test('every room of every case has exactly one imposter', () => {
       }
     }
   }
+});
+
+test('every room has its own scene and enough different costumes', () => {
+  const biggest = Math.max(...MODES.flatMap((m) => m.levels.map((l) => l.size)));
+  const scenes = new Set();
+  for (let room = 0; room <= ROOMS; room++) {
+    assert.ok(costumeCount(room) >= (room === ROOMS ? ROOMS : biggest), `room ${room + 1}`);
+    const drawings = Array.from({ length: costumeCount(room) }, (_, c) => guestSvg(42, room, c));
+    assert.equal(new Set(drawings).size, drawings.length);
+    for (const w of [280, 330, 800]) {
+      const svg = sceneSvg(room, w, 420);
+      scenes.add(svg);
+      assert.doesNotMatch(svg, /NaN|undefined/);
+    }
+    for (const svg of drawings) {
+      assert.match(svg, />42<\/text>/);
+      assert.doesNotMatch(svg, /NaN|undefined/);
+    }
+  }
+  assert.equal(scenes.size, (ROOMS + 1) * 3);
 });
 
 test('stars and unknown settings', () => {
