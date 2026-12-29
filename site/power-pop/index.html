@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power Pop · Hart Math Tools</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main class="pp-main">
+    <h1>Power Pop</h1>
+
+    <!-- Before a game -->
+    <section id="setup">
+      <p class="lede">Connect number tiles that add up to a perfect square or a perfect cube, then name it to pop it.</p>
+      <div class="panel">
+        <div class="pp-settings">
+          <label for="squares">Perfect squares up to <select id="squares"></select></label>
+          <label for="cubes">Perfect cubes up to <select id="cubes"></select></label>
+        </div>
+        <p class="pp-range" id="range" aria-live="polite"></p>
+        <div class="pp-go">
+          <button type="button" class="pp-start" id="start">Play</button>
+          <button type="button" class="secondary" id="continue" hidden></button>
+        </div>
+        <p class="pp-best" id="best"></p>
+      </div>
+      <div class="panel pp-rules">
+        <h2>How to play</h2>
+        <ul>
+          <li><b>Drag through touching tiles</b> to add them up, or tap them one at a time and press Check. Diagonals count. A single tile can be a square or a cube too.</li>
+          <li><b>Name it to claim it.</b> If the total is a square or a cube, type its root. For 49, type 7.</li>
+          <li><b>Squares</b> pop their tiles. <b>Cubes</b> also blow up the tiles around them. A number that is both clears the whole board.</li>
+          <li><b>Score more</b> with bigger numbers and longer chains (up to 6 tiles). Each number scores once a round.</li>
+          <li><b>Stuck?</b> Hint lights up one tile at a time. That number then scores half.</li>
+          <li>The round ends when you find every square and cube on the chart, or give up. There is no timer.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Playing -->
+    <section class="pp-play" id="play" hidden>
+      <div class="pp-game">
+        <dl class="pp-stats">
+          <div><dt>Score</dt><dd id="score">0</dd></div>
+          <div><dd id="found"></dd></div>
+        </dl>
+        <p class="pp-total" id="total" aria-hidden="true"></p>
+
+        <div class="pp-frame">
+          <div class="pp-board" id="board" role="group" aria-label="Number tiles. Arrow keys move, Enter adds a touching tile or takes it back, C checks the total, Escape clears it."></div>
+          <div class="pp-shape" id="shape" hidden></div>
+
+          <form class="pp-name" id="name" role="dialog" aria-labelledby="name-title" autocomplete="off" hidden>
+            <p class="pp-name-title" id="name-title"></p>
+            <p class="pp-name-line"><output id="root" aria-label="Your answer"></output><sup id="power"></sup> = <span id="value"></span></p>
+            <p class="pp-name-note" id="name-note" role="status"></p>
+            <div class="pp-pad" id="pad"></div>
+          </form>
+        </div>
+
+        <p class="pp-message" id="message" role="status" aria-live="polite"></p>
+        <div class="pp-actions">
+          <button type="button" id="check" disabled>Check</button>
+          <button type="button" class="secondary" id="clear" disabled>Clear</button>
+          <button type="button" class="secondary" id="hint">Hint</button>
+          <button type="button" class="secondary" id="quit">Give up</button>
+        </div>
+      </div>
+
+      <aside class="pp-chart" aria-labelledby="chart-title">
+        <h2 id="chart-title">Find them all</h2>
+        <div id="chart"></div>
+      </aside>
+    </section>
+
+    <!-- After a game -->
+    <section class="panel pp-summary" id="summary" hidden>
+      <h2 id="summary-title" tabindex="-1"></h2>
+      <p class="pp-final" id="final"></p>
+      <p id="summary-note"></p>
+      <div class="pp-chart" id="summary-chart"></div>
+      <div class="pp-actions">
+        <button type="button" id="again">Play again</button>
+        <button type="button" class="secondary" id="change">Change settings</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>

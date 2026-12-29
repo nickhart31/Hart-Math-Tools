@@ -1,0 +1,158 @@
+/* Power Pop (on top of ../css/style.css). */
+.pp-main {
+  --t1: #0f7f8c; --t2: #2f5bea; --t3: #7a3fc4; --t4: #b8326b; /* tiles, from small numbers to big */
+  --board: #dfe5f2; --gold: #ffc629; --ok: #237a3d;
+  --square: #2f5bea; --cube: #b8326b; --on: #fff; --miss: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  .pp-main { --board: #262b3a; --ok: #5fce82; --square: #7c9bff; --cube: #f283ad; --on: #14141a; --miss: #ff8a80; }
+}
+.pp-main [hidden] { display: none; }
+
+/* Setup */
+.pp-settings { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.pp-settings label { flex-direction: row; align-items: center; gap: 0.6rem; font-size: 1.05rem; font-weight: 600; color: var(--text); }
+.pp-settings select {
+  font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); color: var(--text);
+}
+.pp-range { color: var(--muted); margin: 0.9rem 0; }
+.pp-go { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.pp-start { font-size: 1.2rem; font-weight: 700; padding: 0.7rem 2.4rem; }
+.pp-best { margin: 0.75rem 0 0; font-weight: 600; }
+.pp-best:empty { display: none; }
+.pp-rules h2, .pp-chart h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.pp-rules ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+
+/* Playing */
+.pp-play { display: grid; grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); gap: 2rem; align-items: start; justify-content: center; }
+.pp-stats { display: flex; justify-content: space-between; margin: 0; }
+.pp-stats div { display: flex; align-items: baseline; gap: 0.5rem; }
+.pp-stats dt { color: var(--muted); font-size: 0.95rem; }
+.pp-stats dd { margin: 0; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pp-total { margin: 0.4rem 0; min-height: 2.4rem; line-height: 2.4rem; text-align: center; font-size: 1.05rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pp-total b { font-size: 1.8rem; color: var(--text); margin-left: 0.4rem; }
+
+/* As wide as it can be with the buttons still on screen. --rest is the height of everything else. */
+.pp-frame { --rest: 23rem; position: relative; margin: 0 auto; width: max(17rem, min(100%, 100dvh - var(--rest))); }
+.pp-board {
+  position: relative; aspect-ratio: 1; border-radius: 14px; background: var(--board); overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  container-type: inline-size;
+}
+.pp-board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pp-line { fill: none; stroke: var(--gold); stroke-width: 0.2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-tile {
+  position: absolute; width: 16.6667%; height: 16.6667%; padding: 0; border: 0; background: none;
+  transition: top 0.38s cubic-bezier(0.3, 0, 0.6, 1.25); outline: none; touch-action: none;
+}
+.pp-tile span {
+  position: absolute; inset: 5%; display: grid; place-items: center; border-radius: 22%; color: #fff;
+  background: var(--t1); font-size: 6.6cqw; font-weight: 800; font-variant-numeric: tabular-nums;
+  transition: transform 0.12s;
+}
+.pp-tile.b2 span { background: var(--t2); }
+.pp-tile.b3 span { background: var(--t3); }
+.pp-tile.b4 span { background: var(--t4); }
+.pp-tile.long span { font-size: 5cqw; }
+.pp-tile.on { z-index: 2; }
+.pp-tile.on span { background: var(--gold); color: #1d1d1f; transform: scale(1.06); }
+.pp-tile.tip span { box-shadow: inset 0 0 0 4px var(--gold); animation: pp-tip 0.9s ease-in-out infinite; }
+.pp-tile:focus-visible span { outline: 3px solid var(--text); outline-offset: 1px; }
+.pp-tile.pop span { animation: pp-pop 0.34s ease-in forwards; }
+.pp-tile.blast span { background: #f0651f; animation: pp-pop 0.34s 0.16s ease-in forwards; }
+.pp-board.miss { animation: pp-shake 0.3s; }
+
+@keyframes pp-pop { 35% { transform: scale(1.18); } 100% { transform: scale(0); } }
+@keyframes pp-bump { 40% { transform: scale(1.04); } }
+@keyframes pp-tip { 50% { transform: scale(1.1); } }
+@keyframes pp-shake { 25% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+
+/* The square or cube the popped tiles make. */
+.pp-shape {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 0.4rem;
+  border-radius: 14px; background: color-mix(in srgb, var(--surface) 97%, transparent); text-align: center;
+}
+.pp-shape div { display: flex; gap: 1.2rem; justify-content: center; }
+.pp-shape div { width: 100%; }
+.pp-shape svg { flex: 0 1 11rem; min-width: 0; max-width: 42%; height: auto; }
+.pp-shape p { margin: 0; font-size: 1.7rem; font-weight: 800; }
+.pp-shape .pp-points { font-size: 1.05rem; font-weight: 600; color: var(--muted); padding: 0 0.75rem; }
+.pp-face-a { fill: #f7b51d; } .pp-face-b { fill: #d98a0b; } .pp-face-c { fill: #ec9f12; }
+.pp-grid { fill: none; stroke: #5b3a00; stroke-width: 0.7; }
+
+/* Naming the root. */
+.pp-name {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max(100%, 20.5rem); min-height: 100%; z-index: 4; border-radius: 14px; background: var(--surface); border: 2px solid var(--gold);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem; text-align: center;
+}
+.pp-name p { margin: 0; }
+.pp-name-title { font-weight: 600; }
+.pp-name-line { font-size: 2.3rem; font-weight: 800; line-height: 1.5; }
+.pp-name-line output {
+  display: inline-block; min-width: 3.6rem; height: 3.2rem; line-height: 3rem; padding: 0 0.4rem; vertical-align: middle;
+  border: 2px solid var(--accent); border-radius: 8px; background: var(--bg);
+}
+.pp-name-line sup { font-size: 1.4rem; margin-left: 0.15rem; }
+.pp-name-note { min-height: 1.5rem; font-weight: 600; color: var(--error); font-size: 0.98rem; }
+.pp-pad { display: grid; grid-template-columns: repeat(3, 4.4rem); gap: 0.35rem; margin-top: 0.3rem; }
+.pp-pad button { padding: 0; height: 2.5rem; font-size: 1.25rem; font-weight: 700; background: var(--accent-soft); color: var(--text); }
+.pp-pad button.go { background: var(--accent); color: #fff; }
+
+.pp-message { min-height: 3rem; margin: 0.6rem 0 0.4rem; text-align: center; font-weight: 600; }
+.pp-message.good { color: var(--ok); }
+.pp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+
+/* The chart: every square and cube in the round, highlighted as it is found. */
+.pp-chart h3 { font-size: 1rem; margin: 0.9rem 0 0.4rem; display: flex; justify-content: space-between; }
+.pp-chart h3 span { color: var(--muted); font-weight: 600; }
+.pp-chart ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(3.9rem, 1fr)); gap: 0.45rem; }
+.pp-chart li {
+  position: relative; border: 2px solid var(--border); border-radius: 8px; min-height: 3rem; line-height: 1.15; background: var(--surface);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text);
+}
+.pp-chart li b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.pp-chart li small { font-size: 0.8rem; }
+.pp-chart sup { font-size: 0.7em; line-height: 0; }
+.pp-chart li.got { border: 2px solid var(--c); background: var(--c); color: var(--on); }
+.pp-chart li.got::after {
+  content: '✓'; position: absolute; top: -0.4rem; right: -0.35rem; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+  display: grid; place-items: center; background: var(--gold); color: #1d1d1f; font-size: 0.8rem; font-weight: 800;
+}
+.pp-chart li.new { animation: pp-found 0.6s ease-out; }
+.pp-chart li.missed { border-style: dashed; border-color: var(--miss); color: var(--miss); }
+@keyframes pp-found { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } }
+.pp-squares { --c: var(--square); } .pp-cubes { --c: var(--cube); }
+
+.pp-summary { text-align: center; }
+.pp-summary h2 { margin: 0; outline: none; }
+.pp-final { font-size: 3rem; font-weight: 800; margin: 0; line-height: 1.2; }
+.pp-summary .pp-chart { text-align: left; }
+.pp-summary .pp-actions { margin-top: 1.25rem; }
+
+@media (max-width: 720px) {
+  .pp-play { grid-template-columns: minmax(0, 29rem); gap: 1.25rem; }
+  /* Room for the board, its buttons and the chart on a phone. */
+  .pp-main.playing h1 { position: absolute; clip-path: inset(50%); }
+  .pp-play { gap: 0.6rem; }
+  .pp-play .pp-chart h2 { display: none; }
+  .pp-play .pp-chart { order: -1; }
+  .pp-play .pp-chart h3 { margin: 0.1rem 0; font-size: 0.8rem; }
+  .pp-play .pp-chart ul { gap: 0.2rem; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .pp-play .pp-chart .pp-squares { grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
+  .pp-play .pp-chart li { min-height: 2.05rem; border-width: 1px; border-radius: 6px; }
+  .pp-play .pp-chart li b { font-size: 0.78rem; letter-spacing: -0.02em; }
+  .pp-play .pp-chart li small { font-size: 0.68rem; }
+  /* No room for the badge here: the color and the root mark it off. */
+  .pp-play .pp-chart li.got::after { content: none; }
+  .pp-frame { --rest: calc(16.2rem + var(--rows) * 2.3rem); }
+  body:has(.pp-main.playing) .site-header { padding-top: 0.6rem; padding-bottom: 0.3rem; }
+  .pp-total { margin: 0.15rem 0; }
+  .pp-play .pp-actions { gap: 0.4rem; }
+  .pp-play .pp-actions button { padding: 0.55rem 0.8rem; }
+  .pp-message { margin: 0.3rem 0 0.1rem; min-height: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-main *, .pp-main { transition: none !important; animation: none !important; }
+  .pp-tile.pop, .pp-tile.blast { opacity: 0; }
+}
