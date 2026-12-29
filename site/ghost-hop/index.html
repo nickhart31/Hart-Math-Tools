@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghost Hop · Hart Math Tools</title>
+  <meta name="description" content="Hop along the number line, rewind, and team up with your own ghost to open the treasure.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../">Hart Math Tools</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Ghost Hop</h1>
+    <p class="lede" id="lede">Hop to the treasure, then rewind. Your ghost replays your hops while you go again. The chest only opens
+      when you all land on it on the same hop.</p>
+
+    <section class="panel gh-panel">
+      <div class="gh-worlds" id="worlds" role="group" aria-label="Worlds"></div>
+      <div class="gh-levels" id="levels" role="group" aria-label="Levels"></div>
+
+      <p class="gh-goal" id="goal"></p>
+      <div class="gh-stage" id="stage"></div>
+      <p class="gh-say" id="say" role="status" aria-live="polite"></p>
+
+      <div class="gh-controls">
+        <div class="gh-cards" id="cards" role="group" aria-label="Pick your hop"></div>
+        <div class="gh-dig" id="dig" hidden>
+          <button type="button" class="secondary" id="dig-less" aria-label="Move the X left">◀</button>
+          <output class="gh-dig-spot" id="dig-spot" aria-live="polite"></output>
+          <button type="button" class="secondary" id="dig-more" aria-label="Move the X right">▶</button>
+        </div>
+        <button type="button" class="gh-go" id="go">Hop!</button>
+      </div>
+      <div class="gh-extras">
+        <button type="button" class="secondary" id="hint">Hint</button>
+        <button type="button" class="secondary" id="erase">Erase last ghost</button>
+        <button type="button" class="secondary" id="restart">Start level over</button>
+      </div>
+
+      <div class="gh-table-wrap" id="log"></div>
+
+      <div class="gh-foot">
+        <div class="gh-heroes" id="heroes" role="group" aria-label="Play as"></div>
+        <label class="gh-sound"><input type="checkbox" id="sound"> Sound</label>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Hart Math Tools</footer>
+</body>
+</html>
