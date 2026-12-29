@@ -17,6 +17,7 @@ site/                 everything that gets published
   integer-subtraction/ the Integer Subtraction app (see below)
   fact-fluency/       the Fact Fluency app (see below)
   number-maze/        the Number Maze puzzle (see below)
+  ghost-hop/          the Ghost Hop game (see below)
   math-crossword/     the Math Crossword puzzle (see below)
   cross-my-math/      Cross My Math, built from apps/cross-my-math (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
@@ -116,6 +117,32 @@ The operations go ×, then + or −, then ÷, so every step is a whole number fr
 and each box has one right answer. Every new maze is solved again from its start number before it
 is shown (`verifyMaze`), and its answers stay hidden. The page remembers the last 2,000 mazes in
 localStorage (`nm-seen`) and never shows one of them again; a new maze comes on every visit.
+
+## Ghost Hop
+
+`site/ghost-hop/` is a number line game where the student teams up with their own past runs. They pick a
+hop size and hop to the treasure, then rewind: a ghost replays that run while they go again from another
+start. The chest opens only when everyone lands on it on the same hop, so start + hops × hop size has to
+match for every run. The next runs' starts and hops show from the beginning, so it can be planned.
+
+```
+ghost-hop/
+  index.html          the game
+  css/app.css         styles for this page only (on top of ../css/style.css)
+  js/game.js          no DOM, unit tested: the rules, the solver, the hints and the surprise levels
+  js/levels.js        the 30 levels, six in each world
+  js/stage.js         draws the scene and moves the runners (uses ../characters/js)
+  js/page.js          picking levels, runs, ghosts, digging, the table of hops
+```
+
+- Worlds: First ghosts (forward hops), Hop back (negatives), Ghost crew (two or three ghosts), Little hops
+  (fractions) and Buried treasure (two ghosts' starts and hops are given, and the student digs where they
+  will land together). Each world has surprise levels that never run out.
+- Every team level has exactly one answer, and its first run has a hop that reaches the treasure but can't
+  be matched later. The tests check both, for the surprise levels too.
+- Numbers are whole counts of 1/den, so fractions are exact. To add a level, add it to `levels.js`.
+- Three stars with no misses, two with one or two, then one. An erased ghost counts as a miss; hints don't.
+  Stars, the character and the sound switch are saved in localStorage (`gh-progress`).
 
 ## Math Crossword
 
