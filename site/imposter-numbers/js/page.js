@@ -4,7 +4,8 @@ import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 import {
   MODES, ROOMS, findMode, findLevel, combine, equation, pairsWithout, mismatch, makeCase, shuffle, starsFor,
 } from './game.js';
-import { guestSvg, LOOKS } from './guests.js';
+import { guestSvg, costumeCount } from './guests.js';
+import { sceneSvg } from './scenes.js';
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ['The ballroom', 'The kitchen', 'The library', 'The garden', 'The attic', 'The secret room'];
@@ -96,24 +97,38 @@ function show() {
   if ($('hint').getBoundingClientRect().bottom > window.innerHeight) $('room').scrollIntoView({ block: 'start' });
 }
 
+const scene = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+scene.setAttribute('class', 'in-scene');
+scene.setAttribute('aria-hidden', 'true');
+let drawn = '';
+function drawScene() {
+  const { clientWidth: w, clientHeight: h } = $('party');
+  const now = `${at} ${w} ${h}`;
+  if (now === drawn || !w) return;
+  drawn = now;
+  scene.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  scene.innerHTML = sceneSvg(at, w, h);
+}
+new ResizeObserver(drawScene).observe($('party'));
+
 function enter(i) {
   at = i;
   couples = [];
   picked = null;
   asked = 0;
   solved = false;
-  const looks = shuffle(Array.from({ length: LOOKS }, (_, k) => k));
+  const looks = shuffle(Array.from({ length: costumeCount(at) }, (_, k) => k));
   guests = room().numbers.map((n, k) => {
     const g = { n, cleared: false };
     g.el = button('', () => tap(g));
     g.el.className = 'in-guest';
     g.el.style.setProperty('--i', k);
-    g.el.innerHTML = guestSvg(n, looks[k]);
+    g.el.innerHTML = guestSvg(n, at, looks[k]);
     return g;
   });
   $('party').dataset.count = guests.length;
-  $('party').dataset.room = at;
-  $('party').replaceChildren(...guests.map((g) => g.el));
+  $('party').replaceChildren(scene, ...guests.map((g) => g.el));
+  drawScene();
   $('room').textContent = last() ? NAMES[at] : `Room ${at + 1} of ${ROOMS}: ${NAMES[at].toLowerCase()}`;
   $('rule').textContent = last()
     ? `The imposters are a gang. They ${mode.word} one secret number in pairs too, except for the mastermind.`

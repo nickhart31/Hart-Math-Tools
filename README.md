@@ -159,7 +159,9 @@ imposter-numbers/
   index.html          the game
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/game.js          no DOM, unit tested: the levels, making a case, the one-imposter check
-  js/guests.js        draws the guests (their costumes are random, so never a clue)
+  js/guests.js        draws the guests: nine costumes for each room and five for the last one, dealt at random
+                      so they are never a clue
+  js/scenes.js        draws the room behind them, at any size
   js/page.js          pairing, accusing, hints, moving from room to room (uses ../characters/js)
 ```
 
