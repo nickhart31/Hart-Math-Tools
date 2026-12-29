@@ -1,4 +1,4 @@
-/* Imposter Numbers (on top of ../css/style.css). The party is lamp-lit in light and dark mode. */
+/* Imposter Numbers (on top of ../css/style.css). The rooms look the same in light and dark mode. */
 .in-panel { --in-gold: #8f6000; --in-good: #23803f; text-align: center; }
 @media (prefers-color-scheme: dark) { .in-panel { --in-gold: #ffd34d; --in-good: #4cc073; } }
 .in-panel [hidden] { display: none; }
@@ -18,19 +18,12 @@
 
 /* ---- The party ---- */
 .in-party {
-  --w: 104px; --per: 5; --wall: #57304a; --stripe: #613854; --floor: #8a5a36;
+  --w: 104px; --per: 5;
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem 0.9rem;
-  padding: 1.3rem max(0.6rem, calc((100% - var(--per) * (var(--w) + 0.9rem)) / 2)) 1.1rem;
+  position: relative; padding: 4rem max(0.6rem, calc((100% - var(--per) * (var(--w) + 0.9rem)) / 2)) 1.1rem;
   border-radius: 14px; overflow: hidden;
-  background:
-    linear-gradient(transparent calc(100% - 4.2rem), var(--floor) 0),
-    repeating-linear-gradient(90deg, var(--wall) 0 26px, var(--stripe) 26px 52px);
 }
-.in-party[data-room="1"] { --wall: #24505a; --stripe: #2b5b66; --floor: #a08a6a; }
-.in-party[data-room="2"] { --wall: #573722; --stripe: #623f28; --floor: #3d5a45; }
-.in-party[data-room="3"] { --wall: #1f3d5c; --stripe: #234466; --floor: #3f7440; }
-.in-party[data-room="4"] { --wall: #45423f; --stripe: #4e4a46; --floor: #755b3c; }
-.in-party[data-room="5"] { --wall: #241c3a; --stripe: #2b2244; --floor: #54345f; }
+.in-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .in-party[data-count="7"] { --per: 4; }
 
 .in-guest {
@@ -43,8 +36,8 @@
 .in-guest:disabled { opacity: 1; }
 .in-guest:not(:disabled):hover { transform: translateY(-3px); }
 .in-guest:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
-.in-guest.picked { border-color: #ffd34d; background: rgb(255 211 77 / 0.2); transform: translateY(-5px); }
-.in-guest.paired { opacity: 0.42; transform: scale(0.88); }
+.in-guest.picked { border-color: #ffd34d; background: rgb(20 16 40 / 0.6); transform: translateY(-5px); }
+.in-guest.paired { opacity: 0.5; transform: scale(0.88); }
 .in-guest.cleared::after {
   content: "Not me!"; position: absolute; left: 50%; top: -0.35rem; translate: -50%;
   padding: 0 0.5rem; border-radius: 999px; background: #fff; color: #23202e;
@@ -52,7 +45,7 @@
 }
 .in-bare { opacity: 0; }
 .in-mask { transition: transform 0.45s, opacity 0.45s; }
-.in-guest.caught { border-color: #ffd34d; background: rgb(255 211 77 / 0.25); animation: in-caught 0.5s; }
+.in-guest.caught { border-color: #ffd34d; background: rgb(20 16 40 / 0.6); animation: in-caught 0.5s; }
 .in-guest.caught .in-bare { opacity: 1; }
 .in-guest.caught .in-mask { transform: translate(26px, -46px) rotate(38deg); opacity: 0; }
 @keyframes in-arrive { from { opacity: 0; transform: translateY(16px); } }
@@ -95,7 +88,7 @@
 @media (max-width: 560px) {
   .in-panel { padding: 0.9rem 0.7rem; }
   .in-chips button { padding: 0.3rem 0.65rem; font-size: 0.92rem; }
-  .in-party, .in-party[data-count="7"] { --w: 84px; --per: 3; gap: 0.35rem 0.6rem; padding-top: 0.9rem; }
+  .in-party, .in-party[data-count="7"] { --w: 84px; --per: 3; gap: 0.35rem 0.6rem; padding-top: 3.4rem; }
   .in-guest { width: min(var(--w), 30%); }
   .in-party[data-count="7"] { column-gap: 0.2rem; padding-inline: 0.2rem; }
   .in-party[data-count="7"] .in-guest { width: calc(25% - 0.2rem); }
