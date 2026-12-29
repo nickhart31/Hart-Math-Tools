@@ -19,6 +19,7 @@ site/                 everything that gets published
   number-maze/        the Number Maze puzzle (see below)
   ghost-hop/          the Ghost Hop game (see below)
   math-crossword/     the Math Crossword puzzle (see below)
+  cross-my-math/      Cross My Math, built by the deploy (see below)
   calculus-flash-cards/ the Calculus Flash Cards deck (see below)
   sieve/              the Sieve of Eratosthenes walkthrough (see below)
   equation-steps/     the Equation Steps solver (see below)
@@ -31,13 +32,15 @@ site/                 everything that gets published
   math-meet/          Math Meet Practice, questions from past meets (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
   js/lib/prime-game.js the Prime factorization game's rules (see below)
+apps/cross-my-math/   Cross My Math, built into site/cross-my-math by the deploy (see its README)
 apps/dawnward/        Dawnward, the math card battle, built into site/dawnward by the deploy (see its README)
 tests/                Node unit tests for js/lib
 .github/workflows/    test + deploy workflow
 ```
 
-There is no build step: the `site/` folder is served as is. The one exception is Dawnward, the card
-battle in `apps/dawnward/`, which the deploy workflow builds into `site/dawnward/` (not kept in git).
+There is no build step: the `site/` folder is served as is. The two exceptions are Dawnward, the card
+battle in `apps/dawnward/`, and Cross My Math in `apps/cross-my-math/`. The deploy workflow builds them
+into `site/dawnward/` and `site/cross-my-math/` (not kept in git).
 
 ## Integer Subtraction app
 
@@ -177,6 +180,13 @@ math-crossword/
   from scratch before it is shown (`verifyPuzzle`). Its answers stay hidden.
 - The page remembers the last 2,000 puzzles in localStorage (`mc-seen`) and never shows one of them
   again; the level is kept in `mc-settings`.
+
+## Cross My Math
+
+`apps/cross-my-math/` is Jesse Hart's game, based on Math Crossword: drag wooden tiles onto the board so all
+eight lines are true, in runs of five boards, with levels, hints, medals and a tutorial. It is written in
+React and TypeScript, and is MIT licensed. Its README says how to run and test it. Progress is saved in
+localStorage under `cross-my-math/`.
 
 ## Calculus Flash Cards
 

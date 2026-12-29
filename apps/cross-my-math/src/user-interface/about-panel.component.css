@@ -1,0 +1,10 @@
+.about { font-size: 15px; }
+.about p { margin-bottom: 13px; }
+.about a { border-radius: 2px; color: #1c5f97; font-weight: 700; text-underline-offset: 2px; }
+.about .about-version { color: #6a6056; font-size: 13px; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
+
+/* a phone on its side: room for it all, with no scrolling */
+@media (max-height: 430px) {
+  .about { font-size: 14px; }
+  .about p { margin-bottom: 9px; line-height: 1.35; }
+}

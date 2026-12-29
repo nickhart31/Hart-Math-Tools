@@ -1,0 +1,77 @@
+/*
+ * The things on the home screen's table. Each lands at --at, and all are swept off to the left
+ * when a run starts. Movement uses translate, and each thing's own lean is its rotate.
+ */
+.desk-item { animation: desk-land 0.5s var(--at) cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+@keyframes desk-land { from { translate: 75vw -45vh; rotate: 38deg; } }
+
+/* Home goes piece by piece instead of as one sheet. The durations add up to index.css's sweep at most. */
+.screen--home.screen--leaving { animation: none; }
+.screen--leaving .home-bar { opacity: 0; transition: opacity 0.25s; }
+.screen--leaving .desk-item, .screen--leaving .desk-roll { animation: desk-sweep 0.38s ease-in forwards; }
+.screen--leaving .note--0 { animation-delay: 0.02s; }
+.screen--leaving .note--1 { animation-delay: 0.09s; }
+.screen--leaving .home-paper { animation-delay: 0.05s; }
+.screen--leaving .desk-roll { animation-delay: 0.1s; }
+@keyframes desk-sweep { to { translate: -125vw 6vh; rotate: -24deg; } }
+
+.note { position: absolute; width: 300px; pointer-events: none; }
+.note svg {
+  display: block;
+  width: 100%;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(50 35 20 / 0.24);
+}
+.note text { fill: #35507e; font: 700 28px 'Bradley Hand', 'Segoe Print', 'Chalkboard SE', 'Comic Sans MS', cursive; }
+.note .note-red { fill: #b3392c; }
+.note-struck { text-decoration: line-through; text-decoration-thickness: 3px; }
+.note-pen { fill: none; stroke: #35507e; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.note .note-pen.note-red { fill: none; stroke: #b3392c; }
+.note-margin { stroke: #d98a86; }
+.note-pad { background: repeating-linear-gradient(transparent 0 25px, #b9cbd6 25px 26px), #fbf0ae; }
+.note-graph { background: repeating-linear-gradient(#c5dbe4 0 1px, transparent 1px 15px), repeating-linear-gradient(90deg, #c5dbe4 0 1px, transparent 1px 15px), #fdfefe; }
+.note-scrap { background: #f7f2e7; }
+
+/* Where there is room, the notes stick out on both sides. */
+.note--0 { top: 2%; left: -222px; rotate: -8deg; }
+.note--1 { top: -4%; right: -218px; rotate: 6deg; }
+.note--2 { bottom: -5%; left: -196px; rotate: 7deg; }
+
+/* On its own layer over the notes, but under the menu, so it never covers a button. */
+.desk-roll { position: absolute; pointer-events: none; animation: desk-roll-in 0.75s var(--at) cubic-bezier(0.2, 0.75, 0.35, 1) backwards; }
+.desk-roll--pencil { right: -236px; bottom: 14%; rotate: -64deg; }
+.desk-roll--pen { right: -262px; bottom: 9%; rotate: -78deg; }
+@keyframes desk-roll-in {
+  from { translate: 60vw 0; }
+  80% { translate: -9px 0; }
+}
+
+.pencil { --side: #f0b429; --lit: #ffd062; --dark: #c98d12; display: flex; align-items: stretch; width: 212px; height: 15px; filter: drop-shadow(0 3px 2px rgb(40 25 10 / 0.35)); }
+.pencil i { display: block; }
+.pencil-barrel {
+  flex: 1;
+  background: linear-gradient(var(--lit) 0 33%, var(--side) 33% 67%, var(--dark) 67%) 0 0 / 100% 15px;
+  animation: pencil-turn 0.75s var(--at) cubic-bezier(0.2, 0.75, 0.35, 1) backwards;
+}
+@keyframes pencil-turn { from { background-position-y: 150px; } }
+.pencil-eraser { width: 13px; border-radius: 5px 0 0 5px; background: linear-gradient(#f3a6a4, #cf6f70); }
+.pencil-band { width: 13px; background: linear-gradient(#eef0f1, #9aa1a7 60%, #757c82); }
+.pencil-tip { width: 25px; background: linear-gradient(90deg, #ecc995 0 66%, #35302c 66%); clip-path: polygon(0 0, 100% 44%, 100% 56%, 0 100%); }
+
+.pencil--pen { --side: #2f5fa8; --lit: #5d8bd0; --dark: #1f427a; width: 196px; height: 14px; }
+.pencil--pen .pencil-barrel:first-child { border-radius: 6px 0 0 6px; }
+.pencil--pen .pencil-band { width: 6px; }
+.pencil--pen .pencil-grip { --side: #2b2b30; --lit: #55555c; --dark: #17171a; flex: 0 0 46px; }
+.pencil--pen .pencil-tip { width: 15px; background: linear-gradient(#e6e9eb, #8a9197); }
+
+/* Little room at the sides: they peek out above and below instead. */
+@media (max-width: 900px) {
+  .note { width: 250px; }
+  .note--0 { top: -46px; left: -14px; rotate: -7deg; }
+  .note--1 { top: -34px; right: -26px; rotate: 8deg; }
+  .note--2 { bottom: -58px; left: -12px; rotate: 5deg; }
+  .desk-roll--pencil { right: 4px; bottom: -46px; rotate: -9deg; }
+  .desk-roll--pen { right: -14px; bottom: -72px; rotate: 6deg; }
+}
+
+@media (prefers-reduced-motion: reduce) { .desk-item, .desk-roll, .pencil-barrel { animation: none; } }

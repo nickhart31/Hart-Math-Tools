@@ -1,0 +1,96 @@
+.clipboard-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(50 36 24 / 0.45);
+  animation: clipboard-fade 0.25s;
+}
+
+.clipboard {
+  position: relative;
+  width: min(370px, calc(100vw - 24px));
+  padding: 34px 16px 18px;
+  border-radius: 16px;
+  background: var(--grain), linear-gradient(160deg, #a8703c, #8f5b2d);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.25),
+    inset 0 -4px 0 rgb(60 30 5 / 0.35),
+    0 22px 50px rgb(40 25 10 / 0.5);
+  animation: clipboard-in 0.4s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.clipboard-clip {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  left: 50%;
+  width: 140px;
+  translate: -50% 0;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.4));
+}
+
+.clipboard-paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* the same upright sheet for every panel, unless the window is too short for it */
+  min-height: min(396px, 100dvh - 76px);
+  max-height: calc(100dvh - 76px);
+  overflow: hidden auto;
+  padding: 26px 24px 24px;
+  border-radius: 3px;
+  background: linear-gradient(rgb(90 70 40 / 0.1), transparent 34px), #fffdf7;
+  /* the edges of a second sheet under it */
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 3px 4px 0 -1px #efece4, 3px 4px 2px rgb(0 0 0 / 0.3);
+  color: #2b2621;
+  text-align: center;
+}
+
+.clipboard-paper h2 { margin: 0 0 12px; font: 700 25px/1.1 var(--font-display); }
+/* pulled up under the title */
+.clipboard-subtitle { margin: -6px 0 12px; font-size: 14px; line-height: 1.35; }
+/* balanced, so no line is left with a single word */
+.clipboard-paper p { margin: 0 0 20px; line-height: 1.45; text-wrap: balance; }
+
+.clipboard-body { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; }
+
+.clipboard-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.clipboard-picture .lcd { padding: 13px 18px; }
+.clipboard-picture .lcd svg { height: 46px; }
+/* Hung off the clock's left, so the clock itself is centered. */
+.clipboard-cost-clock { position: relative; }
+.clipboard-plus { position: absolute; top: 50%; right: calc(100% + 9px); translate: 0 -54%; color: var(--red); font: 800 40px/1 var(--font-ui); }
+
+/* The tiles a recall would send back, four to a row. */
+.clipboard-picture .tile-face { flex: none; width: 52px; height: 52px; font-size: 24px; }
+.clipboard-picture .tile-face:nth-child(3n + 1) { rotate: -4deg; }
+.clipboard-picture .tile-face:nth-child(3n) { rotate: 3deg; }
+
+.clipboard-buttons { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.clipboard-cost { color: var(--red); font-weight: 800; white-space: nowrap; }
+
+@keyframes clipboard-fade { from { opacity: 0; } }
+@keyframes clipboard-in { from { transform: translateY(60px) rotate(-3deg); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .clipboard-backdrop, .clipboard { animation: none; }
+}
+
+/* a phone on its side */
+@media (max-height: 430px) {
+  .clipboard { padding: 26px 14px 10px; }
+  .clipboard-picture { display: none; }
+  .clipboard-paper { min-height: 0; max-height: calc(100dvh - 48px); padding: 16px 22px 14px; }
+  .clipboard-paper h2 { margin-bottom: 4px; font-size: 21px; }
+  .clipboard-subtitle { margin: -3px 0 3px; font-size: 13px; }
+}

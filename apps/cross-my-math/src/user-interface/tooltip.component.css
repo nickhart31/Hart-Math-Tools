@@ -1,0 +1,39 @@
+.game-tooltip {
+  position: fixed;
+  z-index: 2000;
+  max-width: 270px;
+  padding: 8px 12px;
+  border: 1px solid #d9ab5e;
+  border-radius: 10px;
+  background: #2a190b;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: none;
+  animation: game-tooltip-in 0.12s ease-out;
+}
+
+.game-tooltip-title { margin-bottom: 2px; color: #fff; font-weight: 700; font-size: 15px; }
+
+.game-tooltip-text { display: flex; align-items: center; }
+.game-tooltip-clean {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -2px -4px -2px 9px;
+  padding: 1px 9px 1px 3px;
+  border-radius: 99px;
+  background: #fff3cf;
+  color: #4a2c08;
+  font-weight: 700;
+}
+.game-tooltip-clean svg { width: 20px; height: 20px; }
+
+@keyframes game-tooltip-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-tooltip { animation: none; }
+}

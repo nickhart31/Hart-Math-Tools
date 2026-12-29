@@ -1,0 +1,105 @@
+.board {
+  position: absolute;
+  border-radius: 14px;
+  background: var(--grain), linear-gradient(160deg, #d09a62, var(--wood) 45%, #b27a44);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.22),
+    inset 0 -4px 0 rgb(0 0 0 / 0.3),
+    0 12px 28px rgb(80 45 10 / 0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+.square {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--wood-dark);
+  line-height: 1;
+}
+
+/* Givens and signs: plain ink on white, so the eye goes to the squares to fill. */
+.given, .op { background: #fffdf8; color: var(--ink); }
+.given { font-weight: 700; }
+/* a square is 100 across here, so 46 is the size of the other given numbers */
+.printed { width: 100%; height: 100%; }
+.printed text { fill: currentColor; font-size: 46px; text-anchor: middle; }
+.printed .printed-power { font-size: 37px; font-weight: 800; }
+.printed path { fill: none; stroke: currentColor; stroke-width: 5.5; stroke-linejoin: round; stroke-linecap: round; }
+.op { color: #6d5a48; font-size: 0.95em; font-weight: 600; transition: background-color 0.2s, color 0.2s; }
+.op--bad { background: var(--red); color: #fff; animation: shake 0.4s; }
+
+.unused { background: #211d1a; }
+
+/* Blanks: grey wells with the outline of a tile. */
+.well {
+  --mark: #4b423a;
+  background: var(--well);
+  box-shadow: inset 0 4px 7px rgb(0 0 0 / 0.35);
+  transition: background-color 0.4s;
+}
+
+.well-slot {
+  position: absolute;
+  translate: -50% -50%;
+  border: max(1.5px, 0.05em) dashed rgb(255 255 255 / 0.9);
+  border-radius: 14%;
+}
+
+.mod-mark { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mod-mark path { fill: none; stroke: var(--mark); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.mod-mark text { fill: var(--mark); font: 800 42px var(--font-ui); }
+
+/*
+ * While a tile is dragged, every square it could go on breathes, filled ones too: a thick ring
+ * swells and settles. The fine dark edge keeps the gold clear of the white squares and the wood.
+ * Sized in em, so it scales with the board.
+ */
+.well--open::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -0.04em;
+  border-radius: 0.16em;
+  background: rgb(255 190 0 / 0.2);
+  box-shadow: 0 0 0 0.15em var(--go), 0 0 0 0.19em rgb(110 62 0 / 0.6), 0 0 0.5em 0.24em rgb(255 179 0 / 0.55);
+  animation: well-breathe 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes well-breathe {
+  from { scale: 0.93; opacity: 0.5; }
+  to { scale: 1.05; opacity: 1; }
+}
+
+/* The one it would land on holds still, filled in. */
+.well--target {
+  z-index: 1;
+  background: #ffe59a;
+  box-shadow: 0 0 0 0.2em var(--go), 0 0 0 0.24em rgb(110 62 0 / 0.75), 0 0 0.7em 0.38em rgb(255 179 0 / 0.7);
+  transition: none;
+}
+
+/* Hidden, not removed: the ring keeps breathing unseen, so it is still in step with the others when the tile moves on. */
+.well--target::after { visibility: hidden; }
+
+.well--target .well-slot { border-color: #7a4a00; }
+
+.stud { position: absolute; }
+.stud svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.stud-face { animation: stud-in 0.3s ease-out; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); }
+.stud-face--open .stud-body { fill: #5d3a18; stroke: #e0b57c; stroke-width: 1.5; }
+.stud-face--cracked .stud-body, .stud-face--mended .stud-body { fill: #dcb67c; stroke: #6a4115; stroke-width: 1; }
+.stud-face--bad .stud-body { fill: var(--red); stroke: #fff; stroke-width: 1.4; }
+.stud-mark { fill: none; stroke: #4a2c08; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.stud-face--cracked .stud-mark { stroke-width: 1.7; }
+.stud-face--bad .stud-mark { stroke: #fff; stroke-width: 1.9; }
+
+@keyframes stud-in {
+  from { transform: scale(0.3); }
+  65% { transform: scale(1.3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stud-face, .op--bad { animation: none; }
+  .well--open::after { animation: none; }
+}

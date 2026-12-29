@@ -1,0 +1,67 @@
+.home { display: flex; flex: 1; flex-direction: column; align-items: center; min-height: 0; padding: 0 12px 14px; }
+.home-bar { display: flex; flex: none; align-items: center; justify-content: space-between; width: 100%; height: 56px; padding: 0 2px; z-index: 2; }
+.home-buttons { display: flex; gap: 10px; }
+.home-help { font-size: 22px; }
+
+/* A sloppy pile of papers on the table, with the menu on top. */
+.home-desk { position: relative; display: flex; width: min(520px, 100%); min-height: 0; margin: auto 0; }
+.home-paper {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 26px 24px 14px;
+  border-radius: 3px;
+  rotate: -0.7deg;
+  background: linear-gradient(170deg, transparent 60%, rgb(90 70 40 / 0.07)), #fffdf7;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 26px rgb(50 35 20 / 0.32);
+  color: #2b2621;
+}
+
+.home-level { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.home-progress { flex: 1; min-width: 0; }
+.home-progress h2 { margin: 0 0 7px; font: 700 25px/1 var(--font-display); }
+.home-progress p { margin: 6px 0 0; font-size: 13px; line-height: 1.3; }
+.level-bar { overflow: hidden; height: 16px; border: 2px solid #6d5a48; border-radius: 99px; background: #e4ddd0; }
+.level-bar div { height: 100%; background: linear-gradient(rgb(255 255 255 / 0.45), transparent 60%), #e0a526; }
+
+.tiers { margin: 0; padding: 0; list-style: none; }
+.tier { display: flex; align-items: center; gap: 12px; min-height: 47px; padding: 5px 2px; border-top: 1px solid #a9c4d6; }
+.tier-name { flex: 1; min-width: 0; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.tier-name small { display: block; font-size: 12.5px; font-weight: 400; }
+.tier-name em { margin-left: 8px; padding: 2px 6px; border-radius: 5px; background: var(--magenta); color: #fff; font: 800 11px/1 var(--font-ui); vertical-align: 2px; }
+.tier-best { display: flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tier-best .medal { width: 25px; animation: none; }
+/* as wide as each other, so the scores line up */
+.tier .game-button, .tier-lock { flex: none; width: 74px; }
+.tier--locked { color: #766c61; }
+.tier-lock { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; white-space: nowrap; }
+.tier-lock svg { width: 16px; height: 16px; }
+.tier--new { animation: tier-new 1.1s ease-out; }
+.tier--new .game-button { animation: tier-pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes tier-new { from { background: #ffe59a; } }
+@keyframes tier-pop { from { scale: 0.2; } }
+
+@media (max-width: 420px) {
+  .home-paper { padding-inline: 14px; }
+  .tier { gap: 8px; }
+  .tier .game-button, .tier-lock { width: 62px; }
+  .tier-best { gap: 4px; }
+  .tier-best .medal { width: 21px; }
+}
+
+/* a phone on its side: the level beside the tiers */
+@media (max-height: 500px) and (orientation: landscape) {
+  .home { padding: 12px 12px 8px; }
+  .home-bar { position: absolute; z-index: 1; width: auto; height: auto; top: 0; right: 14px; }
+  .home-bar .title { display: none; }
+  .home-buttons { flex-direction: column; padding-top: 14px; }
+  .home-desk { width: min(700px, 100% - 120px); }
+  .home-paper { display: flex; gap: 22px; padding: 14px 18px 6px; }
+  .home-level { flex: 0 0 170px; flex-direction: column; align-self: center; justify-content: center; margin: 0; position: sticky; top: 0; text-align: center; }
+  .home-progress { flex: none; width: 100%; }
+  .tiers { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) { .tier--new, .tier--new .game-button { animation: none; } }

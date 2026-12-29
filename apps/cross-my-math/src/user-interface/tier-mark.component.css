@@ -1,0 +1,9 @@
+/* The size follows the window's width, to stay clear of the clock on phones. */
+.tier-mark { color: #4a2b12; font: 700 min(12px, 3.2vw)/1 var(--font-ui); white-space: nowrap; }
+.tier-mark span { margin-left: 5px; }
+
+/* a small phone on its side, where the bar is only as wide as the column beside the board */
+@media (max-width: 740px) and (max-height: 430px) {
+  .tier-mark { font-size: 10px; }
+  .tier-mark span { margin-left: 3px; }
+}
