@@ -1,6 +1,7 @@
 # Hart Math Tools: notes for Claude
 
-A static site of math applets for students, with no build step: `site/` is published as is.
+A static site of math applets for students. `site/` is published as is, with no build step, except for
+Dawnward and Cross My Math. Those two live in `apps/` and the deploy builds them.
 `README.md` describes how each applet works. This file is how we work on them.
 
 ## Where to look
@@ -9,27 +10,33 @@ A static site of math applets for students, with no build step: `site/` is publi
   read only the one you need.
 - v3 Equation Steps (`site/equation-steps-v3/`) has no README section yet. Start with the comment at
   the top of its `js/steps.js`.
+- Dawnward and Cross My Math each have a README in their `apps/` folder with how to run and test them.
+  Dawnward has its own `CLAUDE.md` too.
 - The small calculators are one page each in `site/tools/`, with a script in `site/js/tools/`.
 
 ## How we build
 
 - Each new applet gets its own folder in `site/`, with its own `css/app.css` and `js/`.
 - A big redesign goes in a new applet, and the old one stays available and unchanged. Copy what you
-  need. For example, v3 Equation Steps started as a copy of Equation Steps.
+  need. For example, v4 Equation Steps started as a copy of v3.
 - Changes come as a pull request. Hart merges them, and merging to `main` publishes the site.
 - Keep the math in files that never touch the page (no DOM), with tests in `tests/`. Run `npm test`.
 - Check page changes in a browser at desktop and phone widths, in light and dark mode.
 - Some code is shared, so check every applet that uses it after a change:
   - Showing Work uses `make.js`, `form.js` and `equations.js` from `site/equation-steps/js/`.
-  - The Equation Steps applets, Calculus Steps and Number Maze use the helpers in `site/characters/js/`.
+  - Showing Work v2 uses the rules in `site/showing-work/js/work.js`, and the board, steps and settings
+    from `site/equation-steps-v4/`.
+  - Factoring uses the v4 board too, and styles from `site/showing-work-v2/css/app.css`.
+  - Many applets use the helpers and sounds in `site/characters/js/`. Search for `characters/js`.
+  - Dawnward uses Fact Fluency's files.
   - Math Meet Practice uses KaTeX from `site/calculus-flash-cards/vendor/`.
 
 A new applet also needs:
 
 - a card on `site/index.html`
 - its HTML and JS paths in both `sed` lines of `.github/workflows/deploy.yml`, or browsers can mix old
-  and new files after an update
-- its own prefix for saved settings and scores in localStorage (such as `es3-`). Students have saved
+  and new files after an update (`tests/deploy.test.js` checks this)
+- its own prefix for saved settings and scores in localStorage (such as `es4-`). Students have saved
   work, so keep old saved data readable when its format changes.
 
 ## Teaching style
@@ -41,7 +48,7 @@ For applets that write out worked solutions:
 - Slash what cancels, and show the 0 or 1 it leaves before dropping it.
 - End with a check that puts the answer back into the original problem.
 
-v3 Equation Steps is the model for this. Write for students: short sentences and plain words.
+v4 Equation Steps is the model for this. Write for students: short sentences and plain words.
 
 ## Math meets
 
