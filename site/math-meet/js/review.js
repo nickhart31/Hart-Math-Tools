@@ -1,10 +1,47 @@
 // The review screen, for the teacher: questions that differ from their PDF, to confirm or deny.
 import { answerText } from './lib/answers.js';
 import { questionName } from './lib/library.js';
+import { isPassword } from './lib/lock.js';
 import { KINDS, flaggedQuestions, reviewOf, setReview, reviewText } from './lib/review.js';
 import { el, mathText, figure, heading, lede, tagList } from './view.js';
 
 const LABEL = { confirm: '✓ Confirmed', deny: '✗ Denied' };
+
+/** Asks for the password, then calls `onOpen`. */
+export function lockScreen(onOpen) {
+  const input = el('input', { id: 'password', type: 'password', autocomplete: 'current-password' });
+  const button = el('button', { type: 'submit' }, 'Open');
+  const status = el('p', { class: 'mm-feedback', role: 'status' });
+  return [
+    heading('Question review'),
+    lede('This page is for teachers.'),
+    el('form', { class: 'panel', onsubmit: async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      status.className = 'mm-feedback';
+      status.textContent = 'Checking…';
+      let message = 'That is not the password. Try again.';
+      try {
+        if (await isPassword(input.value)) {
+          // If the teacher has gone to another screen meanwhile, stay there.
+          if (input.isConnected) onOpen();
+          return;
+        }
+      } catch {
+        message = 'This browser can’t check the password here. Open the page with https.';
+      } finally {
+        button.disabled = false;
+      }
+      status.className = 'mm-feedback wrong';
+      status.textContent = message;
+      input.select();
+    } },
+    el('div', { class: 'mm-answer' },
+      el('label', { for: 'password' }, 'Password'),
+      el('div', { class: 'mm-answer-row' }, input, button)), status),
+  ];
+}
 
 /** `store` has the saved `reviews` and save(reviews); `fit` shrinks wide math once it is on the page. */
 export function reviewScreen(store, fit) {

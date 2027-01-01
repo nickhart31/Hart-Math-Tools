@@ -1,7 +1,7 @@
 // Math Meet Practice. The address picks the screen, so the browser's Back button works:
 //   #/                            pick by meet or by topic
 //   #/meet/2021-10                a paper's rounds, then /matrices or /team for a whole round
-//   #/review                      for the teacher: the questions that differ from their PDF (no link to it)
+//   #/review                      for the teacher, with a password: the questions that differ from their PDF
 //   #/topic/matrices              a topic from every paper, then /4 for its 4 point questions
 //   #/topic/team                  the Team Rounds by meet, then /2 for Meet 2's by category, then /2/matrices/4
 import { checkAnswer } from './lib/answers.js';
@@ -12,7 +12,7 @@ import {
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
 import { cleanRounds, roundKey, roundState, scoredRound, meetScore } from './lib/rounds.js';
 import { cleanReviews } from './lib/review.js';
-import { reviewScreen } from './review.js';
+import { lockScreen, reviewScreen } from './review.js';
 import { roundScreen } from './round.js';
 import {
   el, mathText, fitMath, figure, heading, lede, tagList, solution, answerInput, helpFor,
@@ -43,6 +43,24 @@ let rounds = cleanRounds(load('mm-rounds'));
 function solved(question, helped) {
   progress = markSolved(progress, question.id, helped);
   save('mm-progress', progress);
+}
+
+/** Is the review screen unlocked? It stays so until this tab is closed. */
+let unlocked = false;
+try {
+  unlocked = sessionStorage.getItem('mm-review-open') === 'yes';
+} catch {
+  // Private browsing: it asks each time the page loads.
+}
+
+function unlock() {
+  unlocked = true;
+  try {
+    sessionStorage.setItem('mm-review-open', 'yes');
+  } catch {
+    // As above.
+  }
+  route(true);
 }
 
 /** The teacher's choices on the review screen. */
@@ -120,6 +138,7 @@ function homeScreen() {
     })])),
     groups('By topic', 'Work on one topic, with questions from every year.',
       MEETS.map((m) => [`Meet ${m}`, [...meetTopics(m).map(topicCard), teamCard(m)]])),
+    el('p', { class: 'mm-teacher' }, el('a', { href: '#/review' }, 'Question review (for teachers)')),
   ];
 }
 
@@ -254,7 +273,7 @@ function nextLink(base, name, points, questions, back = base) {
 /** The screen for an address, as { trail, nodes }; trail is the [address, name] links above it. */
 function screenFor([kind, id, ...rest]) {
   const trail = [['#/', 'All meets and topics']];
-  if (kind === 'review') return { trail: [...trail, ['', 'Question review']], nodes: [reviewScreen(reviewStore, fitMath)] };
+  if (kind === 'review') return { trail: [...trail, ['', 'Question review']], nodes: unlocked ? [reviewScreen(reviewStore, fitMath)] : lockScreen(unlock) };
   const paper = kind === 'meet' && paperById(id);
   const topic = kind === 'topic' && topicById(id);
   if (!paper && !topic) return { trail, nodes: homeScreen() };
