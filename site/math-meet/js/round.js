@@ -117,6 +117,7 @@ const VERDICT = {
   right: '✓ Correct',
   empty: '✗ No answer',
   close: '✗ Very close, but rounded too much',
+  form: '✗ Equal, but not in the form asked for',
   partial: '✗ Only part of the answer',
 };
 

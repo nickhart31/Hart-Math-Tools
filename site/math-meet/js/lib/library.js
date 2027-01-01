@@ -2,9 +2,12 @@
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
 import october2021 from '../meets/2021-10-meet-1.js';
 import october2022 from '../meets/2022-10-meet-1.js';
+import october2023 from '../meets/2023-10-meet-1.js';
+import october2024 from '../meets/2024-10-meet-1.js';
+import october2025 from '../meets/2025-10-meet-1.js';
 
 /** One paper for each PDF, oldest first. */
-export const PAPERS = [october2021, october2022];
+export const PAPERS = [october2021, october2022, october2023, october2024, october2025];
 
 /** The topics, in the order of a paper's rounds. A round uses its topic's id; the Team Round mixes them. */
 export const TOPICS = [
