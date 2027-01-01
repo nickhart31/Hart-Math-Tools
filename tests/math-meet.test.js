@@ -155,7 +155,7 @@ test('angles, and expressions inside pairs and lists', () => {
   is({ ...angle, minutes: true }, '41.4096', 'form');
   const point = { type: 'pair', value: ['0', '√5'] };
   for (const typed of ['(0, √5)', '0, sqrt(5)', '(0, 2.236)']) is(point, typed);
-  is(point, '(√5, 0)', 'unreadable');
+  is(point, '(√5, 0)', 'wrong');
   for (const typed of ['(0, 5)', '(1, √5)', '(0, -√5)']) is(point, typed, 'wrong');
   is({ type: 'pair', value: ['8.27730631974', '1.91096673743'] }, '(8.2773, 1.9110)');
   is({ type: 'pair', value: ['8.27730631974', '1.91096673743'] }, '(8.3, 1.9)', 'close');
@@ -163,6 +163,8 @@ test('angles, and expressions inside pairs and lists', () => {
   for (const typed of ['1, 9, 90', '1 bull, 9 cows, 90 calves', '(1, 9, 90)', 'bulls: 1, cows: 9, calves: 90']) is(herd, typed);
   is(herd, '9, 1, 90', 'wrong');
   is(herd, '1, 9', 'unreadable');
+  const turn = { type: 'values', values: ['154', '206'] };
+  for (const typed of ['154° or 206°', '206 degrees, 154 degrees', '154, 206']) is(turn, typed);
   const lengths = { type: 'values', values: ['2√(32 + 2√231)', '2√(32 - 2√231)'] };
   for (const typed of ['15.7984 or 2.5319', '2.5319, 15.7984', '2√(32 ± 2√231)']) is(lengths, typed);
   is(lengths, '15.7984', 'partial');
@@ -409,7 +411,7 @@ function checkPaper(id, worked) {
   questions.forEach(({ id: name, answer }, i) => {
     const want = worked[i];
     const near = (text, expected, letters = {}) => {
-      const value = parseExpression(text, answer.cased).at(letters);
+      const value = parseExpression(text, answer.cased, answer.trig).at(letters);
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
     if (answer.type === 'date' || answer.type === 'order') assert.equal(answer.value, want);
@@ -419,21 +421,30 @@ function checkPaper(id, worked) {
       const signs = answer.values.reduce((n, text) => n + (text.includes('±') ? 2 : 1), 0);
       assert.equal(signs, want.length, name);
     }
-    else if (answer.type === 'interval') {
+    else if (answer.type === 'equation') { // `want` is enough points to fix the graph, and the right side
+      const [left, right] = answer.value.split('=').map((side) => parseExpression(side));
+      for (const [x, y] of want) assert.ok(Math.abs(left.at({ x, y }) - right.at({ x, y })) < 1e-9, `${name}: (${x}, ${y})`);
+      assert.ok(Math.abs(left.at({ x: 0.3, y: 0.7 }) - right.at({ x: 0.3, y: 0.7 })) > 1e-3, name);
+    } else if (answer.type === 'interval') {
       const pieces = parseSet(answer.value);
       const end = ({ value }) => Number(value.n) / Number(value.d);
       const inside = (x) => pieces.some(({ low, high }) => (!low || (low.closed ? atMost : below)(end(low), x))
         && (!high || (high.closed ? atMost : below)(x, end(high))));
       for (const x of ints(-84 * 12, 84 * 50).map((k) => k / 84)) assert.equal(inside(x), want(x), `${name}: x = ${x}`);
     } else if (typeof want === 'function') {
-      for (const shift of [0, 1]) {
+      let tried = 0;
+      for (const [start, size] of [[0, 1], [5, 4], [3, 20]]) { // the last is small, for a root like √(9 - 4x²)
         const letters = 'abcdefghijklmnopqrstuvwxyzAB';
-        const v = Object.fromEntries([...letters].map((x, k) => [x, 1 + ((k * 7 + shift * 5) % 27) / (shift ? 4 : 1)]));
+        const v = Object.fromEntries([...letters].map((x, k) => [x, (size > 4 ? 0 : 1) + ((k * 7 + start) % 27) / size]));
+        if (size > 4 && tried) break;
+        if (Number.isNaN(want(v))) continue;
         near(answer.value, want(v), v);
+        tried += 1;
       }
+      assert.ok(tried, name);
     } else {
-      const texts = [answer.values || answer.value].flat();
-      const wanted = [want].flat();
+      const texts = [answer.values || answer.value].flat(2);
+      const wanted = [want].flat(2);
       assert.equal(texts.length, wanted.length, name);
       texts.forEach((text, k) => near(text.replace(':', '/'), wanted[k]));
     }
@@ -1022,6 +1033,207 @@ test('the February 2026 answers match the problems', () => {
   ]);
   // g(x) only gets close to -1/3 when x is huge, so -1/3 has no inverse.
   for (const x of [1e9, -1e9]) assert.ok(nearly((x + 4) / (4 - 3 * x), -1 / 3));
+});
+
+const median = (list) => {
+  const sorted = [...list].sort((a, b) => a - b);
+  const k = (sorted.length - 1) / 2;
+  return (sorted[Math.floor(k)] + sorted[Math.ceil(k)]) / 2;
+};
+const mean = (list) => sum(list) / list.length;
+const mode = (list) => [...new Set(list)].sort((a, b) => list.filter((n) => n === b).length - list.filter((n) => n === a).length)[0];
+const range = (list) => Math.max(...list) - Math.min(...list);
+/** Quartiles 1 and 3: the medians of the numbers below and above the middle. */
+const quartiles = (list) => {
+  const sorted = [...list].sort((a, b) => a - b);
+  const half = Math.floor(sorted.length / 2);
+  return [median(sorted.slice(0, half)), median(sorted.slice(-half))];
+};
+/** Ax² + Cy² + Dx + Ey + F = 0 as its center and what its squares equal. */
+const conic = (A, C, D, E, F) => {
+  const [h, k] = [-D / (2 * A), -E / (2 * C)];
+  return { h, k, equals: A * h * h + C * k * k - F };
+};
+/** The angles in degrees, from `low` up to but not including `high`, where f is 0. Angles go by half degrees. */
+const turns = (f, low, high) => ints(low * 2, high * 2 - 1).map((n) => n / 2).filter((d) => Math.abs(f(d)) < 1e-9);
+/** The sum of all the coefficients of the top and bottom is their values at 1, added. */
+const atOne = (...polys) => sum(polys.map((p) => sum(p)));
+const plus = (...polys) => polys.reduce((p, q) => ints(0, Math.max(p.length, q.length) - 1).map((i) => (p[i] || 0) + (q[i] || 0)));
+const minus = (p) => p.map((n) => -n);
+
+test('the March 2022 answers match the problems', () => {
+  const y = zero((n) => n + 31 - ((12 * n + 12) - (4 * n + 4)) / 2, 0, 99);
+  const x = zero((n) => 10 * n + 60 + 5 * n + 35 + 16 * y + 16 - 360, 0, 99);
+  const a = zero((n) => (3 * n + 3) ** 2 - (n + 5) * (2 * n + 12), 0, 99);
+  const b = zero((n) => (n - 2) * (n + 5) - 3 * (a + 4), 2, 99);
+  const ellipse = conic(1, 4, -8, 16, -32);
+  const circle = conic(1, 1, -8, 14, -56);
+  const G = [(25 - 36 + 49) / 14, 0];
+  const top = plus(multiply(multiply([5, 1], [-2, 1]), [3, 1]), multiply(multiply([-3, 1], [0, 1]), [3, 1]), minus(multiply(multiply([4, 1], [0, 1]), [-2, 1])));
+  const rational = (n) => 7 / (n * n - 8 * n + 15) - 6 / (n * n - 9 * n + 20) + 1 / (n * n - 5 * n + 6);
+  const meetAt = zero((n) => 9 * (1 - (n - 5) ** 2 / 16) - 36 * (1 - (n + 2) ** 2 / 16), 1, 2);
+  const S = [26, 62, 49, 4, 40, 53, 11];
+  const hyperbola = (n) => 1 + 6 * Math.sqrt(1 + ((n - 3) / 8) ** 2);
+  assert.ok(nearly((hyperbola(3 + 8e6) - 1) / 8e6, 3 / 4) && nearly(6 ** 2 + 8 ** 2, (11 - 1) ** 2));
+  checkPaper('2022-03', [
+    ({ p, q }) => (6 * p + 9 * q) / 3 - (7 * p + 21 * q) / 7,
+    ({ x: n }) => n / (n * n + 8 * n + 16) - (n + 2) / (n * n - 2 * n - 24) / ((n + 2) / (n * n - 8 * n + 12)),
+    ({ x: n }) => 1 / (n + 1 / (n + 1 / n)),
+    ({ x: n }) => Math.sin(n) ** 2 / Math.cos(n) ** 2 + 1, [Math.sin(Math.acos(2 / 3) / 2), -Math.sin(Math.acos(2 / 3) / 2)],
+    sum(turns((d) => tan(d) * sin(d) - 1 - sin(d) + tan(d), 0, 360).filter((d) => d !== 270)) * degrees,
+    72 / 2, x + y, (a + 2 * b) ** 2,
+    Math.sqrt(circle.equals) * (circle.h + circle.k), 2 * Math.sqrt(ellipse.equals) + 2 * Math.sqrt(ellipse.equals / 4),
+    [-9, 0, 3, 7, 20, 31].flatMap((n) => [[n, hyperbola(n)], [n, 2 - hyperbola(n)]]),
+    (5 * 80 - 62 - 76 - 90) / 2, ints(1, 99).filter((n) => 100 / gcd(n, 100) === 25).length,
+    sum(ints(-999, 999).filter((n) => nearly(mean([6, 3, 16, 11, n]), median([6, 3, 16, 11, n])))),
+
+    cos(asin(12 / 37)), Math.hypot(7, 7) + Math.hypot(7, -3), (sin(225) * tan(300)) / cos(150), 2 * Math.sqrt(25 - G[0] ** 2), 6 / 5,
+    atOne(top, multiply(multiply([0, 1], [-2, 1]), [3, 1])), zero(rational, 7, 9) - zero(rational, 2.2, 2.8), 114,
+    ints(1, 999).filter((Z) => median([...S, Z]) > mean([...S, Z])).length,
+  ]);
+  for (const k of [2, -4 / 5]) assert.ok(nearly((1 - k) ** 2 + (1 - 2 * k) ** 2, 10));
+  assert.ok(nearly(meetAt, (-26 + Math.sqrt(1360)) / 6) && (1360 - 26 ** 2) / 6 === 114);
+});
+
+test('the March 2023 answers match the problems', () => {
+  const C = (6 * 2) / (2 + 1);
+  const D = (6 * -1) / (-1 - 2);
+  const c = zero((n) => 10 * (1 - n * n) + 9 * n - 12, 0.45, 1);
+  const A = zero((n) => n * n + 49 - (n + 1) ** 2, 0, 99);
+  const ellipse = conic(5, 6, 100, -72, 446);
+  const scores = [39, 20, 42, 36, 54, 31, 37, 22, 36, 60, 17, 58, 73, 29, 32, 28, 35, 42, 56, 23, 71, 63, 38, 42];
+  const set = [19, 20, 20, 22, 25, 26, 28, 30, 30, 34, 35, 38, 39, 41, 41, 43, 48, 50, 51];
+  const means = ints(-2000, 2000).map((n) => n / 2).filter((n) => nearly(mean([77, 137, n]), median([77, 137, n]) + 1));
+  const [p, q, r] = [[-5, 2], [2, 3], [-3, 4]];
+  assert.deepEqual([multiply(p, q), multiply(p, r), multiply(q, r)], [[-10, -11, 6], [15, -26, 8], [-6, -1, 12]]);
+  const top = plus(multiply([3, 1], r), minus(multiply([1, 2], q)), multiply([4, 3], p));
+  const pairs = ints(1, 200).flatMap((a) => ints(4, 200).map((b) => [a, b])).filter(([a, b]) => 5 * (a + 4) === 39 * (b - 3) && 3 * (a - 3) === 8 * (b + 4));
+  const lake = 800 * tan(30);
+  const ends = 8 * (4 / 3) * Math.PI * 125;
+  const right = (n) => 2 * Math.sqrt(((n + 3) ** 2 / 16 - 1));
+  checkPaper('2023-03', [
+    ((1 - 5) / (1 - 2) + (1 - 6) / (1 - 4) + (1 - 7) / 3) * 3, C * D, 5 + 3 - 2,
+    58 * sin(atan(5 / 2)) * cos(atan(5 / 2)), acos(c) / 3, sum(turns((d) => 4 * cos(d) * sin(d) * cos(2 * d) - 0.5, 0, 360)),
+    4 * Math.PI * (Math.sqrt(150 / 6) / 2) ** 2, Math.sqrt(24 ** 2 + 7 ** 2 - 15 ** 2), A - Math.sqrt((A + 1) ** 2 - 400),
+    Math.sqrt(conic(1, 1, -16, 18, 49).equals), [1, 2, 5, 9, -7, -12].flatMap((n) => [[n, 6 + right(n)], [n, 6 - right(n)]]), 6 + 6 + 6 + 5,
+    quartiles(set)[1] - quartiles(set)[0], sum(means), sum(pairs[0]),
+
+    2 * Math.PI * Math.sqrt(conic(1, 1, -10, 4, -16).equals), ({ x }) => -Math.sqrt(1 - ((2 * x) / 3) ** 2), sum(quartiles(scores)) + median(scores) + mean(scores) + mode(scores),
+    atOne(top, multiply(multiply(p, q), r)), 4 / 16, Math.round(800 + lake + (300 / 360) * 2 * Math.PI * lake), zero((n) => n / (1 + n) - sin(20), 0, 1),
+    ((Math.PI * 25 * (6 * 30 + 20 + 15) + ends) / 12 ** 3) * 7.48, 3 ** 2 + 3 ** 2 + 4 ** 2 + 4 ** 2,
+  ]);
+  const three = (x) => (x - 5) / (x - 2) + (x - 6) / (x - 4) + (x - 7) / (x * x - 6 * x + 8);
+  for (const x of [1, 7]) assert.ok(nearly(three(x) * (x * x - 6 * x + 8), 2 * x * x - 16 * x + 25));
+  assert.ok(nearly(30 / (Math.sqrt(3) + Math.sqrt(5) + Math.sqrt(8)), 5 * Math.sqrt(3) + 3 * Math.sqrt(5) - 2 * Math.sqrt(30)));
+  assert.ok(nearly(Math.sqrt(ellipse.equals / 5), 3 * Math.sqrt(6)) && nearly(Math.sqrt(ellipse.equals / 6), 3 * Math.sqrt(5)));
+  assert.ok(nearly(Math.sqrt(16 + 4) / 4, Math.sqrt(5) / 2) && nearly(Math.sqrt(16 + 4), 2 * Math.sqrt(5)));
+  assert.deepEqual([pairs.length, gcd(...pairs[0])], [1, 1]);
+  for (const x of [1, 2, 4]) assert.ok(nearly(Math.sin(3 * x) + Math.cos(3 * x), 3 * Math.sin(x) - 3 * Math.cos(x) - 4 * Math.sin(x) ** 3 + 4 * Math.cos(x) ** 3));
+});
+
+test('the March 2024 answers match the problems', () => {
+  const data = [438793, 438813, 438801, 438796, 438811, 438800, 438799, 438788, 438799, 438810];
+  const counts = [[4, 5], [6, 3], [2, 8], [3, 7], [9, 2]].flatMap(([n, value]) => Array(n).fill(value));
+  const average = (hits, bats) => Math.round((1000 * hits) / bats);
+  const bats = ints(123, 999).filter((n) => average(123, n) === 312);
+  const moved = conic(1, 1, -6, -4, 9);
+  const ellipse = conic(16, 25, -64, 150, -111);
+  const hyperbola = conic(16, -25, -64, -150, -561);
+  const hyper = conic(1, -4, -10, -56, -187);
+  const far = Math.sqrt(hyper.equals + hyper.equals / 4);
+  const factors = [[2, -3], [4, 6, 9], [2, 3], [4, -6, 9]];
+  const value = 2 + tan(70) ** 2 + 1 / tan(70) ** 2;
+  assert.deepEqual(factors.reduce((p, q) => multiply(p, q)), [64, 0, 0, 0, 0, 0, -729]);
+  checkPaper('2024-03', [
+    ({ x }) => (x * x + 5 * x - 14) / (2 - x), ({ x }) => ((x ** 3 - 5 * x * x - 4 * x + 20) / (x * x + x - 6)) * ((x * x + 8 * x + 15) / (x * x + 7 * x + 10)),
+    sum(factors.flat()),
+    sum(turns((d) => 2 * cos(d) - 1, 270, 360)), turns((d) => cos(77) ** 4 - sin(77) ** 4 - cos(d), 0, 360), sum(turns((d) => 2 * sin(d) ** 3 - cos(d) ** 2 - sin(d) + 1, 0, 360)),
+    (40 - 2 * 12) / 2, (135 + 90) / 2, 2 + 2 + 2 + 2 * 2 * tan(30) + 2 / cos(30),
+    -2 * (moved.h + 1) - 2 * (moved.k + 1), (2 * conic(1, 1, 6, -10, -15).equals) / 2 / Math.sqrt(conic(1, 1, 6, -10, -15).equals),
+    Math.sqrt(hyperbola.equals / 16 + hyperbola.equals / 25) / Math.sqrt(ellipse.equals / 16 - ellipse.equals / 25),
+    mean(data) + median(data), mean(counts) + median(counts) + mode(counts) + range(counts),
+    Math.min(...ints(0, 50).filter((n) => average(123 + n, bats[0] + n) >= 320)),
+
+    2 * Math.sqrt(16 ** 2 - 14 ** 2), ({ x }) => ((2 * x * x + 13 * x + 20) / (2 * x * x - 7 * x - 15)) * ((2 * x * x - 5 * x - 12) / (2 * x * x + 9 * x + 4)) * ((2 * x * x - 9 * x - 5) / (2 * x * x + 11 * x + 15)),
+    [[hyper.h + far, hyper.k], [hyper.h - far, hyper.k]], ({ x }) => Math.sin(2 * x) / Math.sin(x) - Math.cos(2 * x) / Math.cos(x), [[2 - 1 / 4, 0], [2 - 1 / 4, 5]],
+    ints(1, 99).find((s) => ints(1, 999).some((t) => 17 * s + 28 * t === 23 * (s + t))), 2 * (2 / (2 * cos(30)) - 1),
+    ({ a, b, c }) => (a ** 3 + b ** 3 + c ** 3 + 3 * a * a * b + 3 * a * b * b) / (a * a + b * b + c * c + 2 * a * b - a * c - b * c),
+    sum(ints(1, 90).flatMap((A) => (nearly(value * sin(A) ** 2, Math.round(value * sin(A) ** 2)) ? [Math.round(value * sin(A) ** 2), A] : []))),
+  ]);
+  assert.deepEqual(bats, [394]);
+  // Points on y² - x - 4y + 6 = 0 are as far from the focus (9/4, 2) as from x = 7/4.
+  for (const y of [-3, 0, 6]) assert.ok(nearly(distance([y * y - 4 * y + 6, y], [9 / 4, 2]), y * y - 4 * y + 6 - 7 / 4));
+});
+
+test('the March 2025 answers match the problems', () => {
+  const groupsOf = ints(1, 100).flatMap((a) => ints(a + 1, 100).filter((b) => 100 % (a * b) === 0 && 100 / (a * b) > b).map((b) => [a, b, 100 / (a * b)]));
+  const plot = { 1: [7, 9, 9], 2: [3, 5, 7, 8], 3: [1, 1, 2, 5, 6, 9], 5: [3, 7, 7, 7, 8, 9] };
+  const times12 = Object.entries(plot).flatMap(([stem, leaves]) => leaves.map((leaf) => 10 * stem + leaf));
+  const circle = conic(1, 1, 10, -4, -7);
+  const QD = zero((n) => 15 * n - 10 * (n + 7), 0, 99);
+  const cubic = multiply(multiply([-5, 2], [-4, 1]), [-1, 1]);
+  const solveFor = (n) => 5 / (n + 2) - 1 / (n - 2) - 1 / (n - 1);
+  const slope = -1 / ((2 + 4) / (3 - 6));
+  assert.deepEqual(cubic, [-20, 33, -15, 2]);
+  assert.equal(groupsOf.length, 4);
+  checkPaper('2025-03', [
+    zero((n) => 1 / (n - 6) + 2 / (n - 4) - 11 / (n * n - 10 * n + 24), 6.5, 50), 5 + 2 + 5, [zero(solveFor, 3, 9), zero(solveFor, 1.1, 1.9)],
+    1 / cos(atan(3 / 4)), sum([15, 30, 45, 60, 75].map((d) => sin(d) ** 2)), ({ a: A, b: B }) => (Math.sin(A + B) - Math.sin(A - B)) / (Math.cos(A + B) - Math.cos(A - B)),
+    15 + QD, (10 * 16) / 12, 12 + 12 * Math.sqrt(2 / 3),
+    Math.sqrt(circle.equals) - Math.hypot(circle.h, circle.k), [conic(3, -2, 18, 20, -41).h, conic(3, -2, 18, 20, -41).k], [[3, 2], [5, 2 + 2 * slope], [-9, 2 - 12 * slope]],
+    mean(groupsOf.flat()) + median(groupsOf.flat()) + mode(groupsOf.flat()), 7 * 30 - 3 * 1 - 3 * 30, mean(times12) - median(times12) + mode(times12) - range(times12),
+
+    [1, -3 + 6 - 2], ({ x }) => (Math.cos(x) / Math.sin(x)) ** 2 + Math.tan(x) ** 2, 21 - 5 - 5 - 5,
+    ({ x }) => (x - 5) / (2 * x * x - 13 * x + 20) + (2 * x - 7) / (x * x - 5 * x + 4) - (3 * x * x - 11 * x + 5) / (2 * x ** 3 - 15 * x * x + 33 * x - 20),
+    sum(turns((d) => 16 ** (sin(d) ** 2) - 2, 0, 300)), Math.sqrt(27 ** 2 - (8 + 12) ** 2), Math.hypot((48 * (6 - 2)) / (8 - 2), 6 - 2),
+    Math.PI * 22 * 13.5 * 60 * 0.004329, zero((n) => 64 * n - 12 * (4 * n + 1), 0, 9),
+  ]);
+  for (const x of [1, 7]) assert.ok(nearly((9 - x * x) / (2 * x * x - x - 15) / ((2 * x * x + 9 * x + 9) / (2 * x * x - 7 * x - 15)), (5 - x) / (2 * x + 5)));
+  assert.equal(9 + 4 - 36 + 16 + 7, 0);
+});
+
+test('equations, points, trig functions and fractions', () => {
+  const is = (answer, typed, result = 'right') => assert.equal(checkAnswer(answer, typed), result, typed);
+  const conicAnswer = { type: 'equation', value: '(x + 3)²/16 - (y - 6)²/4 = 1' };
+  for (const typed of ['(x+3)^2/16 - (y-6)^2/4 = 1', 'x^2 - 4y^2 + 6x + 48y - 151 = 0', '(x+3)²/16 = 1 + (y-6)²/4']) is(conicAnswer, typed);
+  for (const typed of ['(x-3)^2/16 - (y-6)^2/4 = 1', '(x+3)^2/16 + (y-6)^2/4 = 1', 'x = x', '(x+3)^2/16 - (y-6)^2/4 = 2']) is(conicAnswer, typed, 'wrong');
+  for (const typed of ['(x+3)^2/16 - (y-6)^2/4', '5', 'a + b = 1', 'x = 1 = y']) is(conicAnswer, typed, 'unreadable');
+  is({ ...conicAnswer, form: 'equals 1' }, 'x^2 - 4y^2 + 6x + 48y - 151 = 0', 'form');
+  const line = { type: 'equation', value: 'x - 2y = -1', form: 'standard' };
+  for (const typed of ['x - 2y = -1', '2x - 4y = -2']) is(line, typed);
+  for (const typed of ['y = 1/2 x + 1/2', '-x + 2y = 1', 'x - 2y + 1 = 0']) is(line, typed, 'form');
+  is(line, 'x + 2y = 7', 'wrong');
+  const upright = { type: 'equation', value: 'x = 7/4' };
+  for (const typed of ['x = 1.75', 'x = 1 3/4', '4x - 7 = 0']) is(upright, typed);
+  is(upright, '1.75', 'unreadable');
+  is(upright, 'y = 7/4', 'wrong');
+
+  const foci = { type: 'points', values: [['5 + 2√5', '-7'], ['5 - 2√5', '-7']] };
+  for (const typed of ['(5 ± 2√5, -7)', '(5 +/- 2sqrt(5), -7)', '(5 - 2√5, -7) and (5 + 2√5, -7)', '(9.4721, -7), (0.5279, -7)']) is(foci, typed);
+  is(foci, '(5 + 2√5, -7)', 'partial');
+  is(foci, '(-7, 5 + 2√5)', 'wrong');
+  for (const typed of ['5', '5 + 2√5, -7', '(1, 2, 3)']) is(foci, typed, 'unreadable');
+
+  const secant = { type: 'expression', value: 'sec² x', trig: true, form: 'one trig function' };
+  for (const typed of ['sec^2 x', 'sec²x', '(sec x)^2', 'sec^2(x)', '1/cos^2 x', 'Sec^2 X']) is(secant, typed);
+  for (const typed of ['tan^2 x + 1', 'sec x sec x']) is(secant, typed, 'form');
+  for (const typed of ['sec x', 'sec(x^2)', 'csc^2 x']) is(secant, typed, 'wrong');
+  for (const typed of ['sec^2', 'sec^x x', 'tan y']) is(secant, typed, 'unreadable');
+  const cot = { type: 'expression', value: '-cot A', trig: true, form: 'trig without fractions' };
+  for (const typed of ['-cot A', '-cot(a)']) is(cot, typed);
+  for (const typed of ['-1/tan A', '-cos A/sin A']) is(cot, typed, 'form');
+  is(cot, 'cot A', 'wrong');
+  const tangents = { type: 'expression', value: '(1 + tan⁴ x)/(tan² x)', trig: true, form: 'fraction of tangents' };
+  for (const typed of ['(1 + tan^4 x)/tan^2 x', '(tan^4(x) + 1)/(tan x)^2']) is(tangents, typed);
+  for (const typed of ['cot^2 x + tan^2 x', '1/tan^2 x + tan^2 x']) is(tangents, typed, 'form');
+
+  const fraction = { type: 'expression', value: '(-x² - x + 8)/(x² + 8x + 16)', form: 'unfactored fraction' };
+  for (const typed of ['(-x^2 - x + 8)/(x^2 + 8x + 16)', '-(x^2 + x - 8)/(x^2 + 8x + 16)']) is(fraction, typed);
+  for (const typed of ['(-x^2 - x + 8)/(x + 4)^2', 'x/(x^2 + 8x + 16) - (x - 2)/(x + 4)']) is(fraction, typed, 'form');
+  is({ type: 'expression', value: 'x - 5', form: 'polynomial' }, '(x^2 - 25)/(x + 5)', 'form');
+  const root = { type: 'expression', value: '-√(9 - 4x²)/3' };
+  for (const typed of ['-sqrt(9 - 4x^2)/3', '-√(1 - 4x²/9)']) is(root, typed);
+  for (const typed of ['sqrt(9 - 4x^2)/3', '-sqrt(9 + 4x^2)/3', '-(3 - 2x)/3']) is(root, typed, 'wrong');
 });
 
 test('an answer with several values needs all of them', () => {

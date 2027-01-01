@@ -10,6 +10,10 @@ import february2023 from '../meets/2023-02-meet-4.js';
 import february2024 from '../meets/2024-02-meet-4.js';
 import february2025 from '../meets/2025-02-meet-4.js';
 import february2026 from '../meets/2026-02-meet-4.js';
+import march2022 from '../meets/2022-03-meet-5.js';
+import march2023 from '../meets/2023-03-meet-5.js';
+import march2024 from '../meets/2024-03-meet-5.js';
+import march2025 from '../meets/2025-03-meet-5.js';
 import november2021 from '../meets/2021-11-meet-2.js';
 import november2022 from '../meets/2022-11-meet-2.js';
 import november2023 from '../meets/2023-11-meet-2.js';
@@ -27,6 +31,7 @@ export const PAPERS = [
   november2021, november2022, november2023, november2024, november2025,
   december2021, december2022, december2023, december2024, december2025,
   february2022, february2023, february2024, february2025, february2026,
+  march2022, march2023, march2024, march2025,
 ];
 
 /** Meets are numbered by when they come in the school year; each has its own five topics. */
@@ -55,6 +60,11 @@ export const TOPICS = [
   { id: 'coordinate', name: 'Linear Coordinate Geometry', about: 'Slopes, intercepts and points on lines' },
   { id: 'functions', name: 'Functions', about: 'Function notation, inverses and domains' },
   { id: 'trig-mechanics', name: 'Trigonometric Mechanics', about: 'Sine, cosine and tangent in triangles' },
+  { id: 'algebraic-fractions', name: 'Algebraic Fractions and Factoring', about: 'Simplify fractions with letters, and solve equations with them' },
+  { id: 'trig-identities', name: 'Trigonometric Equations and Identities', about: 'Rewrite and solve with sine, cosine and tangent' },
+  { id: 'circles', name: 'Circles and Spheres', about: 'Chords, tangents, arcs and balls' },
+  { id: 'conics', name: 'Conics', about: 'Circles, ellipses, hyperbolas and parabolas on a graph' },
+  { id: 'statistics', name: 'Arithmetic with Statistics', about: 'Mean, median, mode, range and quartiles' },
   { id: 'team', name: 'Team Round', about: 'Mixed questions for a team to solve together' },
 ];
 
