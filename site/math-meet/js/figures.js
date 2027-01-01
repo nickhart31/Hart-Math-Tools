@@ -527,7 +527,176 @@ function target() {
   ]);
 }
 
+/** A curved mark inside the angle at `o`, from the direction of `a` to the direction of `b`. */
+function arc(o, a, b, r = 20) {
+  const [u, v] = [a, b].map((p) => between(o, p, r / Math.hypot(p[0] - o[0], p[1] - o[1])));
+  const turn = (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  return `<path class="mm-thin" d="M${u.map(f).join(' ')}A${r} ${r} 0 0 ${turn > 0 ? 1 : 0} ${v.map(f).join(' ')}"/>`;
+}
+const polar = (r, degrees) => [r * Math.cos((degrees * Math.PI) / 180), r * Math.sin((degrees * Math.PI) / 180)];
+
+function cutTriangle(solved = false) {
+  const tan = (d) => Math.tan((d * Math.PI) / 180);
+  const h = 7;
+  const [a, d] = [-h / tan(50), h / tan(60)];
+  const at = ([x, y]) => [165 + x * 17, 30 + (h - y) * 17];
+  const [A, B, D] = [at([a, 0]), at([0, h]), at([d, 0])];
+  const [left, E] = [at([-8.6, 0]), at([8.6, 0])];
+  const [low, C] = [at([a - 2 / tan(50), -2]), at([d + 2 / tan(60), -2])];
+  return svg(340, 205, 'Parallel lines L and M, with M below. Lines BA and BC start at B above both and cross them. BA crosses M at A, and BC crosses M at D. E is on M to the right of D. The angle at B is 70 degrees, and the angle below M to the left of A is 50 degrees.', [
+    line(at([-8.6, 3.2]), at([8.6, 3.2])), line(left, E), line(B, low), line(B, C),
+    arc(B, A, D, 24), arc(A, left, low, 20), arc(D, B, E, 17), ...[A, B, D].map(dot), dot(C),
+    label('L', at([-8.6, 3.2]), 0, -9), label('M', left, 0, -9), label('E', E, 0, -9), label('B', B, 0, -10),
+    label('A', A, 11, 19), label('D', D, -10, 20), label('C', C, 14, 3),
+    measure('70°', B, 0, 46), measure('50°', A, -36, 20),
+    ...(solved ? [measure('50°', A, 44, -7), measure('60°', D, -34, -7), measure('120°', D, 44, -13)] : []),
+  ]);
+}
+
+function notchedOctagon(solved = false) {
+  const names = [...'GFEDCBAH'];
+  const points = Object.fromEntries(names.map((name, i) => {
+    const [x, y] = polar(5, -22.5 + 45 * i);
+    return [name, [x, y, x * 3.2, 6 - y * 3.2]];
+  }));
+  points.I = [0, 0, 0, 24];
+  const inside = ['AC', 'AD', 'BD', 'BE', 'BI', 'CE', 'CF', 'CI', 'DF', 'DG', 'DI', 'EG', 'EH', 'EI', 'FH', 'FI', 'GI'];
+  return sketch({
+    scale: 24,
+    alt: 'A regular octagon ABCDEFGH with side AH taken away. I is at the center, and sides AI and HI make a notch.'
+      + (solved ? ' The 17 diagonals inside it are drawn.' : ''),
+    points,
+    draw: (at, to) => [...(solved ? inside.map((name) => line(at(name[0]), at(name[1]), 'mm-thin')) : [line(at('A'), at('H'), 'mm-dashed')]),
+      ...to('AB', 'BC', 'CD', 'DE', 'EF', 'FG', 'GH', 'HI', 'IA')],
+  });
+}
+
+function crossingLines() {
+  const [l, p] = [160, 30];
+  return sketch({
+    scale: 26, pad: 36,
+    alt: 'Lines LN and EP cross at A. L is up and to the left, P is up and to the right, E is down and to the left, and N is down and to the right.',
+    points: { A: [0, 0, 0, -14], L: [...polar(5, l), -4, -11], N: [...polar(5, l + 180), 4, 25], P: [...polar(4.5, p), 4, -11], E: [...polar(4.5, p + 180), -4, 25] },
+    draw: (at, to) => to('LN', 'EP'),
+  });
+}
+
+function zigzag(solved = false) {
+  const [c, t] = [[7.4, 3.5], (d) => Math.tan((d * Math.PI) / 180)];
+  const [top, low] = [[c[0] - 4.2 / t(35), c[1] + 4.2], [c[0] - 3.5 / t(40), 0]];
+  return sketch({
+    scale: 30, pad: 36,
+    alt: 'Parallel lines AB on top and CD below. A segment drops to the right from AB to a point between the lines, making an angle of 2x + 25 degrees with AB. From there a segment drops to the left to CD, making 40 degrees with CD. The angle between the segments is x + 70 degrees.'
+      + (solved ? ' A dashed line through the middle point is parallel to both.' : ''),
+    points: { A: [0, 7.7, 0, -11], B: [9.5, 7.7, 0, -11], C: [0, 0, 0, 25], D: [9.5, 0, 0, 25], T: top, U: low, V: c },
+    draw: (at, to) => [...to('AB', 'CD', 'TV', 'VU'), arc(at('T'), at('V'), at('B'), 34), arc(at('U'), at('V'), at('D'), 30), arc(at('V'), at('T'), at('U'), 26),
+      measure('(2x + 25)°', at('T'), 104, 25), measure('40°', at('U'), 50, -11),
+      ...(solved ? [line(at([0, c[1]]), at([9.5, c[1]]), 'mm-dashed'), measure('(2x + 25)°', at('V'), -104, -13), measure('40°', at('V'), -62, 23)]
+        : [measure('(x + 70)°', at('V'), -72, 6)])],
+  });
+}
+
+function parallelPairs(solved = false) {
+  // The parallelogram ABCD with angle A = 80 degrees and angle ABD = 25 degrees.
+  const long = 6.6;
+  const side = (long * Math.sin((25 * Math.PI) / 180)) / Math.sin((75 * Math.PI) / 180);
+  const [ux, uy] = polar(1, 80);
+  const [B, A, C, D] = [[0, side * uy], [long, side * uy], [-side * ux, 0], [long - side * ux, 0]];
+  const along = ([x, y], t) => [x + ux * t, y + uy * t];
+  return sketch({
+    scale: 38, pad: 34,
+    alt: 'Parallel lines MP above NQ, crossed by parallel lines FK and HJ. They meet at B and A on MP, and at C and D on NQ. Segment BD is drawn. Angle BAD is 80, angle CBD is 3x and angle ABD is x.',
+    points: {
+      M: [-2, B[1], 0, -11], P: [long + 2, B[1], 0, -11], N: [-2.4, 0, 0, 25], Q: [long + 1.8, 0, 0, 25],
+      B: [...B, -14, -10], A: [...A, 14, 23], C: [...C, -14, -10], D: [...D, 15, 23],
+      K: [...along(B, 1.6), -16, 5], F: [...along(C, -1.6), -16, 5], H: [...along(A, 1.6), 16, 5], J: [...along(D, -1.6), 16, 5],
+    },
+    draw: (at, to) => [...to('MP', 'NQ', 'FK', 'HJ', 'BD'), measure(solved ? '75°' : '3x', at('B'), 17, 42),
+      measure(solved ? '25°' : 'x', at('B'), 80, 19), measure('80°', at('A'), -25, 23),
+      ...(solved ? [measure('25°', at('D'), -66, -8), measure('80°', at('D'), -26, 23)] : [])],
+  });
+}
+
+function rightTrapezoid() {
+  const rest = Math.sqrt(57);
+  return sketch({
+    scale: 13,
+    alt: 'A trapezoid with a top base of 15, a left side of 8 that makes right angles with both bases, and a slanted right side of 11. A dashed height of 8 splits the bottom base into 15 and the square root of 57. Both diagonals are drawn.',
+    points: { A: [0, 0], B: [0, 8], C: [15, 8], D: [15 + rest, 0], E: [15, 0] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA'), line(at('C'), at('E'), 'mm-dashed'), line(at('A'), at('C'), 'mm-thin'), line(at('B'), at('D'), 'mm-thin'),
+      square(at('A'), at('B'), at('D')), square(at('B'), at('A'), at('C')), measure('15', between(at('B'), at('C'), 0.5), 0, -9), measure('8', between(at('A'), at('B'), 0.5), -13, 5),
+      measure('11', between(at('C'), at('D'), 0.5), 17, -4), measure('8', between(at('C'), at('E'), 0.25), 11, 5), measure('15', between(at('A'), at('E'), 0.5), 0, 23), measure('√57', between(at('E'), at('D'), 0.5), 0, 23)],
+  });
+}
+
+function trapezoidDiagonals() {
+  return sketch({
+    scale: 26,
+    alt: 'Isosceles trapezoid ABCD with base BC, 6, on top and base AD, 10, at the bottom. The diagonals cross at P. QR goes through P, parallel to the bases, with Q on AB and R on CD.',
+    points: { A: [0, 0, -6, 23], D: [10, 0, 6, 23], B: [2, 7, -4, -11], C: [8, 7, 4, -11], P: [5, 4.375, 0, -13], Q: [1.25, 4.375, -16, 5], R: [8.75, 4.375, 16, 5] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA', 'QR'), line(at('A'), at('C'), 'mm-dashed'), line(at('B'), at('D'), 'mm-dashed'),
+      measure('6', between(at('B'), at('C'), 0.5), 0, -11), measure('10', between(at('A'), at('D'), 0.5), 0, 24)],
+  });
+}
+
+function threeFourFive() {
+  const s = 27;
+  const at = ([x, y]) => [150 + x * s, 165 - y * s];
+  const inside = [[0, 0], [0, 3], [0, 4], [4, 0], [-4, 0], [3, 0], [-3, 0], [2.4, 1.8], [-2.4, 1.8], [2.4, 3.2], [-2.4, 3.2]];
+  const outside = [[0, 5], [4, 3], [-4, 3], [3, 4], [-3, 4]];
+  const mark = (cls, r) => (p) => `<circle class="${cls}" cx="${f(at(p)[0])}" cy="${f(at(p)[1])}" r="${r}"/>`;
+  return svg(300, 290, 'The circle of radius 4 around the origin and the 16 vertices. Five are outside the circle: (0, 5), (4, 3), (−4, 3), (3, 4) and (−3, 4).', [
+    line(at([-5.3, 0]), at([5.3, 0]), 'mm-thin'), line(at([0, -4.4]), at([0, 5.8]), 'mm-thin'),
+    `<circle class="mm-dashed" fill="none" cx="150" cy="165" r="${4 * s}"/>`,
+    ...inside.map(mark('mm-dot', 4)), ...outside.map(mark('mm-fill', 6)),
+    label('(0, 5)', at([0, 5]), 34, 0, 'mm-measure'), label('(3, 4)', at([3, 4]), 26, -11, 'mm-measure'), label('(−3, 4)', at([-3, 4]), -26, -11, 'mm-measure'),
+  ]);
+}
+
+function dodecagonPiece() {
+  const x = 8 * Math.sqrt(3);
+  return sketch({
+    scale: 7,
+    alt: 'Trapezoid ABCD with AB, BC and CD each 16. Dashed heights of 8 from B and C meet AD at X and Y. AX and YD are each 8 root 3, and the angles at A and D are 30 degrees.',
+    points: { A: [0, 0, -6, 23], B: [x, 8, 0, -11], C: [x + 16, 8, 0, -11], D: [2 * x + 16, 0, 6, 23], X: [x, 0, 0, 23], Y: [x + 16, 0, 0, 23] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA'), line(at('B'), at('X'), 'mm-dashed'), line(at('C'), at('Y'), 'mm-dashed'),
+      measure('16', between(at('A'), at('B'), 0.5), -6, -10), measure('16', between(at('B'), at('C'), 0.5), 0, -9), measure('16', between(at('C'), at('D'), 0.5), 8, -10),
+      measure('8', between(at('B'), at('X'), 0.5), 11, 5), measure('8', between(at('C'), at('Y'), 0.5), -11, 5),
+      measure('8√3', between(at('A'), at('X'), 0.5), 0, 21), measure('8√3', between(at('Y'), at('D'), 0.5), 0, 21)],
+  });
+}
+
+function kite() {
+  return sketch({
+    scale: 5,
+    alt: 'A kite lying on its side. Its short diagonal is 40, and it cuts the long diagonal into 15 and 48 at a right angle.',
+    points: { A: [0, 0], B: [15, 20], C: [63, 0], D: [15, -20], O: [15, 0] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA'), line(at('A'), at('C'), 'mm-dashed'), line(at('B'), at('D'), 'mm-dashed'), square(at('O'), at('B'), at('C')),
+      measure('15', between(at('A'), at('O'), 0.5), 2, 20), measure('48', between(at('O'), at('C'), 0.45), 0, 20), measure('20', between(at('O'), at('B'), 0.5), -14, 5), measure('20', between(at('O'), at('D'), 0.55), -14, 5)],
+  });
+}
+
+function geoboard() {
+  const at = (i) => 22 + i * 46;
+  return svg(182, 182, 'A square of 16 pegs, 4 rows of 4.', [0, 1, 2, 3].flatMap((x) => [0, 1, 2, 3].map((y) => dot([at(x), at(y)]))));
+}
+
 export const FIGURES = {
+  'cut-triangle': () => cutTriangle(),
+  'cut-triangle-solved': () => cutTriangle(true),
+  'notched-octagon': () => notchedOctagon(),
+  'notched-octagon-solved': () => notchedOctagon(true),
+  'crossing-lines': () => crossingLines(),
+  zigzag: () => zigzag(),
+  'zigzag-solved': () => zigzag(true),
+  'parallel-pairs': () => parallelPairs(),
+  'parallel-pairs-solved': () => parallelPairs(true),
+  'right-trapezoid': () => rightTrapezoid(),
+  'trapezoid-diagonals': () => trapezoidDiagonals(),
+  'three-four-five': () => threeFourFive(),
+  'dodecagon-piece': () => dodecagonPiece(),
+  kite: () => kite(),
+  geoboard: () => geoboard(),
   'three-pieces': () => threePieces(),
   'rectangle-triangle': () => rectangleTriangle(),
   dartboard: () => dartboard(),

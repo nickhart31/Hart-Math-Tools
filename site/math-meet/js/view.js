@@ -63,6 +63,8 @@ export const HELP = {
   date: 'Type a month and a day, like Mar 5.',
   pair: 'Type an ordered pair like (3, 5).',
   values: 'If there is more than one value, type them all, like 3 or 7/2.',
+  order: 'Type the letters in order, like C, A, B.',
+  complex: 'Type it like 3 + 4i. If there is more than one value, type them all, like 2i or 1 - sqrt(3)i. You can type ± as +/-.',
   interval: 'Type it like x < 3 or 5 < x < 7. For ≤, type <=. For ≠, type !=.',
   expression: 'Type a square root like 3sqrt(5), a power like x^2, and π as pi.',
 };

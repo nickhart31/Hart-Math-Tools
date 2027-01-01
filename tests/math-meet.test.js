@@ -124,6 +124,27 @@ test('dates, ratios, plus or minus, and factored form', () => {
   is({ type: 'expression', value: '-x³/(16y³)' }, '-(x^3)/(16y^3)');
 });
 
+test('complex numbers and letters in order', () => {
+  const is = (answer, typed, result = 'right') => assert.equal(checkAnswer(answer, typed), result, typed);
+  const two = { type: 'complex', values: ['(-7 ± √11 i)/2'] };
+  for (const typed of ['(-7 ± i√11)/2', '(-7 +/- sqrt(11)i)/2', '-7/2 + sqrt(11)/2 i, -7/2 - sqrt(11)/2 i', 'x = -3.5 ± (√11/2)i',
+    '(-7+√11i)/2 or (-7-√11i)/2', '-3.5 ± 1.6583i']) is(two, typed);
+  is(two, '(-7 + √11 i)/2', 'partial');
+  is(two, '-3.5 ± 1.66i', 'close');
+  for (const typed of ['(7 ± √11 i)/2', '(-7 ± √11)/2', '-7 ± √11 i/2']) is(two, typed, 'wrong');
+  const one = { type: 'complex', values: ['-i'] };
+  for (const typed of ['-i', '0 - i', '-1i', '−i']) is(one, typed);
+  for (const typed of ['(1 - i)/(1 + i)', '1/i', 'x', 'i^3']) is(one, typed, 'unreadable');
+  is(one, 'i', 'wrong');
+  is({ type: 'complex', values: ['41/25 + 52/25 i'] }, '(41 + 52i)/25');
+  is({ type: 'complex', values: ['41/25 + 52/25 i'] }, '1.64 + 2.08i');
+  is({ type: 'complex', values: ['5i', '-i'] }, '-i and 5i');
+  const order = { type: 'order', value: 'BDECA' };
+  for (const typed of ['BDECA', 'b, d, e, c, a', 'B < D < E < C < A']) is(order, typed);
+  is(order, 'A, B, C, D, E', 'wrong');
+  for (const typed of ['BDEC', 'BDECAA', '6']) is(order, typed, 'unreadable');
+});
+
 test('money, percents and other accepted answers', () => {
   for (const typed of ['$46.08', '46.08', '46.08 dollars']) assert.equal(check('46.08', typed, { units: ['dollars'] }), 'right', typed);
   assert.equal(check('27.1', '27.1%', { units: ['%'] }), 'right');
@@ -305,6 +326,17 @@ const solve = (M, right) => M.map((_, k) => det(M.map((row, i) => row.map((v, j)
 const product = (list) => list.reduce((a, b) => a * b, 1);
 const choose = (n, k) => (k < 0 || k > n ? 0 : product(ints(1, k).map((i) => (n - k + i) / i)));
 const nearly = (a, b) => Math.abs(a - b) < 1e-7;
+const primesTo = (n) => primes.filter((p) => p <= n);
+/** Complex numbers as [re, im]. */
+const cAdd = (...all) => all.reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
+const cTimes = (...all) => all.reduce(([a, b], [c, d]) => [a * c - b * d, a * d + b * c]);
+const conjugate = ([a, b]) => [a, -b];
+const cDivide = (a, b) => cTimes(a, conjugate(b)).map((n) => n / (b[0] ** 2 + b[1] ** 2));
+/** A polynomial, highest power first, at a complex number. */
+const cAt = (list, x) => list.reduce((total, n) => cAdd(cTimes(total, x), [n, 0]), [0, 0]);
+/** Every group of k things from a list. */
+const groups = (list, k) => (k ? list.flatMap((x, i) => groups(list.slice(i + 1), k - 1).map((g) => [x, ...g])) : [[]]);
+const diagonals = (n) => (n * (n - 3)) / 2;
 /** Where f changes sign between two places, by halving. */
 function zero(f, low, high) {
   for (let i = 0; i < 100; i += 1) {
@@ -324,7 +356,7 @@ const atMost = (a, b) => a <= b + 1e-9;
 
 /**
  * `worked` has each answer found another way: a number, a list of numbers, a function of the letters in an
- * expression, a date, or for an inequality a test of whether x fits (with below and atMost, so its ends are exact).
+ * expression, a date, letters in order, a list of complex numbers [re, im], or for an inequality a test of whether x fits (with below and atMost, so its ends are exact).
  */
 function checkPaper(id, worked) {
   const questions = paperQuestions(paperById(id));
@@ -335,7 +367,13 @@ function checkPaper(id, worked) {
       const value = parseExpression(text).at(letters);
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
-    if (answer.type === 'date') assert.equal(answer.value, want);
+    if (answer.type === 'date' || answer.type === 'order') assert.equal(answer.value, want);
+    else if (answer.type === 'complex') {
+      const typed = want.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- '));
+      assert.equal(checkAnswer(answer, typed.join(' or ')), 'right', `${name}: ${typed}`);
+      const signs = answer.values.reduce((n, text) => n + (text.includes('±') ? 2 : 1), 0);
+      assert.equal(signs, want.length, name);
+    }
     else if (answer.type === 'interval') {
       const pieces = parseSet(answer.value);
       const end = ({ value }) => Number(value.n) / Number(value.d);
@@ -343,7 +381,7 @@ function checkPaper(id, worked) {
         && (!high || (high.closed ? atMost : below)(x, end(high))));
       for (const x of ints(-84 * 12, 84 * 50).map((k) => k / 84)) assert.equal(inside(x), want(x), `${name}: x = ${x}`);
     } else if (typeof want === 'function') {
-      for (const v of [{ a: 2, b: 3, s: 4, x: 0.3, y: 7, n: 6 }, { a: 5, b: 0.5, s: 1.5, x: 0.8, y: 0.6, n: 2 }]) near(answer.value, want(v), v);
+      for (const v of [{ a: 2, b: 3, s: 4, x: 0.3, y: 7, n: 6, p: 20 }, { a: 5, b: 0.5, s: 1.5, x: 0.8, y: 0.6, n: 2, p: 35 }]) near(answer.value, want(v), v);
     } else {
       const texts = [answer.values || answer.value].flat();
       const wanted = [want].flat();
@@ -610,6 +648,191 @@ test('the November 2025 answers match the problems', () => {
     24 + 2 * 24 * (0.75 + 0.75 ** 2 + 0.75 ** 3), height(2 / 3) - height(1 / 3),
     (216 / 18) * (1 + Math.cbrt(5832 / 216)),
   ]);
+});
+
+test('the December 2021 answers match the problems', () => {
+  const die = [1, 1, 1, 2, 2, 2, 3, 4, 5, 6];
+  const five = groups(['D', 'D', 'D', 'D', 'R', 'R', 'R', 'R', 'R', 'I', 'I', 'I'], 5);
+  const long = ints(5, 20).flatMap((b) => ints(1, 30).filter((c) => c < b + 4 && c > b - 4));
+  const spread = ints(5, 20).map((b) => ints(1, 30).filter((c) => c < b + 4 && c > b - 4)).map((c) => Math.max(...c) - Math.min(...c));
+  assert.ok(long.length);
+  // Every way for five counts to add to 65 with mode 9 and range 14.
+  const most = new Set();
+  for (let a = 0; a <= 9; a += 1) for (let b = a; b <= 23; b += 1) for (let c = b; c <= 23; c += 1) {
+    const e = a + 14;
+    const d = 65 - a - b - c - e;
+    if (d < c || d > e) continue;
+    const all = [a, b, c, d, e];
+    const times9 = all.filter((n) => n === 9).length;
+    if (times9 > 1 && all.every((n) => n === 9 || all.filter((m) => m === n).length < times9)) most.add(e);
+  }
+  const pegs = ints(0, 15).map((i) => [i % 4, Math.floor(i / 4)]);
+  const threes = groups(pegs, 3);
+  const zeros = (n) => sum(ints(1, n).map((k) => { let c = 0; while (k % 5 === 0) { k /= 5; c += 1; } return c; }));
+  const sign = [3, 5, 8].map(Math.sqrt);
+  const [p, q, r, s] = [5, 3, 0, -2];
+  assert.ok(nearly(30 / sum(sign), p * sign[0] + q * sign[1] + r * sign[2] + s * Math.sqrt(30)));
+  const a = [0.5, Math.sqrt(3) / 2];
+  assert.ok(nearly(cDivide([1, 0], a)[1], -a[1]));
+  const gap = cAdd(a, [-1, 0], a); // a - (1 - a)
+  checkPaper('2021-12', [
+    (5 * 6 * 4) / (15 * 14 * 13), five.filter((g) => g.filter((x) => x === 'D').length === 2 && g.filter((x) => x === 'R').length === 2).length / five.length,
+    die.flatMap((x) => die.filter((y) => x + y === 7)).length / 100,
+    (27 ** 2 * 8 ** 2 * 125 ** 4) ** (1 / 6) / (25 ** 4 * 16 ** 2 * 81 ** 4) ** (1 / 8),
+    ints(-20, 20).filter((x) => 2 * x * x - 9 * x + 4 === 0 && x * x - x - 12 === 0), p + q + r + s,
+    180 - 360 / (45 / 9), Math.max(...spread), diagonals(Math.round(360 / (180 - 167 - 1 / 7)) + 6),
+    cTimes([3, 3], [1, -1])[0], cDivide([0, -6], cAdd(cDivide([1, 0], [4, 3]), cDivide([-1, 0], [4, -3])))[0], cTimes(gap, gap)[0],
+    85 * 1.2 * 0.85, Math.round(((5280 * 12 - 63240) / 63240) * 10000) / 100, sum([...most]),
+
+    100 * (1 - 64 / 256), 90 - ints(1, 89).find((R) => 180 - (90 - R) === 4 * R), (7 ** 3 - 3 ** 5) ** -0.5,
+    2 * Math.hypot(15, 20) + 2 * Math.hypot(48, 20), sum(ints(10, 99).filter((n) => n % 10 && Number([...String(n)].reverse().join('')) === 1.75 * n)),
+    Math.max(...ints(16, 99).filter((n) => (16 * 15) / (n * (n - 1)) > 0.5)),
+    threes.filter(([u, v, w]) => det([[v[0] - u[0], v[1] - u[1]], [w[0] - u[0], w[1] - u[1]]]) !== 0).length / threes.length,
+    Math.round((6 * (Math.sqrt(3) / 4) * 144) ** 2 / 6 ** 4) / 6, ints(1, 100).filter((n) => zeros(n) >= 7).length / 100,
+  ]);
+});
+
+test('the December 2022 answers match the problems', () => {
+  const four = ints(0, 255).map((n) => [0, 1, 2, 3].map((i) => Math.floor(n / 4 ** i) % 4));
+  const ranked = { A: 0.4 ** -2, B: Math.sqrt(289) - Math.sqrt(121), C: (6 / 11) ** -3, D: 1297 ** 0.25, E: (343 / (16 * Math.sqrt(2))) ** (2 / 3) };
+  // The notched octagon: a diagonal counts if its points, apart from its ends, are all strictly inside.
+  const corner = (i) => [Math.cos(((-112.5 - 45 * i) * Math.PI) / 180), Math.sin(((-112.5 - 45 * i) * Math.PI) / 180)];
+  const shape = [...ints(0, 7).map(corner), [0, 0]];
+  const edges = shape.map((v, i) => [v, shape[(i + 1) % 9]]);
+  const away = ([x, y], [[a, b], [c, d]]) => {
+    const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)));
+    return Math.hypot(x - a - t * (c - a), y - b - t * (d - b));
+  };
+  const inside = ([x, y]) => edges.filter(([[a, b], [c, d]]) => (b > y) !== (d > y) && x < a + ((y - b) * (c - a)) / (d - b)).length % 2 === 1;
+  const clear = groups(ints(0, 8), 2).filter(([i, j]) => j - i > 1 && j - i < 8 && ints(1, 199).every((k) => {
+    const at = [0, 1].map((n) => shape[i][n] + ((shape[j][n] - shape[i][n]) * k) / 200);
+    return inside(at) && edges.every((edge) => away(at, edge) > 1e-9);
+  }));
+  const P = ints(4, 99).find((n) => diagonals(n) === 1080);
+  const roots = [[2, -3], [2, 3], [1, 1], [1, -1], [5, 0]];
+  for (const x of [[0, 5], [0, -1]]) assert.deepEqual(cAdd(cTimes(x, x), cTimes([0, -4], x), [5, 0]).map(Math.abs), [0, 0]);
+  const [x, y] = solve([[2, 2], [3, -3]], [3, 2]);
+  checkPaper('2022-12', [
+    ints(0, 7).filter((n) => (n & 1) + ((n >> 1) & 1) + (n >> 2) === 1).length / 8,
+    5 * 0.6 ** 4 * 0.4 + 0.6 ** 5, four.filter((list) => new Set(list).size === 2 && list.filter((n) => n === list[0]).length === 2).length / 256,
+    2 ** ints(1, 99).find((B) => nearly(2 * Math.sqrt(B), Math.sqrt(Math.sqrt(37 ** 2 - 35 ** 2)))),
+    Math.max(...ints(1, 40).filter((n) => nearly((64 * 27 * 216) ** (1 / n), Math.round((64 * 27 * 216) ** (1 / n))))),
+    Object.keys(ranked).sort((a, b) => ranked[a] - ranked[b]).join(''),
+    180 - (180 - 50 - 70), clear.length, 180 - 720 / P,
+    [cDivide([1, -1], [1, 1])], [[0, 5], [0, -1]], -cAdd(...roots)[0],
+    1024 * 1.125 ** 3, (0.8 * 700) / 143, 100 * ((79.5 * 12 - 684) / 3 / (684 / 9) - 1),
+
+    100 * (1.2 / 0.8 - 1), sum(ints(10, 99).filter((n) => n % 10 && Number([...String(n)].reverse().join('')) === 1.75 * n)),
+    100 * (1 - 1.1 * 1.2 * 0.75), (10 * x) / y, choose(13, 3) / choose(52, 3), ints(1, 999).find((n) => nearly(n / 5 + 3, n / 4)),
+    ints(-20, 20).filter((n) => 2 * n * n - 9 * n + 4 === 0 && n * n - n - 12 === 0), 180 * (2 * (360 / 4) + 1 - 2),
+    sum(ints(0, 99).map((k) => (2 * k + 1) ** 2 * (-1) ** k)),
+  ]);
+});
+
+test('the December 2023 answers match the problems', () => {
+  const marbles = [4, 3, 5, 6].flatMap((n, color) => Array(n).fill(color));
+  const same = groups(marbles, 2);
+  const z = [4, -3];
+  const other = [-3, -2];
+  const quartic = [4, 2, 6, -7, -5];
+  const imaginary = [[-0.5, 1.5], [-0.5, -1.5]];
+  for (const root of [[1, 0], [-0.5, 0], ...imaginary]) assert.deepEqual(cAt(quartic, root).map(Math.abs), [0, 0]);
+  const chords = groups(ints(0, 19), 2).filter(([i, j]) => j - i > 1 && j - i < 19);
+  // Picking at random from the places that still fit the plan: Asian, fast food, fancy, coffee.
+  const have = [3, 2, 3, 3];
+  const left = [2, 1, 2, 3];
+  let chance = 1;
+  for (const kind of [0, 0, 1, 2, 2, 3, 3, 3]) {
+    chance *= have[kind] / sum(have.filter((_, i) => left[i]));
+    have[kind] -= 1;
+    left[kind] -= 1;
+  }
+  checkPaper('2023-12', [
+    [2, 3, 5, 6, 8, 10, 11, 12, 14, 18, 20].filter((n) => n % 3 === 0).length / 11, same.filter(([a, b]) => a === b).length / same.length,
+    128 * 1.5 ** 3 * 0.5 ** 3,
+    3 * (1 + 3) + 3 * (4 - 7), ((2 ** 3 + 1) ** 1.5 + (27 ** (1 / 3) - 6) ** 2) ** 0.5,
+    zero((x) => (12 * x + 1) * Math.log(5) - 2 * x * Math.log(3) - 2 * x * Math.log(15 / 9), -5, 5),
+    (ints(6, 99).find((x) => 2 * x + 50 + x - 5 === 180) - 5 - 4) / 3, ints(1, 99).find((x) => 2 * x + 25 + 40 === x + 70),
+    Math.max(...groups(ints(3, 99), 2).find(([n, m]) => nearly(360 / n - 360 / m, 20) && nearly(360 / n, 3 * (360 / m)))),
+    sum(cTimes([3, -1], [2, 9])), [cAdd(cTimes(z, conjugate(z)), cTimes([-1, 0], z, z))], -2 * -3 * cTimes([-3, 2], other)[0],
+    5 / 0.2, 500 * 0.7 * 0.3 * 0.4, sum(ints(0, 20).map((i) => 2 * (210 + i) + 1)),
+
+    360 / (5 / 3), diagonals(23) - 23, sum(cTimes(...Array(8).fill([1, 1]))), ({ p }) => 100 / (1 - p / 100) - 100,
+    ({ x }) => -x + 2 * 2 * x * x - 21 * x - 2, sum(imaginary.map(([re]) => re)) - (1 - 0.5), chance,
+    groups(chords, 2).filter(([a, b]) => a.some((n) => b.includes(n))).length / choose(chords.length, 2),
+    ints(3, 99).find((n) => (n * (159 + 177)) / 2 === 180 * (n - 2)),
+  ]);
+});
+
+test('the December 2024 answers match the problems', () => {
+  const digits = [1, 2, 3, 4, 5, 7, 9];
+  const numbers = digits.flatMap((a) => digits.flatMap((b) => digits.map((c) => [a, b, c]))).filter((n) => new Set(n).size === 3);
+  const power = (n, p) => { let c = 0; while (n % p === 0) { n /= p; c += 1; } return c; };
+  const ab = [2, 3].map((p) => 16 * power(4, p) + 12 * power(6, p) + 8 * power(12, p) - 6 * power(18, p) - 4 * power(24, p));
+  const root = [-3.5, Math.sqrt(11) / 2];
+  assert.ok(cAt([1, 9, 29, 30], root).every((n) => nearly(n, 0)));
+  const A = [2, 4];
+  const ratio = cDivide(cAdd(cTimes([3, 2], A), cTimes([-4, 0], conjugate(A))), cTimes([2, -3], A, conjugate(A)));
+  const c = ints(1, 999).find((n) => ratio.every((part) => nearly(part * n, Math.round(part * n))));
+  const n = ints(3, 99).find((k) => nearly(360 / k - 360 / (k + 1), 4));
+  const disc = 7 ** 2 - 4 * 5 * 8;
+  // The places for the blocks in a row of 6: 0 and 1 are the two groups, and the rest are roaches.
+  const rows = groups(ints(0, 5), 2);
+  const together = rows.filter((pair) => { const r = ints(0, 5).filter((i) => !pair.includes(i)); return r[3] - r[0] === 3; });
+  checkPaper('2024-12', [
+    primesTo(20).length / 20, numbers.filter((d) => d[2] % 2 === 0).length / numbers.length, (choose(5, 2) * choose(9, 4)) / choose(16, 6),
+    (12 + 18) / (5 + 13), sum(ab), zero((y) => 26 + 3 * y - Math.sqrt((10 + 3 * y) * (10 + 5 * y)), 0, 99),
+    ints(3, 99).find((k) => diagonals(k) === 5 * k), 100 / 4 + 80, diagonals(n + 1) - diagonals(n),
+    cTimes([4, 8], [4, -8])[0] + cTimes([8, -4], [8, 4])[0], [root, conjugate(root)], Math.round((ratio[0] + ratio[1] + 1) * c),
+    80 * 0.8 * 1.2, ints(6, 99).find((x) => 3 * x * x + 2 * x + 5 === 125), 100 * (1.3 / 0.7 - 1),
+
+    product(cAdd(cTimes([4, 3], [4, 3]), [4, -3], [10, 0])), 32 ** (4 * ints(-9, 9).find((x) => 6 * (3 * x - 4) === 4 * (5 * x - 7)) - 5), -7 - disc + 10,
+    360 / (0.024 * (360 / 80 / 0.06)), 180 - (90 - ints(1, 89).find((x) => nearly(2 * (90 - (180 - x) / 3), 6 + 90 - x + 180 - x))),
+    new Set(ints(1, 199).flatMap((a) => ints(1, 199 - a).filter((b) => nearly((a + 1 / b) / (1 / a + b), 7)).map((b) => a + b))).size,
+    choose(52, 5) / 4, Math.hypot(8, 15) + Math.hypot(8, 15 + Math.sqrt(11 ** 2 - 8 ** 2)), together.length / rows.length,
+  ]);
+});
+
+test('the December 2025 answers match the problems', () => {
+  const pairs = groups([1, 2, 4, 8], 2);
+  const two = primesTo(99).filter((p) => p > 9);
+  const good = two.filter((p) => [...String(p)].every((d) => '2357'.includes(d)));
+  const sums = [2, 3, 5, 7].flatMap((a) => [3, 5, 7, 11].map((b) => a + b));
+  const allie = sums.filter((n) => primes.includes(n)).length / 16;
+  const bobbie = sums.filter((n) => [4, 9, 16, 8].includes(n)).length / 16;
+  const f = (x) => 4 * Math.abs(x) ** 0.8 - 5 * Math.abs(x) ** 0.4 + 1;
+  const root = [-1 / 3, Math.sqrt(14) / 3];
+  assert.ok(cAt([3, 11, 11, 15], root).every((n) => nearly(n, 0)));
+  const born = ints(1, 60).map((n) => n * n - n).find((year) => year > 1900 && year <= 2000);
+  const dice = ints(1, 6).flatMap((a) => ints(1, 6).flatMap((b) => ints(1, 6).map((c) => [a, b, c])));
+  // Each 3-4-5 triangle with a side from the origin up the y-axis: the third vertex from its two distances.
+  const spots = new Set(['0,0']);
+  for (const [up, near, far] of [[3, 4, 5], [3, 5, 4], [4, 3, 5], [4, 5, 3], [5, 3, 4], [5, 4, 3]]) {
+    const y = (near ** 2 - far ** 2 + up ** 2) / (2 * up);
+    const x = Math.sqrt(near ** 2 - y ** 2);
+    for (const spot of [[0, up], [x, y], [-x, y]]) spots.add(spot.map((n) => Number(n.toFixed(6))).join(','));
+  }
+  const outside = [...spots].filter((spot) => Math.hypot(...spot.split(',').map(Number)) > 4 + 1e-4);
+  const ring = ints(0, 3).map((i) => [1, 0].map((k) => (8 / Math.sin(Math.PI / 12)) * (k ? Math.cos : Math.sin)((i * Math.PI) / 6)));
+  const area = Math.abs(sum(ring.map((p, i) => det([p, ring[(i + 1) % 4]])))) / 2;
+  const answers = [[1, 7], [1, -3], [4, 2], [-2, 2]];
+  for (const x of answers) {
+    const u = cAdd(x, [-1, -2]);
+    assert.ok(cAdd(cTimes(u, u, u, u), [-225, 0], cTimes([16, 0], u, u)).every((n) => nearly(n, 0)));
+  }
+  const AB = groups(ints(1, 30), 2).find(([b, a]) => nearly(Math.sqrt(a) - Math.sqrt(b), Math.sqrt(12 - 4 * Math.sqrt(5))));
+  checkPaper('2025-12', [
+    pairs.filter((p) => sum(p) % 3 === 0).length / pairs.length, two.length - good.length, (1 - allie) * (1 - bobbie) * allie,
+    ints(-99, 99).find((x) => x - 1 === 3 * (2 * x + 3)), zero((x) => Math.sqrt(x + 8) + Math.sqrt(x - 32) - 20, 32, 999),
+    [1, -1, zero(f, 1e-9, 0.5), -zero(f, 1e-9, 0.5)],
+    3 * 180, (360 / (12 / 7)) * (7 / 3), 2 * 6 * (10 / 16),
+    ints(-99, 99).filter((x) => x * x + 1 === 10).reverse(), [cAdd(cDivide([5, 2], [2, -1]), cTimes([-1, 0], cDivide([1, -1], [3, 4])))], [root, conjugate(root)],
+    10000 * 1.1 ** 2 * 0.9 ** 2, ints(100, 999).filter((n) => String(n)[0] === String(n)[2]).length / 9, 2000 - born,
+
+    primesTo(50).length / 50, sum(cTimes([2, 1], [3, -1], [5, 2])), (3 * 3) / 36, dice.filter((d) => sum(d) === 6).length / 216,
+    ({ n }) => (4 * 2 * (4 * n + 2)) / 2, outside.length / spots.size, area, answers, AB[1] - AB[0],
+  ]);
+  assert.equal(good.length, 4);
 });
 
 test('an answer with several values needs all of them', () => {
