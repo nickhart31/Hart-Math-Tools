@@ -137,6 +137,21 @@ createColumn({
 });
 const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
 openWith($('settings-open'), $('settings'));
+// The demo plays over the settings, and nothing of it loads until it is opened.
+for (const b of document.querySelectorAll('[data-demo]')) {
+  b.addEventListener('click', () => {
+    const video = $('demo-video');
+    $('demo-title').textContent = b.querySelector('b').textContent;
+    $('demo-error').hidden = true;
+    video.poster = `demos/${b.dataset.demo}.jpg`;
+    video.src = `demos/${b.dataset.demo}.mp4`;
+    $('demo').showModal();
+    video.play().catch(() => {}); // where it can't start by itself, its play button does
+  });
+}
+$('demo-video').addEventListener('error', () => { $('demo-error').hidden = !$('demo').open; });
+$('demo').addEventListener('close', () => { $('demo-video').removeAttribute('src'); $('demo-video').load(); });
+$('demo').addEventListener('click', (e) => { if (e.target === $('demo') || e.target.closest('[data-close]')) $('demo').close(); });
 openWith($('rules-open'), $('rules'), { onOpen: () => drawKey($('rules')) });
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
 createZoom({ board, dialog: $('zoom'), marks: drawMarks, open: '.v4-why' });

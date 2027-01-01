@@ -127,6 +127,11 @@
           <button type="button" class="es-drawer-close" data-close aria-label="Close the settings">×</button>
         </div>
         <div class="v4-panel-body">
+          <!-- The short videos of how this works. Each button has its video in data-demo, from demos/. -->
+          <section class="sw-demos" aria-labelledby="demos-title">
+            <h3 id="demos-title">Demo</h3>
+            <button type="button" class="secondary sw-demo" data-demo="solve" aria-haspopup="dialog"><span class="sw-play" aria-hidden="true"></span><span><b>Watch how it works</b><small>Solve an equation from start to finish. 1 minute, no sound.</small></span></button>
+          </section>
           <div class="es-form" id="kind-options"></div>
           <div class="es-form" id="equation-options"></div>
           <label class="es-switch">
@@ -153,6 +158,14 @@
           </label>
         </div>
       </div>
+    </dialog>
+    <dialog class="sw-player" id="demo" aria-labelledby="demo-title">
+      <div class="sw-player-head">
+        <h2 id="demo-title">Watch how it works</h2>
+        <button type="button" class="es-drawer-close" data-close aria-label="Close the demo">×</button>
+      </div>
+      <video id="demo-video" controls playsinline muted preload="none"></video>
+      <p id="demo-error" role="alert" hidden>The video couldn't be played. Check your connection, then close this and try again.</p>
     </dialog>
     <dialog class="es-drawer v4-panel" id="rules" aria-labelledby="rules-title">
       <div class="es-transcript">
