@@ -67,6 +67,8 @@ const HELP = {
   complex: 'Type it like 3 + 4i. If there is more than one value, type them all, like 2i or 1 - sqrt(3)i. You can type ± as +/-.',
   angle: 'Type degrees as a decimal, or type degrees and minutes like 12°34\'. You can type deg for °.',
   interval: 'Type it like x < 3 or 5 < x < 7. For ≤, type <=. For ≠, type !=.',
+  points: 'Type each point like (3, 5). If there are two, type both.',
+  equation: 'Type a whole equation with an = sign, like y = 3x + 2 or x^2/4 + y^2/9 = 1.',
   expression: 'Type a square root like 3sqrt(5), a power like x^2, and π as pi.',
 };
 

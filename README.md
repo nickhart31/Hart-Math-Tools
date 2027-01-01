@@ -758,8 +758,8 @@ word-flash-cards/
 `site/math-meet/` gives students questions from past math meets. They start by
 meet (a paper, then one of its rounds) or by topic (one kind of question from every paper, picked by
 points). Each of the year's meets has its own five topics. So far it has Meet 1
-(October), Meet 2 (November) and Meet 3 (December) from 2021 to 2025, and Meet 4
-(February) from 2022 to 2026.
+(October), Meet 2 (November) and Meet 3 (December) from 2021 to 2025, Meet 4
+(February) from 2022 to 2026, and Meet 5 (March) from 2022 to 2025. On the first screen each meet is a title that opens to show its cards.
 
 - **By meet**, a round is one screen with all its questions: three, or nine in the Team Round. The
   student submits each answer, and can change it until they press Submit round. Then the round is
@@ -787,11 +787,12 @@ math-meet/
 - Equal forms all count: −11/5, −2 1/5 and −2.2. A decimal that never ends can be rounded, to at
   least 2 places and 3 digits.
 - An answer can also be a letter, letters in order, a date, a ratio, an angle, an ordered pair, several values,
-  complex numbers, an inequality or an expression with roots, π or letters; the types are listed at `checkAnswer` in `answers.js`.
+  points, complex numbers, an inequality, an equation or an expression with roots, π, letters or sin x; the types are listed at `checkAnswer` in `answers.js`.
 - In a problem's text, `$...$` and `$$...$$` are math (`js/lib/math-text.js`), and a dollar sign is `\$`.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
   in `library.js`. A paper's Team Round is its `team` round, which is also a topic;
-  each Team question's `category` is the topic it is grouped under there. In a
+  each Team question's `category` is the topic it is grouped under there. By topic, each meet has its
+  own Team Round card, with the questions from that meet's papers. In a
   topic with several questions for the same points, New question moves between them.
 - Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`.
 - KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).

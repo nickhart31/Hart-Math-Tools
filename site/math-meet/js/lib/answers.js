@@ -221,18 +221,25 @@ function checkSet(typed, exact) {
   return ['wrong', 'close'].find((result) => ends.includes(result)) ?? 'right';
 }
 
+const TRIG = {
+  sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
+};
+const isTrig = (token) => token?.length === 3 && token.toLowerCase() in TRIG;
+
 /**
  * Reads an expression: 36√5, 8sqrt(10) + 30, 125(2 + √35)π/648, b^2 - b^3 + ab^2. Two things side by side
  * are multiplied, and √ covers the one number, letter or parenthesis after it. Returns null, or
  * { at(values), letters, roots, brackets }: its value for some letters, the letters in it, and for the
  * form checks, its tokens, every number under a root and whether it has parentheses around a sum.
+ * With `trig`, it also reads sin x, tan^2 x and sec(2x) (in radians).
  */
-export function parseExpression(text, cased = false) {
+export function parseExpression(text, cased = false, trig = false) {
   const s = (cased ? tidy(text) : tidy(text).toLowerCase()).replace(/^[a-z][a-z+ ]*=/i, '').replace(/sqrt|square root of/gi, '√')
     .replace(/\bpi\b|pi(?![a-z])/gi, 'π').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/\[/g, '(').replace(/\]/g, ')')
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-  const tokens = s.replace(/ /g, '').match(/\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./g) || [];
-  if (!tokens.length || tokens.length > 80 || tokens.some((t) => !/^(\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^])$/.test(t))) return null;
+  const reader = trig ? /sin|cos|tan|sec|csc|cot|\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./gi : /\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./g;
+  const tokens = s.replace(/ /g, '').match(reader) || [];
+  if (!tokens.length || tokens.length > 80 || tokens.some((t) => !isTrig(t) && !/^(\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^])$/.test(t))) return null;
   const letters = new Set();
   const roots = [];
   let brackets = false;
@@ -256,6 +263,16 @@ export function parseExpression(text, cased = false) {
       const inside = atom();
       roots.push(tokens.slice(from, i).join('').replace(/^\((.*)\)$/, '$1'));
       return (v) => Math.sqrt(inside(v));
+    }
+    if (isTrig(t)) { // tan x, tan^2 x or tan(x + y)
+      let exponent = 1;
+      if (tokens[i] === '^') {
+        exponent = Number(tokens[i + 1]);
+        i += 2;
+        if (!Number.isInteger(exponent)) fail();
+      }
+      const inside = atom();
+      return (v) => TRIG[t.toLowerCase()](inside(v)) ** exponent;
     }
     if (/^[a-z]$/i.test(t)) { letters.add(t); return (v) => v[t]; }
     if (/\d/.test(t)) return () => Number(t);
@@ -323,20 +340,38 @@ function isFactored({ tokens }) {
   }
   return groups > 1 && !tokens.join('').includes('(1)');
 }
+/** Whether it is one term: no + or - outside parentheses, other than a - in front. */
+function isOneTerm({ tokens }) {
+  let depth = 0;
+  return tokens.every((t, i) => {
+    depth += Number(t === '(') - Number(t === ')');
+    return depth || !i || !'+-'.includes(t);
+  });
+}
+const isFraction = (typed) => isOneTerm(typed) && typed.tokens.filter((t) => t === '/').length === 1;
+const functions = ({ tokens }) => tokens.filter(isTrig);
 const FORMS = {
+  polynomial: (typed) => !typed.tokens.includes('/'),
+  fraction: isFraction,
+  // (x + 1)/(x^2 + 2x), with nothing multiplied by its parentheses
+  'unfactored fraction': (typed) => isFraction(typed) && !/[^-+/(]\(|\)[^-+/)]/.test(typed.tokens.join('')),
+  'one trig function': (typed) => isOneTerm(typed) && functions(typed).length === 1,
+  'trig without fractions': (typed) => isOneTerm(typed) && functions(typed).length === 1 && !typed.tokens.includes('/'),
+  'fraction of tangents': (typed) => isFraction(typed) && functions(typed).every((t) => t.toLowerCase() === 'tan'),
   factored: isFactored,
   simplest: (typed) => typed.roots.every(squareFree),
   expanded: (typed) => !typed.brackets,
 };
 // Two expressions that agree for all of these letters are the same one.
-const SAMPLES = [0, 1, 2].map((k) => Object.fromEntries([...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ']
-  .map((letter, i) => [letter, 0.7 + k * 0.9 + ((i * 7 + k * 3) % 11) * 0.31])));
+// The small ones are for a root like √(9 - 4x²), which has no value when x is large.
+const SAMPLES = [1, 0.3].flatMap((size) => [0, 1, 2].map((k) => Object.fromEntries([...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ']
+  .map((letter, i) => [letter, size * (0.7 + k * 0.9 + ((i * 7 + k * 3) % 11) * 0.31)]))));
 
 function checkExpression(answer, text) {
   let s = answer.cased ? tidy(text) : tidy(text).toLowerCase();
   const unit = (answer.units || []).find((u) => s.endsWith(u));
   if (unit) s = s.slice(0, -unit.length).trim();
-  const exact = parseExpression(answer.value, answer.cased);
+  const exact = parseExpression(answer.value, answer.cased, answer.trig);
   const number = parseNumber(s);
   if (number && !exact.letters.size) {
     if (number.places === null) return 'wrong';
@@ -345,9 +380,9 @@ function checkExpression(answer, text) {
     if (answer.form) return 'form';
     return number.places >= 2 && number.digits >= 3 ? 'right' : 'close';
   }
-  const typed = parseExpression(s, answer.cased);
+  const typed = parseExpression(s, answer.cased, answer.trig);
   if (!typed || [...typed.letters].some((letter) => !exact.letters.has(letter))) return 'unreadable';
-  const gap = Math.max(...SAMPLES.map((v) => {
+  const gap = Math.max(...SAMPLES.filter((v) => Number.isFinite(exact.at(v))).map((v) => {
     const [a, b] = [typed.at(v), exact.at(v)];
     return Number.isFinite(a) ? Math.abs(a - b) / Math.max(Math.abs(b), 1e-9) : 1;
   }));
@@ -425,11 +460,10 @@ function checkNumber(typed, exact) {
 }
 
 /** Checks one part of a pair or a list, where the right value is a number or an expression. */
-function checkPart(value, text) {
-  const exact = parseNumber(value);
-  if (!exact) return checkExpression({ value }, text);
-  const typed = parseNumber(text);
-  return typed ? checkNumber(typed, exact.value) : 'unreadable';
+function checkPart(value, typedText) {
+  const text = typedText.replace(/ ?(°|degrees)$/, '');
+  const [exact, typed] = [parseNumber(value), parseNumber(text)];
+  return exact && typed ? checkNumber(typed, exact.value) : checkExpression({ value }, text);
 }
 
 /** Checks degrees typed as a decimal, or as degrees and minutes: 37°57', 37 degrees 57 minutes. */
@@ -446,6 +480,48 @@ function checkAngle(answer, text) {
   return answer.minutes && result === 'right' ? 'form' : result;
 }
 
+/** An equation in x and y as its two sides, and the gap between them at a point. Null when it isn't one. */
+function parseEquation(text) {
+  const sides = tidy(text).replace(/(\d+) (\d+ ?\/ ?\d+)/g, '($1 + $2)').split('=') // 1 3/4 is 1 + 3/4
+    .map((side) => parseExpression(side));
+  if (sides.length !== 2 || !sides.every((side) => side && [...side.letters].every((letter) => 'xy'.includes(letter)))) return null;
+  const [left, right] = sides;
+  return { left, right, gap: (v) => left.at(v) - right.at(v) };
+}
+const EQUATION_FORMS = {
+  'equals 1': ({ right }) => !right.letters.size && Math.abs(right.at({}) - 1) < 1e-9,
+  // Ax + By = C, where A is positive
+  standard: ({ left, right }) => !right.letters.size && left.at({ x: 0, y: 0 }) === 0 && left.at({ x: 1, y: 0 }) > 0,
+};
+/** Two equations are the same one when the gaps between their sides are always in the same ratio. */
+function checkEquation(answer, text) {
+  const typed = parseEquation(text);
+  if (!typed) return 'unreadable';
+  const exact = parseEquation(answer.value);
+  const ratios = SAMPLES.map((v) => typed.gap(v) / exact.gap(v));
+  const [first] = ratios;
+  if (!Number.isFinite(first) || Math.abs(first) < 1e-9 || ratios.some((r) => !(Math.abs(r / first - 1) < 1e-9))) return 'wrong';
+  return !answer.form || EQUATION_FORMS[answer.form](typed) ? 'right' : 'form';
+}
+
+/** The points in "(1, 2) and (3, 4)" or "(5 ± 2√5, -7)", as the text of each one. */
+const parsePoints = (text) => (tidy(text).replace(/\+\/-|\+-/g, '±').match(/\((?:[^()]|\([^()]*\))*\)/g) || [])
+  .flatMap((point) => (point.includes('±') ? ['+', '-'].map((sign) => point.replaceAll('±', sign)) : [point]));
+
+const checkPoint = (value, text) => {
+  const parts = parseGroup(text, value.length);
+  return parts ? worst(parts.map((part, i) => checkPart(value[i], part))) : 'unreadable';
+};
+
+/** Checks a list in any order: each typed part against every value. */
+function checkList(values, parts, check, some) {
+  if (!parts.length) return 'unreadable';
+  const grid = parts.map((part) => values.map((value) => check(value, part)));
+  const result = worst(grid.map((row) => worst(row, ['right', 'close', 'form', 'wrong', 'unreadable'])));
+  if (result !== 'right') return result;
+  return some || values.every((_, i) => grid.some((row) => row[i] === 'right')) ? 'right' : 'partial';
+}
+
 /**
  * Checks a typed answer against a problem's `answer`:
  *   { type: 'number', value: '-11/5', units: ['grams'], also: ['3'] } (`also`: other answers that count),
@@ -458,7 +534,10 @@ function checkAngle(answer, text) {
  *   { type: 'interval', value: 'x < 1 or 3 ≤ x < 10' }, or
  *   { type: 'expression', value: '8√10 + 30' } for roots, π and letters. With form 'simplest' its roots must
  *   be simplified, with 'expanded' it can't have parentheses, and with 'factored' it is a product of parentheses.
- *   With `cased`, B and b are two letters.
+ *   With `cased`, B and b are two letters. With `trig` it can have sin, cos and so on. FORMS has the other forms.
+ *   { type: 'points', values: [['1', '2'], ['3', '4']] } for (1, 2) and (3, 4), in either order,
+ *   { type: 'equation', value: 'x - 2y = -1' } for any equation in x and y with the same graph. With form
+ *   'standard' it is Ax + By = C, and with 'equals 1' the right side is 1.
  * The parts of a pair and a list may be expressions too. Any answer can have `show`, the way to write it for a
  * student, and `help`, the line under its answer box.
  * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much), 'form' (equal, but not in
@@ -471,16 +550,10 @@ export function checkAnswer(answer, text) {
     if (!/^[A-Z]$/.test(typed)) return 'unreadable';
     return typed === answer.value ? 'right' : 'wrong';
   }
-  if (answer.type === 'pair') {
-    const parts = parseGroup(text, answer.value.length);
-    return parts ? worst(parts.map((part, i) => checkPart(answer.value[i], part))) : 'unreadable';
-  }
-  if (answer.type === 'values') {
-    const grid = parseValues(text).map((part) => answer.values.map((value) => checkPart(value, part)));
-    const result = worst(grid.map((row) => worst(row, ['right', 'close', 'form', 'wrong', 'unreadable'])));
-    if (result !== 'right') return result;
-    return answer.some || answer.values.every((_, i) => grid.some((row) => row[i] === 'right')) ? 'right' : 'partial';
-  }
+  if (answer.type === 'pair') return checkPoint(answer.value, text);
+  if (answer.type === 'values') return checkList(answer.values, parseValues(text), checkPart, answer.some);
+  if (answer.type === 'points') return checkList(answer.values, parsePoints(text), checkPoint);
+  if (answer.type === 'equation') return checkEquation(answer, text);
   if (answer.type === 'angle') return checkAngle(answer, text);
   if (answer.type === 'ratio') {
     const typed = parseNumber(tidy(text).toLowerCase().replace(/ ?(?::| to ) ?/, '/'));
@@ -513,6 +586,6 @@ export function checkAnswer(answer, text) {
 
 /** The right answer, written out for a student. */
 export function answerText({ type, value, values, show }) {
-  const text = show ?? { pair: () => `(${value.join(', ')})`, values: () => values.join(' or '), complex: () => values.join(' or '), order: () => [...value].join(', ') }[type]?.() ?? value;
+  const text = show ?? { pair: () => `(${value.join(', ')})`, values: () => values.join(' or '), complex: () => values.join(' or '), points: () => values.map((p) => `(${p.join(', ')})`).join(' and '), order: () => [...value].join(', ') }[type]?.() ?? value;
   return text.replace(/-/g, '−');
 }

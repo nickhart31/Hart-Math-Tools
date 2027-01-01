@@ -824,7 +824,220 @@ function splitTriangle() {
   });
 }
 
+const rad = (degrees) => (degrees * Math.PI) / 180;
+/** A circle with its center at a place in pixels. */
+const ring = ([x, y], r, cls = 'mm-line') => `<circle class="${cls}" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`;
+/** The point where line ab meets line cd. */
+function crossing([a, b], [c, d]) {
+  const [p, q] = [[b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]];
+  return between(a, b, ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / (p[0] * q[1] - p[1] * q[0]));
+}
+/** The center of the circle through three points. */
+function centerOf([ax, ay], [bx, by], [cx, cy]) {
+  const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+  const [a, b, c] = [ax * ax + ay * ay, bx * bx + by * by, cx * cx + cy * cy];
+  return [(a * (by - cy) + b * (cy - ay) + c * (ay - by)) / d, (a * (cx - bx) + b * (ax - cx) + c * (bx - ax)) / d];
+}
+/**
+ * A circle at `center` (in pixels) with points on it: `on` is { A: 130 }, in degrees from the right, turning left.
+ * `draw(at)` returns the rest, where at.A is a place.
+ */
+function onCircle({ width, height, center, r, on, draw, alt }) {
+  const at = Object.fromEntries(Object.entries(on).map(([name, turn]) => [name, [center[0] + r * Math.cos(rad(turn)), center[1] - r * Math.sin(rad(turn))]]));
+  return svg(width, height, alt, [
+    ring(center, r), ...draw(at), ...Object.values(at).map(dot),
+    ...Object.entries(on).map(([name, turn]) => label(name, at[name], (8 + 7 * name.length) * Math.cos(rad(turn)), 6 - 15 * Math.sin(rad(turn)))),
+  ]);
+}
+
+function inscribedAngle() {
+  const E = [110, 105];
+  return onCircle({
+    width: 220, height: 210, center: E, r: 78, on: { A: 125, D: 197, B: 305 },
+    alt: 'A circle with center E and diameter AB. D is on the circle. Angle AED is 72 degrees, and D is joined to E and to B.',
+    draw: ({ A, B, D }) => [line(A, B), line(D, E), line(D, B), dot(E), label('E', E, 15, -4), arc(E, D, A, 18), measure('72°', E, -36, -8)],
+  });
+}
+
+function twoSecants() {
+  const [center, r] = [[130, 115], 78];
+  const on = { R: 150, S: 20, P: 340, U: 270 };
+  const place = (turn) => [center[0] + r * Math.cos(rad(turn)), center[1] - r * Math.sin(rad(turn))];
+  const Q = crossing([place(on.R), place(on.S)], [place(on.U), place(on.P)]);
+  return onCircle({
+    width: 390, height: 235, center, r, on,
+    alt: 'Two lines from Q cut a circle, one at S and R and the other at P and U. Arc RS is 10x + 60 degrees, arc SP is 4y + 4, arc PU is 5x + 35 and arc UR is 12y + 12. Angle Q is y + 31 degrees.',
+    draw: () => [line(Q, place(on.R)), line(Q, place(on.U)), dot(Q), label('Q', Q, 15, 5), measure('(10x + 60)°', place(85), 20, -12), measure('(12y + 12)°', place(210), 54, -2),
+      measure('(4y + 4)°', place(0), -40, 5), measure('(5x + 35)°', place(305), 50, 20), measure('(y + 31)°', Q, 15, -18)],
+  });
+}
+
+function tangentSecant() {
+  // x is 3, so AB is 12 and BC is 11, and AC is y - 2. A is the origin and B is to its right.
+  const y = (Math.sqrt(133) - 3) / 2;
+  const AC = y - 2;
+  const turn = Math.acos((144 + AC * AC - 121) / (24 * AC));
+  const C = [AC * Math.cos(turn), -AC * Math.sin(turn)];
+  const B = [12, 0];
+  const F = between(B, C, 8 / 11);
+  const E = between(B, C, 18 / 11);
+  const D = between([0, 0], C, (2 * y + 3) / AC);
+  const O = centerOf([0, 0], E, F);
+  const s = 17;
+  const at = ([a, b]) => [145 + a * s, 40 - b * s];
+  return svg(385, 290, 'AB touches a circle at A. A line from B enters the circle at F and leaves at E, crossing chord AD at C. AB is 3x + 3, BF is x + 5, FC is 3, CE is x + 4, AC is y minus 2 and CD is y + 5.', [
+    ring(at(O), Math.hypot(...O) * s), line(at([0, 0]), at(B)), line(at(B), at(E)), line(at([0, 0]), at(D)), ...[[0, 0], B, C, D, E, F].map((p) => dot(at(p))),
+    label('A', at([0, 0]), -4, -12), label('B', at(B), 14, 2), label('C', at(C), -9, 20), label('F', at(F), 3, -12), label('E', at(E), -14, 10), label('D', at(D), 12, 20),
+    measure('3x + 3', at([6, 0]), 0, -11), measure('x + 5', between(at(B), at(F), 0.5), 10, 22), measure('3', between(at(C), at(F), 0.5), 2, 19), measure('x + 4', between(at(C), at(E), 0.5), -14, 23),
+    measure('y − 2', between(at([0, 0]), at(C), 0.5), -40, 3), measure('y + 5', between(at(C), at(D), 0.55), -32, 8),
+  ]);
+}
+
+function commonChord() {
+  const x = (25 - 36 + 49) / 14;
+  const h = Math.sqrt(25 - x * x);
+  const s = 13;
+  const at = ([a, b]) => [80 + a * s, 92 - b * s];
+  const [O, P, G, H] = [[0, 0], [7, 0], [x, h], [x, -h]].map(at);
+  return svg(270, 185, 'Circle O has radius 5 and circle P has radius 6. Their centers are 7 apart. They cross at G on top and H on the bottom, and GH is a segment.', [
+    ring(O, 5 * s), ring(P, 6 * s), line(O, P), line(G, H), line(O, G, 'mm-dashed'), line(P, G, 'mm-dashed'), ...[O, P, G, H].map(dot),
+    label('O', O, -12, 6), label('P', P, 13, 6), label('G', G, -3, -12), label('H', H, -3, 23), measure('5', between(O, G, 0.5), -10, -3), measure('6', between(P, G, 0.5), 9, -6), measure('7', between(O, P, 0.55), 0, 19),
+  ]);
+}
+
+function lakeTrail(solved = false) {
+  const r = 62;
+  const [O, P] = [[120, 85], [120, 85 + 2 * r]];
+  const A = [O[0], O[1] + r];
+  const B = [O[0] + r * Math.sin(rad(60)), O[1] + r * Math.cos(rad(60))];
+  return svg(250, 240, 'A round lake with the trailhead P below it. The trail goes straight up to A on the shore, clockwise the long way around the lake to B, and straight back to P. PB is 800 feet and touches the lake at B. The angle at P is 30 degrees.'
+    + (solved ? ' O is the center, and OB meets PB at a right angle.' : ''), [
+    ring(O, r, 'mm-shape'), `<path class="mm-graph" d="M${P.join(' ')}L${A.join(' ')}A${r} ${r} 0 1 1 ${B.map(f).join(' ')}L${P.join(' ')}"/>`, dot(A), dot(B), dot(P),
+    label('A', A, -11, -7), label('B', B, 15, 6), label('P', P, -14, 6), measure('800 ft', between(P, B, 0.5), 34, 8), arc(P, A, B, 30), measure('30°', P, -21, -22),
+    ...(solved ? [line(O, A, 'mm-dashed'), line(O, B, 'mm-dashed'), dot(O), label('O', O, -3, -11), square(B, O, P, 10), measure('60°', O, 16, 30)] : []),
+  ]);
+}
+
+function nineCoins() {
+  const R = 68;
+  const r = (R * Math.sin(rad(20))) / (1 - Math.sin(rad(20)));
+  const O = [150, 150];
+  const coin = (turn) => [O[0] + (R + r) * Math.cos(rad(turn)), O[1] - (R + r) * Math.sin(rad(turn))];
+  const C = coin(20);
+  const T = between(C, coin(-20), 0.5);
+  return svg(300, 300, 'Nine little coins around a big coin, each touching its neighbors. A right triangle joins the center of the big coin, the center of a little coin and the point where that coin touches the next one. Its angle at the big center is 20 degrees, its hypotenuse is x + 1 and its short leg is 1.', [
+    ring(O, R, 'mm-shape'), ...Array.from({ length: 9 }, (_, i) => ring(coin(20 + 40 * i), r)), line(O, C), line(O, T, 'mm-dashed'), line(C, T), square(T, O, C, 8), dot(O), dot(C),
+    measure('20°', O, 42, 20), measure('x + 1', between(O, C, 0.42), -8, -12), measure('1', between(C, T, 0.5), 11, 5),
+  ]);
+}
+
+function secantsChord() {
+  const [center, r] = [[100, 100], 74];
+  const place = (turn) => [center[0] + r * Math.cos(rad(turn)), center[1] - r * Math.sin(rad(turn))];
+  const P = crossing([place(160), place(8)], [place(200), place(352)]);
+  return onCircle({
+    width: 310, height: 205, center, r, on: { A: 160, B: 200, C: 285 },
+    alt: 'Two lines from P cut a circle. The top one enters at E and leaves at A, and the bottom one enters at D and leaves at B. C is on the bottom of the circle, joined to E and to D. Arc AB is 40 degrees and angle P is 12 degrees.',
+    draw: ({ A, B, C }) => [line(P, A), line(P, B), line(C, place(8)), line(C, place(352)), dot(P), dot(place(8)), dot(place(352)), label('P', P, 14, 5), label('E', place(8), 9, -11), label('D', place(352), 9, 22),
+      measure('12°', P, -22, -13), measure('40°', place(180), 23, 5)],
+  });
+}
+
+function compass() {
+  return onCircle({
+    width: 230, height: 215, center: [112, 105], r: 76, on: { N: 90, S: 270, W: 180, SE: 315 },
+    alt: 'A circle with N at the top, S at the bottom, W at the left and SE at the lower right. Chords join N to S, N to SE and W to SE. The first and last cross at P.',
+    draw: ({ N, S, W, SE }) => { const P = crossing([N, S], [W, SE]); return [line(N, S), line(N, SE), line(W, SE), dot(P), label('P', P, -12, 19), arc(P, N, SE, 15)]; },
+  });
+}
+
+function diameterKite() {
+  return onCircle({
+    width: 230, height: 215, center: [115, 107], r: 78, on: { A: 255, B: 135, C: 75, D: 15 },
+    alt: 'Quadrilateral ABCD in a circle, with both diagonals. AC is a diameter. Angles BAC and DAC are each 30 degrees, and AD is 2.',
+    draw: ({ A, B, C, D }) => [line(A, B), line(B, C), line(C, D), line(D, A), line(A, C), line(B, D), measure('2', between(A, D, 0.5), 11, 10), measure('30°', A, 0, -60), measure('30°', A, 36, -52)],
+  });
+}
+
+function threeBalls() {
+  const s = 62;
+  const h = Math.sqrt(3);
+  const at = ([x, y]) => [75 + x * s, 72 + (h - y) * s];
+  const [A, B, C, P, D] = [[1, h], [2, 0], [0, 0], [1, h / 3], [1.5, h / 2]].map(at);
+  return svg(274, 255, 'Three equal circles that touch each other, with centers A, B and C in a triangle. A small circle with center P fits in the gap between them. D is the middle of AB. PB and PD are dashed.', [
+    ring(A, s), ring(B, s), ring(C, s), line(A, B), line(B, C), line(C, A), ring(P, s * (2 / h - 1), 'mm-fill'), line(P, B, 'mm-dashed'), line(P, D, 'mm-dashed'), ...[A, B, C, D].map(dot),
+    label('A', A, 0, -11), label('B', B, 12, 17), label('C', C, -12, 17), label('D', D, 17, 3), label('P', P, -2, -15), measure('1', between(D, B, 0.5), 12, 2),
+  ]);
+}
+
+function crossingChords() {
+  const [M, D, P, N] = [[-15, 0], [14, 0], polar(10, 105), polar(-21, 105)];
+  const O = centerOf(M, D, P);
+  const r = Math.hypot(M[0] - O[0], M[1] - O[1]);
+  const s = 5;
+  const at = ([x, y]) => [110 + (x - O[0]) * s, 105 - (y - O[1]) * s];
+  return svg(220, 212, 'A circle with chords MD and PN that cross at Q. MQ is 15 and QP is 10.', [
+    ring(at(O), r * s), line(at(M), at(D)), line(at(P), at(N)), ...[M, D, P, N, [0, 0]].map((p) => dot(at(p))), label('M', at(M), -14, 1), label('D', at(D), 13, 1), label('P', at(P), -4, -11), label('N', at(N), 6, 22), label('Q', at([0, 0]), 15, 20),
+    measure('15', at([-7.5, 0]), 0, 20), measure('10', at(polar(5, 105)), 17, 5),
+  ]);
+}
+
+function chordTriangles() {
+  const wide = (Math.acos(((40 / 3) ** 2 + (32 / 3) ** 2 - 256) / (2 * (40 / 3) * (32 / 3))) * 180) / Math.PI;
+  const [P, R, S, Q] = [polar(40 / 3, 112), polar(-8, 112), polar(32 / 3, 112 + wide), polar(-10, 112 + wide)];
+  const O = centerOf(P, Q, R);
+  const s = 9;
+  const at = ([x, y]) => [122 + (x - O[0]) * s, 115 - (y - O[1]) * s];
+  return svg(244, 232, 'A circle with chords PR and SQ that cross at T. PS is 16, QT is 10, TR is 8 and QR is 12.', [
+    ring(at(O), Math.hypot(P[0] - O[0], P[1] - O[1]) * s), ...[[P, R], [S, Q], [P, S], [Q, R]].map(([a, b]) => line(at(a), at(b))), ...[P, Q, R, S, [0, 0]].map((p) => dot(at(p))),
+    label('P', at(P), -6, -11), label('Q', at(Q), 14, 2), label('R', at(R), 9, 20), label('S', at(S), -14, 10), label('T', at([0, 0]), -3, 22), measure('16', between(at(P), at(S), 0.5), 14, 5), measure('10', between(at([0, 0]), at(Q), 0.5), -2, -9), measure('8', between(at([0, 0]), at(R), 0.5), -10, 8), measure('12', between(at(Q), at(R), 0.5), -14, 8),
+  ]);
+}
+
+function internalTangent() {
+  const s = 6.4;
+  const at = ([x, y]) => [64 + x * s, 88 - y * s];
+  const turn = (Math.acos(20 / 27) * 180) / Math.PI;
+  const C = [27, 0];
+  const back = (r) => { const [x, y] = polar(r, turn); return [27 - x, -y]; };
+  const [T, U, W] = [polar(8, turn), back(12), back(20)];
+  return svg(320, 210, 'Circles with radii 8 and 12 and centers 27 apart. A tangent segment crosses between them. A dashed right triangle has hypotenuse 27, one leg of 20 through the big center, and the other leg parallel to the tangent and the same length.', [
+    ring(at([0, 0]), 8 * s), ring(at(C), 12 * s), line(at([0, 0]), at(C)), line(at(T), at(U), 'mm-graph'), line(at([0, 0]), at(T)), line(at(C), at(U)), line(at(U), at(W), 'mm-dashed'), line(at([0, 0]), at(W), 'mm-dashed'), square(at(W), at([0, 0]), at(C), 9), dot(at([0, 0])), dot(at(C)),
+    measure('27', at([12.9, 0]), 0, -8), measure('8', between(at([0, 0]), at(T), 0.5), -11, 0), measure('12', between(at(C), at(U), 0.5), 14, 10), measure('8', between(at(U), at(W), 0.55), 12, 9),
+  ]);
+}
+
+function threeInRays() {
+  const s = 5;
+  const half = Math.atan(1 / 8);
+  const at = ([x, y]) => [12 + x * s, 62 - y * s];
+  const center = (r) => [r * Math.sqrt(65), 0];
+  const touch = (r) => [8 * r * Math.cos(half), 8 * r * Math.sin(half)];
+  const ray = (sign) => line(at([0, 0]), at([74 * Math.cos(half), sign * 74 * Math.sin(half)]));
+  const [x, y] = center(2);
+  const end = [x + 48 * Math.cos(half), y + 48 * Math.sin(half)];
+  return svg(400, 126, 'Two rays from Z with three circles between them, with radii 2, 6 and 8. Each radius goes up to the top ray. The top ray is 48 from the smallest circle to the largest. A dashed segment from the smallest center, parallel to that ray, makes right triangles with the line of centers.', [
+    ray(1), ray(-1), ...[2, 6, 8].flatMap((r) => [ring(at(center(r)), r * s), line(at(center(r)), at(touch(r))), dot(at(center(r)))]), line(at(center(2)), at(center(8))), line(at(center(2)), at(end), 'mm-dashed'),
+    label('Z', at([0, 0]), 0, 24), measure('48', at([30, 4.6]), 0, -6), measure('2', at(center(2)), 0, 34), measure('6', at(center(6)), 12, 20), measure('8', at(center(8)), 12, 20),
+  ]);
+}
+
 export const FIGURES = {
+  'inscribed-angle': () => inscribedAngle(),
+  'two-secants': () => twoSecants(),
+  'tangent-secant': () => tangentSecant(),
+  'common-chord': () => commonChord(),
+  'lake-trail': () => lakeTrail(),
+  'lake-trail-solved': () => lakeTrail(true),
+  'nine-coins': () => nineCoins(),
+  'secants-chord': () => secantsChord(),
+  compass: () => compass(),
+  'diameter-kite': () => diameterKite(),
+  'three-balls': () => threeBalls(),
+  'crossing-chords': () => crossingChords(),
+  'chord-triangles': () => chordTriangles(),
+  'internal-tangent': () => internalTangent(),
+  'three-in-rays': () => threeInRays(),
   shadow: () => shadow(),
   flagpole: () => flagpole(),
   'tangent-circles': () => tangentCircles(),
