@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkAnswer, answerText, parseExpression, parseSet } from '../site/math-meet/js/lib/answers.js';
 import {
-  PAPERS, TOPICS, POINTS, paperById, roundsOf, roundQuestions, paperQuestions, topicQuestions, teamCategories,
+  PAPERS, TOPICS, POINTS, paperById, roundsOf, roundQuestions, paperQuestions, topicQuestions, teamQuestions, teamCategories, MEETS,
   pickQuestion,
 } from '../site/math-meet/js/lib/library.js';
 import { FIGURES } from '../site/math-meet/js/figures.js';
@@ -1119,9 +1119,13 @@ test('the Team Round is scored out of 36, apart from the meet', () => {
 });
 
 test('every Team question is in the category of another topic', () => {
-  const groups = teamCategories();
-  assert.ok(groups.every(({ topic }) => topic.id !== 'team'));
-  assert.deepEqual(groups.flatMap((g) => g.questions).map((q) => q.id).sort(), topicQuestions('team').map((q) => q.id).sort());
+  const ids = (questions) => questions.map((q) => q.id).sort();
+  for (const meet of MEETS) {
+    const groups = teamCategories(meet);
+    assert.ok(groups.every(({ topic }) => topic.id !== 'team'));
+    assert.deepEqual(ids(groups.flatMap((g) => g.questions)), ids(teamQuestions(meet)));
+  }
+  assert.deepEqual(ids(MEETS.flatMap(teamQuestions)), ids(topicQuestions('team')));
 });
 
 test('broken saved rounds are dropped', () => {

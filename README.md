@@ -759,7 +759,7 @@ word-flash-cards/
 meet (a paper, then one of its rounds) or by topic (one kind of question from every paper, picked by
 points). Each of the year's meets has its own five topics. So far it has Meet 1
 (October), Meet 2 (November) and Meet 3 (December) from 2021 to 2025, and Meet 4
-(February) from 2022 to 2026.
+(February) from 2022 to 2026. On the first screen each meet is a title that opens to show its cards.
 
 - **By meet**, a round is one screen with all its questions: three, or nine in the Team Round. The
   student submits each answer, and can change it until they press Submit round. Then the round is
@@ -791,7 +791,8 @@ math-meet/
 - In a problem's text, `$...$` and `$$...$$` are math (`js/lib/math-text.js`), and a dollar sign is `\$`.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
   in `library.js`. A paper's Team Round is its `team` round, which is also a topic;
-  each Team question's `category` is the topic it is grouped under there. In a
+  each Team question's `category` is the topic it is grouped under there. By topic, each meet has its
+  own Team Round card, with the questions from that meet's papers. In a
   topic with several questions for the same points, New question moves between them.
 - Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`.
 - KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).

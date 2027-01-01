@@ -12,8 +12,19 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-section h2 { font-size: 1.35rem; margin: 0; }
 .mm-section-about { margin: 0.1rem 0 0; color: var(--muted); }
 .mm-section .mm-grid { margin-top: 0.8rem; }
-.mm-section .mm-group { font-size: 1.05rem; margin: 1.3rem 0 0; }
-.mm-section .mm-group + .mm-grid { margin-top: 0.5rem; }
+.mm-group { margin-top: 0.7rem; }
+.mm-group summary {
+  display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 1.1rem; cursor: pointer; list-style: none;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.mm-group summary::-webkit-details-marker { display: none; }
+.mm-group summary:hover { border-color: var(--accent); }
+.mm-group summary h3 { font-size: 1.1rem; margin: 0; }
+.mm-group summary::after {
+  content: ""; width: 0.5rem; height: 0.5rem; margin: -0.25rem 0.2rem 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.mm-group[open] summary::after { margin-top: 0.25rem; transform: rotate(-135deg); }
+.mm-group[open] { margin-bottom: 1.3rem; }
 .mm-grid .tool-card h3 { font-size: 1.2rem; margin: 0 0 0.3rem; }
 .tool-card .mm-mark { margin-top: 0.6rem; font-size: 0.88rem; font-weight: 600; }
 .tool-card .mm-mark.done { color: var(--mm-right); }

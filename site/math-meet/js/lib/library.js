@@ -100,9 +100,12 @@ export const topicQuestions = (topicId, points) =>
     .flatMap((p) => roundQuestions(p, topicId))
     .filter((q) => !points || q.points === points);
 
-/** The Team questions of every paper by category: [{ topic, questions }], in topic order. */
-export const teamCategories = () => TOPICS
-  .map((topic) => ({ topic, questions: topicQuestions('team').filter((q) => q.category === topic.id) }))
+/** The questions from all of a meet's Team Rounds. */
+export const teamQuestions = (meet) => topicQuestions('team').filter((q) => q.paper.meet === meet);
+
+/** A meet's Team questions by category: [{ topic, questions }], in topic order. */
+export const teamCategories = (meet) => TOPICS
+  .map((topic) => ({ topic, questions: teamQuestions(meet).filter((q) => q.category === topic.id) }))
   .filter(({ questions }) => questions.length);
 
 /** The first question not solved yet, or the first one. */
