@@ -770,7 +770,9 @@ points). Each of the year's meets has its own five topics. So far it has Meet 1
   round again keeps the old score until the round is submitted again.
 - **By topic**, each answer is checked right away, and the solution can be opened at any time.
 - **Question review** (`site/math-meet/#/review`) is for the teacher. It lists the questions that differ from their
-  PDF, with the reason, to confirm or deny. Students see no link to it, but anyone with the address can open it. Choices are
+  PDF, with the reason, to confirm or deny. A link at the bottom of the first screen opens it, with a
+  password. Only a slow hash of the password is saved (`js/lib/lock.js`). It keeps students out, but it is not real security,
+  because the site's files are public. Choices are
   saved in that browser only (`mm-review`), and Copy my choices makes a list to send to whoever edits the questions.
 
 ```
@@ -785,6 +787,7 @@ math-meet/
   js/lib/progress.js  no DOM, unit tested: which questions are solved (`mm-progress`)
   js/lib/rounds.js    no DOM, unit tested: submitted answers, round and meet scores (`mm-rounds`)
   js/lib/review.js    no DOM, unit tested: the questions to review, and the teacher's choices (`mm-review`)
+  js/lib/lock.js      no DOM, unit tested: checks the review screen's password
   js/page.js          the screens, and the round screen's saved data
   js/round.js         the round screen: open, and marked
   js/review.js        the review screen

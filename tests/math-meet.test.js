@@ -11,6 +11,7 @@ import { textParts } from '../site/math-meet/js/lib/math-text.js';
 import {
   KINDS, flaggedQuestions, cleanReviews, reviewOf, setReview, reviewText,
 } from '../site/math-meet/js/lib/review.js';
+import { hashPassword, isPassword } from '../site/math-meet/js/lib/lock.js';
 import { cleanProgress, markSolved } from '../site/math-meet/js/lib/progress.js';
 import {
   cleanRounds, roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, scoredRound, meetScore,
@@ -1386,4 +1387,14 @@ test('broken saved reviews are dropped', () => {
   for (const saved of [null, [], 'x', 3]) assert.deepEqual(cleanReviews(saved), {});
   const good = { choice: 'confirm', note: '', why: 'w' };
   assert.deepEqual(cleanReviews({ a: good, b: null, c: { choice: 'maybe', note: '', why: 'w' }, d: { choice: 'deny' } }), { a: good });
+});
+
+test('the review screen opens only for its password', async () => {
+  // A known PBKDF2-SHA-256 result: password "password", salt "salt", 2 rounds.
+  const hash = 'ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43';
+  assert.equal(await hashPassword('password', '73616c74', 2), hash);
+  const lock = { salt: '73616c74', hash, rounds: 2 };
+  assert.ok(await isPassword(' password ', lock));
+  for (const typed of ['', 'Password', 'passwor', hash]) assert.equal(await isPassword(typed, lock), false, typed);
+  assert.equal(await isPassword('password'), false, 'the real lock has another password');
 });

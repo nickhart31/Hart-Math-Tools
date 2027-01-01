@@ -95,7 +95,10 @@ h1:focus, .mm-steps li:focus { outline: none; }
   .mm-steps .mm-display { font-size: 0.86rem; margin-left: -1.2rem; }
 }
 
-/* The review screen */
+/* The review screen, and its link on the first screen */
+form.panel > .mm-answer { margin-top: 0; }
+.mm-teacher { margin: 2.5rem 0 0; font-size: 0.92rem; }
+.mm-answer-row input[type="password"] { box-sizing: border-box; }
 .mm-reviews { list-style: none; margin: 0; padding: 0; }
 .mm-review { margin-top: 1.25rem; scroll-margin-top: 1rem; }
 .mm-review h3, .mm-decided h2 { font-size: 1.15rem; margin: 0 0 0.6rem; }
