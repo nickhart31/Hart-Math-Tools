@@ -2,8 +2,9 @@
 //
 // A row is { key, part, kind, l, r, live }: what goes left and right of its = sign. A row keeps its key from when it is first
 // shown, so going on writes only what is new. live rows have something to tap or to type in.
-import { writeTerm } from '../../calculus-steps/js/functions.js';
-import { PIECE, calcValue, checkSlope, combined, isDone, piecesOf, powerOf, ruleOf, startOf, stepOf, sumText, termText, tidied } from './work.js';
+import { deriveTerms, writeTerm } from '../../calculus-steps/js/functions.js';
+import { compose, inU } from './chain.js';
+import { PIECE, calcValue, checkSlope, combined, isDone, isOne, leadNeedsParens, piecesOf, powerOf, ruleOf, startOf, stepOf, sumText, termText, tidied } from './work.js';
 import { noteFor, titleOf } from './coach.js';
 
 const MINUS = '−';
@@ -20,7 +21,7 @@ const slash = (html) => `<span class="v4-slash">${html}</span>`;
 export const bodyHtml = (t) => (t.neg ? `${Math.abs(t.k) === 1 ? '' : Math.abs(t.k)}${X}${up(t.fs[0].p)}` : writeTerm(t).html);
 const termHtml = (t) => (t.k < 0 ? MINUS : '') + bodyHtml(t);
 /** Plain math as HTML, for titles and what Delta's notes repeat: a real x. */
-export const math = (text) => esc(text).replace(/(?<![a-z&#])x(?![a-z])/g, X);
+export const math = (text) => esc(text).replace(/(?<![a-z&#])[xu](?![a-z])/g, (v) => (v === 'x' ? X : '<i>u</i>'));
 
 // Parts with the signs between them. A part is { neg, html }, or { html, box } for one whose sign is typed in that box: the +
 // before it goes away for a negative (page.js does that as it is typed).
@@ -32,22 +33,36 @@ const paren = (html) => `(${html})`;
 const over = (top, bottom) => (bottom ? BIG(top, `${paren(sumHtml(bottom))}<sup>2</sup>`) : top);
 
 // One term of f′ before its numbers are multiplied: 3(4)x³, or 2(cos x). boxes are in the places that are typed.
-function rawPart({ k, of, by }, i, { m, p, d } = {}) {
+function rawPart({ k, of, by }, i, { m, p, d, one } = {}) {
   const size = Math.abs(k);
   if (!by) return { html: d ?? '0' };
   if (powerOf({ fs: [of] }) !== null) {
     const exponent = p ? `<span class="swc-up">${p}</span>` : up(of.p - 1);
     const front = m ?? num(of.p);
+    if (one) return { neg: k < 0, html: `${size === 1 ? '' : size}${k === 1 ? front : paren(front)}${paren(one)}` };
     return { neg: k < 0, html: `${size === 1 ? '' : size}${k === 1 && (m || of.p > 0 || !i) ? front : paren(front)}${X}${exponent}` };
   }
   const inside = d ?? termHtml(by);
   return { neg: k < 0, html: `${size === 1 ? '' : size}${k === 1 && !d && (by.k > 0 || !i) ? inside : paren(inside)}` };
+}
+const withU = (html) => inU(html.replaceAll(X, '<i class="es-var">u</i>'));
+// A function with its inside. box(i) is what to write for the inside in its i-th place instead, and lead what is in front.
+function around({ t, inner }, { box, lead, mark } = {}) {
+  return compose(t, (i) => (box ? { text: '', html: box(i), raised: `<span class="swc-up">${box(i)}</span>` } : { text: '', html: sumHtml(inner) }), lead === undefined ? null : { text: lead, html: lead }, mark).html;
+}
+// f′(u) times u′, in the order the student put them.
+function linkedHtml(e, outside = e.form === 'linked' ? withU(termHtml(e.t)) : around(e), by = sumHtml(e.by)) {
+  const both = [outside, by].map((q) => `<span class="sw-part">${paren(q)}</span>`);
+  return (e.swap ? both.reverse() : both).join('');
 }
 /** An expression as HTML, as it is before anything is done to it. */
 export function exprHtml(e) {
   switch (e.form) {
     case 'prod': return [e.f, e.g].map((q) => `<span class="sw-part">${paren(sumHtml(q))}</span>`).join('');
     case 'quot': return BIG(sumHtml(e.f), sumHtml(e.g));
+    case 'chain': return around(e);
+    case 'linked': case 'comp': return linkedHtml(e);
+    case 'front': { const html = sumHtml(e.lead); return around(e, { lead: leadNeedsParens(e) ? paren(html) : html }); }
     case 'raw': return join(e.terms.map((t, i) => rawPart(t, i)));
     case 'pairs': return over(e.pairs.map((p) => `<span class="sw-part">${p.map((q) => paren(sumHtml(q))).join('')}</span>`).join(e.bottom ? ` ${MINUS} ` : ' + '), e.bottom);
     case 'minus': return over(`${sumHtml(e.a)} ${MINUS} <span class="sw-part">${paren(sumHtml(e.b))}</span>`, e.bottom);
@@ -60,6 +75,11 @@ const COLORS = ['sw-of-x', 'sw-of-n', 'swc-of-m'];
 const RINGS = ['data-ring="x"', 'data-box="n"', 'data-ring="m"'];
 const colorOf = (i) => COLORS[i % COLORS.length];
 const tile = (pick, html, label, { on = false, cls = '' } = {}) => `<button type="button" class="sw-tile sw-pick ${cls}" data-pick="${pick}" aria-pressed="${on}" aria-label="${esc(label)}">${html}</button>`;
+
+// A number in the line above that can be tapped to go in the box the student is on.
+const give = (n) => `<button type="button" class="swc-give" data-give="${num(n)}" aria-label="Put ${num(n)} in the box">${num(n)}</button>`;
+// A power of x with its numbers to tap. x is x¹ here, so there is an exponent to bring down.
+const giveHtml = (t, power = true) => (t.fs.length === 1 && powerOf(t) !== null ? `${Math.abs(t.k) === 1 ? '' : give(Math.abs(t.k))}${X}<sup>${power ? give(t.fs[0].p) : num(t.fs[0].p)}</sup>` : bodyHtml(t));
 
 /** The rows for the whole work. */
 export function boardRows(w) {
@@ -93,7 +113,7 @@ function stepRows(w, step, part, rows, line, whole) {
       const box = stage.boxes.find((b) => b.id === id);
       if (!live) return `<span class="sw-box sw-set ${own}"><span>${box.type === 'num' ? num(box.want) : box.want.length ? termHtml(box.want[0]) : '0'}</span></span>`;
       const bad = w.bad.includes(id) ? ' aria-invalid="true"' : '';
-      return `<span class="sw-slot"><input class="sw-box ${cls} ${own}" type="text" id="swc-${id}" data-slot="${id}" data-type="${box.type}" value="${esc(w.vals[id])}" aria-label="${esc(label)}"${bad} maxlength="28" autocomplete="off" autocapitalize="off" spellcheck="false"></span>`;
+      return `<span class="sw-slot"><input class="sw-box ${cls} ${own}" type="text" id="swc-${id}" data-slot="${id}" data-type="${box.type}" value="${esc(w.vals[id])}" aria-label="${esc(label)}"${bad} maxlength="${box.type === 'num' ? 6 : 28}" autocomplete="off" autocapitalize="off" spellcheck="false"></span>`;
     };
   };
   // A box with its own sign, as a part of a line.
@@ -102,7 +122,7 @@ function stepRows(w, step, part, rows, line, whole) {
     const box = stage.boxes.find((b) => b.id === id);
     if (live) return { html: boxIn(stage)(id, label, 'swc-wide', own), box: id, minus: isMinus(w.vals[id]) };
     const [t] = box.want;
-    return t ? { neg: t.k < 0, html: `<span class="sw-box sw-set ${own}"><span>${bodyHtml(t)}</span></span>` } : { html: '<span class="sw-box sw-set"><span>0</span></span>' };
+    return t ? { neg: t.k < 0, html: `<span class="sw-box sw-set ${own}"><span>${bodyHtml(t)}</span></span>` } : { html: `<span class="sw-box sw-set ${own}"><span>${step.to?.terms?.length ? slash('0') : '0'}</span></span>` };
   };
   const start = (html, live = false) => line(part, 'start', whole(from.d), html, { live });
   const shows = (i) => at >= i;
@@ -115,7 +135,7 @@ function stepRows(w, step, part, rows, line, whole) {
         const found = at > 0 || rules.done.includes(i);
         const on = open(0) && rules.at === i;
         const body = bodyHtml(t);
-        const html = on ? `<span class="v4-c" data-ring="x">${body}</span>` : open(0) && !found ? tile(i, body, termText(t)) : body;
+        const html = on ? `<span class="v4-c" data-ring="x">${body}</span>` : open(0) && !found ? tile(i, body, termText(t)) : open(1) ? giveHtml(t) : body;
         return { neg: t.k < 0, html: `<span class="swc-tagged"><span>${html}</span><small>${found ? ruleOf(t).label : on ? 'Which rule?' : '\u00a0'}</small></span>` };
       })), open(0));
       if (!shows(1)) break;
@@ -155,6 +175,35 @@ function stepRows(w, step, part, rows, line, whole) {
       line(part, 'build', whole(true), step.move === 'quotient' ? BIG(top, `${spot(4)}<sup>2</sup>`) : top, { live: open(1) });
       break;
     }
+    case 'chain': {
+      const [, first, links, build] = stages;
+      if (open(0)) {
+        const mark = (id, html) => tile(id, html, id === 'p' ? `The exponent, ${html}` : 'The outside function');
+        const { k } = from.t;
+        const lead = Math.abs(k) === 1 ? undefined : (k < 0 ? MINUS : '') + tile('k', Math.abs(k), `${Math.abs(k)}, in front`);
+        start(`<span class="swc-apart">${around(from, { box: () => tile('u', sumHtml(from.inner), sumText(from.inner)), lead, mark })}</span>`, true);
+        break;
+      }
+      start(exprHtml(from));
+      const all = { u: sumHtml(from.inner), o: withU(termHtml(from.t)), O: withU(termHtml(deriveTerms([from.t])[0])), U: sumHtml(deriveTerms(from.inner)) };
+      const names = { u: '<i>u</i>', o: '<i>f</i>(<i>u</i>)', O: '<i>f</i>′(<i>u</i>)', U: '<i>u</i>′' };
+      const piece = (id) => (open(3) ? tile(id, all[id], PIECE[id]) : all[id]);
+      line(part, 'u', names.u, piece('u'), { live: open(3) });
+      line(part, 'o', names.o, open(1) ? boxIn(first)('o', 'The outside, written with u') : piece('o'), { live: now });
+      if (!shows(2)) break;
+      line(part, 'O', names.O, open(2) ? boxIn(links)('O', 'The derivative of the outside, written with u') : piece('O'), { live: now });
+      line(part, 'U', names.U, open(2) ? join(from.inner.map((t, i) => typed(links, `U${i}`, `The derivative of ${termText(t)}`))) : piece('U'), { live: now });
+      if (!shows(3)) break;
+      const spot = (i) => paren(build.slots[i] ? all[build.slots[i]] : `<span class="sw-spot${i === build.slots.length ? ' swc-next' : ''}" role="img" aria-label="${i === build.slots.length ? 'The next piece goes here' : 'An empty place'}"></span>`);
+      line(part, 'build', whole(true), `<span class="sw-part">${spot(0)}${spot(1)}</span>`, { live: open(3) });
+      break;
+    }
+    case 'back': {
+      start(now ? linkedHtml(from, undefined, tile('U', sumHtml(from.by), `The derivative of the inside, ${sumText(from.by)}`)) : exprHtml(from), now);
+      line(part, 'u', '<i>u</i>', now ? tile('u', sumHtml(from.inner), `u, which is ${sumText(from.inner)}`) : sumHtml(from.inner), { live: now });
+      line(part, 'back', whole(true), now ? linkedHtml(from, around(from, { box: () => '<span class="sw-spot swc-next" role="img" aria-label="The inside goes here"></span>' })) : exprHtml(step.to), { live: now });
+      break;
+    }
     case 'combine': {
       const [like, sums] = stages;
       const body = join(from.terms.map((t, i) => {
@@ -170,8 +219,20 @@ function stepRows(w, step, part, rows, line, whole) {
       break;
     }
     case 'numbers': {
-      const [stage] = stages;
-      start(join(from.terms.map((t, i) => { const p = rawPart(t, i); return t.by ? p : { ...p, html: now ? p.html : slash(p.html) }; })));
+      const stage = stages.at(-1);
+      if (from.form === 'comp') {
+        start(exprHtml(from));
+        const lead = join(from.by.map((t, i) => typed(stage, `n${i}`, `What goes in front for ${termText(t)}`)));
+        line(part, 'numbers', whole(true), around(from, { lead: `<span class="${now ? 'swc-lead' : ''}">${leadNeedsParens(from) ? paren(lead) : lead}</span>` }), { live: now });
+        break;
+      }
+      // The 0 is dropped, and an x⁰ turns into the 1 in the next line.
+      start(join(from.terms.map((t, i) => { const p = rawPart(t, i); return t.by ? p : { ...p, html: slash(p.html) }; })));
+      const ones = stages.length > 1 ? stages[0] : null;
+      if (ones) {
+        line(part, 'ones', whole(true), join(from.terms.flatMap((t, i) => (t.by ? [rawPart(t, i, isOne(t) ? { one: open(0) ? boxIn(ones)(`o${i}`, 'What x to the 0 is', 'swc-n') : '1' } : {})] : []))), { live: open(0) });
+        if (!shows(1)) break;
+      }
       line(part, 'numbers', whole(true), join(from.terms.flatMap((t, i) => {
         if (!t.by) return [];
         return [stage.boxes.some((b) => b.id === `n${i}`) ? typed(stage, `n${i}`, `What term ${i + 1} makes`) : plain(tidied(t))];
@@ -194,13 +255,19 @@ function stepRows(w, step, part, rows, line, whole) {
     case 'minus': {
       const [stage] = stages;
       start(exprHtml(from));
-      line(part, 'minus', whole(true), over(join([...from.a.map(plain), ...from.b.map((t, i) => typed(stage, `b${i}`, `${termText(t)} with the minus distributed`))]), from.bottom), { live: now });
+      const signed = (t, i) => {
+        const id = `b${i}`;
+        const value = w.vals[id] ?? '';
+        return `<span class="sw-part"><button type="button" class="swc-sign" data-slot="${id}" data-sign value="${value}" aria-label="The sign of ${termText({ ...t, k: Math.abs(t.k) })}: ${{ '+': 'plus', [MINUS]: 'minus' }[value] ?? 'not picked yet'}"${w.bad.includes(id) ? ' aria-invalid="true"' : ''}>${value || '±'}</button> ${bodyHtml(t)}</span>`;
+      };
+      line(part, 'minus', whole(true), over(now ? `${join(from.a.map(plain))} ${from.b.map(signed).join(' ')}` : sumHtml(step.to.terms), from.bottom), { live: now });
       break;
     }
     default: {
       const [stage] = stages;
       const box = boxIn(stage);
-      start(exprHtml(from));
+      const fill = now && step.move === 'positive';
+      start(fill ? join(from.terms.map((t) => (t.neg ? { neg: t.k < 0, html: giveHtml(t, false) } : plain(t)))) : exprHtml(from));
       line(part, 'write', whole(from.d), join(from.terms.map((t, i) => {
         const text = termText(t);
         if (stage.boxes.some((b) => b.id === `e${i}`)) return { neg: t.k < 0, html: `${Math.abs(t.k) === 1 ? '' : Math.abs(t.k)}${X}<span class="swc-up">${box(`e${i}`, `The exponent that makes ${text}`, 'swc-n')}</span>` };
@@ -217,15 +284,16 @@ function stepRows(w, step, part, rows, line, whole) {
 
 /** "Show your work": the arithmetic behind the boxes. Each answer is the number in front in the step, and typing one fills in the other. */
 function marginHtml(w, step, at, now) {
-  const sheets = step.stages.slice(0, at + 1).flatMap((stage, i) => (stage.boxes ?? []).filter((b) => b.calc).map((b, q) => {
+  const sheets = step.stages.slice(0, at + 1).flatMap((stage, i) => (stage.boxes ?? []).flatMap((b, q) => (b.work ?? []).map(({ part, calc, sign, want }) => {
     const live = now && i === at;
-    const product = b.sign === '·';
-    const ask = product && b.calc.some((n) => n < 0) ? b.calc.map(signed).join('') : b.calc.map((n, k) => (k && n < 0 ? paren(num(n)) : num(n))).join(` ${b.sign} `);
-    const id = `c:${b.id}`;
-    const value = calcValue(b, live ? w.vals : stage.vals);
-    const answer = live ? `<input class="sw-box swc-n" type="text" id="${id}" data-calc="${b.id}" value="${esc(value)}" aria-label="What ${ask.replace(/<[^>]*>/g, '')} makes" maxlength="8" autocomplete="off" spellcheck="false">` : `<span class="sw-made">${num(product ? b.calc[0] * b.calc[1] : b.sign === '+' ? b.calc.reduce((m, n) => m + n, 0) : b.calc[0] - b.calc[1])}</span>`;
-    return `<p class="sw-mrow sw-sheet ${b.how === '+' ? colorOf(q) : 'sw-of-n'}" data-sheet="${b.id}">${ask} = ${answer}</p>`;
-  }));
+    const base = b.v ? '<i class="es-var">u</i>' : X;
+    const sum = calc.map((n, k) => (k && n < 0 ? paren(num(n)) : num(n))).join(` ${sign} `);
+    // Work on an exponent is written up where the exponent goes: x⁴⁻¹ = x³.
+    const up = part === 'p';
+    const ask = up ? `${base}<sup>${sum}</sup>` : sign === 'x⁰' ? (want === 1 ? `${base}<sup>0</sup>` : `${num(want)}${base}<sup>0</sup> = ${num(want)} · 1`) : sign === '·' && calc.some((n) => n < 0) ? calc.map(signed).join('') : sum;
+    const value = live ? `<input class="sw-box swc-n" type="text" id="c:${b.id}:${part}" data-calc="${b.id}" data-part="${part}" value="${esc(calcValue(b, w.vals, part))}" aria-label="What ${up ? 'the new exponent is: ' : ''}${ask.replace(/<[^>]*>/g, '')}${up ? '' : ' makes'}" maxlength="8" autocomplete="off" spellcheck="false">` : `<span class="sw-made">${num(want)}</span>`;
+    return `<p class="sw-mrow sw-sheet ${b.how === '+' ? colorOf(q) : 'sw-of-n'}" data-sheet="${b.id}">${ask} = ${up ? `${base}${live ? `<span class="swc-up">${value}</span>` : `<sup>${value}</sup>`}` : value}</p>`;
+  })));
   return sheets.length ? `<p class="sw-mtitle">${now ? 'Show your work' : 'Your work'}</p>${sheets.join('')}` : '';
 }
 
@@ -233,15 +301,15 @@ function marginHtml(w, step, at, now) {
 function checkRows(w, part, rows, name) {
   const found = checkSlope(w);
   if (!found) return;
-  const { x, up: change, slope, answer } = found;
+  const { x, wide, up: change, slope, answer } = found;
   const F = `<i>${name}</i>`;
   const words = (id, html) => rows.push({ key: `${part}:${id}`, part, kind: 'words', html });
   const places = Math.abs(answer) < 1 ? 3 : 2;
   const show = (n, most) => num(Number(n.toFixed(most)));
-  rows.push({ key: `${part}:head`, part, kind: 'head', check: true, title: `Check: the slope at x = ${x}`, note: `The derivative is the slope. Measured on ${startOf(w.problem).form === 'sum' ? 'the original function' : 'the original problem'} over a tiny step, it comes out the same.` });
-  words('change', `From ${X} = ${x - 0.001} to ${X} = ${x + 0.001}, ${F}(${X}) changes by ${show(change, 7)}`);
-  words('slope', `Slope: ${show(change, 7)} ÷ 0.002 ≈ ${show(slope, places)}`);
-  words('answer', `${F}′(${x}) ${Number.isInteger(Number(answer.toFixed(6))) ? '=' : '≈'} ${show(answer, places)} <span class="es-tick" aria-label="checks">✓</span>`);
+  rows.push({ key: `${part}:head`, part, kind: 'head', check: true, title: `Check: the slope at x = ${num(x)}`, note: `The derivative is the slope. Measured on ${startOf(w.problem).form === 'sum' ? 'the original function' : 'the original problem'} over a tiny step, it comes out the same.` });
+  words('change', `From ${X} = ${show(x - wide, 4)} to ${X} = ${show(x + wide, 4)}, ${F}(${X}) changes by ${show(change, 7)}`);
+  words('slope', `Slope: ${show(change, 7)} ÷ ${2 * wide} ≈ ${show(slope, places)}`);
+  words('answer', `${F}′(${num(x)}) = ${exprHtml(w.expr).replaceAll(X, `(${num(x)})`)} ${Number.isInteger(Number(answer.toFixed(6))) ? '=' : '≈'} ${show(answer, places)} <span class="es-tick" aria-label="checks">✓</span>`);
 }
 
 /** How many rows at the start are already on the board. */

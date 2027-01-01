@@ -15,6 +15,8 @@ export function fillRules(box) {
   ]) + card('Two pieces', [
     ['(<i>fg</i>)′ = <i>f</i>′<i>g</i> + <i>fg</i>′', 'Product rule'],
     [`(${frac('<i>f</i>', '<i>g</i>')})′ = ${frac('<i>f</i>′<i>g</i> − <i>fg</i>′', '<i>g</i><sup>2</sup>')}`, 'Quotient rule: the order on top matters.'],
+  ]) + card('One inside the other', [
+    ['(<i>f</i>(<i>u</i>))′ = <i>f</i>′(<i>u</i>) · <i>u</i>′', 'Chain rule: u is the inside. Differentiate the outside, then multiply by the derivative of the inside.'],
   ]) + card('Exponentials and logarithms', rows(['e', 'exp', 'ln', 'log'])) + card('Trig', rows(['sin', 'cos', 'tan', 'csc', 'sec', 'cot']))
     + card('Exponents', [[`${frac('1', `${X}<sup><i>n</i></sup>`)} = ${X}<sup>−<i>n</i></sup>`, 'An x on the bottom has a negative exponent on top.']])
     + card('Signs', [['(+)(+) = + &nbsp; (−)(−) = +', 'Same signs multiply to a positive.'], ['(+)(−) = − &nbsp; (−)(+) = −', 'Different signs multiply to a negative.']]);

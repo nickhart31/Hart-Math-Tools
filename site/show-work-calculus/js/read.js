@@ -2,10 +2,10 @@
 // No DOM, unit tested.
 import { TRIG, combineTerms, multiplyOut, negate, valueAt } from '../../calculus-steps/js/functions.js';
 
-const UP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '−': '⁻', x: 'ˣ' };
+const UP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '−': '⁻', x: 'ˣ', u: 'ᵘ' };
 const DOWN = { ...Object.fromEntries(Object.entries(UP).map(([a, b]) => [b, a])), '⁻': '-' };
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
-const RAISED = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ˣ]/;
+const RAISED = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ˣᵘ]/;
 
 /**
  * What is typed, with its exponents raised as they are typed: x^3 is x³, and e^x is eˣ. A digit right after a raised one
@@ -18,15 +18,15 @@ export function raise(text, at = text.length) {
     const ch = text[i];
     const last = out.at(-1) ?? '';
     const next = text[i + 1] ?? '';
-    if (ch === '^' && /[\d\-−xX]/.test(next)) {
+    if (ch === '^' && /[\d\-−xXuU]/.test(next)) {
       out += UP[next.toLowerCase()];
       if (i < at) to--;
       i++;
       continue;
     }
     // After e² or 2² an x is part of the exponent, and after x² or sec² it isn't.
-    const base = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ˣ]+$/, '').at(-1) ?? '';
-    const more = RAISED.test(last) && last !== 'ˣ' && (/\d/.test(ch) || (/x/i.test(ch) && /[e\d]/.test(base)));
+    const base = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ˣᵘ]+$/, '').at(-1) ?? '';
+    const more = RAISED.test(last) && !'ˣᵘ'.includes(last) && (/\d/.test(ch) || (/[xu]/i.test(ch) && /[e\d]/.test(base)));
     out += more ? UP[ch.toLowerCase()] : ch;
   }
   return { text: out, at: Math.max(0, to) };

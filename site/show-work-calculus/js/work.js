@@ -9,10 +9,17 @@
 //   { d: true, form: 'pairs', pairs, bottom }  f′g + fg′, or f′g − fg′ over g². bottom is g, or null
 //   { d: true, form: 'minus', a, b, bottom }   a − (b), multiplied out
 //   { d: true, form: 'sum', terms, bottom }    the derivative as terms
+// and for the chain rule, where t and inner are from chain.js and by is u′ as terms:
+//   { d: false, form: 'chain', t, inner }      a function of u, with u = inner
+//   { d: true, form: 'linked', t, by, inner }  f′(u) times u′, still with u
+//   { d: true, form: 'comp', t, by, inner }    the same, with the inside put back
+//   { d: true, form: 'front', t, lead, inner } lead times t, with everything multiplied that can be
 //
-// A move has stages: 'rules' (which rule each term uses), 'boxes' (things to type), 'build' (putting f, f′, g and g′ in the
+// A move has stages: 'rules' (which rule each term uses), 'boxes' (things to type, or signs to tap), 'tap'
+// (tapping the inside), 'build' (putting f, f′, g and g′ in the
 // rule) and 'like' (tapping like terms). Only data is kept in the work, so it can be copied for Undo.
 import { combineTerms, deriveOne, deriveTerms, multiplyOut, negate, times, valueAt, writeTerm } from '../../calculus-steps/js/functions.js';
+import { compose, fromU, inU } from './chain.js';
 import { isSame, numberIn, readNumber, readTerms, timesAs } from './read.js';
 
 const MINUS = '−';
@@ -35,11 +42,18 @@ export function termText(t) {
 }
 export const sumText = (terms) => terms.map((t, i) => (i ? (t.k < 0 ? ` ${MINUS} ` : ' + ') + termText({ ...t, k: Math.abs(t.k) }) : termText(t))).join('') || '0';
 const signedNum = (n) => `(${n < 0 ? MINUS : '+'}${Math.abs(n)})`;
+const composed = (e, lead) => compose(e.t, () => ({ text: sumText(e.inner), html: '' }), lead);
+/** Whether what is in front of the function needs parentheses: 2x + 3, or cos x, but not 12x. On top of a fraction nothing does. */
+export const leadNeedsParens = ({ t, lead = [], by = lead }) => t.fs.every((fc) => fc.p > 0) && (by.length > 1 || powerOf(by[0]) === null || powerOf(by[0]) < 0);
 export function exprText(e) {
   const over = (top) => (e.bottom ? `(${top})/(${sumText(e.bottom)})²` : top);
   switch (e.form) {
     case 'prod': return `(${sumText(e.f)})(${sumText(e.g)})`;
     case 'quot': return `(${sumText(e.f)})/(${sumText(e.g)})`;
+    case 'chain': return composed(e).text;
+    case 'linked': return `(${inU(termText(e.t))})(${sumText(e.by)})`;
+    case 'comp': return `(${composed(e).text})(${sumText(e.by)})`;
+    case 'front': { const lead = sumText(e.lead); return composed(e, { text: leadNeedsParens(e) ? `(${lead})` : lead, html: '' }).text; }
     case 'raw': return e.terms.map((t) => `${num(t.k)}(${t.by ? termText(t.by) : 0})`).join(' + ');
     case 'pairs': return over(e.pairs.map((p) => p.map((q) => `(${sumText(q)})`).join('')).join(e.bottom ? ` ${MINUS} ` : ' + '));
     case 'minus': return over(`${sumText(e.a)} ${MINUS} (${sumText(e.b)})`);
@@ -54,7 +68,9 @@ export const MOVES = [
   { id: 'terms', label: 'Differentiate each term', badge: '′', d: false },
   { id: 'product', label: 'Product rule', badge: 'fg', d: false },
   { id: 'quotient', label: 'Quotient rule', badge: 'f/g', d: false },
+  { id: 'chain', label: 'Chain rule', badge: 'f(u)', d: false },
   { id: 'rewrite', label: 'Rewrite with negative exponents', badge: 'x⁻ⁿ', d: false },
+  { id: 'back', label: 'Put the inside back for u', badge: 'u', d: true },
   { id: 'expand', label: 'Multiply out the parentheses', badge: '( )', d: null },
   { id: 'numbers', label: 'Multiply the numbers', badge: '·', d: true },
   { id: 'minus', label: 'Distribute the minus sign', badge: `${MINUS}( )`, d: true },
@@ -81,9 +97,12 @@ export function likeGroups(terms) {
 }
 const needsNumbers = (t, i) => Math.abs(t.k) !== 1 || t.k < 0 || (t.by.k < 0 && i > 0) || powerAfter(t) === 0 || powerAfter(t) === 1;
 const powerAfter = (t) => (onlyX(t.of) ? t.of.p - 1 : null);
+/** Whether a term of a 'raw' expression has an x⁰ in it. */
+export const isOne = (t) => powerAfter(t) === 0;
 
 /** The move that gets closest to the answer, or '' when it is done. */
 export function nextMove(e) {
+  if (e.form in CHAIN) return CHAIN[e.form];
   if (!e.d) {
     if (e.form === 'prod') return 'product';
     if (e.form === 'quot') return 'quotient';
@@ -95,8 +114,30 @@ export function nextMove(e) {
   return likeGroups(e.terms).length ? 'combine' : e.terms.some((t) => t.neg) ? 'positive' : '';
 }
 
+// The one move that fits each form of a chain rule problem.
+const CHAIN = { chain: 'chain', linked: 'back', comp: 'numbers', front: '' };
+function whyNotChain(e, move) {
+  if (CHAIN[e.form] === move) return '';
+  if (e.form === 'linked') return 'There is still a u here. What does it stand for?';
+  if (e.form !== 'chain') {
+    if (move === 'back') return 'The inside is back already.';
+    return move === 'expand' ? 'What is in the parentheses belongs to the function around it. Only what is in front can be multiplied.' : 'Look at the two parts that are multiplied. What could you do with the numbers?';
+  }
+  const { f } = e.t.fs[0];
+  switch (move) {
+    case 'terms': return `There is more than a plain x inside ${f === 'x' ? 'the parentheses' : 'this function'}, so the ${ruleOf(e.t).label.toLowerCase()} isn’t enough by itself. Which rule is for a function inside another one?`;
+    case 'product': return 'Nothing with an x in it is multiplied by something else with an x. One function is inside the other.';
+    case 'quotient': return 'Nothing is divided here. One function is inside the other.';
+    case 'expand': return f === 'x' ? 'You could, but that is a lot of multiplying. There is a rule for a function inside another one.' : 'The parentheses are the inside of a function, so they aren’t multiplied by anything.';
+    case 'combine': return 'Nothing here can be added together. One function is inside the other.';
+    default: return 'No x is on the bottom of a fraction here, so there is nothing to rewrite.';
+  }
+}
 /** '' if a move can be done, or why not. */
 export function whyNot(e, move) {
+  if (e.form in CHAIN) return whyNotChain(e, move);
+  if (move === 'chain') return 'No function here has another one inside it. What you see is made from plain x’s.';
+  if (move === 'back') return 'There is no u here.';
   const two = e.form === 'prod' ? 'This is two pieces multiplied together' : e.form === 'quot' ? 'This is one piece divided by another' : '';
   switch (move) {
     case 'terms':
@@ -123,13 +164,25 @@ export function whyNot(e, move) {
 
 const numBox = (id, want, how, more) => ({ id, type: 'num', want, how, ...more });
 const exprBox = (id, want, how, more) => ({ id, type: 'expr', want, how, ...more });
-// What is worked out in the margin for a term made from numbers a and b: 3 · 4, when neither is just 1.
-const product = (a, b) => (Math.abs(a) !== 1 && Math.abs(b) !== 1 ? { calc: [a, b], sign: '·' } : {});
+// What is worked out in the margin for a box is its work, a list of { part, calc, sign, want }. part is what the answer is in
+// the box: 'k' the number in front, or 'p' the exponent of x. Every step uses the same rules for what gets a line:
+// - two numbers are multiplied, unless one of them is 1. A −1 gets a line, because it changes the sign.
+const product = (a, b) => (a !== 1 && b !== 1 ? [{ part: 'k', calc: [a, b], sign: '·', want: a * b }] : []);
+// - an exponent changes, by taking 1 off or by multiplying powers of x.
+const exponent = (p, q, sign) => ({ part: 'p', calc: [p, q], sign, want: sign === MINUS ? p - q : p + q });
+// - x⁰ becomes 1, so the derivative of 5x is 5x⁰ = 5 · 1.
+const powerWork = (k, p) => (p === 1 ? [{ part: 'k', calc: [k], sign: 'x⁰', want: k }] : [...product(k, p), exponent(p, 1, MINUS)]);
+// - a function whose derivative has a minus, like cos x, changes the sign of the number in front.
+const dWork = (t) => (!t.fs.length ? [] : onlyX(t.fs[0]) ? powerWork(t.k, t.fs[0].p) : product(t.k, deriveOne(t.fs[0])[0].k));
+const timesWork = (a, b) => {
+  const [p, q] = [a, b].map((t) => t.fs.find(onlyX)?.p);
+  return [...product(a.k, b.k), ...(p && q ? [exponent(p, q, '+')] : [])];
+};
 const boxes = (name, list) => ({ kind: 'boxes', name, boxes: list });
 
 /** The derivative of a term, as one term. null for a number alone. */
 const derivative = (t) => (t.fs.length ? deriveTerms([t])[0] : null);
-const pieceBoxes = (name, terms) => terms.map((t, i) => exprBox(`${name}${i}`, t.fs.length ? [derivative(t)] : [], 'd', { side: 'calculus', term: t, ...(t.fs.length && onlyX(t.fs[0]) && t.fs[0].p > 1 ? product(t.k, t.fs[0].p) : {}) }));
+const pieceBoxes = (name, terms) => terms.map((t, i) => exprBox(`${name}${i}`, t.fs.length ? [derivative(t)] : [], 'd', { side: 'calculus', term: t, work: dWork(t) }));
 const pairsOf = (e) => (e.form === 'prod' ? [[e.f, e.g]] : e.pairs);
 
 function stagesFor(e, move) {
@@ -141,20 +194,31 @@ function stagesFor(e, move) {
         if (!t.fs.length) return [exprBox(`d${i}`, [], 'd', { side: 'calculus', term: t })];
         const [fc] = t.fs;
         if (!onlyX(fc)) return [exprBox(`d${i}`, deriveOne(fc), 'd', { side: 'calculus', term: { k: 1, fs: t.fs } })];
-        return [numBox(`m${i}`, fc.p, 'down', { side: 'calculus', term: t }), numBox(`p${i}`, fc.p - 1, 'less', { side: 'calculus', term: t, calc: [fc.p, 1], sign: MINUS })];
+        return [numBox(`m${i}`, fc.p, 'down', { side: 'calculus', term: t }), numBox(`p${i}`, fc.p - 1, 'less', { side: 'calculus', term: t, work: [exponent(fc.p, 1, MINUS)] })];
       })),
     ];
     case 'product': case 'quotient': return [
       { ...boxes('pieces', [...pieceBoxes('f', e.f), ...pieceBoxes('g', e.g)]) },
       { kind: 'build', quotient: move === 'quotient', slots: [] },
     ];
-    case 'numbers': return [boxes('numbers', e.terms.flatMap((t, i) => (t.by && needsNumbers(t, i) ? [exprBox(`n${i}`, [tidied(t)], '*', { term: t.by, k: t.k, ...product(t.k, t.by.k) })] : [])))];
-    case 'expand': return [boxes('expand', pairsOf(e).flatMap(([a, b], q) => a.flatMap((s, i) => b.map((t, j) => exprBox(`x${q}_${i}_${j}`, [times(s, t)], 'x', { a: s, b: t, ...product(s.k, t.k) })))))];
-    case 'minus': return [boxes('minus', e.b.map((t, i) => exprBox(`b${i}`, negate([t]), 'neg', { term: t })))];
+    case 'chain': {
+      const { t, inner } = e;
+      return [
+        { kind: 'tap', name: 'inside' },
+        boxes('outside', [exprBox('o', [t], 'outside', { side: 'calculus', v: 'u', t })]),
+        boxes('links', [exprBox('O', deriveTerms([t]), 'd', { side: 'calculus', v: 'u', term: t, work: dWork(t) }), ...pieceBoxes('U', inner)]),
+        { kind: 'build', chain: true, slots: [] },
+      ];
+    }
+    case 'back': return [{ kind: 'tap', name: 'back' }];
+    case 'numbers': if (e.form === 'comp') return [boxes('front', e.by.map((t, i) => exprBox(`n${i}`, [{ k: e.t.k * t.k, fs: t.fs }], '*', { term: t, k: e.t.k, work: product(e.t.k, t.k) })))];
+      return [...(e.terms.some(isOne) ? [boxes('ones', e.terms.flatMap((t, i) => (isOne(t) ? [numBox(`o${i}`, 1, 'one', { term: t.by })] : [])))] : []), boxes('numbers', e.terms.flatMap((t, i) => (t.by && needsNumbers(t, i) ? [exprBox(`n${i}`, [tidied(t)], '*', { term: t.by, k: t.k, work: product(t.k, t.by.k) })] : [])))];
+    case 'expand': return [boxes('expand', pairsOf(e).flatMap(([a, b], q) => a.flatMap((s, i) => b.map((t, j) => exprBox(`x${q}_${i}_${j}`, [times(s, t)], 'x', { a: s, b: t, work: timesWork(s, t) })))))];
+    case 'minus': return [boxes('minus', e.b.map((t, i) => ({ id: `b${i}`, type: 'sign', want: t.k < 0 ? '+' : MINUS, how: 'neg', term: t })))];
     case 'combine': {
       const groups = likeGroups(e.terms);
       return [{ kind: 'like', groups, picked: [], found: [] },
-        boxes('sums', groups.map((g, i) => exprBox(`s${i}`, combineTerms(g.map((q) => e.terms[q])), '+', { terms: g.map((q) => e.terms[q]), calc: g.map((q) => e.terms[q].k), sign: '+' })))];
+        boxes('sums', groups.map((g, i) => exprBox(`s${i}`, combineTerms(g.map((q) => e.terms[q])), '+', { terms: g.map((q) => e.terms[q]), work: [{ part: 'k', calc: g.map((q) => e.terms[q].k), sign: '+', want: g.reduce((n, q) => n + e.terms[q].k, 0) }] })))];
     }
     default: return [boxes('positive', e.terms.flatMap((t, i) => (t.neg ? [numBox(`t${i}`, Math.abs(t.k), 'top', { term: t }), exprBox(`b${i}`, [{ k: 1, fs: [{ f: 'x', p: -t.fs[0].p }] }], 'under', { term: t })] : [])))];
   }
@@ -191,8 +255,11 @@ function after({ from: e, move, stages }) {
       const [a, b, c, d] = stages[1].slots.map((q) => all[q]);
       return { d: true, form: 'pairs', pairs: [[a, b], [c, d]], bottom: move === 'quotient' ? e.g : null };
     }
+    case 'chain': return { d: true, form: 'linked', t: deriveTerms([e.t])[0], by: deriveTerms(e.inner), inner: e.inner, swap: stages.at(-1).slots[0] === 'U' };
+    case 'back': return { ...e, form: 'comp' };
     case 'numbers': {
-      const typed = (i) => stages[0].boxes.find((b) => b.id === `n${i}`)?.want[0];
+      if (e.form === 'comp') return { d: true, form: 'front', t: { ...e.t, k: 1 }, lead: e.by.map((t) => ({ k: e.t.k * t.k, fs: t.fs })), inner: e.inner };
+      const typed = (i) => stages.at(-1).boxes.find((b) => b.id === `n${i}`)?.want[0];
       return { d: true, form: 'sum', terms: e.terms.flatMap((t, i) => (t.by ? [typed(i) ?? tidied(t)] : [])), bottom: null };
     }
     case 'expand': {
@@ -212,12 +279,12 @@ function after({ from: e, move, stages }) {
 }
 /** f, g and their derivatives, for the product and quotient rules. F and G are f′ and g′. */
 export const piecesOf = (e) => ({ f: e.f, F: deriveTerms(e.f), g: e.g, G: deriveTerms(e.g) });
-export const PIECE = { f: 'f', F: 'f′', g: 'g', G: 'g′' };
+export const PIECE = { f: 'f', F: 'f′', g: 'g', G: 'g′', o: 'f(u)', O: 'f′(u)', u: 'u', U: 'u′' };
 
 // ---- The work ----
 
 /** problem is from make.js. */
-export const startOf = ({ type, f, g }) => (type === 'product' ? { d: false, form: 'prod', f, g } : type === 'quotient' ? { d: false, form: 'quot', f, g } : { d: false, form: 'sum', terms: f });
+export const startOf = ({ type, f, g, t, inner }) => (type === 'chain' ? { d: false, form: 'chain', t, inner } : type === 'product' ? { d: false, form: 'prod', f, g } : type === 'quotient' ? { d: false, form: 'quot', f, g } : { d: false, form: 'sum', terms: f });
 /** marks has what was wrong or needed a hint. It stays when a step is undone, so doing it again doesn't earn its points. */
 export const newWork = (problem) => ({ problem, expr: startOf(problem), steps: [], phase: 'pick', vals: {}, bad: [], msg: '', slip: false, marks: {}, tries: 0, hinted: false });
 export const stepOf = (w) => (w.phase === 'work' ? w.steps.at(-1) : null);
@@ -313,6 +380,14 @@ export function place(w, piece) {
   const { slots, quotient } = stage;
   const n = slots.length;
   const say = (msg) => wrong(w, 'build', msg);
+  if (stage.chain) {
+    if (piece === 'o') return say('f(u) is the outside before it is differentiated. The chain rule uses its derivative.');
+    if (piece === 'u') return say('u is the inside before it is differentiated. The chain rule multiplies by its derivative.');
+    if (slots.includes(piece)) return say(`You have ${PIECE[piece]} already. What is it multiplied by?`);
+    slots.push(piece);
+    Object.assign(w, { msg: '', slip: false });
+    return slots.length === 2 ? nextStage(w) : true;
+  }
   if (n === 4) {
     if (piece !== 'g') return say('The bottom is the bottom you started with, squared. Which piece was on the bottom?');
   } else if (n % 2) {
@@ -325,21 +400,37 @@ export function place(w, piece) {
   return slots.length === (quotient ? 5 : 4) ? nextStage(w) : true;
 }
 
+const TAPPED = { k: 'That number multiplies the outside. It isn’t inside.', p: 'The exponent is what happens to the inside, so it is part of the outside.', f: 'That is the outside function. What is it taken of?', U: 'That is the derivative of the inside. What does u itself stand for?' };
+/** Taps the inside, u: to name it, or to put it back. k, p, f and U are the other things that can be tapped. */
+export function tapInside(w, id) {
+  const stage = stageOf(w);
+  return id === 'u' ? nextStage(w) : wrong(w, stage.name, id === 'f' && GROWS.includes(stepOf(w).from.t.fs[0].f) ? 'That is the base. The inside is what it is raised to.' : TAPPED[id]);
+}
+const GROWS = ['e', 'exp'];
+
 // ---- Checking what is typed ----
 
 /** What is wrong with what was typed in a box: { msg, slip }, or null if it is right. A slip doesn't cost anything. */
 export function judge(box, text) {
+  const off = judgeBox(box, text);
+  return off && box.v ? { ...off, msg: off.own ? off.msg : inU(off.msg) } : off;
+}
+// A box for the outside is read and explained as if its u was an x.
+const read = (box, text) => readTerms(box.v ? fromU(text) : text);
+function judgeBox(box, text) {
   const typed = String(text ?? '').trim();
+  if (box.type === 'sign') return !typed ? { msg: 'Tap every sign, until it is the one you want.', slip: true } : typed === box.want ? null : { msg: whyTerm(box) };
   if (!typed) return { msg: 'Fill in every box.', slip: true };
-  const unread = { msg: `I can’t read “${typed}”. ${box.type === 'num' ? 'Type a whole number.' : 'Type it like 12x^3, 5cos x or 1/(x ln 2).'}`, slip: true };
+  const unread = { msg: `I can’t read “${typed}”. ${box.type === 'num' ? 'Type a whole number.' : box.v ? 'Type it like 12u^3, 5cos u or 1/(u ln 2).' : 'Type it like 12x^3, 5cos x or 1/(x ln 2).'}`, slip: true };
   if (box.type === 'num') {
     const n = readNumber(typed);
     if (n === null) return unread;
     // The sign is in front of the fraction already.
     return n === box.want ? null : { msg: whyNumber(box, n) };
   }
-  const got = readTerms(typed);
-  if (!got) return unread;
+  if (box.v && /x/i.test(typed)) return { msg: 'There is no x in the outside. Write u where the inside was.', slip: true, own: true };
+  const got = read(box, typed);
+  if (!got) return { ...unread, own: true };
   const same = isSame(got.terms, box.want);
   if (!same) return { msg: whyTerm(box, got.terms) };
   const text2 = typed.replace(/−/g, '-');
@@ -349,6 +440,7 @@ export function judge(box, text) {
   return null;
 }
 function whyNumber({ how, term, want }, n) {
+  if (how === 'one') return `${n === 0 ? '0 is the exponent, but x⁰ isn’t 0. ' : ''}x³ ÷ x³ is x⁰, because you take away the exponents. What is anything divided by itself?`;
   const p = term.fs[0].p;
   const text = termText(term);
   if (how === 'flip') return n === -want ? `x${want === -1 ? '' : sup(-want)} is on the bottom. What kind of exponent says that?` : `Keep the size of the exponent: on the bottom, x has the power ${-want}.`;
@@ -360,10 +452,12 @@ function whyNumber({ how, term, want }, n) {
 }
 const signRule = (a, b) => (a < 0 === b < 0 ? 'The signs are the same, so the answer is positive.' : 'The signs are different, so the answer is negative.');
 function whyTerm(box, got) {
-  const { how, want, term, a, b, calc } = box;
+  const { how, want, term, a, b } = box;
+  if (how === 'neg') return `The minus in front of the parentheses changes the sign of every term inside, ${termText(term)} too.`;
   const k = want.length ? timesAs(got, want) : NaN;
   const sign = Math.abs(k + 1) < 1e-7;
   switch (how) {
+    case 'outside': return sign ? 'Right size, wrong sign. Look at what is in front.' : !Number.isNaN(k) ? `Don’t forget what is in front. It is ${num(want[0].k)}.` : `Cover up the inside and write u there. What is left around it?`;
     case 'd': {
       const text = termText(term);
       if (!term.fs.length) return `${text} is a number alone, so it never changes. How fast is it changing?`;
@@ -390,9 +484,9 @@ function whyTerm(box, got) {
       if (sign) return `Right size, wrong sign. ${signRule(a.k, b.k)}`;
       if (!Number.isNaN(k)) return `What is after the number is right. Check the multiplying: ${signedNum(a.k)}${signedNum(b.k)}.`;
       return powerOf(a) && powerOf(b) ? `Multiply the numbers, and add the exponents: x${sup(powerOf(a))} times x${sup(powerOf(b))} has ${powerOf(a) + powerOf(b)} x’s multiplied together.` : `That box is ${termText(a)} times ${termText(b)}. Multiply the numbers, and then write what is left next to them.`;
-    case 'neg': return isSame(got, [term]) ? `The minus in front of the parentheses changes the sign of every term inside, ${termText(term)} too.` : `Only the sign of ${termText(term)} changes.`;
     case '+': {
       const n = numberIn(got);
+      const [{ calc }] = box.work;
       return !want.length || !Number.isNaN(k) ? `What is after the number stays the same. Add only the numbers: ${calc.map((q, i) => (i ? signedNum(q) : num(q))).join(' + ')}.` : `Like terms keep their powers when they are added${n === null ? '' : ', and only the numbers change'}. What kind of term is ${termText(box.terms[0])}?`;
     }
     default: return `x${sup(term.fs[0].p)} is 1 over a power of x. Which power?`;
@@ -421,28 +515,42 @@ export function check(w) {
   return false;
 }
 
-/** What the margin shows for a box: the number in front of what was typed, as text. */
-export function calcValue(box, vals) {
+const sheetKey = (box, part) => `${box.id}:${part}`;
+/** What the margin shows for a part of a box ('k' or 'p'): what was typed there, or what the box says. */
+export function calcValue(box, vals, part = 'k') {
+  const own = vals[sheetKey(box, part)];
+  if (own !== undefined) return own;
   const text = String(vals[box.id] ?? '');
   if (box.type === 'num') return text;
-  const got = readTerms(text);
-  const n = got && got.parts < 2 && got.terms.length === 1 ? numberIn(got.terms) : null;
-  return n === null ? '' : num(n);
+  const got = read(box, text);
+  const t = got && got.parts < 2 && got.terms.length === 1 ? combineTerms(got.terms)[0] ?? { k: 0, fs: [] } : null;
+  return !t || !Number.isInteger(t.k) ? '' : num(part === 'k' ? t.k : t.fs.find(onlyX)?.p ?? 0);
 }
-/** Types a number in the margin, and puts it in the step with what goes after it. */
-export function typeCalc(w, box, text) {
-  const n = readNumber(text);
-  if (box.type === 'num') w.vals[box.id] = text;
-  else if (n === null) w.vals[box.id] = '';
-  else w.vals[box.id] = n ? termText({ k: n, fs: restOf(box) }) : '0';
+/** Types in the margin. Once all of a box's work has an answer, it goes in the box with what comes after it. */
+export function typeCalc(w, box, text, part = 'k') {
+  if (box.type === 'num') { w.vals[box.id] = text; return; }
+  const parts = Object.fromEntries(box.work.map((q) => [q.part, q.part === part ? text : calcValue(box, w.vals, q.part)]));
+  for (const [id, value] of Object.entries(parts)) w.vals[sheetKey(box, id)] = value;
+  // Nothing in the margin says what the number in front of (x³)′ is, so the student writes that one.
+  if (box.how === 'd' && !('k' in parts)) return;
+  const n = Object.fromEntries(Object.entries(parts).map(([id, value]) => [id, readNumber(value)]));
+  if (Object.values(n).includes(null)) { w.vals[box.id] = ''; return; }
+  const [t = { k: 1, fs: box.terms?.[0].fs ?? [] }] = box.want;
+  const fs = 'p' in n ? [...(n.p ? [{ f: 'x', p: n.p }] : []), ...t.fs.filter((fc) => !onlyX(fc))] : t.fs;
+  const made = n.k === 0 ? '0' : termText({ ...t, k: n.k ?? t.k, fs });
+  w.vals[box.id] = box.v ? inU(made) : made;
 }
-const restOf = (box) => box.want[0]?.fs ?? box.terms[0].fs;
+/** Types in a box. Its work in the margin follows. */
+export function typeBox(w, box, text) {
+  for (const { part } of box.work ?? []) delete w.vals[sheetKey(box, part)];
+  w.vals[box.id] = text;
+}
 
 /** Marks that a hint was used for what the student is on. box is the id of the box it was about. */
 export function noteHint(w, box = '') {
   const step = stepOf(w);
   const stage = stageOf(w);
-  const id = !stage ? 'pick' : stage.kind === 'rules' ? `rule${stage.at}` : stage.kind === 'boxes' ? box : stage.kind;
+  const id = !stage ? 'pick' : stage.kind === 'rules' ? `rule${stage.at}` : stage.kind === 'boxes' ? box : stage.name ?? stage.kind;
   mark(w, step?.from ?? w.expr, id, 'hint');
   if (step) step.hinted = true; else w.hinted = true;
 }
@@ -455,7 +563,7 @@ export function itemsOf(step) {
   for (const stage of step.stages) {
     if (stage.kind === 'rules') out.push(...step.from.terms.map((_, i) => ({ side: 'calculus', id: `rule${i}` })));
     else if (stage.kind === 'boxes') out.push(...stage.boxes.map((b) => ({ side: b.side ?? 'algebra', id: b.id })));
-    else out.push({ side: stage.kind === 'build' ? 'calculus' : 'algebra', id: stage.kind });
+    else out.push({ side: stage.kind === 'build' || stage.name === 'inside' ? 'calculus' : 'algebra', id: stage.name ?? stage.kind });
   }
   return out;
 }
@@ -474,18 +582,22 @@ export function scoreOf(w, steps = w.steps.filter((s) => s.to)) {
 // ---- The check at the end ----
 
 const valueOf = (e, x) => {
+  if (e.form in CHAIN) return valueAt(e.lead ?? e.by ?? [{ k: 1, fs: [] }], x) * valueAt([e.t], valueAt(e.inner, x));
   const top = e.form === 'sum' ? valueAt(e.terms, x) : valueAt(e.f, x) * (e.form === 'prod' ? valueAt(e.g, x) : 1 / valueAt(e.g, x));
   return e.bottom ? top / valueAt(e.bottom, x) ** 2 : top;
 };
-const WIDE = 0.001;
-/** Checks the answer against the original function at a number: { x, up, slope, answer }, or null if no number works well. */
+/** Checks the answer against the original function at a number: { x, wide, up, slope, answer }, measured
+ * from x - wide to x + wide, or null if no number works well. Without a finished answer, it uses the real derivative. */
 export function checkSlope(w) {
   const start = startOf(w.problem);
-  for (const x of [2, 1, 3, 4, 5]) {
-    const up = valueOf(start, x + WIDE) - valueOf(start, x - WIDE);
-    const slope = up / (2 * WIDE);
-    const answer = valueOf(w.expr, x);
-    if ([up, slope, answer].every(Number.isFinite) && Math.abs(answer) < 5000 && Math.abs(answer) >= 0.05 && slope.toFixed(2) === answer.toFixed(2)) return { x, up, slope, answer };
+  const chain = start.form === 'chain';
+  const end = w.expr ?? { form: 'comp', t: deriveTerms([start.t])[0], by: deriveTerms(start.inner), inner: start.inner };
+  // A function of a function can change fast, so it can need a smaller step.
+  for (const wide of chain ? [0.001, 0.0001] : [0.001]) for (const x of [2, 1, 3, 4, 5, ...(chain ? [0, -1] : [])]) {
+    const up = valueOf(start, x + wide) - valueOf(start, x - wide);
+    const slope = up / (2 * wide);
+    const answer = valueOf(end, x);
+    if ([up, slope, answer].every(Number.isFinite) && Math.abs(answer) < 5000 && Math.abs(answer) >= 0.05 && slope.toFixed(2) === answer.toFixed(2)) return { x, wide, up, slope, answer };
   }
   return null;
 }

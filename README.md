@@ -701,7 +701,7 @@ calculus-steps/
 ## Show Work Calculus
 
 `site/show-work-calculus/` has the student find a derivative on the v4 chalkboard. They pick each move, do it, and every
-part is checked. It is laid out like Showing Work v2, with the problems from Calculus Steps.
+part is checked. It is laid out like Showing Work v2, with the problems from Calculus Steps and its own chain rule problems.
 
 ```
 show-work-calculus/
@@ -709,6 +709,7 @@ show-work-calculus/
   css/app.css         the lines, the boxes that grow, and the buttons for the moves
   js/work.js          no DOM, unit tested: the moves, their stages, the checks and what they say, and the score
   js/read.js          no DOM, unit tested: reads what is typed, such as 12x^3, 5cos x or 1/(x ln 2)
+  js/chain.js         no DOM, unit tested: chain rule problems, and writing a function inside another one
   js/make.js          no DOM, unit tested: the kinds of problem and their settings
   js/view.js          no DOM, unit tested: turns the work into rows for the board
   js/coach.js         no DOM, unit tested: headings, prompts, step notes and Delta's hints
@@ -716,11 +717,19 @@ show-work-calculus/
   js/page.js          connects the settings, buttons, boxes and board
 ```
 
-- **Moves:** differentiate each term, product rule, quotient rule, rewrite with negative exponents, multiply out, multiply the
+- **Moves:** differentiate each term, product rule, quotient rule, chain rule, put the inside back for u, rewrite with negative exponents, multiply out, multiply the
   numbers, distribute the minus sign, combine like terms, write with positive exponents. A move that can't be done says why.
   Any move that can be done is allowed, so a product of polynomials can be multiplied out first.
 - **Inside a move:** pick the rule for each term, type each derivative, tap f, f′, g and g′ into the product or quotient rule,
-  or tap like terms. **Show your work** in the margin has the arithmetic, and filling in either side fills in the other.
+  or tap like terms. The signs are tapped when a minus is distributed.
+- **Tap or type:** in the power rule line, the numbers in the line above can be tapped to go in the box the student is on.
+  Something is tapped when it only moves (an exponent coming down, the inside going back for u), and typed when it is worked out.
+- **Chain rule:** tap the inside, which is named u, write the outside f(u), find f′(u) and u′, tap them into f′(u) · u′, put the
+  inside back, and multiply what is in front. The answer stays factored.
+- **Show your work** in the margin has the arithmetic, by the same rules in every step (a test checks them): two numbers that
+  are multiplied get a line unless one is 1, a new exponent is written up where it goes (x⁴⁻¹ = x³), and x⁰ becomes 1. Once
+  every line for a box is filled in, the box is too, and typing in the box fills in its lines.
+- x⁰ is turned into 1 by the student before the numbers are multiplied, and a 0 is slashed before it is dropped.
 - An equal answer in another form is accepted, or asked to be tidied when it isn't finished. That doesn't cost a point.
 - **Score:** Calculus (moves, rules and derivatives) and Algebra (the rest). A part earns its point when it is right the
   first time without a hint. Undo and Start over don't give a point back.

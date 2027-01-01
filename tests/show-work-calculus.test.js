@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FUNCTION_TYPES, term, valueAt } from '../site/calculus-steps/js/functions.js';
 import { isSame, raise, readNumber, readTerms } from '../site/show-work-calculus/js/read.js';
+import { compose, inU } from '../site/show-work-calculus/js/chain.js';
 import { TYPES, makeProblem, readChoices } from '../site/show-work-calculus/js/make.js';
 import {
-  MOVES, calcValue, check, checkSlope, exprText, itemsOf, judge, newWork, nextMove, noteHint, pickLike, pickMove, pickRule, place, ruleOf, rulesFor, scoreOf, stageOf, startOf, stepOf, sumText, typeCalc, whyNot,
+  MOVES, calcValue, check, checkSlope, exprText, itemsOf, judge, newWork, nextMove, noteHint, pickLike, pickMove, pickRule, place, ruleOf, rulesFor, scoreOf, stageOf, startOf, tapInside, typeBox, stepOf, sumText, typeCalc, whyNot,
 } from '../site/show-work-calculus/js/work.js';
 import { boardRows, sameRows } from '../site/show-work-calculus/js/view.js';
 import { hintBox, hintsFor, noteFor, promptFor, titleOf } from '../site/show-work-calculus/js/coach.js';
@@ -16,7 +17,7 @@ function seeded(seed) {
 const problem = (type, f, g = null, functions = ['x']) => ({ type, level: 'easy', functions, name: g ? 'h' : 'f', text: '', f, g });
 const poly = (...pairs) => pairs.map(([k, p]) => term(k, 'x', p));
 /** What a student would type in a box. */
-const typing = (box) => (box.type === 'num' ? String(box.want) : box.want.length ? raise(sumText(box.want)).text : '0');
+const typing = (box) => { const text = box.type === 'sign' ? box.want : box.type === 'num' ? String(box.want) : box.want.length ? raise(sumText(box.want)).text : '0'; return box.v ? inU(text) : text; };
 
 /** Does one thing right. */
 function doOne(w, move = nextMove(w.expr)) {
@@ -24,7 +25,8 @@ function doOne(w, move = nextMove(w.expr)) {
   if (!stage) return pickMove(w, move);
   if (stage.kind === 'rules') return pickRule(w, ruleOf(stepOf(w).from.terms[stage.at]).id);
   if (stage.kind === 'like') return pickLike(w, stage.groups.find((_, i) => !stage.found.includes(i)).find((i) => !stage.picked.includes(i)));
-  if (stage.kind === 'build') return place(w, ['F', 'g', 'f', 'G', 'g'][stage.slots.length]);
+  if (stage.kind === 'tap') return tapInside(w, 'u');
+  if (stage.kind === 'build') return place(w, stage.chain ? ['O', 'U'][stage.slots.length] : ['F', 'g', 'f', 'G', 'g'][stage.slots.length]);
   for (const box of stage.boxes) w.vals[box.id] = typing(box);
   return check(w);
 }
@@ -33,7 +35,7 @@ function solve(w, each = () => {}) {
   assert.equal(w.phase, 'done');
   return w;
 }
-const valueOf = (e, x) => (e.form === 'sum' ? valueAt(e.terms, x) : valueAt(e.f, x) * (e.form === 'prod' ? valueAt(e.g, x) : 1 / valueAt(e.g, x))) / (e.bottom ? valueAt(e.bottom, x) ** 2 : 1);
+const valueOf = (e, x) => (e.t ? valueAt([e.t], valueAt(e.inner, x)) * (e.lead ? valueAt(e.lead, x) : 1) : e.form === 'sum' ? valueAt(e.terms, x) : valueAt(e.f, x) * (e.form === 'prod' ? valueAt(e.g, x) : 1 / valueAt(e.g, x))) / (e.bottom ? valueAt(e.bottom, x) ** 2 : 1);
 
 test('terms are read the way students type them', () => {
   const same = (text, want) => assert.ok(isSame(readTerms(text)?.terms ?? [], want), text);
@@ -95,7 +97,8 @@ test('every kind of problem can be solved, with a right answer, rows and hints a
       solve(w, look);
       look();
       for (const s of w.steps) { used.add(s.move); assert.ok(titleOf(s)); assert.doesNotMatch(noteFor(s), /undefined|NaN/); }
-      for (const x of [0.7, 1.9]) {
+      // A chain can go up so fast, or so close to where it has no value, that only its own numbers work.
+      for (const x of type === 'chain' ? [checkSlope(w).x] : [0.7, 1.9]) {
         const h = 1e-5;
         const slope = (valueOf(startOf(p), x + h) - valueOf(startOf(p), x - h)) / (2 * h);
         assert.ok(Math.abs(slope - valueOf(w.expr, x)) < 1e-3 * Math.max(1, Math.abs(slope)), `${p.text}: ${exprText(w.expr)}`);
@@ -158,9 +161,9 @@ test('the power rule, one box at a time', () => {
   solve(w);
   assert.equal(exprText(w.expr), '12x³ − 5');
   const { calculus, algebra } = scoreOf(w);
-  // The move, three rules and five boxes; two rules and two boxes were wrong at first. Picking the next move counts too.
+  // x⁰ is one of the algebra boxes. The move, three rules and five boxes; two rules and two boxes were wrong at first. Picking the next move counts too.
   assert.deepEqual(calculus, { points: 6, of: 10 });
-  assert.deepEqual(algebra, { points: 2, of: 2 });
+  assert.deepEqual(algebra, { points: 3, of: 3 });
 });
 
 test('wrong answers say what went wrong', () => {
@@ -207,8 +210,8 @@ test('the margin and the step say the same thing', () => {
   const [box] = stageOf(w).boxes;
   typeCalc(w, box, '-12');
   assert.equal(w.vals.n0, '−12x³');
-  assert.equal(calcValue(box, w.vals), '−12');
-  w.vals.n0 = '12x³';
+  assert.equal(readNumber(calcValue(box, w.vals)), -12);
+  typeBox(w, box, '12x³');
   assert.equal(calcValue(box, w.vals), '12');
 });
 
@@ -246,4 +249,104 @@ test('a term typed as a fraction stays one, and has no positive exponents step a
   assert.equal(solve('-8/x^3').phase, 'done');
   assert.equal(nextMove(solve('-8x^-3').expr), 'positive');
   assert.match(boardRows(solve('-8x^-3')).find((r) => r.key.endsWith(':numbers')).r, /<sup>−3<\/sup>/);
+});
+
+test('the chain rule, one part at a time', () => {
+  const p = { ...problem('chain', null), name: 'h', t: term(3, 'x', 5), inner: poly([2, 2], [-1, 0]) };
+  const w = newWork(p);
+  assert.equal(exprText(w.expr), '3(2x² − 1)⁵');
+  assert.equal(pickMove(w, 'terms'), false);
+  assert.match(w.msg, /function inside another/);
+  for (const m of MOVES) if (m.id !== 'chain') assert.ok(whyNot(w.expr, m.id), m.id);
+  pickMove(w, 'chain');
+  assert.equal(tapInside(w, 'p'), false);
+  assert.match(w.msg, /part of the outside/);
+  assert.ok(tapInside(w, 'u'));
+  w.vals = { o: '3x^5' };
+  assert.equal(check(w), false);
+  assert.ok(w.slip, 'x for u is only a slip');
+  w.vals.o = 'u^5';
+  assert.equal(check(w), false);
+  assert.match(w.msg, /in front/);
+  w.vals.o = '3u⁵';
+  assert.ok(check(w));
+  w.vals = { O: '15u^5', U0: '4x', U1: '0' };
+  assert.equal(check(w), false);
+  assert.doesNotMatch(w.msg, /\bx\b|ˣ/, 'about u, not x');
+  w.vals.O = '';
+  typeCalc(w, stageOf(w).boxes[0], '15');
+  assert.equal(w.vals.O, '', 'the exponent isn’t given away');
+  typeCalc(w, stageOf(w).boxes[0], '4', 'p');
+  assert.equal(w.vals.O, '15u⁴');
+  assert.equal(calcValue(stageOf(w).boxes[0], w.vals), '15');
+  assert.ok(check(w));
+  assert.equal(place(w, 'u'), false);
+  assert.ok(place(w, 'U') && place(w, 'O'), 'either order');
+  assert.equal(nextMove(w.expr), 'back');
+  solve(w);
+  assert.equal(exprText(w.expr), '60x(2x² − 1)⁴');
+});
+
+test('a function inside another is written the way it is on paper', () => {
+  const text = (t, inner) => exprText(startOf({ type: 'chain', t, inner }));
+  assert.equal(text(term(-4, 'sin'), poly([3, 1])), '−4 sin(3x)');
+  assert.equal(text(term(1, 'exp', 1, 2), poly([1, 2])), '2^(x²)');
+  assert.equal(text(term(5, 'log', 1, 3), poly([1, 2], [1, 0])), '5 log₃(x² + 1)');
+  const end = (t, inner) => exprText(solve(newWork({ ...problem('chain', null), name: 'h', t, inner })).expr);
+  assert.equal(end(term(1, 'ln'), poly([1, 2], [4, 0])), '(2x)/(x² + 4)');
+  assert.equal(end(term(-2, 'log', 1, 3), poly([3, 1], [4, 0])), '(−6)/((3x + 4) ln 3)');
+  assert.equal(end(term(1, 'cos'), poly([3, 2], [5, 1])), '(−6x − 5) sin(3x² + 5x)');
+  assert.equal(end(term(1, 'x', 3), [term(1, 'sin')]), '(3cos x)(sin x)²'.replace('3cos', '3 cos'));
+  assert.equal(end(term(2, 'sec'), poly([5, 1])), '10 sec(5x) tan(5x)');
+  assert.equal(end(term(1, 'exp', 1, 2), poly([4, 1])), '4·2^(4x) ln 2');
+  assert.equal(raise('e^u').text, 'eᵘ');
+  assert.equal(compose(term(1, 'e'), () => ({ text: '3x', html: '3x' })).html, 'e<sup>3x</sup>');
+});
+
+test('the side work follows the same rules in every step', () => {
+  const sets = [['x'], ['x', 'sin', 'cos'], ['x', 'ln', 'log'], ['x', 'e', 'exp']];
+  for (const { id: type } of TYPES) for (const level of ['easy', 'medium', 'hard']) sets.forEach((functions, n) => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const w = newWork(makeProblem({ types: [type], level, functions }, seeded(seed * 613 + n * 17)));
+      solve(w, () => {
+        const g = stageOf(w);
+        if (g?.kind !== 'boxes') return;
+        for (const box of g.boxes) {
+          const has = (part) => box.work?.some((q) => q.part === part) ?? false;
+          const x = (t) => t.fs.find((fc) => fc.f === 'x')?.p;
+          const factors = box.how === '*' ? [box.k, box.term.k] : box.how === 'x' ? [box.a.k, box.b.k] : null;
+          // Numbers that are multiplied get a line unless one is 1, and so do powers of x that are multiplied.
+          if (factors) assert.equal(has('k'), !factors.includes(1), exprText(stepOf(w).from));
+          if (box.how === 'x') assert.equal(has('p'), Boolean(x(box.a) && x(box.b)));
+          // The power rule takes 1 off an exponent where everyone can see it, or turns x⁰ into 1.
+          if (box.how === 'd' && x(box.term)) assert.equal(has('p'), x(box.term) !== 1);
+          for (const { part, want } of box.work ?? []) assert.equal(readNumber(calcValue(box, { [box.id]: typing(box) }, part)), want, `${typing(box)} ${part}`);
+          // Typing only in the margin makes the same box.
+          if (box.work?.some((q) => q.part === 'k') || box.type === 'num') {
+            const by = { vals: {} };
+            for (const { part, want } of box.work ?? []) typeCalc(by, box, String(want), part);
+            if (box.work?.length) assert.equal(judge(box, by.vals[box.id]), null, by.vals[box.id]);
+            if (box.want[0]?.neg) assert.match(by.vals[box.id], /⁻/, 'a negative exponent stays one');
+          }
+        }
+      });
+    }
+  });
+});
+
+test('x⁰ is turned into 1 by the student, and a 0 is slashed before it is dropped', () => {
+  const w = newWork(problem('power', poly([3, 2], [-5, 1], [7, 0])));
+  for (let i = 0; i < 20 && stageOf(w)?.name !== 'ones'; i++) doOne(w);
+  w.vals = { o1: '0' };
+  assert.equal(check(w), false);
+  assert.match(w.msg, /divided by itself/);
+  w.vals = { o1: '1' };
+  assert.ok(check(w));
+  solve(w);
+  const rows = boardRows(w);
+  assert.match(rows.find((r) => r.key === '2:start').r, /v4-slash">0/);
+  assert.match(rows.find((r) => r.key === '2:ones').r, /\(1\)\(1\)/);
+  const q = solve(newWork(problem('quotient', poly([2, 1], [6, 0]), poly([4, 1], [5, 0]))));
+  assert.match(boardRows(q).find((r) => r.key.endsWith(':sums')).r, /v4-slash">0/);
+  assert.doesNotMatch(boardRows(q).find((r) => r.answer).r, /v4-slash/);
 });
