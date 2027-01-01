@@ -7,7 +7,7 @@ import { createColumn } from '../../equation-steps-v4/js/board/column.js';
 import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
 import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
-import { MOVES, calcValue, check, isDone, newWork, noteHint, pickLike, pickMove, pickRule, place, rulesFor, scoreOf, stageOf, startOf, stepOf, turnTo, typeCalc } from './work.js';
+import { MOVES, calcValue, check, isDone, newWork, noteHint, pickLike, pickMove, pickRule, place, rulesFor, scoreOf, stageOf, startOf, stepOf, tapInside, turnTo, typeBox, typeCalc } from './work.js';
 import { FUNCTIONS, LEVELS, TYPES, makeProblem, readChoices, usesFunctions } from './make.js';
 import { raise } from './read.js';
 import { boardRows, exprHtml, isMinus, math, sameRows } from './view.js';
@@ -244,9 +244,32 @@ function focusBox() {
   const on = all.find((s) => s.hasAttribute('aria-invalid')) ?? all.find((s) => !s.value) ?? all[0];
   const to = on ?? (isDone(work) ? $('new') : document.querySelector('.swc-opts:not([hidden]) button:not([hidden])') ?? board.querySelector('[data-pick]'));
   to?.focus({ preventScroll: true });
-  // Once the board has its new size.
-  if (on) requestAnimationFrame(() => requestAnimationFrame(() => { if (document.activeElement === on) showWork(on); }));
+  settle();
 }
+let settling = 0;
+/** Once the board has its new size, and has stopped following the chalk, shows what the student is on. */
+function settle() {
+  cancelAnimationFrame(settling);
+  let [was, still, left] = [-1, 0, 120];
+  const look = () => {
+    const at = $('scroll').scrollTop;
+    still = at === was ? still + 1 : 0;
+    was = at;
+    if (still > 3 || !left--) keepInView(); else settling = requestAnimationFrame(look);
+  };
+  settling = requestAnimationFrame(look);
+}
+for (const type of ['wheel', 'touchmove']) $('scroll').addEventListener(type, () => cancelAnimationFrame(settling), { passive: true });
+/** Keeps what the student is on in view: the box, with the numbers above it that can be tapped, or the line that is filled in by tapping. */
+function keepInView() {
+  const on = document.activeElement?.closest?.('.es-board [data-slot]');
+  const to = on ?? (slots().length ? null : [...board.querySelectorAll('.es-r.sw-live')].at(-1));
+  if (to) showWork(to);
+  const above = on && board.querySelector('[data-give]');
+  if (above) showWork(above);
+}
+// The board jumps to its last line when its size changes, such as when the number pad comes up.
+if (window.ResizeObserver) new ResizeObserver(settle).observe($('scroll'));
 function markWrong() {
   for (const s of slots()) s.toggleAttribute('aria-invalid', work.bad.includes(s.dataset.slot));
 }
@@ -285,7 +308,7 @@ function updateControls() {
   $('hint').hidden = !settings.coach || done;
   $('hint').classList.toggle('v4-glow', tries > 1 && !hinted);
   $('new').classList.toggle('secondary', !done);
-  $('pad').hidden = !settings.pad || !slots().length;
+  $('pad').hidden = !settings.pad || !board.querySelector('input[data-slot]');
   showScore(done);
   $('feedback').hidden = settings.coach || !feedback.text;
   $('feedback').textContent = feedback.text;
@@ -298,7 +321,7 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', stage?.kind === 'boxes' ? 'Chalk: check what you typed' : 'Chalk: pick what comes next');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : { rules: 'Which rule?', boxes: 'Check', build: 'Tap a piece', like: 'Tap like terms' }[stage?.kind] ?? 'Pick a move');
+  beta.think(done ? '' : { rules: 'Which rule?', boxes: 'Check', build: 'Tap a piece', tap: 'Tap the inside', like: 'Tap like terms' }[stage?.kind] ?? 'Pick a move');
 }
 function showScore(done) {
   const score = scoreOf(work);
@@ -372,48 +395,67 @@ $('undo').addEventListener('click', () => {
   hush();
   refresh(false);
 });
+// A number that is tapped goes in the box the student is on, and then it is the next box's turn.
+function giveNumber(text) {
+  const to = padBox?.isConnected && padBox.dataset.slot ? padBox : slots().find((s) => !s.value) ?? slots()[0];
+  if (!to) return;
+  to.value = text;
+  to.dispatchEvent(new Event('input', { bubbles: true }));
+  (slots().find((s) => !s.value) ?? to).focus({ preventScroll: true });
+}
+function pickSign(el, sign = el.value === '+' ? '−' : '+') {
+  const { slot } = el.dataset;
+  work.vals[slot] = sign;
+  work.bad = work.bad.filter((q) => q !== slot);
+  Object.assign(el, { value: sign, textContent: sign });
+  el.removeAttribute('aria-invalid');
+  el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/: [^:]*$/, `: ${sign === '+' ? 'plus' : 'minus'}`));
+}
 board.addEventListener('click', (e) => {
+  const number = e.target.closest('[data-give]');
+  if (number) { giveNumber(number.dataset.give); return; }
+  const sign = e.target.closest('[data-sign]');
+  if (sign) { pickSign(sign); return; }
   const to = e.target.closest('[data-pick]')?.dataset.pick;
   const kind = stageOf(work)?.kind;
   if (to === undefined || !kind) return;
   if (kind === 'rules') { turnTo(work, Number(to)); hush(); refresh(false); return; }
   if (kind === 'like') attempt(() => pickLike(work, Number(to)), 'You tapped a term', true);
+  else if (kind === 'tap') attempt(() => tapInside(work, to), 'You tapped a piece');
   else attempt(() => place(work, to), 'You tapped a piece', true);
   if (stageOf(work)?.kind === kind) board.querySelector(`[data-pick="${to}"]`)?.focus({ preventScroll: true });
 });
 board.addEventListener('input', (e) => {
-  const { slot, calc } = e.target.dataset;
+  const { slot, calc, part } = e.target.dataset;
   const id = slot ?? calc;
   const box = boxOf(id);
   if (!box) return;
-  const other = slot ? board.querySelector(`[data-calc="${id}"]`) : $(`swc-${id}`);
   if (slot) {
     if (box.type === 'expr') {
       // Exponents are raised as they are typed.
       const { text, at } = raise(e.target.value, e.target.selectionStart);
       if (text !== e.target.value) { e.target.value = text; e.target.setSelectionRange(at, at); }
     }
-    work.vals[id] = e.target.value;
-    if (other) other.value = calcValue(box, work.vals);
-  } else {
-    typeCalc(work, box, e.target.value);
-    other.value = work.vals[id];
-  }
+    typeBox(work, box, e.target.value);
+  } else typeCalc(work, box, e.target.value, part);
+  const others = [$(`swc-${id}`), ...board.querySelectorAll(`[data-calc="${id}"]`)].filter((el) => el && el !== e.target);
+  for (const el of others) el.value = el.dataset.calc ? calcValue(box, work.vals, el.dataset.part) : work.vals[id] ?? '';
   // The + in front of a box goes away for a negative.
   board.querySelector(`[data-join="${id}"]`)?.classList.toggle('sw-later', isMinus(work.vals[id]));
   work.bad = work.bad.filter((q) => q !== id);
-  for (const el of [e.target, other]) el?.removeAttribute('aria-invalid');
+  for (const el of [e.target, ...others]) el.removeAttribute('aria-invalid');
 });
 // Marks the box in the step and its work in the margin, while the student is on either one.
 board.addEventListener('focusin', ({ target }) => {
   const id = target.dataset.slot ?? target.dataset.calc;
   for (const el of board.querySelectorAll('.sw-linked')) el.classList.remove('sw-linked');
-  const sheet = id && board.querySelector(`[data-sheet="${id}"]`);
-  if (sheet) for (const el of [sheet, $(`swc-${id}`)]) el?.classList.add('sw-linked');
+  const sheets = id ? [...board.querySelectorAll(`[data-sheet="${id}"]`)] : [];
+  if (sheets.length) for (const el of [...sheets, $(`swc-${id}`)]) el?.classList.add('sw-linked');
 });
 // Enter goes to the next empty box, then checks. From the margin it goes on from the box that its number is for.
 board.addEventListener('keydown', (e) => {
   const id = e.target.dataset.slot ?? e.target.dataset.calc;
+  if (id && 'sign' in e.target.dataset && ['+', '-'].includes(e.key)) { pickSign(e.target, e.key === '+' ? '+' : '−'); return; }
   if (e.key !== 'Enter' || !id) return;
   e.preventDefault();
   nextBox(id);
@@ -441,7 +483,7 @@ const WORDS = { ln: ['ln'], log: ['ln', 'log'], e: ['e'], exp: ['ln'], sin: ['si
 function syncKeys() {
   const box = boxOf(padBox?.dataset.slot);
   const words = ['e', 'ln', 'log', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot'].filter((q) => problem.functions.some((f) => WORDS[f]?.includes(q)));
-  const keys = [...DIGITS, ...(box?.type === 'expr' ? ['x', '^', ...(words.length ? ['/', '(', ')', ...words] : [])] : []), '⌫', '→'];
+  const keys = [...DIGITS, ...(box?.type === 'expr' ? [box.v ?? 'x', '^', ...(words.length ? ['/', '(', ')', ...words] : [])] : []), '⌫', '→'];
   if (pad.dataset.keys === keys.join(' ')) return;
   pad.dataset.keys = keys.join(' ');
   pad.replaceChildren(...keys.map((key) => {
