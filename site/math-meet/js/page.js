@@ -5,7 +5,7 @@
 //   #/topic/team                  every Team Round by category, then /matrices/4
 import { checkAnswer } from './lib/answers.js';
 import {
-  PAPERS, TOPICS, POINTS, paperById, paperName, topicById, roundsOf, roundQuestions, paperQuestions, topicQuestions,
+  MEETS, POINTS, meetPapers, meetTopics, paperById, paperName, topicById, roundsOf, roundQuestions, paperQuestions, topicQuestions,
   teamCategories, pickQuestion,
 } from './lib/library.js';
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
@@ -74,11 +74,18 @@ const grid = (...cards) => el('ul', { class: 'tool-grid mm-grid' }, ...cards);
 const section = (title, about, ...cards) => el('section', { class: 'mm-section' },
   el('h2', {}, title), ...(about ? [el('p', { class: 'mm-section-about' }, about)] : []), grid(...cards));
 
+/** A section with its cards in named groups: [[name, cards]]. */
+const groups = (title, about, list) => el('section', { class: 'mm-section' },
+  el('h2', {}, title), el('p', { class: 'mm-section-about' }, about),
+  ...list.flatMap(([name, cards]) => [el('h3', { class: 'mm-group' }, name), grid(...cards)]));
+
+const topicCard = (topic) => solvedCard(`#/topic/${topic.id}`, topic.name, topic.about, topicQuestions(topic.id));
+
 function homeScreen() {
   return [
     heading('Math Meet Practice'),
     lede('Try questions from real math meets. Pick a meet, or pick a topic.'),
-    section('By meet', 'Work through one meet, round by round.', ...PAPERS.map((p) => {
+    groups('By meet', 'Work through one meet, round by round.', MEETS.map((m) => [`Meet ${m}`, meetPapers(m).map((p) => {
       const meet = meetScore(p, rounds);
       const team = meet.team && meet.team.score !== null;
       let mark = meet.complete ? `✓ Individual: ${meet.score} of ${meet.outOf}`
@@ -86,9 +93,11 @@ function homeScreen() {
       if (team) mark += `, Team: ${meet.team.score} of ${meet.team.outOf}`;
       return card(`#/meet/${p.id}`, paperName(p),
         `${roundsOf(p).length} rounds, ${paperQuestions(p).length} questions`, mark, meet.complete);
-    })),
-    section('By topic', 'Work on one topic, with questions from every meet.', ...TOPICS.map((t) =>
-      solvedCard(`#/topic/${t.id}`, t.name, t.about, topicQuestions(t.id)))),
+    })])),
+    groups('By topic', 'Work on one topic, with questions from every year.', [
+      ...MEETS.map((m) => [`Meet ${m}`, meetTopics(m).map(topicCard)]),
+      ['Every meet', [topicCard(topicById('team'))]],
+    ]),
   ];
 }
 

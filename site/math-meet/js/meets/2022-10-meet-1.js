@@ -1,7 +1,6 @@
 // October 2022, Meet 1. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
-const raw = String.raw;
-const number = (value, extra) => ({ type: 'number', value, ...extra });
+import { raw, number, interval, pair, values } from './helpers.js';
 
 export default {
   id: '2022-10',
@@ -68,7 +67,7 @@ export default {
         {
           points: 5,
           text: raw`Find the value(s) of $x$, so that $|x^2 - 3x - 10| - 5x < 10$.`,
-          answer: { type: 'interval', value: '0 < x < 10' },
+          answer: interval('0 < x < 10'),
           steps: [
             { title: 'Get the absolute value alone', body: raw`$$|x^2 - 3x - 10| < 5x + 10$$` },
             { title: 'Split it into two inequalities', body: raw`$|A| < B$ means $A < B$ and $A > -B$. Both must be true: $$x^2 - 3x - 10 < 5x + 10$$ $$x^2 - 3x - 10 > -5x - 10$$` },
@@ -94,7 +93,7 @@ export default {
         {
           points: 4,
           text: raw`Solve for $x$ and $y$. State your answer as an ordered pair $(x, y)$. $$\begin{aligned} 0.4x + 0.5y &= 0.3 \\ 0.3x - 0.2y &= 0.8 \end{aligned}$$`,
-          answer: { type: 'pair', value: ['2', '-1'] },
+          answer: pair('2', '-1'),
           steps: [
             { title: 'Clear the decimals', body: raw`Multiply both equations by 10: $$\begin{aligned} 4x + 5y &= 3 \\ 3x - 2y &= 8 \end{aligned}$$` },
             { title: 'Eliminate x', body: raw`Multiply the first by $-3$ and the second by 4, then add: $$\begin{aligned} -12x - 15y &= -9 \\ 12x - 8y &= 32 \\ \hline -23y &= 23 \end{aligned}$$ $$y = -1$$` },
@@ -238,7 +237,7 @@ export default {
           points: 4,
           category: 'matrices',
           text: raw`Find the value(s) of $a$, if $$\begin{vmatrix} 3 & a & 1 \\ -5 & 4 & -3 \\ 8 & 7 & a \end{vmatrix} = -8$$`,
-          answer: { type: 'values', values: ['2', '2/5'] },
+          answer: values('2', '2/5'),
           steps: [
             { title: 'Expand along the top row', body: raw`$$3(4a + 21) - a(-5a + 24) + 1(-35 - 32)$$ $$12a + 63 + 5a^2 - 24a - 67$$ $$5a^2 - 12a - 4$$` },
             { title: 'Set it equal to −8', body: raw`$$5a^2 - 12a - 4 = -8$$ $$5a^2 - 12a + 4 = 0$$` },

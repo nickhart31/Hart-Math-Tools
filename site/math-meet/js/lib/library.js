@@ -1,21 +1,38 @@
 // The question library: the papers, their rounds and the topics. No DOM.
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
+import november2021 from '../meets/2021-11-meet-2.js';
+import november2022 from '../meets/2022-11-meet-2.js';
+import november2023 from '../meets/2023-11-meet-2.js';
+import november2024 from '../meets/2024-11-meet-2.js';
+import november2025 from '../meets/2025-11-meet-2.js';
 import october2021 from '../meets/2021-10-meet-1.js';
 import october2022 from '../meets/2022-10-meet-1.js';
 import october2023 from '../meets/2023-10-meet-1.js';
 import october2024 from '../meets/2024-10-meet-1.js';
 import october2025 from '../meets/2025-10-meet-1.js';
 
-/** One paper for each PDF, oldest first. */
-export const PAPERS = [october2021, october2022, october2023, october2024, october2025];
+/** One paper for each PDF, by meet, then oldest first. */
+export const PAPERS = [
+  october2021, october2022, october2023, october2024, october2025,
+  november2021, november2022, november2023, november2024, november2025,
+];
 
-/** The topics, in the order of a paper's rounds. A round uses its topic's id; the Team Round mixes them. */
+/** Meets are numbered by when they come in the school year; each has its own five topics. */
+export const MEETS = [...new Set(PAPERS.map((p) => p.meet))];
+export const meetPapers = (meet) => PAPERS.filter((p) => p.meet === meet);
+
+/** The topics: each meet's five in the order of its rounds, then the Team Round, which mixes them. A round uses its topic's id. */
 export const TOPICS = [
   { id: 'star-operations', name: 'Star Operations', about: 'Arithmetic with made-up operations like x * y' },
   { id: 'inequalities', name: 'Inequalities and Absolute Value', about: 'Solve them, graph them, count solutions' },
   { id: 'matrices', name: 'Matrices, Determinants and Systems', about: 'Determinants, inverses, systems of equations' },
   { id: 'number-theory', name: 'Number Theory', about: 'Factors, multiples and remainders' },
   { id: 'similarity', name: 'Geometric Similarities', about: 'Similar shapes, scale and parallel lines' },
+  { id: 'ratio', name: 'Ratio and Proportion', about: 'Arithmetic with ratios, percents and things that vary together' },
+  { id: 'sequences', name: 'Series and Sequences', about: 'Arithmetic and geometric patterns and their sums' },
+  { id: 'counting', name: 'Counting and the Binomial Theorem', about: 'How many ways, and expanding powers' },
+  { id: 'polynomials', name: 'Polynomials', about: 'Roots, remainders and coefficients' },
+  { id: 'areas', name: 'Areas and Volumes', about: 'Flat shapes and solids' },
   { id: 'team', name: 'Team Round', about: 'Mixed questions for a team to solve together' },
 ];
 
@@ -27,6 +44,9 @@ export const topicById = (id) => TOPICS.find((t) => t.id === id);
 
 /** A paper's rounds; the Team Round is last. */
 export const roundsOf = (paper) => TOPICS.filter((r) => paper.rounds[r.id]);
+
+/** The topics that a meet's papers have, without the Team Round. */
+export const meetTopics = (meet) => TOPICS.filter((t) => t.id !== 'team' && meetPapers(meet).some((p) => p.rounds[t.id]));
 
 /** The rounds that make the meet score: all but the Team Round. */
 export const individualRounds = (paper) => roundsOf(paper).filter((r) => r.id !== 'team');

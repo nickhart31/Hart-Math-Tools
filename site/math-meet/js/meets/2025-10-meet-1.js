@@ -1,9 +1,7 @@
 // October 2025, Meet 1. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
 // For the 4 point similarity question, the answer sheet also accepts 22, the distance from the lamppost.
-const raw = String.raw;
-const number = (value, extra) => ({ type: 'number', value, ...extra });
-const interval = (value) => ({ type: 'interval', value });
+import { raw, number, interval, pair, values } from './helpers.js';
 
 export default {
   id: '2025-10',
@@ -84,7 +82,7 @@ export default {
         {
           points: 3,
           text: raw`Solve the following system. Give your answer in ordered pair $(x, y)$ form. $$\begin{aligned} 2x - 5y &= -33 \\ 3x + 4y &= 8 \end{aligned}$$`,
-          answer: { type: 'pair', value: ['-4', '5'] },
+          answer: pair('-4', '5'),
           steps: [
             { title: 'Eliminate x', body: raw`Multiply the first by $-3$ and the second by 2, then add: $$\begin{aligned} -6x + 15y &= 99 \\ 6x + 8y &= 16 \\ \hline 23y &= 115 \end{aligned}$$ $$y = 5$$` },
             { title: 'Find x', body: raw`$$3x + 20 = 8$$ $$x = -4$$ The ordered pair is $(-4, 5)$.` },
@@ -104,7 +102,7 @@ export default {
         {
           points: 5,
           text: raw`Solve for $x$: $$\begin{vmatrix} x & -2 & 3 \\ 1 & 4 & x \\ -5 & -3 & x \end{vmatrix} = \begin{vmatrix} 13x & 9 \\ -8 & 2 \end{vmatrix}$$`,
-          answer: { type: 'values', values: ['3', '-1'] },
+          answer: values('3', '-1'),
           steps: [
             { title: 'Expand the left side along the top row', body: raw`$$x(4x + 3x) + 2(x + 5x) + 3(-3 + 20)$$ $$7x^2 + 12x + 51$$` },
             { title: 'Find the right side', body: raw`$$13x(2) - 9(-8) = 26x + 72$$` },
@@ -218,7 +216,7 @@ export default {
           points: 4,
           category: 'matrices',
           text: raw`Solve for $x$: $$\begin{vmatrix} 3x & 4 & -2x \\ -2 & x & -4 \\ 1 & 2 & -1 \end{vmatrix} = 63$$`,
-          answer: { type: 'values', values: ['29', '3'] },
+          answer: values('29', '3'),
           steps: [
             { title: 'Expand along the top row', body: raw`$$3x(-x + 8) - 4(2 + 4) - 2x(-4 - x)$$ $$-3x^2 + 24x - 24 + 8x + 2x^2$$ $$-x^2 + 32x - 24$$` },
             { title: 'Set it equal to 63', body: raw`$$-x^2 + 32x - 24 = 63$$ $$x^2 - 32x + 87 = 0$$` },

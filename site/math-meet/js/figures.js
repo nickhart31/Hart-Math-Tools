@@ -406,7 +406,139 @@ function reflectedParallelogram(solved = false) {
   });
 }
 
+function threePieces() {
+  return sketch({
+    scale: 82, pad: 40,
+    alt: 'A rectangle a tall and x wide. One cut goes top to bottom. The part to its right is cut in half across.',
+    points: { TL: [0, 2], TR: [3, 2], BL: [0, 0], BR: [3, 0] },
+    draw: (at) => [
+      `<rect class="mm-shape" x="${at([0, 2])[0]}" y="${at([0, 2])[1]}" width="${3 * 82}" height="${2 * 82}"/>`,
+      line(at([1, 2]), at([1, 0])), line(at([1, 1]), at([3, 1])), measure('a', at([0, 1]), -16, 5), measure('x', at([1.5, 0]), 0, 24)],
+  });
+}
+
+function rectangleTriangle() {
+  return sketch({
+    scale: 32,
+    alt: 'Rectangle ABCD with D at the top left and A at the top right. M is the middle of AB on the right side. N is on CB at the bottom, a third of the way from C. Triangle DMN is drawn.',
+    points: { D: [0, 5.3, -4, -11], A: [9, 5.3, 4, -11], B: [9, 0, 4, 25], C: [0, 0, -4, 25], M: [9, 2.65, 16, 5], N: [3, 0, 0, 25] },
+    draw: (at, to) => to('DA', 'AB', 'BC', 'CD', 'DM', 'MN', 'DN'),
+  });
+}
+
+function dartboard() {
+  const [c, rings] = [120, [92, 62, 30]];
+  return svg(240, 240, 'A square board with three circles around one center. The middle circle scores 10, the ring around it 7, the outer ring 3, and the corners outside the circles 0.', [
+    '<rect class="mm-line" x="10" y="10" width="220" height="220"/>',
+    ...rings.map((r, i) => `<circle class="${i % 2 ? 'mm-paper' : 'mm-shape'}" cx="${c}" cy="${c}" r="${r}"/>`),
+    label('0', [26, 34]), label('3', [c - 77, c + 6]), label('7', [c - 46, c + 6]), label('10', [c, c + 6]),
+  ]);
+}
+
+function prism() {
+  const at = (x, y) => [20 + x, 20 + y];
+  const [A, B, C] = [at(0, 78), at(26, 32), at(92, 112)]; // the near triangle
+  const [D, E, F] = [A, B, C].map(([x, y]) => [x + 190, y - 30]);
+  return svg(320, 175, 'A triangular prism lying on its side. Its length is 8 and its ends are equilateral triangles.', [
+    line(A, B), line(B, C), line(C, A), line(B, E), line(C, F), line(E, F),
+    line(A, D, 'mm-dashed'), line(D, E, 'mm-dashed'), line(D, F, 'mm-dashed'),
+    measure('8', between(C, F, 0.5), 4, 24),
+  ]);
+}
+
+function petals() {
+  const [o, s] = [14, 220];
+  const h = s / 2;
+  // Each petal runs from a corner to the center along two of the half circles.
+  const petal = (x, y) => `<path class="mm-shape" d="M${x} ${y}A${h} ${h} 0 0 1 ${o + h} ${o + h}A${h} ${h} 0 0 1 ${x} ${y}Z"/>`;
+  return svg(s + 2 * o, s + 2 * o, 'A square with a half circle on each side, reaching in to the center. They overlap in four petals, one from each corner to the center.', [
+    `<rect class="mm-line" x="${o}" y="${o}" width="${s}" height="${s}"/>`,
+    petal(o, o), petal(o + s, o), petal(o + s, o + s), petal(o, o + s),
+  ]);
+}
+
+function trapezoidMidline() {
+  return sketch({
+    scale: 26, pad: 42,
+    alt: 'Trapezoid RSWV with the short base RS at the top and VW at the bottom. TU joins the middles of the two legs.',
+    points: { R: [3, 6, -4, -11], S: [7.5, 6, 4, -11], V: [0, 0, -6, 24], W: [10.5, 0, 6, 24], T: [1.5, 3, -16, 5], U: [9, 3, 16, 5] },
+    draw: (at, to) => [...to('RS', 'SW', 'WV', 'VR', 'TU'), measure('2x − 10', between(at('R'), at('S'), 0.5), 0, -11),
+      measure('x + 152', between(at('T'), at('U'), 0.5), 0, -8), measure('6x + 20', between(at('V'), at('W'), 0.5), 0, 24)],
+  });
+}
+
+function rectangleBesideTriangle() {
+  return sketch({
+    scale: 3.7, pad: 36,
+    alt: 'A rectangle with a right triangle standing against its right side. Together they are 60 cm wide. The triangle is 18 cm wide with a hypotenuse of 82 cm, and it is taller than the rectangle by x.',
+    points: { A: [0, 0], B: [60, 0], C: [42, 80], D: [0, 54], E: [42, 54], F: [42, 0], G: [0, -12] },
+    draw: (at, to) => [...to('AB', 'FC', 'CB', 'AD', 'DE'), square(at('F'), at('C'), at('B')),
+      measure('x', between(at('E'), at('C'), 0.5), -13, 5), measure('82 cm', between(at('C'), at('B'), 0.45), 36, 0),
+      measure('18 cm', between(at('F'), at('B'), 0.5), 0, 21), line(at([0, -9]), at([60, -9]), 'mm-thin'),
+      line(at([0, -7]), at([0, -11]), 'mm-thin'), line(at([60, -7]), at([60, -11]), 'mm-thin'), measure('60 cm', at([30, -9]), 0, 21)],
+  });
+}
+
+function twoCones() {
+  const [s, r, near] = [12, 6.72, 1.96]; // the circle is 7²/25 from the near tip
+  const at = (x, y) => [20 + x * s, 105 - y * s];
+  const [L, R, top, low, mid] = [at(0, 0), at(25, 0), at(near, r), at(near, -r), at(near, 0)];
+  return svg(340, 210, 'Two cones on their sides that share a circular base, with tips 25 apart. The radius r goes from the middle of the circle to its edge. The sides of the triangle are 7 and 24.', [
+    `<ellipse class="mm-shape" cx="${f(mid[0])}" cy="${mid[1]}" rx="13" ry="${f(r * s)}"/>`,
+    line(L, top), line(L, low), line(R, top), line(R, low), line(L, R, 'mm-dashed'), line(mid, top, 'mm-dashed'),
+    measure('25', between(mid, R, 0.45), 0, 20), measure('r', between(mid, top, 0.45), 21, 5), measure('7', between(L, top, 0.5), -10, 0), measure('24', between(top, R, 0.5), 8, -9),
+  ]);
+}
+
+function nestedRightTriangles() {
+  const long = Math.sqrt(1000);
+  const b = long - 56 / 3;
+  // E is the foot of the perpendicular from B to DC: EC is BC times cos C.
+  const ec = ((56 / 3) * long) / 35;
+  return sketch({
+    scale: 11,
+    alt: 'Right triangle DAC with the right angle at A and D above it. B is on AC and E is on DC. BE meets DC at a right angle.',
+    points: { A: [0, 0, -4, 25], D: [0, 15, -4, -11], C: [long, 0, 6, 25], B: [b, 0, 0, 25], E: [long - ec * (long / 35), ec * (15 / 35), 8, -10] },
+    draw: (at, to) => [...to('AD', 'DC', 'AC', 'BE'), square(at('A'), at('D'), at('C')), square(at('E'), at('B'), at('D'), 9),
+      measure('15', between(at('A'), at('D'), 0.5), -15, 5), measure('8', between(at('B'), at('E'), 0.5), -11, 2)],
+  });
+}
+
+function squarePattern() {
+  const s = 24;
+  let x = 10;
+  const parts = [];
+  for (const n of [1, 2, 3, 4]) {
+    for (let row = 0; row < n; row += 1) for (let col = 0; col < n; col += 1) {
+      const shaded = Math.max(row, col) % 2;
+      parts.push(`<rect class="${shaded ? 'mm-fill' : 'mm-line'}" x="${x + col * s}" y="${10 + row * s}" width="${s}" height="${s}"/>`);
+    }
+    x += n * s + 26;
+  }
+  return svg(x - 16, 4 * s + 20, 'Four square grids, 1 by 1 up to 4 by 4. The first square is unshaded. Each grid adds an L-shaped border on the right and bottom: shaded, then unshaded, then shaded.', parts);
+}
+
+function target() {
+  const s = 20;
+  const sides = [12.3, 10.6, 8.9, 7.2, 5.5, 3.8, 2.1];
+  return svg(270, 270, 'Seven squares around one center. The regions between them are white and blue by turns, starting with white in the middle. The third white region is marked 3rd.', [
+    ...sides.map((side, i) => `<rect class="${i % 2 ? 'mm-fill' : 'mm-paper'}" x="${f(135 - (side * s) / 2)}" y="${f(135 - (side * s) / 2)}" width="${f(side * s)}" height="${f(side * s)}"/>`),
+    label('1st', [135, 141]), label('2nd', [135, 135 - 4.65 * s / 2 + 6]), label('3rd', [135, 135 - 8.05 * s / 2 + 6]),
+  ]);
+}
+
 export const FIGURES = {
+  'three-pieces': () => threePieces(),
+  'rectangle-triangle': () => rectangleTriangle(),
+  dartboard: () => dartboard(),
+  prism: () => prism(),
+  petals: () => petals(),
+  'trapezoid-midline': () => trapezoidMidline(),
+  'rectangle-beside-triangle': () => rectangleBesideTriangle(),
+  'two-cones': () => twoCones(),
+  'nested-right-triangles': () => nestedRightTriangles(),
+  'square-pattern': () => squarePattern(),
+  target: () => target(),
   'similar-pair': () => similarPair(),
   'isosceles-chain': () => isoscelesChain(),
   'marked-trapezoid': () => markedTrapezoid(),
