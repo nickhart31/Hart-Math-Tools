@@ -127,12 +127,7 @@
           <button type="button" class="es-drawer-close" data-close aria-label="Close the settings">×</button>
         </div>
         <div class="v4-panel-body">
-          <!-- The short videos of how this works. Each button has its video in data-demo, from demos/. -->
-          <section class="sw-demos" aria-labelledby="demos-title">
-            <h3 id="demos-title">Videos</h3>
-            <button type="button" class="secondary sw-demo" data-demo="solve" aria-haspopup="dialog"><span class="sw-play" aria-hidden="true"></span><span><b>Watch how it works</b><small>Solve an equation from start to finish. 1 minute, no sound.</small></span></button>
-            <button type="button" class="secondary sw-demo" data-demo="ad" aria-haspopup="dialog"><span class="sw-play" aria-hidden="true"></span><span><b>Meet Showing Work v2</b><small>What it does and who it is for. 30 seconds, no sound.</small></span></button>
-          </section>
+          <button type="button" class="secondary sw-demo sw-demos-open" id="demos-open" aria-haspopup="dialog"><span class="sw-play" aria-hidden="true"></span><span><b>Watch the videos</b><small>See how it works, start to finish.</small></span></button>
           <div class="es-form" id="kind-options"></div>
           <div class="es-form" id="equation-options"></div>
           <label class="es-switch">
@@ -163,10 +158,15 @@
     <dialog class="sw-player" id="demo" aria-labelledby="demo-title">
       <div class="sw-player-head">
         <h2 id="demo-title">Watch how it works</h2>
-        <button type="button" class="es-drawer-close" data-close aria-label="Close the demo">×</button>
+        <button type="button" class="es-drawer-close" data-close aria-label="Close the videos">×</button>
       </div>
       <video id="demo-video" controls playsinline muted preload="none"></video>
-      <p id="demo-error" role="alert" hidden>The video couldn't be played. Check your connection, then close this and try again.</p>
+      <!-- Each button plays demos/<data-demo>.mp4. The first one plays when this opens. -->
+      <div class="sw-list" id="demo-list" role="group" aria-label="Videos">
+        <button type="button" class="sw-demo" data-demo="solve"><b>Watch how it works</b><small>One equation, start to finish. 1 minute.</small></button>
+        <button type="button" class="sw-demo" data-demo="ad"><b>Meet Showing Work v2</b><small>What it does and who it is for. 30 seconds.</small></button>
+      </div>
+      <p id="demo-error" role="alert" hidden>The video couldn't be played. Check your connection, then pick it again.</p>
     </dialog>
     <dialog class="es-drawer v4-panel" id="rules" aria-labelledby="rules-title">
       <div class="es-transcript">
