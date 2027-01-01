@@ -31,6 +31,7 @@ site/                 everything that gets published
   showing-work-v2/    Showing Work on the v4 chalkboard (see below)
   factoring/          Factoring, quadratics the student factors step by step (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
+  show-work-calculus/ Show Work Calculus, derivatives the student works out step by step (see below)
   word-flash-cards/   Word Flash Cards, the student's own vocabulary deck (see below)
   math-meet/          Math Meet Practice, questions from past meets (see below)
   characters/         Meet the Helpers, a test stage for the helper characters (see below)
@@ -696,6 +697,38 @@ calculus-steps/
 - The board starts with what is asked: "Find the derivative of f(x)." (or h(x)), "Find the
   integral of f(x)." or "Find the integral of f(x) from 2 to 4."
 - Settings are saved in localStorage (`cs-settings`), apart from Equation Steps'.
+
+## Show Work Calculus
+
+`site/show-work-calculus/` has the student find a derivative on the v4 chalkboard. They pick each move, do it, and every
+part is checked. It is laid out like Showing Work v2, with the problems from Calculus Steps.
+
+```
+show-work-calculus/
+  index.html          the solving screen
+  css/app.css         the lines, the boxes that grow, and the buttons for the moves
+  js/work.js          no DOM, unit tested: the moves, their stages, the checks and what they say, and the score
+  js/read.js          no DOM, unit tested: reads what is typed, such as 12x^3, 5cos x or 1/(x ln 2)
+  js/make.js          no DOM, unit tested: the kinds of problem and their settings
+  js/view.js          no DOM, unit tested: turns the work into rows for the board
+  js/coach.js         no DOM, unit tested: headings, prompts, step notes and Delta's hints
+  js/rules.js         the Derivative rules panel
+  js/page.js          connects the settings, buttons, boxes and board
+```
+
+- **Moves:** differentiate each term, product rule, quotient rule, rewrite with negative exponents, multiply out, multiply the
+  numbers, distribute the minus sign, combine like terms, write with positive exponents. A move that can't be done says why.
+  Any move that can be done is allowed, so a product of polynomials can be multiplied out first.
+- **Inside a move:** pick the rule for each term, type each derivative, tap f, f′, g and g′ into the product or quotient rule,
+  or tap like terms. **Show your work** in the margin has the arithmetic, and filling in either side fills in the other.
+- An equal answer in another form is accepted, or asked to be tidied when it isn't finished. That doesn't cost a point.
+- **Score:** Calculus (moves, rules and derivatives) and Algebra (the rest). A part earns its point when it is right the
+  first time without a hint. Undo and Start over don't give a point back.
+- The last step checks the answer against the slope of the original function over a tiny step.
+- **Shared code:** the board, Delta, Beta and the tray come from `equation-steps-v4/js/board/`, the boxes and number pad use
+  the styles in `showing-work-v2/css/app.css`, and the problems and algebra come from `derivatives.js` and `functions.js` in
+  `calculus-steps/js/`. Test this page after changing any of them.
+- Settings are saved in localStorage (`swc-settings`).
 
 ## Prime factorization game
 

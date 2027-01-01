@@ -350,8 +350,8 @@ const FN_MAKERS = {
 /**
  * Makes a derivative problem of a type (power, basic, product or quotient) and level, never the
  * same text as `avoid`. `functions` are the kinds of function to use (ids from FUNCTION_TYPES;
- * 'x' is powers of x). Returns { type, level, text, steps, kind: 'derivative', value(x),
- * derivative(x) }, where derivative(x) is the value of the boxed answer.
+ * 'x' is powers of x). Returns { type, level, text, f, g, steps, kind: 'derivative', value(x),
+ * derivative(x) }, where f and g are its pieces as terms (g is null unless there are two), and derivative(x) is the value of the boxed answer.
  */
 export function makeDerivative(type = 'power', level = 'easy', rng = Math.random, avoid = '', functions = ['x']) {
   if (!MAKERS[type] && !FN_MAKERS[type]) type = 'power';
@@ -364,9 +364,10 @@ export function makeDerivative(type = 'power', level = 'easy', rng = Math.random
     if (type === 'power') {
       const f = combine(MAKERS.power[level](rng));
       if (f.length < 2) continue;
-      made = { steps: powerSteps(f), value: (x) => evaluate(f, x), derivative: (x) => evaluate(derive(f), x) };
+      made = { f: fromPoly(f), g: null, steps: powerSteps(f), value: (x) => evaluate(f, x), derivative: (x) => evaluate(derive(f), x) };
     } else if (type === 'basic') {
-      made = basicSteps(FN_MAKERS.basic(rng, level, kinds)[0]);
+      const [f] = FN_MAKERS.basic(rng, level, kinds);
+      made = { f, g: null, ...basicSteps(f) };
     } else {
       let f;
       let g;
@@ -379,12 +380,12 @@ export function makeDerivative(type = 'power', level = 'easy', rng = Math.random
       } else {
         [f, g] = FN_MAKERS[type](rng, level, kinds).map(combineTerms);
       }
-      made = type === 'product' ? productSteps(f, g) : quotientSteps(f, g);
+      made = { f, g, ...(type === 'product' ? productSteps(f, g) : quotientSteps(f, g)) };
     }
     const { steps } = made;
     const text = `${steps[0].left.text} = ${steps[0].right.text}`;
     if (text === avoid) continue;
-    return { type, level, text, steps, kind: 'derivative', value: made.value, derivative: made.derivative };
+    return { type, level, text, f: made.f, g: made.g, steps, kind: 'derivative', value: made.value, derivative: made.derivative };
   }
   throw new Error('Could not make a derivative');
 }

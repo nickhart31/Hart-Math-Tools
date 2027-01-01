@@ -27,6 +27,8 @@ Dawnward and Cross My Math. Those two live in `apps/` and the deploy builds them
   - Showing Work v2 uses the rules in `site/showing-work/js/work.js`, and the board, steps and settings
     from `site/equation-steps-v4/`.
   - Factoring uses the v4 board too, and styles from `site/showing-work-v2/css/app.css`.
+  - Show Work Calculus uses the v4 board, styles from `site/showing-work-v2/css/app.css`, and `functions.js` and
+    `derivatives.js` from `site/calculus-steps/js/`.
   - Many applets use the helpers and sounds in `site/characters/js/`. Search for `characters/js`.
   - Dawnward uses Fact Fluency's files.
   - Math Meet Practice uses KaTeX from `site/calculus-flash-cards/vendor/`.

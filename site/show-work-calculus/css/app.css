@@ -1,0 +1,57 @@
+/* Show Work Calculus: what it adds to the v4 board and to the boxes and number pad of Showing Work v2. */
+
+/* The lines start at the left and wrap between terms, so a long derivative never runs off the board. */
+.swc-app .es-board:not(.es-zoom-board) { grid-template-columns: max-content max-content minmax(0, 1fr) minmax(12.5rem, 28%); }
+.swc-app .es-board > .es-r { white-space: normal; min-width: 0; line-height: 1.5; }
+.swc-app .es-board .es-r .es-expr { max-width: 100%; }
+.swc-app .es-board .sw-slot { vertical-align: middle; }
+.swc-problem { white-space: nowrap; }
+.es-strip-tall .swc-problem { white-space: normal; }
+.swc-words { grid-column: 1 / 4; padding: 0.15rem 0.35rem; font-size: 0.85em; }
+
+.swc-app .es-prime { margin: 0 0.03em 0 0.08em; }
+.swc-app .es-prime.swc-clear { margin-left: 0.28em; } /* clear of the top of a handwritten f */
+
+/* The boxes: for a number, and for a whole term, which grows with what is typed. */
+.swc-app .sw-box.swc-n { --box: 2.2em; }
+.swc-app .sw-box.swc-wide { --box: 4.6em; }
+@supports (field-sizing: content) { .swc-app .sw-box.swc-wide { width: auto; min-width: var(--box); max-width: 12em; field-sizing: content; padding-inline: 0.3em; } }
+.swc-app .sw-set { min-width: 0; min-height: 0; padding: 0; border: none; } /* a finished line closes up */
+.swc-up { display: inline-block; vertical-align: 0.55em; margin-left: 0.1em; line-height: 1; }
+.swc-up .sw-box { font-size: 0.7em; }
+.swc-next { border-color: var(--es-note); background: rgba(246, 228, 154, 0.2); }
+.swc-app .sw-spot { display: inline-block; vertical-align: middle; }
+
+/* A term with the rule it uses under it. */
+.swc-tagged { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; line-height: 1.35; margin: 0 0.15em; }
+.swc-tagged > small { font-size: max(0.5em, 0.8rem); line-height: 1.3; color: var(--es-note); }
+.swc-tagged .v4-c { padding: 0 0.1em; }
+.swc-roomy .sw-part { margin: 0 0.1em; }
+.swc-of-m { --own: var(--v4-m); }
+.sw-box.swc-of-m:not([aria-invalid]) { border-color: var(--own); }
+.swc-app .sw-box:is(.sw-of-x, .sw-of-n, .swc-of-m) { color: var(--own); }
+.swc-app .sw-sheet + .sw-sheet { margin-top: 0.25em; padding-top: 0; border-top: none; }
+.swc-app .sw-mrow.sw-sheet { white-space: normal; }
+
+/* The moves. */
+.swc-app .swc-opts { grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 0.4rem; margin: 0; }
+.swc-app .swc-opts .v4-opt { grid-column: auto; margin: 0; }
+.swc-app .v4-opts[hidden], .swc-app .v4-opt[hidden] { display: none; }
+.swc-app .swc-opts .v4-key { width: auto; min-width: 1.7rem; box-sizing: border-box; padding: 0 0.4rem; border-radius: 999px; white-space: nowrap; font-size: 0.9rem; }
+.swc-app .es-chip small { color: var(--muted); font-size: 0.88rem; font-weight: 400; white-space: nowrap; }
+.swc-app .es-options[hidden] { display: none; }
+
+.swc-rules { list-style: none; padding: 0 !important; }
+.swc-rules li { margin-bottom: 0.45rem; }
+.swc-rules b { font-size: 1.1rem; font-weight: 600; }
+.swc-rules b + span { display: block; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .swc-app .es-board:not(.es-zoom-board) { grid-template-columns: max-content max-content minmax(0, 1fr); }
+  .swc-app .es-scroll { padding-bottom: 1.9rem; } /* the boxes stay clear of the Notes tab */
+  .swc-words { grid-column: 1 / -1; }
+  .swc-app .sw-margin > div { margin-left: 0.35rem; }
+  .swc-up .sw-box { font-size: 16px; }
+  .swc-app .swc-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; }
+  .swc-app .swc-opts .v4-key { min-width: 1.35rem; padding: 0 0.3rem; font-size: 0.75rem; }
+}
