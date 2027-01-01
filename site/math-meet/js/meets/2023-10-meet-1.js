@@ -2,10 +2,7 @@
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
 // Two places differ from the PDF: the 5 point inequality includes its left end (the answer sheet leaves
 // it out), and Team question 7 asks for 4C where the PDF prints 4D, as its own solution does.
-const raw = String.raw;
-const number = (value, extra) => ({ type: 'number', value, ...extra });
-const interval = (value) => ({ type: 'interval', value });
-const expression = (value, extra) => ({ type: 'expression', value, ...extra });
+import { raw, number, expression, interval, pair } from './helpers.js';
 
 export default {
   id: '2023-10',
@@ -88,7 +85,7 @@ export default {
         {
           points: 3,
           text: raw`Find the ordered pair $(x, y)$ such that $3x + 4y = 3$ and $5x + 8y = 1$.`,
-          answer: { type: 'pair', value: ['5', '-3'] },
+          answer: pair('5', '-3'),
           steps: [
             { title: 'Eliminate y', body: raw`Multiply the first equation by $-2$, then add: $$\begin{aligned} -6x - 8y &= -6 \\ 5x + 8y &= 1 \\ \hline -x &= -5 \end{aligned}$$ $$x = 5$$` },
             { title: 'Find y', body: raw`$$3(5) + 4y = 3$$ $$4y = -12$$ $$y = -3$$ The ordered pair is $(5, -3)$.` },

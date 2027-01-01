@@ -81,13 +81,13 @@ const terminates = ({ d }) => {
   return d === 1n;
 };
 
-/** Two numbers: (2, -1), "2, -1" or "x = 2, y = -1" in either order. Null when it isn't that. */
+/** Two numbers: (2, -1), "2, -1" or "x = 2, y = -1" in either order, with any letters. Null when it isn't that. */
 function parsePair(text) {
   let s = tidy(text).toLowerCase().replace(/^\((.*)\)$/, '$1');
-  const named = /^([xy]) ?= ?([^,;=]+?) ?(?:,|;| and | (?=[xy])) ?([xy]) ?= ?([^,;=]+)$/.exec(s);
+  const named = /^([a-z]) ?= ?([^,;=]+?) ?(?:,|;| and | (?=[a-z] ?=)) ?([a-z]) ?= ?([^,;=]+)$/.exec(s);
   if (named) {
     if (named[1] === named[3]) return null;
-    s = named[1] === 'x' ? `${named[2]},${named[4]}` : `${named[4]},${named[2]}`;
+    s = named[1] < named[3] ? `${named[2]},${named[4]}` : `${named[4]},${named[2]}`;
   }
   const parts = s.split(',');
   const values = parts.map((part) => parseNumber(part));
@@ -222,7 +222,7 @@ function checkSet(typed, exact) {
  * Reads an expression: 36√5, 8sqrt(10) + 30, 125(2 + √35)π/648, b^2 - b^3 + ab^2. Two things side by side
  * are multiplied, and √ covers the one number, letter or parenthesis after it. Returns null, or
  * { at(values), letters, roots, brackets }: its value for some letters, the letters in it, and for the
- * simplest form checks, every number under a root and whether it has parentheses around a sum.
+ * form checks, its tokens, every number under a root and whether it has parentheses around a sum.
  */
 export function parseExpression(text) {
   const s = tidy(text).toLowerCase().replace(/^[a-z][a-z+ ]*=/, '').replace(/sqrt|square root of/g, '√')
@@ -297,7 +297,7 @@ export function parseExpression(text) {
   }
   try {
     const at = sum();
-    return i === tokens.length ? { at, letters, roots, brackets, decimals: tokens.some((t) => t.includes('.')) } : null;
+    return i === tokens.length ? { at, letters, roots, brackets, tokens, decimals: tokens.some((t) => t.includes('.')) } : null;
   } catch (error) {
     if (error instanceof SyntaxError) return null;
     throw error;
@@ -310,7 +310,18 @@ const squareFree = (text) => {
   for (let k = 2; k * k <= n; k += 1) if (n % (k * k) === 0) return false;
   return true;
 };
+/** Whether the whole expression is a product of two or more parentheses with letters in them. */
+function isFactored({ tokens }) {
+  let depth = 0;
+  let groups = 0;
+  for (const t of tokens) {
+    if (t === '(') { depth += 1; if (depth === 1) groups += 1; } else if (t === ')') depth -= 1;
+    else if (!depth && '+-'.includes(t)) return false;
+  }
+  return groups > 1 && !tokens.join('').includes('(1)');
+}
 const FORMS = {
+  factored: isFactored,
   simplest: (typed) => typed.roots.every(squareFree),
   expanded: (typed) => !typed.brackets,
 };
@@ -345,10 +356,21 @@ function checkExpression(answer, text) {
   return !answer.form || FORMS[answer.form](typed) ? 'right' : 'form';
 }
 
-/** A list of values: "2 or 2/5", "a = 2, a = 2/5", "2 and 2/5". Null when it isn't one. */
+/** A list of values: "2 or 2/5", "a = 2, a = 2/5", "2 and 2/5", "±3". Null when it isn't one. */
 function parseValues(text) {
-  const values = tidy(text).toLowerCase().split(/,| or | and |;/).map((part) => parseNumber(part.trim()));
+  const values = tidy(text).toLowerCase().replace(/(?:±|\+\/-|\+-) ?([^,;]+?)(?=$| or | and |,|;)/g, '$1, -$1').split(/,| or | and |;/).map((part) => parseNumber(part.trim()));
   return values.every(Boolean) ? values.map((v) => v.value) : null;
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** A month and day, "Dec 17", "December 17th" or 12/17, as 12/17. Null when it isn't one. */
+function parseDate(text) {
+  const s = tidy(text).toLowerCase().replace(/[.,]/g, '').replace(/ ?\/? ?\b(19|20)\d\d$/, '');
+  const numbers = /^(\d{1,2})\/(\d{1,2})$/.exec(s);
+  if (numbers) return `${Number(numbers[1])}/${Number(numbers[2])}`;
+  const words = /^([a-z]{3,}) (\d{1,2})(?:st|nd|rd|th)?$/.exec(s);
+  const month = words ? MONTHS.indexOf(words[1].slice(0, 3)) + 1 : 0;
+  return month ? `${month}/${Number(words[2])}` : null;
 }
 
 /**
@@ -373,10 +395,12 @@ function checkNumber(typed, exact) {
  * Checks a typed answer against a problem's `answer`:
  *   { type: 'number', value: '-11/5', units: ['grams'], also: ['3'] } (`also`: other answers that count),
  *   { type: 'letter', value: 'W' }, { type: 'pair', value: ['2', '-1'] } for (2, -1),
- *   { type: 'values', values: ['2', '2/5'] } for 2 or 2/5,
+ *   { type: 'values', values: ['2', '2/5'] } for 2 or 2/5 (with `some`, one of them is enough),
+ *   { type: 'ratio', value: '2:5' } for 2:5, 2 to 5 or 2/5, { type: 'date', value: 'December 17' },
  *   { type: 'interval', value: 'x < 1 or 3 ≤ x < 10' }, or
  *   { type: 'expression', value: '8√10 + 30' } for roots, π and letters. With form 'simplest' its roots must
- *   be simplified, and with form 'expanded' it can't have parentheses.
+ *   be simplified, with 'expanded' it can't have parentheses, and with 'factored' it is a product of parentheses.
+ * Any answer can have `show`, the way to write it for a student.
  * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much), 'form' (equal, but not in
  * the form asked for), 'partial' (some of the values, nothing wrong) or 'wrong'.
  */
@@ -397,13 +421,25 @@ export function checkAnswer(answer, text) {
     if (!typed) return 'unreadable';
     const exact = answer.values.map((v) => parseNumber(v).value);
     if (!typed.every((t) => exact.some((e) => same(t, e)))) return 'wrong';
-    return exact.every((e) => typed.some((t) => same(t, e))) ? 'right' : 'partial';
+    return answer.some || exact.every((e) => typed.some((t) => same(t, e))) ? 'right' : 'partial';
+  }
+  if (answer.type === 'ratio') {
+    const typed = parseNumber(tidy(text).toLowerCase().replace(/ ?(?::| to ) ?/, '/'));
+    if (!typed) return 'unreadable';
+    return checkNumber(typed, parseNumber(answer.value.replace(':', '/')).value);
+  }
+  if (answer.type === 'date') {
+    const typed = parseDate(text);
+    return typed ? (typed === parseDate(answer.value) ? 'right' : 'wrong') : 'unreadable';
   }
   if (answer.type === 'interval') {
     const typed = parseSet(text);
     return typed ? checkSet(typed, parseSet(answer.value)) : 'unreadable';
   }
-  if (answer.type === 'expression') return checkExpression(answer, text);
+  if (answer.type === 'expression') {
+    const results = [answer.value, ...(answer.also || [])].map((value) => checkExpression({ ...answer, value }, text));
+    return ['right', 'form', 'close', 'wrong'].find((result) => results.includes(result)) ?? 'unreadable';
+  }
   const typed = parseNumber(text, answer.units);
   if (!typed) return 'unreadable';
   const results = [answer.value, ...(answer.also || [])].map((v) => checkNumber(typed, parseNumber(v).value));
@@ -411,7 +447,7 @@ export function checkAnswer(answer, text) {
 }
 
 /** The right answer, written out for a student. */
-export function answerText({ type, value, values }) {
-  const text = { pair: () => `(${value.join(', ')})`, values: () => values.join(' or ') }[type]?.() ?? value;
+export function answerText({ type, value, values, show }) {
+  const text = show ?? { pair: () => `(${value.join(', ')})`, values: () => values.join(' or ') }[type]?.() ?? value;
   return text.replace(/-/g, '−');
 }

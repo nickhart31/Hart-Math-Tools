@@ -1,10 +1,7 @@
 // October 2024, Meet 1. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
 // Team question 4 says that the segments are evenly spaced, which the PDF only shows with tick marks.
-const raw = String.raw;
-const number = (value, extra) => ({ type: 'number', value, ...extra });
-const interval = (value) => ({ type: 'interval', value });
-const expression = (value, extra) => ({ type: 'expression', value, ...extra });
+import { raw, number, expression, interval } from './helpers.js';
 
 export default {
   id: '2024-10',

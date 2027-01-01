@@ -1,8 +1,7 @@
 // October 2021, Meet 1. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
 // The paper's answer sheet says 342 for Team question 5, but its own solution (and the math) says 252.
-const raw = String.raw;
-const number = (value, extra) => ({ type: 'number', value, ...extra });
+import { raw, number } from './helpers.js';
 
 export default {
   id: '2021-10',

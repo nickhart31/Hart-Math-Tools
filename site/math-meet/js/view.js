@@ -59,6 +59,8 @@ export const answerInput = (id) => el('input', {
 export const HELP = {
   number: 'You can type a whole number, a decimal like 3.5, or a fraction like 7/2 or 3 1/2.',
   letter: 'Type one letter.',
+  ratio: 'Type it like 3:4, 3 to 4 or 3/4.',
+  date: 'Type a month and a day, like Mar 5.',
   pair: 'Type an ordered pair like (3, 5).',
   values: 'If there is more than one value, type them all, like 3 or 7/2.',
   interval: 'Type it like x < 3 or 5 < x < 7. For ≤, type <=. For ≠, type !=.',
