@@ -68,7 +68,7 @@ function stageHints(w, stage) {
     case 'like': {
       const g = stage.groups.find((q, n) => !stage.found.includes(n));
       return ['Like terms have the same letters, and numbers with no letter are like each other. They have to be on the same side of the = sign.',
-        `On the ${sideName(g.s)} side, tap ${list(g.idx.map((i) => termText(line[g.s][i])))}. Then press Next.`];
+        `On the ${sideName(g.s)} side, tap ${list(g.idx.map((i) => termText(line[g.s][i])))}.`];
     }
     case 'spread': {
       const id = Object.keys(stage.wants).find((q) => !String(stage.vals[q] ?? '').trim()) ?? Object.keys(stage.wants)[0];
@@ -126,7 +126,7 @@ function sumHints(w) {
   if (!w.tap) {
     const best = bestTerm(w);
     return best ? [`What is keeping ${w.v} from being by itself on one side? Tap that term.`, `Tap ${termText(best.t)} on the ${sideName(best.s)} side.`]
-      : ['Is there a term you could turn into 0?', 'Press Different move, and see what else you could do.'];
+      : ['Is there a term you could turn into 0?', 'Press Undo, and see what else you could do.'];
   }
   const t = termAt(w, w.tap);
   const by = amountFor(w);
@@ -137,7 +137,21 @@ function sumHints(w) {
   return ['An equation stays balanced when you do the same thing to both sides.', `Type ${termText(by)} ${box?.t ? `under ${termText(box.t)}` : 'at the end'} on the ${sideName(other)} side.`];
 }
 
-/** Two hints for what the student is doing now: one that points the way, then one that says what to do. */
+// The hint in the middle: how to start, without the answer. a and b are what is added, multiplied or divided, and how says which.
+function startHint(a, b, how) {
+  const [p, q] = [a, b].map((t) => termText(size(t)));
+  const same = (a.v.p < 0) === (b.v.p < 0);
+  if (isZero(a) || isZero(b)) return how === '*' ? 'What is anything times 0?' : how === '/' ? 'What is 0 divided by anything?' : 'Adding 0 changes nothing.';
+  if (how === '*' || how === '/') {
+    const sign = `${same ? 'The signs are the same, so the answer is positive.' : 'One is negative and one is positive, so the answer is negative.'}`;
+    if (how === '*') return `${sign} Now multiply ${p} by ${q}.`;
+    const [n, d] = [Math.abs(a.v.p), Math.abs(b.v.p)];
+    return `${sign} ${a.v.q === 1 && b.v.q === 1 && n % d && gcd(n, d) > 1 ? `Now look for a number that goes into both ${n} and ${d}.` : `Now divide ${p} by ${q}.`}`;
+  }
+  return same ? `They have the same sign, so add ${p} and ${q}. Keep the sign.` : `They have different signs, so find how far apart ${p} and ${q} are. Keep the sign of the one further from 0.`;
+}
+
+/** Hints for what the student is doing now: one that points the way, one with how to start when there is something to work out, and then one that says what to do. */
 export function hintsFor(w) {
   const line = current(w);
   const st = { L: line.L, R: line.R };
@@ -158,7 +172,7 @@ export function hintsFor(w) {
     if (w.move === '+' || w.move === '-') return sumHints(w);
     const st = solvedState({ L: line.L, R: line.R }, w.v) ? null : nextMove({ L: line.L, R: line.R }, w.v, 'clear');
     const move = st && ['div', 'clear'].includes(st.id) ? makeStep({ L: line.L, R: line.R }, w.v, st) : null;
-    if (!move) return [`Multiplying or dividing works best when ${w.v} is by itself on one side with a number.`, 'Press Different move, and see what else you could do first.'];
+    if (!move) return [`Multiplying or dividing works best when ${w.v} is by itself on one side with a number.`, 'Press Undo, and see what else you could do first.'];
     // Multiplying or dividing by −1 both turn −x into x.
     const other = st.id === 'div' ? '/' : '*';
     const minusOne = SIDES.some((s) => line[s].some((t) => t.k === w.v && t.v.p === -1 && t.v.q === 1));
@@ -192,7 +206,7 @@ export function hintsFor(w) {
           `Use ${n} for the bottoms: ${list(terms.map((t) => `${termText(size({ k: 'n', v: t.v }))} is ${Math.abs(t.v.p) * (n / t.v.q)}/${n}`))}.`];
       }
       const made = (q) => termText(makes(sheet, q));
-      if (now.a && now.b) return [`Look at ${sumText(sheet, now.a, now.b)} under Show your work. Do they have the same sign, or different signs?`, `${sumText(sheet, now.a, now.b)} is ${made(now)}, so type ${made(now)} there.`];
+      if (now.a && now.b) return [`Look at ${sumText(sheet, now.a, now.b)} under Show your work. Do they have the same sign, or different signs?`, startHint(now.a.t, now.b.t, '+'), `${sumText(sheet, now.a, now.b)} is ${made(now)}, so type ${made(now)} there.`];
       const two = { a: now.pool[0], b: now.pool[1] };
       return ['There are a lot of numbers there, so add two of them at a time under Show your work. You can start with any two.',
         `Tap ${two.a.text} and ${two.b.text}. Together they make ${made(two)}.`];
@@ -205,7 +219,8 @@ export function hintsFor(w) {
       '*': () => `${termText(c.factor ? factorOf(at) : at)} times ${termText(under)}`,
       '/': () => `${termText(c.factor ? factorOf(at) : at)} divided by ${termText(under)}`,
     }[op.move]?.() ?? (at && !isZero(at) ? sideText([at, under]) : `nothing, with ${signed(under)} under it`);
-    return [`Take one box at a time. The ${sideName(c.s)} side has ${work}. What does that make?`, `${work.startsWith('nothing') ? 'That box' : work} is ${termText(c.term)}, so type ${termText(c.term)} there.`];
+    const pair = sheet?.terms.length === 2 ? [startHint(...(sheet.how === '*' && op.move === '*' ? [...sheet.terms].reverse() : sheet.terms).map((q) => q.t), sheet.how)] : [];
+    return [`Take one box at a time. The ${sideName(c.s)} side has ${work}. What does that make?`, ...pair, `${work.startsWith('nothing') ? 'That box' : work} is ${termText(c.term)}, so type ${termText(c.term)} there.`];
   }
   return [];
 }

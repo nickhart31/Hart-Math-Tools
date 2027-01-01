@@ -1,7 +1,6 @@
 // Adding the opposite to both sides, or subtracting a term from them: which box is open, and how it is written. No DOM, unit tested.
 //
-// w.tap is the term the student tapped to turn into 0, such as R1, and w.zero whether its opposite is under it, so
-// that the other side has its turn.
+// w.tap is the term the student tapped to turn into 0, such as R1, and w.zero whether what is under it was checked.
 import { MINUS, isZero, minusTerm, termText } from '../../js/lib/terms.js';
 import { SIDES, columns, current } from '../../showing-work/js/work.js';
 
@@ -24,15 +23,14 @@ export const doneText = (t, move = '+', write = termText) => (move === '-' ? sig
 export const pairText = ([t, by], move = '+', write = termText) => `${write(t)} ${doneText(by, move, write)}`;
 
 /**
- * The boxes under a side: { id, i, t, hidden }. The first one is under the term that was tapped. Once its opposite is
- * there, the other side has a box under each like term, or at the end (t is null) when it has none. After one of
+ * The boxes under a side: { id, i, t, hidden }. The first one is under the term that was tapped. The other side
+ * has a box under each like term, or at the end (t is null) when it has none. After one of
  * them has something in it, the rest are hidden, since it goes in once.
  */
 export function sumBoxes(w, s) {
   if (!w.tap) return [];
   const t = termAt(w, w.tap);
   if (w.tap[0] === s) return [{ id: w.tap, i: Number(w.tap.slice(1)), t, hidden: false }];
-  if (!w.zero) return [];
   const cols = sideOf(w, s);
   const like = cols.flatMap((q, i) => (real(q) && q.k === t.k ? [{ id: s + i, i, t: q }] : []));
   const boxes = like.length ? like : cols.flatMap((q, i) => (!q || isZero(q) ? [{ id: s + i, i, t: null }] : [])).slice(0, 1);
