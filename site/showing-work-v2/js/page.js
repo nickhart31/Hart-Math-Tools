@@ -137,18 +137,18 @@ createColumn({
 });
 const tray = createTray({ tray: $('tray'), menu: $('menu'), tip: $('tray-tip'), firstVisit: firstVisit() });
 openWith($('settings-open'), $('settings'));
-// The demo plays over the settings, and nothing of it loads until it is opened.
-for (const b of document.querySelectorAll('[data-demo]')) {
-  b.addEventListener('click', () => {
-    const video = $('demo-video');
-    $('demo-title').textContent = b.querySelector('b').textContent;
-    $('demo-error').hidden = true;
-    video.poster = `demos/${b.dataset.demo}.jpg`;
-    video.src = `demos/${b.dataset.demo}.mp4`;
-    $('demo').showModal();
-    video.play().catch(() => {}); // where it can't start by itself, its play button does
-  });
-}
+// The videos play over the settings, and nothing of them loads until they are opened.
+const playDemo = (b) => {
+  const video = $('demo-video');
+  for (const o of $('demo-list').children) o.setAttribute('aria-current', o === b);
+  $('demo-title').textContent = b.querySelector('b').textContent;
+  $('demo-error').hidden = true;
+  video.poster = `demos/${b.dataset.demo}.jpg`;
+  video.src = `demos/${b.dataset.demo}.mp4`;
+  video.play().catch(() => {}); // where it can't start by itself, its play button does
+};
+$('demos-open').addEventListener('click', () => { $('demo').showModal(); playDemo($('demo-list').firstElementChild); });
+$('demo-list').addEventListener('click', (e) => { const b = e.target.closest('[data-demo]'); if (b) playDemo(b); });
 $('demo-video').addEventListener('error', () => { $('demo-error').hidden = !$('demo').open; });
 $('demo').addEventListener('close', () => { $('demo-video').removeAttribute('src'); $('demo-video').load(); });
 $('demo').addEventListener('click', (e) => { if (e.target === $('demo') || e.target.closest('[data-close]')) $('demo').close(); });
