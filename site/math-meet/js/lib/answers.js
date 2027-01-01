@@ -81,17 +81,20 @@ const terminates = ({ d }) => {
   return d === 1n;
 };
 
-/** Two numbers: (2, -1), "2, -1" or "x = 2, y = -1" in either order, with any letters. Null when it isn't that. */
-function parsePair(text) {
+/**
+ * The parts of an ordered pair or triple as text: (2, -1), "2, -1" or "x = 2, y = -1" in either order, with
+ * any letters. A triple may have words, "2 cats, 3 dogs, 4 birds". Null when there aren't `count` parts.
+ */
+function parseGroup(text, count) {
   let s = tidy(text).toLowerCase().replace(/^\((.*)\)$/, '$1');
-  const named = /^([a-z]) ?= ?([^,;=]+?) ?(?:,|;| and | (?=[a-z] ?=)) ?([a-z]) ?= ?([^,;=]+)$/.exec(s);
+  const named = count === 2 && /^([a-z]) ?= ?([^,;=]+?) ?(?:,|;| and | (?=[a-z] ?=)) ?([a-z]) ?= ?([^,;=]+)$/.exec(s);
   if (named) {
     if (named[1] === named[3]) return null;
     s = named[1] < named[3] ? `${named[2]},${named[4]}` : `${named[4]},${named[2]}`;
   }
-  const parts = s.split(',');
-  const values = parts.map((part) => parseNumber(part));
-  return parts.length === 2 && values.every(Boolean) ? values.map((v) => v.value) : null;
+  if (count > 2) s = s.replace(/[a-z:=]+/g, ' ');
+  const parts = s.split(',').map((part) => part.trim());
+  return parts.length === count ? parts : null;
 }
 
 const FLIP = { '<': '>', '>': '<', '≤': '≥', '≥': '≤' };
@@ -224,12 +227,12 @@ function checkSet(typed, exact) {
  * { at(values), letters, roots, brackets }: its value for some letters, the letters in it, and for the
  * form checks, its tokens, every number under a root and whether it has parentheses around a sum.
  */
-export function parseExpression(text) {
-  const s = tidy(text).toLowerCase().replace(/^[a-z][a-z+ ]*=/, '').replace(/sqrt|square root of/g, '√')
-    .replace(/\bpi\b|pi(?![a-z])/g, 'π').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/\[/g, '(').replace(/\]/g, ')')
+export function parseExpression(text, cased = false) {
+  const s = (cased ? tidy(text) : tidy(text).toLowerCase()).replace(/^[a-z][a-z+ ]*=/i, '').replace(/sqrt|square root of/gi, '√')
+    .replace(/\bpi\b|pi(?![a-z])/gi, 'π').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/\[/g, '(').replace(/\]/g, ')')
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-  const tokens = s.replace(/ /g, '').match(/\d+\.?\d*|\.\d+|[a-zπ√()+\-*/^]|./g) || [];
-  if (!tokens.length || tokens.length > 80 || tokens.some((t) => !/^(\d+\.?\d*|\.\d+|[a-zπ√()+\-*/^])$/.test(t))) return null;
+  const tokens = s.replace(/ /g, '').match(/\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./g) || [];
+  if (!tokens.length || tokens.length > 80 || tokens.some((t) => !/^(\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^])$/.test(t))) return null;
   const letters = new Set();
   const roots = [];
   let brackets = false;
@@ -254,7 +257,7 @@ export function parseExpression(text) {
       roots.push(tokens.slice(from, i).join('').replace(/^\((.*)\)$/, '$1'));
       return (v) => Math.sqrt(inside(v));
     }
-    if (/^[a-z]$/.test(t)) { letters.add(t); return (v) => v[t]; }
+    if (/^[a-z]$/i.test(t)) { letters.add(t); return (v) => v[t]; }
     if (/\d/.test(t)) return () => Number(t);
     return fail();
   }
@@ -326,14 +329,14 @@ const FORMS = {
   expanded: (typed) => !typed.brackets,
 };
 // Two expressions that agree for all of these letters are the same one.
-const SAMPLES = [0, 1, 2].map((k) => Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz']
+const SAMPLES = [0, 1, 2].map((k) => Object.fromEntries([...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ']
   .map((letter, i) => [letter, 0.7 + k * 0.9 + ((i * 7 + k * 3) % 11) * 0.31])));
 
 function checkExpression(answer, text) {
-  let s = tidy(text).toLowerCase();
+  let s = answer.cased ? tidy(text) : tidy(text).toLowerCase();
   const unit = (answer.units || []).find((u) => s.endsWith(u));
   if (unit) s = s.slice(0, -unit.length).trim();
-  const exact = parseExpression(answer.value);
+  const exact = parseExpression(answer.value, answer.cased);
   const number = parseNumber(s);
   if (number && !exact.letters.size) {
     if (number.places === null) return 'wrong';
@@ -342,7 +345,7 @@ function checkExpression(answer, text) {
     if (answer.form) return 'form';
     return number.places >= 2 && number.digits >= 3 ? 'right' : 'close';
   }
-  const typed = parseExpression(s);
+  const typed = parseExpression(s, answer.cased);
   if (!typed || [...typed.letters].some((letter) => !exact.letters.has(letter))) return 'unreadable';
   const gap = Math.max(...SAMPLES.map((v) => {
     const [a, b] = [typed.at(v), exact.at(v)];
@@ -361,10 +364,8 @@ function checkExpression(answer, text) {
  * can't be read as a + bi, such as 1/i.
  */
 function parseComplex(text) {
-  const parts = tidy(text).toLowerCase().replace(/\+\/-|\+-/g, '±').split(/,| or | and |;/)
-    .flatMap((part) => (part.includes('±') ? ['+', '-'].map((sign) => part.replaceAll('±', sign)) : [part]));
-  const read = parts.map((part) => {
-    const typed = parseExpression(part.trim());
+  const read = parseValues(text).map((part) => {
+    const typed = parseExpression(part);
     if (!typed || [...typed.letters].some((letter) => letter !== 'i')) return null;
     const [re, one, two] = [0, 1, 2].map((i) => typed.at({ i })); // a + bi goes up by b each time
     return Math.abs(two - 2 * one + re) < 1e-9 ? { re, im: one - re, decimals: typed.decimals } : null;
@@ -386,11 +387,13 @@ function checkComplex(answer, text) {
   return bad ?? (exact.every((_, i) => found.includes(i)) ? 'right' : 'partial');
 }
 
-/** A list of values: "2 or 2/5", "a = 2, a = 2/5", "2 and 2/5", "±3". Null when it isn't one. */
-function parseValues(text) {
-  const values = tidy(text).toLowerCase().replace(/(?:±|\+\/-|\+-) ?([^,;]+?)(?=$| or | and |,|;)/g, '$1, -$1').split(/,| or | and |;/).map((part) => parseNumber(part.trim()));
-  return values.every(Boolean) ? values.map((v) => v.value) : null;
-}
+/** A list of values as text: "2 or 2/5", "2 and 2/5", "±3" for 3 and -3. */
+const parseValues = (text) => tidy(text).toLowerCase().replace(/\+\/-|\+-/g, '±').split(/,| or | and |;/)
+  .flatMap((part) => (part.includes('±') ? ['+', '-'].map((sign) => part.replaceAll('±', sign)) : [part]))
+  .map((part) => part.trim());
+
+/** The first of these results that is in the list. */
+const worst = (results, order = ['unreadable', 'wrong', 'close', 'form']) => order.find((r) => results.includes(r)) ?? 'right';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 /** A month and day, "Dec 17", "December 17th" or 12/17, as 12/17. Null when it isn't one. */
@@ -421,10 +424,33 @@ function checkNumber(typed, exact) {
   return mayRound ? 'close' : 'wrong';
 }
 
+/** Checks one part of a pair or a list, where the right value is a number or an expression. */
+function checkPart(value, text) {
+  const exact = parseNumber(value);
+  if (!exact) return checkExpression({ value }, text);
+  const typed = parseNumber(text);
+  return typed ? checkNumber(typed, exact.value) : 'unreadable';
+}
+
+/** Checks degrees typed as a decimal, or as degrees and minutes: 37°57', 37 degrees 57 minutes. */
+function checkAngle(answer, text) {
+  const exact = parseNumber(answer.value).value;
+  const m = /^(?:[^=]*= ?)?(\d+) ?(?:°|o|deg|degrees?) ?(\d+) ?(?:'|′|’|m|min|minutes?)?\.?$/.exec(tidy(text).toLowerCase());
+  if (m) {
+    const minutes = (60 * Number(exact.n)) / Number(exact.d);
+    return Number(m[2]) < 60 && Math.round(minutes) === 60 * Number(m[1]) + Number(m[2]) ? 'right' : 'wrong';
+  }
+  const typed = parseNumber(text, ['degrees', '°']);
+  if (!typed) return 'unreadable';
+  const result = checkNumber(typed, exact);
+  return answer.minutes && result === 'right' ? 'form' : result;
+}
+
 /**
  * Checks a typed answer against a problem's `answer`:
  *   { type: 'number', value: '-11/5', units: ['grams'], also: ['3'] } (`also`: other answers that count),
- *   { type: 'letter', value: 'W' }, { type: 'pair', value: ['2', '-1'] } for (2, -1),
+ *   { type: 'letter', value: 'W' }, { type: 'pair', value: ['2', '-1'] } for (2, -1), with two parts or more,
+ *   { type: 'angle', value: '41.4096221' } for degrees, or degrees and minutes (with `minutes`, only those),
  *   { type: 'values', values: ['2', '2/5'] } for 2 or 2/5 (with `some`, one of them is enough),
  *   { type: 'ratio', value: '2:5' } for 2:5, 2 to 5 or 2/5, { type: 'date', value: 'December 17' },
  *   { type: 'order', value: 'BDECA' } for letters in order,
@@ -432,7 +458,9 @@ function checkNumber(typed, exact) {
  *   { type: 'interval', value: 'x < 1 or 3 ≤ x < 10' }, or
  *   { type: 'expression', value: '8√10 + 30' } for roots, π and letters. With form 'simplest' its roots must
  *   be simplified, with 'expanded' it can't have parentheses, and with 'factored' it is a product of parentheses.
- * Any answer can have `show`, the way to write it for a student.
+ *   With `cased`, B and b are two letters.
+ * The parts of a pair and a list may be expressions too. Any answer can have `show`, the way to write it for a
+ * student, and `help`, the line under its answer box.
  * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much), 'form' (equal, but not in
  * the form asked for), 'partial' (some of the values, nothing wrong) or 'wrong'.
  */
@@ -444,17 +472,16 @@ export function checkAnswer(answer, text) {
     return typed === answer.value ? 'right' : 'wrong';
   }
   if (answer.type === 'pair') {
-    const pair = parsePair(text);
-    if (!pair) return 'unreadable';
-    return pair.every((v, i) => same(v, parseNumber(answer.value[i]).value)) ? 'right' : 'wrong';
+    const parts = parseGroup(text, answer.value.length);
+    return parts ? worst(parts.map((part, i) => checkPart(answer.value[i], part))) : 'unreadable';
   }
   if (answer.type === 'values') {
-    const typed = parseValues(text);
-    if (!typed) return 'unreadable';
-    const exact = answer.values.map((v) => parseNumber(v).value);
-    if (!typed.every((t) => exact.some((e) => same(t, e)))) return 'wrong';
-    return answer.some || exact.every((e) => typed.some((t) => same(t, e))) ? 'right' : 'partial';
+    const grid = parseValues(text).map((part) => answer.values.map((value) => checkPart(value, part)));
+    const result = worst(grid.map((row) => worst(row, ['right', 'close', 'form', 'wrong', 'unreadable'])));
+    if (result !== 'right') return result;
+    return answer.some || answer.values.every((_, i) => grid.some((row) => row[i] === 'right')) ? 'right' : 'partial';
   }
+  if (answer.type === 'angle') return checkAngle(answer, text);
   if (answer.type === 'ratio') {
     const typed = parseNumber(tidy(text).toLowerCase().replace(/ ?(?::| to ) ?/, '/'));
     if (!typed) return 'unreadable';

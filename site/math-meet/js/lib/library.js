@@ -5,6 +5,11 @@ import december2022 from '../meets/2022-12-meet-3.js';
 import december2023 from '../meets/2023-12-meet-3.js';
 import december2024 from '../meets/2024-12-meet-3.js';
 import december2025 from '../meets/2025-12-meet-3.js';
+import february2022 from '../meets/2022-02-meet-4.js';
+import february2023 from '../meets/2023-02-meet-4.js';
+import february2024 from '../meets/2024-02-meet-4.js';
+import february2025 from '../meets/2025-02-meet-4.js';
+import february2026 from '../meets/2026-02-meet-4.js';
 import november2021 from '../meets/2021-11-meet-2.js';
 import november2022 from '../meets/2022-11-meet-2.js';
 import november2023 from '../meets/2023-11-meet-2.js';
@@ -21,6 +26,7 @@ export const PAPERS = [
   october2021, october2022, october2023, october2024, october2025,
   november2021, november2022, november2023, november2024, november2025,
   december2021, december2022, december2023, december2024, december2025,
+  february2022, february2023, february2024, february2025, february2026,
 ];
 
 /** Meets are numbered by when they come in the school year; each has its own five topics. */
@@ -44,6 +50,11 @@ export const TOPICS = [
   { id: 'angles', name: 'Lines, Angles and Polygons', about: 'Parallel lines, angles and diagonals' },
   { id: 'complex', name: 'Complex Numbers', about: 'Arithmetic and equations with i' },
   { id: 'percent', name: 'Arithmetic with Percent', about: 'Percent changes, prices and number puzzles' },
+  { id: 'literal', name: 'Arithmetic with Literal Equations', about: 'Solve formulas for one letter' },
+  { id: 'logs', name: 'Logs and Log Equations', about: 'What logs mean, their rules, and solving with them' },
+  { id: 'coordinate', name: 'Linear Coordinate Geometry', about: 'Slopes, intercepts and points on lines' },
+  { id: 'functions', name: 'Functions', about: 'Function notation, inverses and domains' },
+  { id: 'trig-mechanics', name: 'Trigonometric Mechanics', about: 'Sine, cosine and tangent in triangles' },
   { id: 'team', name: 'Team Round', about: 'Mixed questions for a team to solve together' },
 ];
 

@@ -681,7 +681,166 @@ function geoboard() {
   return svg(182, 182, 'A square of 16 pegs, 4 rows of 4.', [0, 1, 2, 3].flatMap((x) => [0, 1, 2, 3].map((y) => dot([at(x), at(y)]))));
 }
 
+/** Sight lines from two points on the ground to the top of something tall. `near` and `far` are angles in degrees. */
+function twoSights({ near, far, names, labels, gap, tall, height = 150, alt }) {
+  const t = (d) => height / Math.tan((d * Math.PI) / 180);
+  const foot = [40 + t(far), 30 + height];
+  const top = [foot[0], 30];
+  const [P, Q] = [[foot[0] - t(near), foot[1]], [40, foot[1]]];
+  return svg(Math.ceil(foot[0] + 60), height + 75, alt, [
+    line(Q, foot), line(foot, top), line(Q, top), line(P, top), square(foot, top, Q), dot(P), dot(Q), dot(top),
+    arc(Q, top, foot, 34), arc(P, top, foot, 24), measure(labels[1], Q, 58, -7), measure(labels[0], P, 44, -9),
+    label(names[0], P, 0, 24), label(names[1], Q, 0, 24), measure(gap, between(Q, P, 0.5), 0, 24), measure(tall, between(foot, top, 0.5), 20, 5),
+  ]);
+}
+
+function shadow() {
+  const [A, B, C] = [[40, 125], [280, 125], [280, 125 - 240 * Math.tan((17.667 * Math.PI) / 180)]];
+  return svg(340, 160, 'A right triangle. The building is the upright side, 24 feet. The shadow x is the flat side. The angle at the end of the shadow is 17 degrees 40 minutes.', [
+    line(A, B), line(B, C), line(C, A), square(B, A, C), arc(A, C, B, 46), measure('17°40′', A, 86, -7), measure('24 ft', between(B, C, 0.5), 27, 5), measure('x', between(A, B, 0.5), 0, 23),
+  ]);
+}
+
+function flagpole() {
+  const y = (d) => 250 - 160 * Math.tan((d * Math.PI) / 180);
+  const [P, B, R, T] = [[40, 250], [200, 250], [200, y(40.2)], [200, y(52.583)]];
+  return svg(330, 285, 'Point P is 50 feet from a building. The angle of elevation to the top of the building is 40 degrees 12 minutes. The flagpole goes on up above the building, and its top is another 12 degrees 23 minutes up.', [
+    `<rect class="mm-shape" x="200" y="${f(R[1])}" width="70" height="${f(250 - R[1])}"/>`,
+    line(P, B), line(P, R), line(P, T), line(R, T, 'mm-graph'), dot(P), dot(T),
+    label('P', P, -4, 24), measure('50 ft', between(P, B, 0.5), 0, 23), measure('pole', between(R, T, 0.55), 27, 5), arc(P, R, B, 40), arc(P, T, R, 52),
+    measure('40°12′', P, 76, -12), measure('12°23′', between(P, T, 0.55), -32, -6),
+  ]);
+}
+
+function tangentCircles() {
+  const s = 9;
+  const at = ([x, y]) => [26 + x * s, 92 - y * s];
+  // P is the origin. The centers are 3/sin and 8/sin away, where sin of half the angle is 5/11.
+  const half = Math.asin(5 / 11);
+  const [W, T] = [[3 / Math.sin(half), 0], [8 / Math.sin(half), 0]];
+  const foot = (r, sign) => { const d = r / Math.tan(half); return [d * Math.cos(half), sign * d * Math.sin(half)]; };
+  const circle = (c, r) => `<circle class="mm-line" cx="${f(at(c)[0])}" cy="${f(at(c)[1])}" r="${r * s}"/>`;
+  const V = [T[0] - 5 * Math.sin(half), 5 * Math.cos(half)];
+  return svg(270, 184, 'Two circles that touch, with radii 3 and 8, between two tangent lines that meet at P on the left. W and T are the centers. The radius from T to the tangent line is split into 3 and 5 by a segment from W parallel to the tangent line.', [
+    circle(W, 3), circle(T, 8), line(at([0, 0]), at(foot(9.6, 1))), line(at([0, 0]), at(foot(9.6, -1))), line(at([0, 0]), at(T), 'mm-dashed'),
+    line(at(W), at(foot(3, 1))), line(at(T), at(foot(8, 1))), line(at(W), at(V), 'mm-dashed'), ...[[0, 0], W, T].map((p) => dot(at(p))),
+    label('P', at([0, 0]), -12, 5), label('W', at(W), 2, 22), label('T', at(T), 12, 20), measure('5', between(at(T), at(V), 0.5), 11, 5), measure('3', between(at(V), at(foot(8, 1)), 0.5), 11, 7),
+    measure('11', between(at(W), at(T), 0.5), 0, 18),
+  ]);
+}
+
+function threeLines() {
+  const s = 52;
+  const at = ([x, y]) => [30 + x * s, 150 - y * s];
+  return svg(300, 180, 'The lines y = 2x and y = one half x start at the origin and meet y = 2 at (1, 2) and (4, 2). The triangle between them is shaded.', [
+    `<polygon class="mm-area" points="${[[0, 0], [1, 2], [4, 2]].map((p) => at(p).join(',')).join(' ')}"/>`,
+    line(at([-0.4, 0]), at([5, 0]), 'mm-thin'), line(at([0, -0.4]), at([0, 2.6]), 'mm-thin'),
+    line(at([0, 0]), at([1.25, 2.5])), line(at([0, 0]), at([4.7, 2.35])), line(at([0.3, 2]), at([5, 2])),
+    dot(at([1, 2])), dot(at([4, 2])), label('(1, 2)', at([1, 2]), -28, -9, 'mm-measure'), label('(4, 2)', at([4, 2]), 6, -14, 'mm-measure'), measure('3', at([2.4, 2]), 0, -8), measure('2', at([0, 1]), -12, 5),
+  ]);
+}
+
+function hypotenuseMiddle() {
+  return sketch({
+    scale: 12,
+    alt: 'Right triangle ABC with the right angle at C. BC is 7 and AC is 24. M is the middle of AB, and MC, MA and MB are each 12.5.',
+    points: { A: [0, 0, -6, 24], C: [24, 0, 6, 24], B: [24, 7, 6, -10], M: [12, 3.5, -2, -12] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'MC'), square(at('C'), at('A'), at('B')), measure('7', between(at('B'), at('C'), 0.5), 14, 5), measure('24', between(at('A'), at('C'), 0.5), 0, 22),
+      measure('12.5', between(at('M'), at('C'), 0.45), -14, 16), measure('12.5', between(at('M'), at('B'), 0.5), -6, -9), measure('12.5', between(at('A'), at('M'), 0.5), -6, -9)],
+  });
+}
+
+function squareCut() {
+  const s = 34;
+  const at = ([x, y]) => [30 + x * s, 205 - y * s];
+  return svg(270, 230, 'Square MATH with corners M (3, 2), A (3, 5), T (6, 5) and H (6, 2). A line from the origin goes through the center of the square, (4.5, 3.5).', [
+    line(at([-0.4, 0]), at([6.8, 0]), 'mm-thin'), line(at([0, -0.4]), at([0, 5.8]), 'mm-thin'), `<rect class="mm-shape" x="${at([3, 5])[0]}" y="${at([3, 5])[1]}" width="${3 * s}" height="${3 * s}"/>`,
+    line(at([0, 0]), at([6.8, 6.8 * 7 / 9]), 'mm-graph'), dot(at([4.5, 3.5])),
+    label('M', at([3, 2]), -8, 19), label('A', at([3, 5]), -8, -7), label('T', at([6, 5]), 9, -7), label('H', at([6, 2]), 9, 19), label('(4.5, 3.5)', at([4.5, 3.5]), 14, 36, 'mm-measure'),
+  ]);
+}
+
+function treasure() {
+  const s = 27;
+  const at = ([x, y]) => [34 + x * s, 185 - y * s];
+  const P = [8.2773, 1.911];
+  return svg(300, 215, 'P is 23 degrees below a flat line going right from (1, 5), and 13 degrees above the x-axis from the origin.', [
+    line(at([-0.4, 0]), at([9.4, 0]), 'mm-thin'), line(at([0, -0.4]), at([0, 5.8]), 'mm-thin'), line(at([1, 5]), at([P[0], 5]), 'mm-dashed'), line(at([P[0], 5]), at([P[0], 0]), 'mm-dashed'),
+    line(at([1, 5]), at(P)), line(at([0, 0]), at(P)), dot(at([1, 5])), dot(at([0, 0])), dot(at(P)), arc(at([1, 5]), at([P[0], 5]), at(P), 48), arc(at([0, 0]), at(P), at([P[0], 0]), 60),
+    label('P', at(P), 14, 5), label('(1, 5)', at([1, 5]), 2, -11, 'mm-measure'), measure('23°', at([1, 5]), 68, 19), measure('13°', at([0, 0]), 80, -4),
+  ]);
+}
+
+function cornerPyramid() {
+  const [T, P, A, B] = [[262, 30], [262, 150], [40, 150], [205, 232]];
+  const C = between(A, B, 2 / 3);
+  return svg(300, 262, 'PT stands straight up, 24 high. AP and BP are flat and make a right angle at P. C is on AB, two thirds of the way from A to B. Segments go from T to A, B and C, and from P to A, B and C.', [
+    line(T, P), line(T, A), line(T, B), line(T, C), line(A, P), line(B, P), line(A, B), line(C, P, 'mm-dashed'), square(P, T, A, 12), dot(T), dot(P), dot(A), dot(B), dot(C),
+    label('T', T, 14, 0), label('P', P, 15, 6), label('A', A, -15, 6), label('B', B, 2, 25), label('C', C, -6, 24), measure('24', between(T, P, 0.5), 17, 5),
+  ]);
+}
+
+function belt(solved = false) {
+  const s = 11;
+  const at = ([x, y]) => [75 + x * s, 90 - y * s];
+  const a = Math.acos(1 / 5);
+  const on = (c, r, sign) => [c + r * Math.cos(a), sign * r * Math.sin(a)];
+  const circle = (c, r) => `<circle class="mm-line" cx="${f(at([c, 0])[0])}" cy="${at([c, 0])[1]}" r="${r * s}"/>`;
+  const [O, C] = [[0, 0], [15, 0]];
+  return svg(290, 180, 'A belt around two pulleys, with radii 6 and 3 and centers 15 apart. The belt is straight between the pulleys on the top and bottom.'
+    + (solved ? ' A dashed segment from the small center parallel to the belt cuts the big radius into 3 and 3, making a right triangle.' : ''), [
+    circle(0, 6), circle(15, 3), line(at(on(0, 6, 1)), at(on(15, 3, 1))), line(at(on(0, 6, -1)), at(on(15, 3, -1))), line(at(O), at(C)),
+    line(at(O), at(on(0, 6, 1))), line(at(C), at(on(15, 3, 1))), dot(at(O)), dot(at(C)), measure('15', at([8.6, 0]), 0, 21), measure('3', between(at(C), at(on(15, 3, 1)), 0.5), 12, 6),
+    ...(solved ? [line(at(C), at(on(0, 3, 1)), 'mm-dashed'), measure('3', between(at(O), at(on(0, 3, 1)), 0.5), -11, 4), measure('3', between(at(on(0, 3, 1)), at(on(0, 6, 1)), 0.5), -11, 4), measure('θ', at(O), 19, -7)]
+      : [measure('6', between(at(O), at(on(0, 6, 1)), 0.5), -11, 4)]),
+  ]);
+}
+
+function radar() {
+  const t = (d) => Math.tan((d * Math.PI) / 180);
+  const x = (300 * t(20)) / (t(20) + t(50));
+  const [P, Q, O, F] = [[40, 125], [340, 125], [40 + x, 125 - x * t(50)], [40 + x, 125]];
+  return svg(380, 160, 'P and Q are 6000 yards apart on the ground. The object is above the line between them, 50 degrees up from P and 20 degrees up from Q. A dashed height h drops to the ground.', [
+    line(P, Q), line(P, O), line(Q, O), line(O, F, 'mm-dashed'), square(F, O, Q, 9), dot(P), dot(Q), dot(O), label('P', P, -14, 5), label('Q', Q, 14, 5), measure('50°', P, 41, -7), measure('20°', Q, -84, -7), measure('h', between(O, F, 0.45), 12, 5), measure('6000', between(P, Q, 0.5), 0, 23),
+  ]);
+}
+
+function smallRight() {
+  return sketch({
+    scale: 26,
+    alt: 'Right triangle ABC with the right angle at A, 36 degrees at B, and BC 7.',
+    points: { B: [0, 0, -6, 24], A: [7 * Math.cos(Math.PI / 5), 0, 6, 24], C: [7 * Math.cos(Math.PI / 5), 7 * Math.sin(Math.PI / 5), 8, -9] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA'), square(at('A'), at('B'), at('C')), arc(at('B'), at('C'), at('A'), 26), measure('36°', at('B'), 46, -9), measure('7', between(at('B'), at('C'), 0.5), -9, -8)],
+  });
+}
+
+function splitTriangle() {
+  const x = (9 + 36 - 16) / 12;
+  return sketch({
+    scale: 42,
+    alt: 'Triangle CAR with AC 3, CR 4 and AR 6. D is on AR, with AD 5 and DR 1. CD is dashed.',
+    points: { A: [0, 0, -6, 24], R: [6, 0, 6, 24], C: [x, Math.sqrt(9 - x * x), 0, -11], D: [5, 0, 0, 24] },
+    draw: (at, to) => [...to('AC', 'CR', 'RA'), line(at('C'), at('D'), 'mm-dashed'), measure('3', between(at('A'), at('C'), 0.5), -11, -4), measure('4', between(at('C'), at('R'), 0.5), 10, -7), measure('5', between(at('A'), at('D'), 0.5), 0, 22), measure('1', between(at('D'), at('R'), 0.5), 0, 22)],
+  });
+}
+
 export const FIGURES = {
+  shadow: () => shadow(),
+  flagpole: () => flagpole(),
+  'tangent-circles': () => tangentCircles(),
+  'three-lines': () => threeLines(),
+  'hypotenuse-middle': () => hypotenuseMiddle(),
+  'square-cut': () => squareCut(),
+  mountain: () => twoSights({ near: 42, far: 24, names: ['2nd', '1st'], labels: ['1°', '½°'], gap: '125', tall: 'h', alt: 'Two sight lines to the top of a mountain of height h. The first is half a degree up. The second is 125 kilometers closer and 1 degree up. The drawing is much steeper than the real angles.' }),
+  'pole-sights': () => twoSights({ near: 60, far: 30, names: ['Q', 'P'], labels: ['60°', '30°'], gap: '?', tall: '51', alt: 'Two sight lines to the top of a flagpole 51 feet tall, 30 degrees up from P and 60 degrees up from Q. Q is between P and the pole.' }),
+  'tower-sights': () => twoSights({ near: 42, far: 27, names: ['P', 'Q'], labels: ['42°', '27°'], gap: '75 m', tall: 'h', alt: 'Two sight lines to the top of a tower of height h, 42 degrees up from P and 27 degrees up from Q. Q is 75 meters farther away.' }),
+  treasure: () => treasure(),
+  'corner-pyramid': () => cornerPyramid(),
+  belt: () => belt(),
+  'belt-solved': () => belt(true),
+  radar: () => radar(),
+  'small-right': () => smallRight(),
+  'split-triangle': () => splitTriangle(),
   'cut-triangle': () => cutTriangle(),
   'cut-triangle-solved': () => cutTriangle(true),
   'notched-octagon': () => notchedOctagon(),

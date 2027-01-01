@@ -5,5 +5,8 @@ export const number = (value, extra) => ({ type: 'number', value, ...extra });
 export const expression = (value, extra) => ({ type: 'expression', value, ...extra });
 export const interval = (value) => ({ type: 'interval', value });
 export const pair = (...value) => ({ type: 'pair', value });
+/** A decimal that never ends: its first 10 or more digits, and how many places to show. */
+export const decimal = (value, places = 4, extra = {}) =>
+  ({ type: 'number', value, show: Number(value).toFixed(places), ...extra });
 export const complex = (...list) => ({ type: 'complex', values: list });
 export const values = (...list) => ({ type: 'values', values: list });

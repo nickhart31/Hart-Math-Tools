@@ -145,6 +145,34 @@ test('complex numbers and letters in order', () => {
   for (const typed of ['BDEC', 'BDECAA', '6']) is(order, typed, 'unreadable');
 });
 
+test('angles, and expressions inside pairs and lists', () => {
+  const is = (answer, typed, result = 'right') => assert.equal(checkAnswer(answer, typed), result, typed);
+  const angle = { type: 'angle', value: '41.4096221093' };
+  for (const typed of ['41.4096', '41.41', "41°25'", '41°25′', '41 degrees 25 minutes', '41deg25', '41.4096°', '41.4096 degrees']) is(angle, typed);
+  is(angle, '41.4', 'close');
+  for (const typed of ["41°24'", "40°85'", '41', '42.41']) is(angle, typed, 'wrong');
+  for (const typed of ['41 25', 'x']) is(angle, typed, 'unreadable');
+  is({ ...angle, minutes: true }, '41.4096', 'form');
+  const point = { type: 'pair', value: ['0', '√5'] };
+  for (const typed of ['(0, √5)', '0, sqrt(5)', '(0, 2.236)']) is(point, typed);
+  is(point, '(√5, 0)', 'unreadable');
+  for (const typed of ['(0, 5)', '(1, √5)', '(0, -√5)']) is(point, typed, 'wrong');
+  is({ type: 'pair', value: ['8.27730631974', '1.91096673743'] }, '(8.2773, 1.9110)');
+  is({ type: 'pair', value: ['8.27730631974', '1.91096673743'] }, '(8.3, 1.9)', 'close');
+  const herd = { type: 'pair', value: ['1', '9', '90'] };
+  for (const typed of ['1, 9, 90', '1 bull, 9 cows, 90 calves', '(1, 9, 90)', 'bulls: 1, cows: 9, calves: 90']) is(herd, typed);
+  is(herd, '9, 1, 90', 'wrong');
+  is(herd, '1, 9', 'unreadable');
+  const lengths = { type: 'values', values: ['2√(32 + 2√231)', '2√(32 - 2√231)'] };
+  for (const typed of ['15.7984 or 2.5319', '2.5319, 15.7984', '2√(32 ± 2√231)']) is(lengths, typed);
+  is(lengths, '15.7984', 'partial');
+  is(lengths, '15.7984 or 3.5', 'wrong');
+  const cased = { type: 'expression', value: '2A/(3B + b)', cased: true };
+  for (const typed of ['2A/(3B + b)', 'h = 2A/(b + 3B)']) is(cased, typed);
+  is(cased, '2A/(3b + B)', 'wrong');
+  is(cased, '2a/(3b + b)', 'unreadable');
+});
+
 test('money, percents and other accepted answers', () => {
   for (const typed of ['$46.08', '46.08', '46.08 dollars']) assert.equal(check('46.08', typed, { units: ['dollars'] }), 'right', typed);
   assert.equal(check('27.1', '27.1%', { units: ['%'] }), 'right');
@@ -326,6 +354,23 @@ const solve = (M, right) => M.map((_, k) => det(M.map((row, i) => row.map((v, j)
 const product = (list) => list.reduce((a, b) => a * b, 1);
 const choose = (n, k) => (k < 0 || k > n ? 0 : product(ints(1, k).map((i) => (n - k + i) / i)));
 const nearly = (a, b) => Math.abs(a - b) < 1e-7;
+const degrees = Math.PI / 180;
+const [sin, cos, tan] = [Math.sin, Math.cos, Math.tan].map((f) => (d, minutes = 0) => f((d + minutes / 60) * degrees));
+/** An angle in degrees from its cosine, sine or tangent. */
+const [acos, asin, atan] = [Math.acos, Math.asin, Math.atan].map((f) => (n) => f(n) / degrees);
+const distance = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
+/** The line through two points as [slope, y-intercept]. */
+const through = ([a, b], [c, d]) => [(d - b) / (c - a), b - (a * (d - b)) / (c - a)];
+/** Where two lines [slope, y-intercept] meet. */
+const meet = ([m, b], [n, c]) => [(c - b) / (m - n), (m * (c - b)) / (m - n) + b];
+const perimeter = (points) => sum(points.map((p, i) => distance(p, points[(i + 1) % points.length])));
+/** The three points that finish a parallelogram. */
+const fourth = ([p, q, r]) => [[p, q, r], [p, r, q], [q, r, p]].map(([u, v, w]) => [u[0] + v[0] - w[0], u[1] + v[1] - w[1]]);
+/** The value at x of the quadratic through three points. */
+const quadratic = (points) => {
+  const [a, b, c] = solve(points.map(([x]) => [x * x, x, 1]), points.map((p) => p[1]));
+  return (x) => a * x * x + b * x + c;
+};
 const primesTo = (n) => primes.filter((p) => p <= n);
 /** Complex numbers as [re, im]. */
 const cAdd = (...all) => all.reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
@@ -364,7 +409,7 @@ function checkPaper(id, worked) {
   questions.forEach(({ id: name, answer }, i) => {
     const want = worked[i];
     const near = (text, expected, letters = {}) => {
-      const value = parseExpression(text).at(letters);
+      const value = parseExpression(text, answer.cased).at(letters);
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
     if (answer.type === 'date' || answer.type === 'order') assert.equal(answer.value, want);
@@ -381,7 +426,11 @@ function checkPaper(id, worked) {
         && (!high || (high.closed ? atMost : below)(x, end(high))));
       for (const x of ints(-84 * 12, 84 * 50).map((k) => k / 84)) assert.equal(inside(x), want(x), `${name}: x = ${x}`);
     } else if (typeof want === 'function') {
-      for (const v of [{ a: 2, b: 3, s: 4, x: 0.3, y: 7, n: 6, p: 20 }, { a: 5, b: 0.5, s: 1.5, x: 0.8, y: 0.6, n: 2, p: 35 }]) near(answer.value, want(v), v);
+      for (const shift of [0, 1]) {
+        const letters = 'abcdefghijklmnopqrstuvwxyzAB';
+        const v = Object.fromEntries([...letters].map((x, k) => [x, 1 + ((k * 7 + shift * 5) % 27) / (shift ? 4 : 1)]));
+        near(answer.value, want(v), v);
+      }
     } else {
       const texts = [answer.values || answer.value].flat();
       const wanted = [want].flat();
@@ -833,6 +882,146 @@ test('the December 2025 answers match the problems', () => {
     ({ n }) => (4 * 2 * (4 * n + 2)) / 2, outside.length / spots.size, area, answers, AB[1] - AB[0],
   ]);
   assert.equal(good.length, 4);
+});
+
+test('the February 2022 answers match the problems', () => {
+  const hours = zero((t) => 44 * (t - 1 / 60) - 40 * (t + 1 / 60), 0, 5);
+  const crossing = meet(through([2, 3], [8, 5]), [-3, 9 + 3 * -2]);
+  const f = quadratic([0, 1, 2].map((x) => [2 * x + 5, 8 * x * x + 34 * x + 37]));
+  const c = f(0);
+  const a = (f(1) + f(-1)) / 2 - c;
+  const shop = ints(0, 76).find((bikes) => 2 * bikes + 3 * (76 - bikes) === 169);
+  const logs = [7 / 3 / 2, 7 / 4 / 2, 8 / 5 / 3, 5 / 6 / 3];
+  assert.ok([[4, 128, 3], [9, 2187, 4], [8, 256, 5], [27, 243, 6]].every(([base, n, root], i) => nearly(Math.log(n) / root / Math.log(base), logs[i])));
+  const top = Math.round((logs[0] - logs[1] + logs[2] - logs[3]) * 360);
+  checkPaper('2022-02', [
+    ({ w, n }) => zero((L) => 2 * L + 2 * w - L * n, -999, 999),
+    ({ a: A, c: C, m, p, t }) => { const g = (r) => p + (A * r) / t - (C * r - m) / A; return -g(0) / (g(1) - g(0)); },
+    Math.round(40 * (hours + 1 / 60) * 3) + 3,
+    4 ** 3 / 2 ** 4 + 3 ** 2, ((1024 * 729) / 36) ** (1 / 4), 2 ** 4 * 7 ** 0,
+    [0, 7 - (3 / 5) * 5], 2 * 2 - 5 + 2 * 5 - 7, 10 * sum(crossing),
+    -3, 2 ** 3 + 2 ** 2 - 2 - 1, a * (f(1) - a - c) * c,
+    Math.round(24 / tan(17, 40)), Math.round(10 * (5 + 50 * (tan(52, 35) - tan(40, 12)))) / 10,
+    Math.hypot(150 / 6 - 15, 120 / 6 - 12, 3000 / 5280),
+
+    Math.floor(Math.log2(700)), fourth([[7, 6], [9, 1], [1, 2]]).find((p) => p.every((n) => n > 0)),
+    zero((x) => Math.log(x + 2) / Math.log(x) - 2, 1.1, 9), shop - (76 - shop), Math.round(20 * asin(5 / 11)) / 10,
+    121.5 / (1.5 * 0.5) ** 5, ints(1, 99).filter((x) => (13 * x - 6) % 7 === 0 && (13 * x - 6) / 7 < 100).length, top - 360,
+    perimeter(fourth([[-2, 5], [8, 7], [-7, -4]])),
+  ]);
+  assert.equal(gcd(top, 360), 1);
+});
+
+test('the February 2023 answers match the problems', () => {
+  const [A, B, C] = [[-9, 10], [1, 0], [5, 4]];
+  const spots = ints(-40, 40).flatMap((x) => ints(-40, 40).map((y) => [x, y])).filter((P) => String(P) !== String(C)
+    && [[distance(A, C), distance(B, C)], [distance(B, C), distance(A, C)]].some(([p, q]) => nearly(distance(A, P), p) && nearly(distance(B, P), q)));
+  const odds = ints(0, 999).map((n) => 2 * n + 1);
+  const [R, S] = [asin(3 / 5), asin(15 / 17)];
+  const areaOf = (third) => (third / 2) * Math.sqrt(64 - (third / 2) ** 2) - 10;
+  const far = (125 * tan(0.5)) / (tan(1) - tan(0.5));
+  let f = 3;
+  for (let n = 1; n < 17; n += 1) f = 2 * f + 1;
+  checkPaper('2023-02', [
+    ({ a, b }) => (27 * a ** 3 * b ** 2) / b / a, ({ p, i }) => p / i / i, sum(ints(4, 10).map((n) => n ** 3)),
+    Math.log(4) / Math.log(8), ints(1, 999).filter((x) => x > 64 && x < 512).length, 81 ** ((3 * Math.log(10)) / Math.log(27)),
+    5 + (5 / 3) * 9, 0.5 * Math.abs(det([[4, 2], [1, 2]])), sum(spots.map((P) => P[0])),
+    9 / (5 + 1), [-1, -2, -1.5], product([...String(f)].map(Number)),
+    tan(90 - asin(5 / 13)), sin(acos((12.5 ** 2 + 12.5 ** 2 - 49) / (2 * 12.5 ** 2))), far * tan(1),
+
+    ({ y, z }) => (4 * y * z) / (3 * z - 5 * y), new Set(ints(-40, 40).filter((n) => n && 40 % n === 0).map((n) => n + 40 / n)).size,
+    0.5 * 24 * 30 * sin(150), Math.log(tan(20) ** 2 * tan(70) ** 2) + 23, ({ a, b }) => b + 3 * (1 - a),
+    ({ n }) => 2 * ((n * (n + 1)) / 2) - 1, sin(180 - R - S), ({ x }) => (3.5 / 4.5) * x, [zero(areaOf, 11.5, 16), zero(areaOf, 0.1, 11)],
+  ]);
+  assert.deepEqual([1, 2, 3, 4].map((n) => odds[(n * (n + 1)) / 2 - 1]), [1, 5, 11, 19]);
+  // f(f(f(x))) breaks at these three, and nowhere else from -5 to 5.
+  const step = (x) => (Math.abs(1 + x) < 1e-12 ? NaN : 1 / (1 + x));
+  assert.deepEqual(ints(-60, 60).map((n) => n / 12).filter((x) => Number.isNaN(step(step(step(x))))), [-2, -1.5, -1]);
+  assert.equal(spots.length, 3);
+});
+
+test('the February 2024 answers match the problems', () => {
+  const sorted = [0.97, 0.979, 0.9709, 0.907, 0.9089].sort();
+  const points = { A: [-8, -5], B: [-4, -3], C: [0, 0], D: [2, 1], E: [5, 4], F: [11, 7] };
+  const lines = groups(Object.keys(points), 3).filter((g) => {
+    const [p, q, r] = g.map((name) => points[name]);
+    return (q[0] - p[0]) * (r[1] - p[1]) === (r[0] - p[0]) * (q[1] - p[1]);
+  });
+  const P = (5 + tan(23)) / (tan(13) + tan(23));
+  const [AP, BP] = [24 / tan(38, 27), 24 / tan(45, 18)];
+  const roots = [0.5, 4];
+  for (const x of roots) assert.ok(nearly(Math.log10(2) + 2 * Math.log10(x), Math.log10(9 * x - 4)));
+  const reflected = through([0, 14 / 8], [14 / 5, 0]);
+  checkPaper('2024-02', [
+    ({ a, b, c, d }) => (b + d) / (a - c), sorted[3] - sorted[1],
+    ({ a, b, c, d }) => { const g = (x) => (a - b) * x + c - d - a - d + (b - c) * x; return -g(0) / (g(1) - g(0)) - 1; },
+    Math.log(1 / 49) / Math.log(7), sum(roots.map(Math.log2)), 4 ** 3 + 4 ** 2 + 10 ** 3 / 2,
+    -1 / (4 / 3), [0, zero((a) => a / Math.hypot(2, -1) - 1, 0, 9)], lines.map((g) => g.join('')).join(' '),
+    Math.abs(16 - (35 - 6)), quadratic([[4, 9], [5, 15], [8, 45]])(10), 2 - 2 * ((10 - 5) / 6),
+    Math.round(atan(5 / 13)), 51 / tan(30) - 51 / tan(60), [P, P * tan(13)],
+
+    ({ m, t }) => m / (t / (2 * Math.PI)) ** 2, 15 - 5 + (15 + 2), [0, -2 * (0.5 + 1)], acos((25 + 36 - 16) / 60),
+    125 ** (Math.log(3) / Math.log(5) + Math.log(4) / Math.log(25)), sum(reflected),
+    zero((x) => Math.log(2 - x) / Math.log(x - 1) - 1, 1.1, 1.9), atan(24 / Math.hypot(AP / 3, (2 * BP) / 3)),
+    quadratic([[7, Math.sqrt(25)], [8, Math.sqrt(36)], [10, Math.sqrt(49)]])(1),
+  ]);
+});
+
+test('the February 2025 answers match the problems', () => {
+  const a = zero((n) => n + 6 + 2 * (n - n / 2), -50, 50);
+  const start = a + 6 + 2 * a;
+  const lines = [[3 / 5, 21 / 5], [-5 / 3, -1 / 3], [-9 / 19, 243 / 19]];
+  const wrap = acos(3 / 15);
+  const f = (x) => 1 / (x - 3);
+  const logs = 1.7; // log of b with base a
+  assert.ok(nearly((2 * logs) / (1 / logs) + (-2 * logs) / (-2 / logs), 3 * logs ** 2));
+  for (const x of [32, 1 / 8]) assert.equal(2 * Math.log2(x) + 15, Math.log2(x) ** 2);
+  checkPaper('2025-02', [
+    ({ a: p, c, d }) => { const g = (b) => p * (b + d) - b * (p + c) - d * (p - b) + c * (b - d); return -g(0) / (g(1) - g(0)); },
+    ({ n, p }) => zero((m) => n * (p - m) - m * (p * m + n), 0, 9999), (14 * 200) / (80 + 200),
+    5 * Math.log10(100) * 10, 3 ** 2 + 2 ** 2, 32 + 1 / 8,
+    12 - (5 / 2) * 12, 5 + 7 + 5 * 3 + 7 * 2 - (7 - 5 + 7 * 3 - 5 * 2), [-start / ((5 - start) / 6), 0],
+    9 + 4 + 10, zero((n) => n + 2 - (4 - 3 * n), -9, 9), ({ x }) => f(f(f(x))),
+    Math.round(60 * tan(22)), zero((h) => h / tan(50) + h / tan(20) - 6000, 0, 6000),
+    2 * Math.sqrt(15 ** 2 - 3 ** 2) + 6 * (360 - 2 * wrap) * degrees + 3 * 2 * wrap * degrees,
+
+    (x) => x > 3 && below(2, Math.sqrt(x - 3)), (10 + 8) / 6, Math.hypot(10 - 6 * cos(76), 6 * sin(76)),
+    zero((b) => distance([0, b], [-37, 17]) - distance([0, b], [15, 27]), -999, 999), (6 * 5 - 5 + 6 * 12 - 5 - 34) / 2,
+    ({ m, p, b }) => zero((A) => A - (p * b) / A - m * b, 1e-6, 99999), perimeter([meet(lines[0], lines[1]), meet(lines[0], lines[2]), meet(lines[1], lines[2])]),
+    quadratic([[-3, 11], [2, 26], [-1, 5]])(7), Math.log(tan(33) ** 2 * tan(57) ** 2) + 25,
+  ]);
+});
+
+test('the February 2026 answers match the problems', () => {
+  const herds = ints(1, 10).flatMap((bulls) => ints(1, 20).map((cows) => [bulls, cows, 100 - bulls - cows]))
+    .filter(([b, c, calves]) => calves > 0 && calves % 2 === 0 && 2000 * b + 1000 * c + 100 * calves === 20000);
+  const [f, g] = [(x) => 3 + 7 * x, (x) => 2 - x];
+  const G = new Map([[-2, 4], [-1, 3], [0, 1], [5, 12]]);
+  const H = new Map([[5, -2], [4, 5], [12, 1], [16, 12]]);
+  const back = (map, y) => [...map].find((p) => p[1] === y)[0];
+  const quartic = (x) => 6 * x ** 4 + 17 * x ** 3 - 75 * x * x - 26 * x + 120;
+  const vertex = (a, b, c) => [-b / (2 * a), c - (b * b) / (4 * a)];
+  const cosR = (16 + 36 - 9) / 48;
+  const smallest = asin((12 * sin(100, 18)) / 19.2);
+  assert.ok(smallest < 180 - 100.3 - smallest);
+  const whole = (n) => Math.floor(n + 1e-9);
+  const foot = meet([-2, 10], [1 / 2, 0]);
+  assert.equal(herds.length, 1);
+  checkPaper('2026-02', [
+    ({ r, c, t, p }) => (r * c * p) / (p * r - t * p), ({ A, B, b }) => A / ((B + b) / 2 + B), herds[0],
+    Math.log(2 ** 9 * 3 ** 9) / Math.log(6), zero((x) => Math.log((x + 6) * (x - 6)) / Math.log(8) - 2, 6.1, 99), 10 ** ((Math.log10(4) + Math.log10(12)) / 2 - Math.log10(1000) / 3),
+    5 + -2 / 2, sum(meet(through([-2, -8], [4, 10]), through([-5, 15], [2, -6]))), ints(-999, 999).filter((k) => Math.abs(9 + 40 - k) / 5 === 14),
+    f(-2) + g(-2) + f(g(-2)) + g(f(-2)), H.get(G.get(H.get(G.get(-2)))) / back(H, back(G, back(H, back(G, 12)))),
+    1 + zero((y) => 7 - 10 * y - 2 * (22 * y + 3), -9, 9),
+    7 * sin(36), smallest, Math.sqrt(16 + 1 - 8 * cosR),
+
+    ({ a, b, y }) => { const e = (x) => 8 * a * b - 2 * a * x * y - 10 * a * y + 14 * x * y; return -e(0) / (e(1) - e(0)); },
+    [5 + 0.75 * (-3 - 5), -3 + 0.75 * (5 + 3)], quartic(4) / quartic(0) + quartic(3) * quartic(-5), -1 / 3, foot.map((n) => 2 * n),
+    zero((h) => h / tan(27) - h / tan(42) - 75, 0, 999), sum(ints(-99, 99).filter((x) => (x - 19) ** 2 - 2 * (x - 19) - 15 - 20 === 0)),
+    (x) => x > 0.5 && whole(Math.log2(x)) + whole(Math.log(x) / Math.log(3)) === 7, distance(vertex(-1, -7, -7.25), vertex(2, -10, 9.5)),
+  ]);
+  // g(x) only gets close to -1/3 when x is huge, so -1/3 has no inverse.
+  for (const x of [1e9, -1e9]) assert.ok(nearly((x + 4) / (4 - 3 * x), -1 / 3));
 });
 
 test('an answer with several values needs all of them', () => {
