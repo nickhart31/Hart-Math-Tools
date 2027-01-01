@@ -13,7 +13,7 @@ export default {
       problems: [
         {
           points: 3,
-          text: raw`If $x * y = 4x^4 + 3x^3 - (2y^3 + y^4)$, find the value of $2 * 3$.`,
+          text: raw`If $$x * y = 4x^4 + 3x^3 - (2y^3 + y^4)$$ find the value of $2 * 3$.`,
           answer: number('-47'),
           steps: [
             { title: 'Put in x = 2 and y = 3', body: raw`$$4(2)^4 + 3(2)^3 - \left(2(3)^3 + 3^4\right)$$` },

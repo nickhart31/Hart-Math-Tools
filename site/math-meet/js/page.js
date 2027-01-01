@@ -12,7 +12,7 @@ import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
 import { cleanRounds, roundKey, roundState, scoredRound, meetScore } from './lib/rounds.js';
 import { roundScreen } from './round.js';
 import {
-  el, mathText, fitMath, figure, heading, lede, tagList, solution, answerInput, HELP,
+  el, mathText, fitMath, figure, heading, lede, tagList, solution, answerInput, helpFor,
 } from './view.js';
 
 const screen = document.getElementById('screen');
@@ -170,7 +170,7 @@ function questionScreen({ question, others, name, next }) {
 
   const input = answerInput('answer');
   const feedback = el('p', { class: 'mm-feedback', role: 'status' });
-  const help = HELP[question.answer.type];
+  const help = helpFor(question.answer);
 
   const form = el('form', {
     class: 'mm-answer',

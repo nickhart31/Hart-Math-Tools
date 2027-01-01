@@ -5,7 +5,7 @@ import {
   roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, meetScore,
 } from './lib/rounds.js';
 import {
-  el, mathText, figure, heading, lede, tagList, solution, answerInput, HELP,
+  el, mathText, figure, heading, lede, tagList, solution, answerInput, helpFor,
 } from './view.js';
 
 const today = () => {
@@ -49,7 +49,7 @@ function openQuestion(q, key, store, onChange) {
         event.preventDefault();
         const result = checkAnswer(q.answer, input.value);
         if (result === 'empty' || result === 'unreadable') {
-          feedback.textContent = result === 'empty' ? 'Type an answer first.' : `I can't read that. ${HELP[q.answer.type]}`;
+          feedback.textContent = result === 'empty' ? 'Type an answer first.' : `I can't read that. ${helpFor(q.answer)}`;
           input.focus();
           return;
         }
@@ -60,7 +60,7 @@ function openQuestion(q, key, store, onChange) {
     },
     el('label', { for: id }, 'Your answer'),
     el('div', { class: 'mm-answer-row' }, input, el('button', { type: 'submit', class: 'secondary' }, 'Submit')),
-    el('p', { id: `${id}-help`, class: 'mm-help' }, HELP[q.answer.type]), feedback));
+    el('p', { id: `${id}-help`, class: 'mm-help' }, helpFor(q.answer)), feedback));
     if (focus) input.focus();
   }
   draw();

@@ -56,7 +56,7 @@ export const answerInput = (id) => el('input', {
   id, type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': `${id}-help`,
 });
 
-export const HELP = {
+const HELP = {
   number: 'You can type a whole number, a decimal like 3.5, or a fraction like 7/2 or 3 1/2.',
   letter: 'Type one letter.',
   ratio: 'Type it like 3:4, 3 to 4 or 3/4.',
@@ -65,9 +65,13 @@ export const HELP = {
   values: 'If there is more than one value, type them all, like 3 or 7/2.',
   order: 'Type the letters in order, like C, A, B.',
   complex: 'Type it like 3 + 4i. If there is more than one value, type them all, like 2i or 1 - sqrt(3)i. You can type ± as +/-.',
+  angle: 'Type degrees as a decimal, or type degrees and minutes like 12°34\'. You can type deg for °.',
   interval: 'Type it like x < 3 or 5 < x < 7. For ≤, type <=. For ≠, type !=.',
   expression: 'Type a square root like 3sqrt(5), a power like x^2, and π as pi.',
 };
+
+/** The line under an answer box that says how to type the answer. */
+export const helpFor = (answer) => answer.help ?? HELP[answer.type];
 
 /** The solution, opened one step at a time. `onOpen` runs when the first step shows. */
 export function solution(question, onOpen) {

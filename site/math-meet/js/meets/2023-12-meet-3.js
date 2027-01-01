@@ -238,7 +238,7 @@ export default {
         {
           points: 4,
           category: 'polynomials',
-          text: raw`For the equation $4x^4 + 2x^3 + 6x^2 - 7x - 5 = 0$, let $A$ = the sum of the imaginary roots and let $B$ = the sum of the rational roots. Find $A - B$.`,
+          text: raw`For the equation $$4x^4 + 2x^3 + 6x^2 - 7x - 5 = 0$$ let $A$ = the sum of the imaginary roots and let $B$ = the sum of the rational roots. Find $A - B$.`,
           answer: number('-3/2'),
           steps: [
             { title: 'Find the rational roots', body: raw`$x = 1$ gives $4 + 2 + 6 - 7 - 5 = 0$. Divide by $x - 1$: $$4x^3 + 6x^2 + 12x + 5$$ $x = -\frac12$ makes this 0. Divide by $2x + 1$: $$2x^2 + 2x + 5$$` },
