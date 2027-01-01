@@ -56,6 +56,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It asks how many positive values of $x$ work.`,
+            app: raw`The question asks how many positive integer values of $x$ work.`,
+            why: raw`Between 64 and 512 there are endless decimals. The sheet counts only the integers, 447 of them.`,
+          },
           text: raw`How many positive integer values of $x$ satisfy the inequality $2 < \log_8 x < 3$?`,
           answer: number('447'),
           steps: [
@@ -244,6 +250,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It says triangle $RST$.`,
+            app: raw`The question says acute triangle $RST$.`,
+            why: raw`Angle $S$ could also be obtuse. Then $\sin T$ would be $\frac{36}{85}$, not the $\frac{84}{85}$ on the sheet.`,
+          },
           category: 'trig-mechanics',
           text: raw`In acute triangle $RST$, $\sin R = \frac35$ and $\sin S = \frac{15}{17}$. Find $\sin T$ as a common fraction.`,
           answer: number('84/85'),

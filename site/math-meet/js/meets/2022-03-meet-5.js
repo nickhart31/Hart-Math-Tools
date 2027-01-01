@@ -270,6 +270,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It asks for the value without saying how to write the root.`,
+            app: raw`The question has a note at the end: use the quadratic formula on an equation with no common factor, and do not simplify the root.`,
+            why: raw`The value depends on the form. The sheet has 114, which comes from the root before it is simplified. A student who simplifies first gets 57.`,
+          },
           category: 'conics',
           text: raw`The $x$ coordinate of the intersection of the two ellipses $$\frac{(x - 5)^2}{16} + \frac{(y + 3)^2}{9} = 1$$ and $$\frac{(x + 2)^2}{16} + \frac{(y + 3)^2}{36} = 1$$ is given by $\frac{a + \sqrt b}{c}$. Find the value of $\frac{b - a^2}{c}$. (Get $a$, $b$ and $c$ by using the quadratic formula on an equation whose whole numbers have no common factor. Do not simplify the root.)`,
           answer: number('114'),

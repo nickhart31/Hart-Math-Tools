@@ -248,6 +248,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It does not say if the two sets can share numbers.`,
+            app: raw`The question says that the two sets have no numbers in common.`,
+            why: raw`A shared number counts only once in the union, which changes its mean. The sheet has 5, which needs sets that share nothing.`,
+          },
           category: 'statistics',
           text: raw`Set $S$ has an arithmetic mean of 17. Set $T$ has an arithmetic mean of 28. The two sets have no numbers in common. If the union of sets $S$ and $T$ has an arithmetic mean of 23, find the fewest possible number of elements in set $S$.`,
           answer: number('5'),
@@ -282,6 +288,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It says that $C$ is a constant and $A$ is the least possible number of degrees.`,
+            app: raw`The question also says that $C$ and $A$ are whole numbers.`,
+            why: raw`With $C = 1$, a smaller $A$ works, about 18.7°. The sheet has $C = 4$ and $A = 40$, for 44.`,
+          },
           category: 'trig-identities',
           text: raw`The expression $$2\sin^2 70° + \tan^2 70°$$ $$+\ 2\cos^2 70° + \cot^2 70°$$ can be written in simplest form as $C\csc^2(A)$, where $C$ is a constant and $A$ is the least possible positive number of degrees. $C$ and $A$ are both whole numbers. Find $C + A$.`,
           answer: number('44'),

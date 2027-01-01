@@ -218,6 +218,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`Only the tick marks in the picture show that the segments are evenly spaced.`,
+            app: raw`The question says it in words: the points divide the side into equal parts.`,
+            why: raw`A student could miss the tick marks, and the problem cannot be solved without them. The answer is the same as the sheet.`,
+          },
           category: 'similarity',
           text: raw`$\triangle AGM \sim \triangle AMN$. Segments are drawn from $B$, $C$, $D$, $E$ and $F$ to $\overline{AM}$ parallel to $\overline{GM}$. The points divide $\overline{AG}$ into equal parts. $AG = 40$, $GM = 20$ and $AM = 36$. Segments are drawn from the points on $\overline{AM}$, where the parallel segments meet, to $\overline{AN}$, all parallel to $\overline{MN}$. Find the length of the segment on $\overline{AN}$ which corresponds to $BF$ on $\overline{AG}$.`,
           figure: 'similar-fan',

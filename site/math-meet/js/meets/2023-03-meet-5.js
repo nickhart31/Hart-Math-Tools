@@ -35,6 +35,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It does not say what kind of numbers $p$, $q$, $r$ and $s$ are.`,
+            app: raw`The question says that they are rational.`,
+            why: raw`If roots were allowed, many other sets of numbers would work. The answer is the same as the sheet.`,
+          },
           text: raw`The fraction $$\frac{30}{\sqrt3 + \sqrt5 + \sqrt8}$$ can be written as $$p\sqrt3 + q\sqrt5 + r\sqrt8 + s\sqrt{30}$$ where $p$, $q$, $r$ and $s$ are rational. Find the value of $p + q + r + s$.`,
           answer: number('6'),
           steps: [
@@ -140,6 +146,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`The lengths are $a\sqrt b$ and $c\sqrt d$, with nothing about simplifying.`,
+            app: raw`The question says in simplest radical form.`,
+            why: raw`The sum changes if a root is not simplified. The answer, 23, is the same as the sheet.`,
+          },
           text: raw`In simplest radical form, the lengths of the major and minor axes of the ellipse $$5x^2 + 6y^2 + 100x - 72y + 446 = 0$$ are $a\sqrt b$ and $c\sqrt d$. Find the value of $a + b + c + d$.`,
           answer: number('23'),
           steps: [
@@ -228,6 +240,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It says that the seven numbers are relatively prime.`,
+            app: raw`The question also says that $m$ is greater than 0.`,
+            why: raw`All seven numbers could have the opposite sign, which gives 47. The sheet has −47.`,
+          },
           category: 'algebraic-fractions',
           text: raw`If $$\frac{x + 3}{6x^2 - 11x - 10} - \frac{2x + 1}{8x^2 - 26x + 15}$$ $$+ \frac{3x + 4}{12x^2 - x - 6}$$ $$= \frac{ax^2 + bx + c}{mx^3 + nx^2 + px + q}$$ find the value of $$a + b + c + m + n + p + q$$ where $a$, $b$, $c$, $m$, $n$, $p$ and $q$ have no common factor and $m > 0$.`,
           answer: number('-47'),

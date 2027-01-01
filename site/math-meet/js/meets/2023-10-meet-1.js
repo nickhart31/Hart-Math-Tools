@@ -1,7 +1,6 @@
 // October 2023, Meet 1. In the text, $...$ is inline math and $$...$$ is math on its own line (TeX).
 // Every answer was worked out again from the problem; tests/math-meet.test.js repeats that check.
-// Two places differ from the PDF: the 5 point inequality includes its left end (the answer sheet leaves
-// it out), and Team question 7 asks for 4C where the PDF prints 4D, as its own solution does.
+// One place differs from the PDF: Team question 7 asks for 4C where the PDF prints 4D, as its own solution does.
 import { raw, number, expression, interval, pair } from './helpers.js';
 
 export default {
@@ -258,6 +257,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It prints $2A + 3B + 4D + 5D$.`,
+            app: raw`The question asks for $2A + 3B + 4C + 5D$.`,
+            why: raw`The worked solution in the PDF uses $4C$ to get 77, so the first $D$ looks like a typing mistake.`,
+          },
           category: 'star-operations',
           text: raw`Let $p * q =$ the units digit of the number resulting from expanding $p^q$. If $A = 2012 * 2020$, $B = 2013 * 2022$, $C = 2017 * 2021$ and $D = 2018 * 2023$, find the value of $$2A + 3B + 4C + 5D$$`,
           answer: number('77'),

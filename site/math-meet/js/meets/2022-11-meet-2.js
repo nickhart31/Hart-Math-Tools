@@ -122,6 +122,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It prints $3x^2 + 18x + c$ and calls it an equation, with no equals sign.`,
+            app: raw`The question says $3x^2 + 18x + c = 0$.`,
+            why: raw`Only an equation can have solutions. The answer is the same as the sheet.`,
+          },
           text: raw`Determine all values of $c$ for which the equation $3x^2 + 18x + c = 0$ has no real solutions.`,
           answer: interval('c > 27'),
           steps: [
@@ -212,6 +218,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'answer',
+            pdf: raw`The answer sheet accepts only $2\sqrt{55}$.`,
+            app: raw`The app accepts $2\sqrt{55}$ or $-2\sqrt{55}$.`,
+            why: raw`The 7th and 13th terms are 6 apart, so the common ratio could be positive or negative. The 10th term can have either sign.`,
+          },
           category: 'sequences',
           text: raw`The 7th term of a geometric sequence is 20 and the 13th term is 11. What is the 10th term?`,
           answer: expression('2√55', { also: ['-2√55'] }),

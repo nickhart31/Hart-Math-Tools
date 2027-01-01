@@ -94,3 +94,26 @@ h1:focus, .mm-steps li:focus { outline: none; }
   .mm-steps { padding-left: 1.2rem; }
   .mm-steps .mm-display { font-size: 0.86rem; margin-left: -1.2rem; }
 }
+
+/* The review screen */
+.mm-reviews { list-style: none; margin: 0; padding: 0; }
+.mm-review { margin-top: 1.25rem; scroll-margin-top: 1rem; }
+.mm-review h3, .mm-decided h2 { font-size: 1.15rem; margin: 0 0 0.6rem; }
+.mm-review h3:focus, .mm-decided h2:focus { outline: none; }
+.mm-review-question { margin-top: 0.9rem; font-size: 1.08rem; line-height: 1.6; }
+.mm-review dl { margin: 1rem 0; }
+.mm-review dt { font-weight: 700; margin-top: 0.7rem; }
+.mm-review dd { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.mm-review label, .mm-decided label { font-weight: 600; color: var(--text); }
+.mm-review textarea, .mm-decided textarea {
+  display: block; box-sizing: border-box; width: 100%; margin: 0.35rem 0 1rem; padding: 0.5rem 0.7rem;
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+.mm-decided { margin-top: 1rem; }
+.mm-decided textarea { font-size: 0.88rem; }
+.mm-decided summary { cursor: pointer; font-weight: 600; }
+.mm-decided ul { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.mm-decided li { padding: 0.7rem 0; border-top: 1px solid var(--border); }
+.mm-decided li p { margin: 0 0 0.4rem; }
+.mm-confirm { color: var(--mm-right); }
+.mm-deny { color: var(--error); }

@@ -46,6 +46,12 @@ export default {
       problems: [
         {
           points: 3,
+          review: {
+            kind: 'wording',
+            pdf: raw`It says sequence.`,
+            app: raw`The question says arithmetic sequence.`,
+            why: raw`Three terms can start many different sequences. The answer, 155, is the same as the sheet.`,
+          },
           text: raw`Find the 8th term of the arithmetic sequence whose first three terms are 71, 83, and 95.`,
           answer: number('155'),
           steps: [
