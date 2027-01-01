@@ -1,5 +1,6 @@
 // The pieces every Math Meet screen is drawn with.
 import { FIGURES } from './figures.js';
+import { textParts } from './lib/math-text.js';
 
 /** el('p', { class: 'x', onclick: fn }, 'text', child) */
 export function el(tag, props = {}, ...children) {
@@ -13,25 +14,19 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** Text with $inline$ math, $$display$$ math and **bold**. */
+/** Words and math from a problem; see textParts. */
 export function mathText(text, props) {
   const box = el('div', props);
-  text.split(/(\$\$[^$]+\$\$|\$[^$]+\$|\*\*[^*$]+\*\*)/).forEach((part) => {
-    if (part.startsWith('**')) {
-      box.append(el('strong', {}, part.slice(2, -2)));
-      return;
+  for (const part of textParts(text)) {
+    if (part.kind === 'text') box.append(part.text);
+    else if (part.kind === 'bold') box.append(el('strong', {}, part.text));
+    else {
+      const span = el('span', { class: part.kind === 'display' ? 'mm-display' : 'mm-inline' });
+      if (window.katex) window.katex.render(part.text, span, { displayMode: part.kind === 'display', throwOnError: false });
+      else span.textContent = part.text;
+      box.append(span);
     }
-    if (!part.startsWith('$')) {
-      box.append(part);
-      return;
-    }
-    const display = part.startsWith('$$');
-    const source = part.replace(/^\$+|\$+$/g, '');
-    const span = el('span', { class: display ? 'mm-display' : 'mm-inline' });
-    if (window.katex) window.katex.render(source, span, { displayMode: display, throwOnError: false });
-    else span.textContent = source;
-    box.append(span);
-  });
+  }
   return box;
 }
 
@@ -66,7 +61,8 @@ export const HELP = {
   letter: 'Type one letter.',
   pair: 'Type an ordered pair like (3, 5).',
   values: 'If there is more than one value, type them all, like 3 or 7/2.',
-  interval: 'Type it like 3 < x < 5. For ≤, type <=.',
+  interval: 'Type it like x < 3 or 5 < x < 7. For ≤, type <=. For ≠, type !=.',
+  expression: 'Type a square root like 3sqrt(5), a power like x^2, and π as pi.',
 };
 
 /** The solution, opened one step at a time. `onOpen` runs when the first step shows. */

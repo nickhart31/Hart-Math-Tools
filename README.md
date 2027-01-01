@@ -757,7 +757,7 @@ word-flash-cards/
 
 `site/math-meet/` gives students questions from past math meets. They start by
 meet (a paper, then one of its rounds) or by topic (one kind of question from every paper, picked by
-points). So far it has Meet 1 from October 2021 and October 2022.
+points). So far it has Meet 1 from October 2021 to October 2025.
 
 - **By meet**, a round is one screen with all its questions: three, or nine in the Team Round. The
   student submits each answer, and can change it until they press Submit round. Then the round is
@@ -784,8 +784,9 @@ math-meet/
 
 - Equal forms all count: −11/5, −2 1/5 and −2.2. A decimal that never ends can be rounded, to at
   least 2 places and 3 digits.
-- An answer can also be a letter, an ordered pair, several values or an interval; the types are listed at
-  `checkAnswer` in `answers.js`.
+- An answer can also be a letter, an ordered pair, several values, an inequality or an expression with
+  roots, π or letters; the types are listed at `checkAnswer` in `answers.js`.
+- In a problem's text, `$...$` and `$$...$$` are math (`js/lib/math-text.js`), and a dollar sign is `\$`.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
   in `library.js`. A paper's Team Round is its `team` round, which is also a topic;
   each Team question's `category` is the topic it is grouped under there. In a

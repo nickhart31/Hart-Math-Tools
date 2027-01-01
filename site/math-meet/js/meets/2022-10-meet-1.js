@@ -68,7 +68,7 @@ export default {
         {
           points: 5,
           text: raw`Find the value(s) of $x$, so that $|x^2 - 3x - 10| - 5x < 10$.`,
-          answer: { type: 'interval', low: '0', high: '10' },
+          answer: { type: 'interval', value: '0 < x < 10' },
           steps: [
             { title: 'Get the absolute value alone', body: raw`$$|x^2 - 3x - 10| < 5x + 10$$` },
             { title: 'Split it into two inequalities', body: raw`$|A| < B$ means $A < B$ and $A > -B$. Both must be true: $$x^2 - 3x - 10 < 5x + 10$$ $$x^2 - 3x - 10 > -5x - 10$$` },

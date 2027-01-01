@@ -16,6 +16,7 @@ const same = (a, b) => a.n === b.n && a.d === b.d;
 
 function tidy(text) {
   return String(text)
+    .replace(/([⁰¹²³⁴-⁹]+)/g, '^$1') // x² is x^2, not x2
     .replace(/([\u2080-\u2089]+)/g, '_$1') // 1015₆ is 1015_6, not 10156
     .normalize('NFKC')
     .replace(/[\u2212\u2012-\u2015]/g, '-') // minus signs and dashes
@@ -40,7 +41,7 @@ export function parseNumber(text, units = []) {
       break;
     }
   }
-  s = s.replace(/^([+-]) /, '$1');
+  s = s.replace(/^([+-]?) ?\$ ?/, '$1').replace(/^([+-]) /, '$1');
   if (/^[+-]?\d{1,3}(,\d{3})+(?!\d)/.test(s)) s = s.replace(/,(?=\d{3})/g, '');
 
   let m = /^([+-]?)(\d*)(?:\.(\d*?))?(\.{3})?$/.exec(s);
@@ -93,36 +94,255 @@ function parsePair(text) {
   return parts.length === 2 && values.every(Boolean) ? values.map((v) => v.value) : null;
 }
 
-/**
- * A stretch of the number line: 0 < x < 10, 10 > x > 0, "x > 0 and x < 10" or (0, 10).
- * Returns { low, high, open } (open: neither end is included), or null.
- */
-function parseInterval(text) {
-  const s = tidy(text).toLowerCase().replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥').replace(/ /g, '');
-  const ends = (low, high, open) => {
-    const [a, b] = [parseNumber(low), parseNumber(high)];
-    return a && b ? { low: a.value, high: b.value, open } : null;
-  };
-  let m = /^([([])([^,]+),([^,]+)([)\]])$/.exec(s);
-  if (m) return ends(m[2], m[3], m[1] === '(' && m[4] === ')');
+const FLIP = { '<': '>', '>': '<', '≤': '≥', '≥': '≤' };
+const SIGNED = /^([^<>≤≥≠x]*)([<>≤≥])([^<>≤≥≠x]*)$/;
 
-  m = /^([^<>≤≥x]+)([<>≤≥])x([<>≤≥])([^<>≤≥x]+)$/.exec(s);
-  const flip = { '<': '>', '>': '<', '≤': '≥', '≥': '≤' };
-  let bounds; // each is [sign, number], read as "x sign number"
-  if (m) bounds = [[flip[m[2]], m[1]], [m[3], m[4]]];
-  else {
-    bounds = s.split(/and|,|&/).map((part) => {
-      const right = /^x([<>≤≥])([^<>≤≥x]+)$/.exec(part);
-      if (right) return [right[1], right[2]];
-      const left = /^([^<>≤≥x]+)([<>≤≥])x$/.exec(part);
-      return left && [flip[left[2]], left[1]];
-    });
-    if (bounds.length !== 2 || !bounds.every(Boolean)) return null;
+/** Less than 0 when a < b. An end of null has no number: it runs on forever. */
+const compare = (a, b) => {
+  const gap = a.value.n * b.value.d - b.value.n * a.value.d;
+  return gap < 0n ? -1 : Number(gap > 0n);
+};
+/** The later of two low ends, or (with sign -1) the earlier of two high ends. */
+function tighter(a, b, sign) {
+  if (!a || !b) return a || b;
+  const gap = compare(a, b) * sign;
+  if (gap) return gap > 0 ? a : b;
+  return a.closed ? b : a;
+}
+const overlap = (a, b) => {
+  const both = { low: tighter(a.low, b.low, 1), high: tighter(a.high, b.high, -1) };
+  if (!both.low || !both.high) return both;
+  const gap = compare(both.low, both.high);
+  return gap < 0 || (!gap && both.low.closed && both.high.closed) ? both : null;
+};
+
+/** Pieces joined where they touch or overlap, from left to right. */
+function joined(pieces) {
+  const sorted = [...pieces].sort((a, b) => {
+    if (!a.low || !b.low) return Number(Boolean(a.low)) - Number(Boolean(b.low));
+    return compare(a.low, b.low) || Number(b.low.closed) - Number(a.low.closed);
+  });
+  const out = [];
+  for (const piece of sorted) {
+    const last = out.at(-1);
+    const gap = last && last.high && piece.low ? compare(last.high, piece.low) : 1;
+    if (last && (gap > 0 || (!gap && (last.high.closed || piece.low.closed)))) {
+      if (last.high && (!piece.high || compare(piece.high, last.high) > 0
+        || (!compare(piece.high, last.high) && piece.high.closed))) last.high = piece.high;
+    } else out.push({ ...piece });
   }
-  const above = bounds.find(([sign]) => '>≥'.includes(sign));
-  const below = bounds.find(([sign]) => '<≤'.includes(sign));
-  if (!above || !below) return null;
-  return ends(above[1], below[1], above[0] === '>' && below[0] === '<');
+  return out;
+}
+
+/** One condition on x: "x > 3", "3 < x ≤ 5" or (3, 5]. Null when it isn't one. */
+function parsePiece(text) {
+  const end = (number, closed) => {
+    if (/^[+-]? ?∞$/.test(number)) return closed ? undefined : null;
+    const read = parseNumber(number);
+    return read ? { ...read, closed } : undefined;
+  };
+  const piece = (low, high) => (low === undefined || high === undefined ? null : { low, high });
+  let m = /^([([])([^,]+),([^,]+)([)\]])$/.exec(text);
+  if (m) {
+    if (/^\+? ?∞/.test(m[2].trim()) || /^- ?∞/.test(m[3].trim())) return null;
+    return piece(end(m[2].trim(), m[1] === '['), end(m[3].trim(), m[4] === ']'));
+  }
+  const sides = text.split('x').map((side) => side.trim());
+  if (sides.length !== 2) return null;
+  const bounds = []; // each is [sign, number], read as "x sign number"
+  if (sides[0]) {
+    m = SIGNED.exec(sides[0]);
+    if (!m || m[3]) return null;
+    bounds.push([FLIP[m[2]], m[1].trim()]);
+  }
+  if (sides[1]) {
+    m = SIGNED.exec(sides[1]);
+    if (!m || m[1]) return null;
+    bounds.push([m[2], m[3].trim()]);
+  }
+  const lows = bounds.filter(([sign]) => '>≥'.includes(sign));
+  if (!bounds.length || lows.length > 1 || bounds.length - lows.length > 1) return null;
+  const highs = bounds.filter(([sign]) => '<≤'.includes(sign));
+  const [low, high] = [lows, highs].map(([bound]) => (bound ? end(bound[1], '≤≥'.includes(bound[0])) : null));
+  return piece(low, high);
+}
+
+/**
+ * Part of the number line: "0 < x < 10", "x > 0 and x < 10", (0, 10), "x < 1 or x >= 5",
+ * "x < 5, x != 2". Any one letter can stand for x. Returns its pieces { low, high } from left to right,
+ * [] when nothing fits, or null when it can't be read. An end is a parsed number with `closed`, or null.
+ */
+export function parseSet(text) {
+  let s = tidy(text).toLowerCase()
+    .replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥').replace(/!=|=\/=|<>/g, '≠')
+    .replace(/\binfinity\b|\binf\b|\boo\b/g, '∞')
+    .replace(/([)\]]) ?(?:∪|u|,|;)? ?(?=[([])/g, '$1 or ')
+    .replace(/(?<![a-z])[a-z](?![a-z])/g, 'x');
+  const holes = [];
+  s = s.replace(/(?:,|;|\band\b|\bbut\b|\bwith\b| )*x ?≠ ?([^,;≠<>≤≥a-z]+)/g, (_, number) => {
+    holes.push(parseNumber(number.trim()));
+    return ' ';
+  }).replace(/^[ ,;]+|[ ,;]+$/g, '').replace(/^and /, '');
+  if (!holes.every(Boolean)) return null;
+
+  let pieces = [];
+  if (!s && holes.length) pieces.push({ low: null, high: null });
+  else for (const part of s.split(/ or |∪/).map((p) => p.trim())) {
+    const isInterval = /^[([]/.test(part);
+    const list = isInterval ? [part] : part.split(/,|;/);
+    const conditions = list.map((item) => {
+      const all = (isInterval ? [item] : item.split(/\band\b|&/)).map((p) => parsePiece(p.trim()));
+      return all.every(Boolean) ? { piece: all.reduce((a, b) => a && overlap(a, b)) } : null;
+    });
+    if (!conditions.every(Boolean)) return null;
+    // "x > 0, x < 10" means both, and "x < 1, x > 5" can only mean either.
+    const both = conditions.map((c) => c.piece).reduce((a, b) => a && b && overlap(a, b));
+    pieces.push(...(both ? [both] : conditions.map((c) => c.piece).filter(Boolean)));
+  }
+  pieces = joined(pieces);
+  for (const hole of holes) {
+    const at = { ...hole, closed: false };
+    pieces = pieces.flatMap((p) => [overlap(p, { low: null, high: at }), overlap(p, { low: at, high: null })].filter(Boolean));
+  }
+  return pieces;
+}
+
+/** Compares typed pieces with the right ones: 'right', 'close' (an end rounded too much) or 'wrong'. */
+function checkSet(typed, exact) {
+  if (typed.length !== exact.length) return 'wrong';
+  const ends = typed.flatMap((piece, i) => ['low', 'high'].map((side) => {
+    const [a, b] = [piece[side], exact[i][side]];
+    if (!a || !b) return a === b ? 'right' : 'wrong';
+    return a.closed === b.closed ? checkNumber(a, b.value) : 'wrong';
+  }));
+  return ['wrong', 'close'].find((result) => ends.includes(result)) ?? 'right';
+}
+
+/**
+ * Reads an expression: 36√5, 8sqrt(10) + 30, 125(2 + √35)π/648, b^2 - b^3 + ab^2. Two things side by side
+ * are multiplied, and √ covers the one number, letter or parenthesis after it. Returns null, or
+ * { at(values), letters, roots, brackets }: its value for some letters, the letters in it, and for the
+ * simplest form checks, every number under a root and whether it has parentheses around a sum.
+ */
+export function parseExpression(text) {
+  const s = tidy(text).toLowerCase().replace(/^[a-z][a-z+ ]*=/, '').replace(/sqrt|square root of/g, '√')
+    .replace(/\bpi\b|pi(?![a-z])/g, 'π').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/\[/g, '(').replace(/\]/g, ')')
+    .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+  const tokens = s.replace(/ /g, '').match(/\d+\.?\d*|\.\d+|[a-zπ√()+\-*/^]|./g) || [];
+  if (!tokens.length || tokens.length > 80 || tokens.some((t) => !/^(\d+\.?\d*|\.\d+|[a-zπ√()+\-*/^])$/.test(t))) return null;
+  const letters = new Set();
+  const roots = [];
+  let brackets = false;
+  let i = 0;
+  const fail = () => { throw new SyntaxError('not an expression'); };
+
+  function atom() {
+    const t = tokens[i];
+    i += 1;
+    if (t === '(') {
+      const from = i;
+      const inside = sum();
+      if (tokens[i] !== ')') fail();
+      if (tokens.slice(from + 1, i).some((x) => '+-'.includes(x))) brackets = true;
+      i += 1;
+      return inside;
+    }
+    if (t === 'π') return () => Math.PI;
+    if (t === '√') {
+      const from = i;
+      const inside = atom();
+      roots.push(tokens.slice(from, i).join('').replace(/^\((.*)\)$/, '$1'));
+      return (v) => Math.sqrt(inside(v));
+    }
+    if (/^[a-z]$/.test(t)) { letters.add(t); return (v) => v[t]; }
+    if (/\d/.test(t)) return () => Number(t);
+    return fail();
+  }
+  function power() {
+    const base = atom();
+    if (tokens[i] !== '^') return base;
+    i += 1;
+    const minus = tokens[i] === '-';
+    if (minus) i += 1;
+    const exponent = power();
+    return (v) => base(v) ** (minus ? -exponent(v) : exponent(v));
+  }
+  function product() {
+    if (tokens[i] === '-' || tokens[i] === '+') {
+      const minus = tokens[i] === '-';
+      i += 1;
+      const rest = product();
+      return minus ? (v) => -rest(v) : rest;
+    }
+    let left = power();
+    while (i < tokens.length && !'+-)'.includes(tokens[i])) {
+      const divide = tokens[i] === '/';
+      if (divide || tokens[i] === '*') i += 1;
+      const minus = tokens[i] === '-';
+      if (minus) i += 1;
+      const [a, b] = [left, power()];
+      left = (v) => (divide ? a(v) / b(v) : a(v) * b(v)) * (minus ? -1 : 1);
+    }
+    return left;
+  }
+  function sum() {
+    let left = product();
+    while (tokens[i] === '+' || tokens[i] === '-') {
+      const minus = tokens[i] === '-';
+      i += 1;
+      const [a, b] = [left, product()];
+      left = (v) => (minus ? a(v) - b(v) : a(v) + b(v));
+    }
+    return left;
+  }
+  try {
+    const at = sum();
+    return i === tokens.length ? { at, letters, roots, brackets, decimals: tokens.some((t) => t.includes('.')) } : null;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
+const squareFree = (text) => {
+  const n = Number(text);
+  if (!Number.isInteger(n) || n < 2) return false;
+  for (let k = 2; k * k <= n; k += 1) if (n % (k * k) === 0) return false;
+  return true;
+};
+const FORMS = {
+  simplest: (typed) => typed.roots.every(squareFree),
+  expanded: (typed) => !typed.brackets,
+};
+// Two expressions that agree for all of these letters are the same one.
+const SAMPLES = [0, 1, 2].map((k) => Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz']
+  .map((letter, i) => [letter, 0.7 + k * 0.9 + ((i * 7 + k * 3) % 11) * 0.31])));
+
+function checkExpression(answer, text) {
+  let s = tidy(text).toLowerCase();
+  const unit = (answer.units || []).find((u) => s.endsWith(u));
+  if (unit) s = s.slice(0, -unit.length).trim();
+  const exact = parseExpression(answer.value);
+  const number = parseNumber(s);
+  if (number && !exact.letters.size) {
+    if (number.places === null) return 'wrong';
+    const off = Math.abs(Number(number.value.n) / Number(number.value.d) - exact.at({})) * 10 ** number.places;
+    if (off >= (number.open ? 1 : 0.5) + 1e-9) return off < 1 ? 'close' : 'wrong';
+    if (answer.form) return 'form';
+    return number.places >= 2 && number.digits >= 3 ? 'right' : 'close';
+  }
+  const typed = parseExpression(s);
+  if (!typed || [...typed.letters].some((letter) => !exact.letters.has(letter))) return 'unreadable';
+  const gap = Math.max(...SAMPLES.map((v) => {
+    const [a, b] = [typed.at(v), exact.at(v)];
+    return Number.isFinite(a) ? Math.abs(a - b) / Math.max(Math.abs(b), 1e-9) : 1;
+  }));
+  if (typed.decimals && gap > 1e-9) { // such as 0.866s
+    if (gap < 1e-4 && !answer.form) return 'right';
+    return gap < 2e-3 ? 'close' : 'wrong';
+  }
+  if (gap > 1e-9) return 'wrong';
+  return !answer.form || FORMS[answer.form](typed) ? 'right' : 'form';
 }
 
 /** A list of values: "2 or 2/5", "a = 2, a = 2/5", "2 and 2/5". Null when it isn't one. */
@@ -132,14 +352,33 @@ function parseValues(text) {
 }
 
 /**
+ * Checks a parsed number against the exact value. A decimal that can't be exact may be rounded,
+ * to at least 2 places and 3 significant digits.
+ */
+function checkNumber(typed, exact) {
+  if (typed.places === null) return !typed.open && same(typed.value, exact) ? 'right' : 'wrong';
+  if (!typed.open && same(typed.value, exact)) return 'right';
+
+  const rounded = same(typed.value, cutTo(exact, typed.places, true));
+  const chopped = same(typed.value, cutTo(exact, typed.places, false));
+  if (!rounded && !chopped) return 'wrong';
+  const enough = typed.places >= 2 && typed.digits >= 3;
+  // Long exact decimals (74.462890625) may be rounded like the ones that never end; 9.1 may not.
+  const mayRound = !terminates(exact) || !same(exact, cutTo(exact, 4, true));
+  if (mayRound && enough && (rounded || typed.open)) return 'right';
+  return mayRound ? 'close' : 'wrong';
+}
+
+/**
  * Checks a typed answer against a problem's `answer`:
- *   { type: 'number', value: '-11/5', units: ['grams'] }, { type: 'letter', value: 'W' },
- *   { type: 'pair', value: ['2', '-1'] } for (2, -1), { type: 'values', values: ['2', '2/5'] } for 2 or 2/5, or
- *   { type: 'interval', low: '0', high: '10' } for 0 < x < 10.
- * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much),
- * 'partial' (some of the values, nothing wrong) or 'wrong'.
- *
- * A decimal that can't be exact may be rounded, to at least 2 places and 3 significant digits.
+ *   { type: 'number', value: '-11/5', units: ['grams'], also: ['3'] } (`also`: other answers that count),
+ *   { type: 'letter', value: 'W' }, { type: 'pair', value: ['2', '-1'] } for (2, -1),
+ *   { type: 'values', values: ['2', '2/5'] } for 2 or 2/5,
+ *   { type: 'interval', value: 'x < 1 or 3 ≤ x < 10' }, or
+ *   { type: 'expression', value: '8√10 + 30' } for roots, π and letters. With form 'simplest' its roots must
+ *   be simplified, and with form 'expanded' it can't have parentheses.
+ * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much), 'form' (equal, but not in
+ * the form asked for), 'partial' (some of the values, nothing wrong) or 'wrong'.
  */
 export function checkAnswer(answer, text) {
   if (!tidy(text)) return 'empty';
@@ -161,34 +400,18 @@ export function checkAnswer(answer, text) {
     return exact.every((e) => typed.some((t) => same(t, e))) ? 'right' : 'partial';
   }
   if (answer.type === 'interval') {
-    const typed = parseInterval(text);
-    if (!typed) return 'unreadable';
-    const right = typed.open && same(typed.low, parseNumber(answer.low).value)
-      && same(typed.high, parseNumber(answer.high).value);
-    return right ? 'right' : 'wrong';
+    const typed = parseSet(text);
+    return typed ? checkSet(typed, parseSet(answer.value)) : 'unreadable';
   }
+  if (answer.type === 'expression') return checkExpression(answer, text);
   const typed = parseNumber(text, answer.units);
   if (!typed) return 'unreadable';
-  const exact = parseNumber(answer.value).value;
-  if (typed.places === null) return !typed.open && same(typed.value, exact) ? 'right' : 'wrong';
-  if (!typed.open && same(typed.value, exact)) return 'right';
-
-  const rounded = same(typed.value, cutTo(exact, typed.places, true));
-  const chopped = same(typed.value, cutTo(exact, typed.places, false));
-  if (!rounded && !chopped) return 'wrong';
-  const enough = typed.places >= 2 && typed.digits >= 3;
-  // Long exact decimals (74.462890625) may be rounded like the ones that never end; 9.1 may not.
-  const mayRound = !terminates(exact) || !same(exact, cutTo(exact, 4, true));
-  if (mayRound && enough && (rounded || typed.open)) return 'right';
-  return mayRound ? 'close' : 'wrong';
+  const results = [answer.value, ...(answer.also || [])].map((v) => checkNumber(typed, parseNumber(v).value));
+  return ['right', 'close'].find((result) => results.includes(result)) ?? 'wrong';
 }
 
 /** The right answer, written out for a student. */
-export function answerText({ type, value, values, low, high }) {
-  const text = {
-    pair: () => `(${value.join(', ')})`,
-    values: () => values.join(' or '),
-    interval: () => `${low} < x < ${high}`,
-  }[type]?.() ?? value;
+export function answerText({ type, value, values }) {
+  const text = { pair: () => `(${value.join(', ')})`, values: () => values.join(' or ') }[type]?.() ?? value;
   return text.replace(/-/g, '−');
 }

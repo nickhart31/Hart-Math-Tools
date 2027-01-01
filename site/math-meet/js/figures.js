@@ -184,7 +184,245 @@ function altitude() {
   ]);
 }
 
+/**
+ * A diagram from named points in the problem's own units, with y going up. `points` has
+ * { A: [x, y, dx, dy] }, where dx and dy move the point's label; without them it has no label or dot.
+ * `draw(at, to)` returns its parts: at('A') or at([x, y]) is a place, and to('AB', 'CD') draws lines.
+ */
+function sketch({ alt, scale, points, draw, pad = 34 }) {
+  const xs = Object.values(points).map((p) => p[0]);
+  const ys = Object.values(points).map((p) => p[1]);
+  const [left, top] = [Math.min(...xs), Math.max(...ys)];
+  const at = (p) => {
+    const [x, y] = typeof p === 'string' ? points[p] : p;
+    return [pad + (x - left) * scale, pad + (top - y) * scale];
+  };
+  const to = (...names) => names.map((name) => line(at(name[0]), at(name[1])));
+  const named = Object.entries(points).filter(([, p]) => p.length > 2);
+  return svg(Math.ceil((Math.max(...xs) - left) * scale + 2 * pad), Math.ceil((top - Math.min(...ys)) * scale + 2 * pad), alt, [
+    ...draw(at, to), ...named.map(([name]) => dot(at(name))),
+    ...named.map(([name, [, , dx, dy]]) => label(name, at(name), dx, dy)),
+  ]);
+}
+const measure = (text, place, dx, dy) => label(text, place, dx, dy, 'mm-measure');
+
+/** A square corner at `o`, between the directions of `a` and `b`. */
+function square(o, a, b, size = 11) {
+  const [u, v] = [a, b].map((p) => between(o, p, size / Math.hypot(p[0] - o[0], p[1] - o[1])));
+  const corner = [u[0] + v[0] - o[0], u[1] + v[1] - o[1]];
+  return `<path class="mm-thin" d="M${[u, corner, v].map((p) => p.map(f).join(' ')).join('L')}"/>`;
+}
+/** `count` short marks across the middle of a segment, for equal lengths. */
+function ticks(a, b, count = 1, t = 0.5) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ux, uy] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+  const [mx, my] = between(a, b, t);
+  return Array.from({ length: count }, (_, i) => {
+    const [x, y] = [mx + ux * (i - (count - 1) / 2) * 6, my + uy * (i - (count - 1) / 2) * 6];
+    return line([x - uy * 7, y + ux * 7], [x + uy * 7, y - ux * 7], 'mm-thin');
+  }).join('');
+}
+
+function similarPair() {
+  const c = (25 + 169 - 121) / 26; // how far A is along BC
+  const height = Math.sqrt(25 - c * c);
+  const big = 8 / 5;
+  const o = 17.5;
+  return sketch({
+    scale: 12, pad: 36,
+    alt: 'Triangle ABC with AB 5, AC 11 and BC 13, and a bigger triangle DEF with DE 8, DF x and EF y.',
+    points: {
+      B: [0, 0, -6, 24], C: [13, 0, 6, 24], A: [c, height, 0, -11],
+      E: [o, 0, -6, 24], F: [o + 13 * big, 0, 6, 24], D: [o + c * big, height * big, 0, -11],
+    },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'DE', 'EF', 'FD'),
+      measure('5', between(at('A'), at('B'), 0.5), -13, 0), measure('11', between(at('A'), at('C'), 0.5), 8, -9),
+      measure('13', between(at('B'), at('C'), 0.5), 0, 24), measure('8', between(at('D'), at('E'), 0.5), -13, 0),
+      measure('x', between(at('D'), at('F'), 0.5), 8, -10), measure('y', between(at('E'), at('F'), 0.5), 0, 24)],
+  });
+}
+
+function isoscelesChain() {
+  const h = Math.sqrt(75 ** 2 - 15 ** 2);
+  return sketch({
+    scale: 3.6,
+    alt: 'Isosceles triangle PQR with its base QR at the bottom. S is on PR. Triangle RST stands upside down on R, and W is on TR. Triangle WRV has its base RV along the same line as QR.',
+    points: {
+      P: [15, h, 0, -11], Q: [0, 0, -4, 25], R: [30, 0, 0, 25], S: [18, 0.8 * h, 11, -9],
+      T: [42, 0.8 * h, 12, -6], W: [39.6, 0.64 * h, 16, 4], V: [49.2, 0, 4, 25],
+    },
+    draw: (at, to) => to('PQ', 'QR', 'PR', 'ST', 'TR', 'WV', 'RV'),
+  });
+}
+
+function markedTrapezoid(solved = false) {
+  return sketch({
+    scale: 11, pad: 38,
+    alt: 'AB stands up at B and DC stands up at C, both at right angles to BC. E is on BC. Segments DE and AC cross at F. AB is 24 and DC is 18. Marks show AB equal to EC, and EF equal to FC.'
+      + (solved ? ' A dashed line goes straight across from D to AB.' : ''),
+    points: {
+      A: [0, 24, 0, -11], B: [0, 0, -4, 25], C: [32, 0, 6, 25], D: [32, 18, 4, -11], E: [8, 0, 0, 25], F: [20, 9, 0, -13],
+      ...(solved ? { G: [0, 18, -16, 5] } : {}),
+    },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'AD', 'AE', 'AC', 'DE'),
+      square(at('B'), at('A'), at('C')), square(at('C'), at('D'), at('B')),
+      ticks(at('A'), at('B'), 2, 0.62), ticks(at('E'), at('C'), 2), ticks(at('E'), at('F')), ticks(at('F'), at('C')),
+      measure('18', between(at('D'), at('C'), 0.5), 17, 5),
+      ...(solved ? [line(at('G'), at('D'), 'mm-dashed'), measure('6', between(at('A'), at('G'), 0.5), -13, 5),
+        measure('18', between(at('G'), at('B'), 0.5), -17, 5), measure('32', between(at('G'), at('D'), 0.75), 0, 20),
+        measure('8', between(at('B'), at('E'), 0.5), 0, 22), measure('24', between(at('E'), at('C'), 0.5), 0, 25)]
+        : [measure('24', between(at('A'), at('B'), 0.45), -17, 5)])],
+  });
+}
+
+function threeParallels() {
+  const [R, S, T] = [[9, 20], [0, 0], [27, 0]];
+  const on = (p, t) => between(R, p, t);
+  return sketch({
+    scale: 9.5,
+    alt: 'Triangle RST with R at the top. P and M are on side RS, and Q and N are on side RT. PQ, MN and ST are parallel.',
+    points: {
+      R: [...R, 0, -11], S: [...S, -6, 24], T: [...T, 6, 24],
+      P: [...on(S, 0.2), -15, 4], M: [...on(S, 0.6), -16, 4], Q: [...on(T, 0.2), 15, 2], N: [...on(T, 0.6), 15, 2],
+    },
+    draw: (at, to) => to('RS', 'RT', 'ST', 'PQ', 'MN'),
+  });
+}
+
+function iceCreamCone() {
+  const [s, cx, top] = [38, 90, 62];
+  const tip = [cx, top + Math.sqrt(35) * s];
+  return svg(190, 310, 'A cone with its point down and half a ball of ice cream on top. The radius is 1, the height is √35 and the slant height is 6.', [
+    `<path class="mm-shape" d="M${cx - s} ${top}A${s} ${s} 0 0 1 ${cx + s} ${top}Z"/>`,
+    line([cx - s, top], tip), line([cx + s, top], tip), line([cx, top], tip, 'mm-dashed'),
+    square([cx, top], [cx + s, top], tip, 9),
+    measure('1', [cx + s / 2, top], 0, -6), measure('√35', [cx, top + 26], -17, 0), measure('6', between([cx + s, top], tip, 0.5), 15, 5),
+  ]);
+}
+
+function blocks(solved = false) {
+  const [w, h] = [72, 44];
+  const rows = solved
+    ? [['?'], ['60', '108'], ['100', '36', '324'], ['625', '16', '81', '1296']]
+    : [['?'], ['60', ''], ['', '36', ''], ['625', '', '', '1296']];
+  const given = ['60', '36', '625', '1296'];
+  const parts = rows.flatMap((row, r) => row.map((text, i) => {
+    const [x, y] = [10 + (i + (3 - r) / 2) * w, 10 + r * h];
+    return `<rect class="mm-shape" x="${x}" y="${y}" width="${w}" height="${h}"/>`
+      + (text && label(text, [x + w / 2, y + h / 2 + 6], 0, 0, given.includes(text) ? '' : 'mm-measure'));
+  }));
+  return svg(4 * w + 20, 4 * h + 20, `Blocks stacked in rows of 1, 2, 3 and 4. ${solved
+    ? 'From the bottom: 625, 16, 81, 1296; then 100, 36, 324; then 60, 108; then the top block.'
+    : 'The bottom row is 625, blank, blank, 1296. The next is blank, 36, blank. The next is 60, blank. The top block is the one to find.'}`, parts);
+}
+
+function equilateralPoint() {
+  const h = 5 * Math.sqrt(3);
+  const p = 6.4;
+  // The foot of each perpendicular is half of AP along AB, and half of PC along CB.
+  const D = [p / 4, (p / 4) * Math.sqrt(3)];
+  const E = [10 - (10 - p) / 4, ((10 - p) / 4) * Math.sqrt(3)];
+  return sketch({
+    scale: 26,
+    alt: 'Equilateral triangle ABC with B at the top. P is on base AC. PD meets side AB at a right angle, and PE meets side BC at a right angle.',
+    points: { A: [0, 0, -4, 25], B: [5, h, 0, -11], C: [10, 0, 4, 25], P: [p, 0, 0, 25], D: [...D, -14, -4], E: [...E, 15, -2] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'PD', 'PE'), square(at('D'), at('P'), at('B')), square(at('E'), at('P'), at('B'))],
+  });
+}
+
+function unitSquare(solved = false) {
+  const x = 0.66;
+  return sketch({
+    scale: 190, pad: 36,
+    alt: 'Unit square ABDE with A at the bottom left and B above it. Line AE goes on to G. A line from B crosses DE at F and ends at H, straight above G.'
+      + (solved ? ' A dashed line goes straight across from H to K on DE.' : ''),
+    points: {
+      A: [0, 0, -4, 25], B: [0, 1, -4, -11], D: [1, 1, 4, -11], E: [1, 0, 0, 25], F: [1, x, 14, -6], G: [1 + x, 0, 4, 25], H: [1 + x, x * x, 4, -11],
+      ...(solved ? { K: [1, x * x, -15, 5] } : {}),
+    },
+    draw: (at, to) => [...to('AB', 'BD', 'DE', 'AG', 'BH', 'GH'), square(at('G'), at('H'), at('A')),
+      measure('1', between(at('B'), at('D'), 0.5), 0, -10), measure('1', between(at('A'), at('B'), 0.5), -15, 5),
+      measure('1', between(at('A'), at('E'), 0.5), 0, 24),
+      ...(solved ? [line(at('K'), at('H'), 'mm-dashed'), measure('x', between(at('K'), at('H'), 0.5), 0, 20), measure('1 − x', between(at('D'), at('F'), 0.5), 27, 5)] : [])],
+  });
+}
+
+function similarFan() {
+  const turn = Math.acos((40 * 40 + 36 * 36 - 20 * 20) / (2 * 40 * 36)); // the angle at A in both triangles
+  const spot = (r, k) => [r * Math.sin(k * turn - 0.62), -r * Math.cos(k * turn - 0.62)];
+  const [G, M, N] = [spot(40, 0), spot(36, 1), spot(32.4, 2)];
+  const on = (p, i) => between([0, 0], p, i / 6);
+  const points = { A: [0, 0, 0, -11], G: [...G, -4, 24], M: [...M, 4, 25], N: [...N, 16, 6] };
+  'BCDEF'.split('').forEach((name, i) => { points[name] = [...on(G, i + 1), -14, 0]; });
+  return sketch({
+    scale: 7.4, points,
+    alt: 'Triangles AGM and AMN share side AM. B, C, D, E and F cut AG into six equal parts. Segments from them, parallel to GM, meet AM, and from there segments parallel to MN meet AN.',
+    draw: (at, to) => [...to('AG', 'GM', 'AM', 'MN', 'AN'),
+      ...[1, 2, 3, 4, 5].flatMap((i) => [line(at(on(G, i)), at(on(M, i)), 'mm-thin'), line(at(on(M, i)), at(on(N, i)), 'mm-thin')])],
+  });
+}
+
+function lamppost() {
+  const s = 11;
+  const at = (x, y) => [40 + x * s, 222 - y * s];
+  return svg(370, 250, 'A lamppost L feet tall, and a 6 foot man 18 feet from it. A line from the top of the lamppost over his head meets the ground 9 feet past him.', [
+    line(at(-1, 0), at(28.5, 0), 'mm-thin'), line(at(0, 0), at(0, 18)), line(at(18, 0), at(18, 6)), line(at(0, 18), at(27, 0), 'mm-dashed'),
+    dot(at(0, 18)), dot(at(18, 6)), dot(at(27, 0)),
+    measure('L', at(0, 9), -14, 5), measure('6', at(18, 3), -12, 5), measure('18', at(9, 0), 0, 21), measure('9', at(22.5, 0), 0, 21),
+  ]);
+}
+
+function triangleFan() {
+  // B is the center; each triangle turns on from the last. Right angles at B, C and E.
+  const turn = Math.atan2(4, 3);
+  const spot = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+  const a = Math.PI + 0.18;
+  const c = a - Math.PI / 2;
+  const d = c - Math.atan2(32, 24);
+  const points = {
+    B: [0, 0, 0, 25], A: [...spot(18, a), -6, 24], C: [...spot(24, c), -4, -11], D: [...spot(40, d), 10, -8], E: [...spot(30, d - turn), 4, 25],
+  };
+  return sketch({
+    scale: 6.4, points,
+    alt: 'Triangle ABC, triangle BCD on its side BC, and triangle EBD on side BD, all around the point B.',
+    draw: (at, to) => to('AB', 'BC', 'CA', 'CD', 'BD', 'BE', 'DE'),
+  });
+}
+
+function reflectedParallelogram(solved = false) {
+  const h = 3 * Math.sqrt(3); // D is 6 from A, up at 60°
+  return sketch({
+    scale: 15,
+    alt: 'Parallelogram ABCD with A at the bottom left and D above it. A′ is below and to the right, and triangle ABA′ shares side AB.'
+      + (solved ? ' Line CB goes on down to E, the middle of AA′, where it makes a right angle.' : ''),
+    points: {
+      A: [0, 0, -15, 5], B: [12, 0, 14, 0], C: [15, h, 8, -9], D: [3, h, -6, -9], 'A′': [18, -6 * Math.sqrt(3), 8, 22],
+      ...(solved ? { E: [9, -3 * Math.sqrt(3), -5, 24] } : {}),
+    },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA'), line(at('A'), at('A′')), line(at('B'), at('A′')),
+      measure('12', between(at('A'), at('B'), 0.55), 0, -7), measure('60°', at('A'), 33, -9),
+      ...(solved ? [line(at('B'), at('E'), 'mm-dashed'), square(at('E'), at('B'), at('A′')),
+        measure('6', between(at('B'), at('E'), 0.55), -12, 2), ticks(at('A'), at('E')), ticks(at('E'), at('A′'))] : [])],
+  });
+}
+
 export const FIGURES = {
+  'similar-pair': () => similarPair(),
+  'isosceles-chain': () => isoscelesChain(),
+  'marked-trapezoid': () => markedTrapezoid(),
+  'marked-trapezoid-solved': () => markedTrapezoid(true),
+  'three-parallels': () => threeParallels(),
+  'ice-cream-cone': () => iceCreamCone(),
+  blocks: () => blocks(),
+  'blocks-solved': () => blocks(true),
+  'equilateral-point': () => equilateralPoint(),
+  'unit-square': () => unitSquare(),
+  'unit-square-solved': () => unitSquare(true),
+  'similar-fan': () => similarFan(),
+  lamppost: () => lamppost(),
+  'triangle-fan': () => triangleFan(),
+  'reflected-parallelogram': () => reflectedParallelogram(),
+  'reflected-parallelogram-solved': () => reflectedParallelogram(true),
   'nested-rectangles': () => nestedRectangles(),
   'crossing-segments': () => crossingSegments(),
   'crossing-segments-altitude': () => crossingSegments(true),

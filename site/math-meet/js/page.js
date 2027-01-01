@@ -147,6 +147,7 @@ function teamTopicScreen(name, base) {
 const MESSAGE = {
   empty: 'Type an answer first.',
   partial: 'That is part of the answer. Find the other value too, and type both.',
+  form: 'That is equal, but not in the form the question asks for. Read its last line again.',
   close: 'Very close. Type the exact fraction, or round to more decimal places.',
   wrong: 'Not quite. Check your work and try again, or open the solution.',
 };
