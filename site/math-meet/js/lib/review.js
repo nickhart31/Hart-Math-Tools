@@ -1,0 +1,46 @@
+// The teacher's choices on questions that differ from their PDF. No DOM.
+// A question to look at has a `review` in its paper's file:
+//   kind  'answer' (the answer or what counts as right is different) or 'wording'
+//   pdf   what the PDF says      app  what the app says now      why  the reason
+// Choices are saved as { [question id]: { choice, note, why } }. `choice` is 'confirm', 'deny' or '' (only a
+// note so far). `why` is the reason that was on the screen: if it changes, the question needs a new choice.
+import { PAPERS, paperQuestions, questionName } from './library.js';
+
+const CHOICES = ['confirm', 'deny', ''];
+
+export const KINDS = [
+  { id: 'answer', name: 'Different answer' },
+  { id: 'wording', name: 'Different wording' },
+];
+
+/** Every question with a `review`, different answers first. */
+export function flaggedQuestions(papers = PAPERS) {
+  const flagged = papers.flatMap(paperQuestions).filter((q) => q.review);
+  return KINDS.flatMap(({ id }) => flagged.filter((q) => q.review.kind === id));
+}
+
+export function cleanReviews(saved) {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+  return Object.fromEntries(Object.entries(saved).filter(([, v]) => v && CHOICES.includes(v.choice)
+    && typeof v.note === 'string' && typeof v.why === 'string'));
+}
+
+/** What is saved for a question now: { choice, note }. */
+export function reviewOf(reviews, question) {
+  const saved = Object.hasOwn(reviews, question.id) ? reviews[question.id] : null;
+  return saved && saved.why === question.review.why ? { choice: saved.choice, note: saved.note } : { choice: '', note: '' };
+}
+
+/** Changes a question's choice or note, such as { choice: 'deny' }. */
+export const setReview = (reviews, question, change) => ({
+  ...reviews, [question.id]: { ...reviewOf(reviews, question), ...change, why: question.review.why },
+});
+
+/** The choices as text to send, one question on each line. */
+export function reviewText(reviews, questions) {
+  const decided = questions.map((q) => ({ q, ...reviewOf(reviews, q) })).filter(({ choice }) => choice);
+  return ['Math Meet Practice review', ...decided.map(({ q, choice, note }) => {
+    const words = note.trim().replace(/\s+/g, ' ');
+    return `${choice.toUpperCase()} ${q.id} (${questionName(q)})${words ? `. Note: ${words}` : ''}`;
+  })].join('\n');
+}

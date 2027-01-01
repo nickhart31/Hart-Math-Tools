@@ -4,7 +4,7 @@
 //   Literal 4 points: it says m > n > p > 0, but no such numbers fit the equation. Here they are just positive,
 //   so only the + root counts.
 //   Coordinate 4 points: it says which equation of each line to use, since any multiple of it also works.
-//   Team question 6: the root is √(m²B² + 4PB). The answer sheet has 4PB − m²B², from a sign mistake.
+//   Team question 6: A, B and P are all positive, so only the + root counts. The answer sheet has ±.
 import { raw, number, decimal, expression, interval, pair } from './helpers.js';
 
 export default {
@@ -27,6 +27,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'answer',
+            pdf: raw`It says $m > n > p > 0$. The answer sheet has $\pm$ in front of the root.`,
+            app: raw`The question says that $m$, $n$ and $p$ are positive. Only the $+$ answer counts.`,
+            why: raw`If $m$ is bigger than $p$, one side of the equation is positive and the other is negative, so no numbers fit. With positive numbers, the $-$ answer would make $m$ negative.`,
+          },
           text: raw`If $m$, $n$ and $p$ are positive and $$\frac nm = \frac{pm + n}{p - m}$$ find $m$ in terms of $n$ and $p$.`,
           answer: expression('(-n + √(n² + np²))/p'),
           steps: [
@@ -97,6 +103,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It does not say which form of each equation to use.`,
+            app: raw`The question says that the three numbers in each equation are integers with no common factor.`,
+            why: raw`Doubling an equation gives the same line but a different sum. The answer, 28, is the same as the sheet.`,
+          },
           text: raw`The line $ax + by = c$, through $(3, 2)$, is parallel to $5x + 7y = 10$. The line $mx + ny = p$, through $(3, 2)$, is perpendicular to $5x + 7y = 10$. In each equation the three numbers are integers with no common factor. If $c$ and $p$ are both positive, find the numerical value of $(a + b + c) - (m + n + p)$.`,
           answer: number('28'),
           steps: [
@@ -142,6 +154,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'answer',
+            pdf: raw`It asks for the fraction and every restriction on $x$.`,
+            app: raw`The app checks only the fraction. The restrictions are in the solution.`,
+            why: raw`One answer box works best with one answer. Deny this if you want students to type the restrictions too.`,
+          },
           text: raw`If $f(x) = \dfrac{1}{x - 3}$, where $x \ne 3$, find $f(f(f(x)))$ as a single fraction. (The meet also asked for all the restrictions on $x$. They are in the solution.)`,
           answer: expression('(10 - 3x)/(10x - 33)'),
           steps: [
@@ -244,6 +262,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'answer',
+            pdf: raw`It says only that $A > 0$. The answer sheet has $\pm$ in front of the root.`,
+            app: raw`The question says that $A$, $B$ and $P$ are all positive. Only the $+$ answer counts.`,
+            why: raw`When $B$ and $P$ are positive, the root is bigger than $mB$. The $-$ answer would then make $A$ negative.`,
+          },
           category: 'literal',
           text: raw`If $A - \dfrac{PB}{A} = mB$ and $A$, $B$ and $P$ are all positive, solve for $A$ in terms of $m$, $P$ and $B$.`,
           answer: expression('(mB + √(m²B² + 4PB))/2'),
@@ -251,7 +275,7 @@ export default {
             { title: 'Clear the fraction', body: raw`Multiply by $A$: $$A^2 - PB = mBA$$ $$A^2 - mBA - PB = 0$$` },
             { title: 'Use the quadratic formula', body: raw`$$A = \frac{mB \pm \sqrt{m^2B^2 + 4PB}}{2}$$` },
             { title: 'Pick the sign', body: raw`The root is bigger than $mB$, so the minus sign would make $A$ negative. Use the plus sign: $$A = \frac{mB + \sqrt{m^2B^2 + 4PB}}{2}$$` },
-            { title: 'Check with numbers', body: raw`Try $m = 1$, $B = 2$ and $P = 4$. The formula gives $\frac{2 + \sqrt{36}}{2} = 4$, and $4 - \frac84 = 2 = mB$. The meet’s answer sheet has $4PB - m^2B^2$ under the root, which gives the wrong value here.` },
+            { title: 'Check with numbers', body: raw`Try $m = 1$, $B = 2$ and $P = 4$. The formula gives $\frac{2 + \sqrt{36}}{2} = 4$, and $4 - \frac84 = 2 = mB$.` },
           ],
         },
         {

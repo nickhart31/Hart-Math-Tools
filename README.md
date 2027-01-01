@@ -767,6 +767,9 @@ points). Each of the year's meets has its own five topics. So far it has Meet 1
   individual, out of 60, once all five individual rounds are submitted, and team, out of 36. Try this
   round again keeps the old score until the round is submitted again.
 - **By topic**, each answer is checked right away, and the solution can be opened at any time.
+- **Question review** (`site/math-meet/#/review`) is for the teacher. It lists the questions that differ from their
+  PDF, with the reason, to confirm or deny. Students see no link to it, but anyone with the address can open it. Choices are
+  saved in that browser only (`mm-review`), and Copy my choices makes a list to send to whoever edits the questions.
 
 ```
 math-meet/
@@ -779,8 +782,10 @@ math-meet/
   js/lib/answers.js   no DOM, unit tested: reads and checks answers as exact fractions
   js/lib/progress.js  no DOM, unit tested: which questions are solved (`mm-progress`)
   js/lib/rounds.js    no DOM, unit tested: submitted answers, round and meet scores (`mm-rounds`)
+  js/lib/review.js    no DOM, unit tested: the questions to review, and the teacher's choices (`mm-review`)
   js/page.js          the screens, and the round screen's saved data
   js/round.js         the round screen: open, and marked
+  js/review.js        the review screen
   js/view.js          the pieces every screen is drawn with: math, diagrams, solutions
 ```
 
@@ -795,6 +800,9 @@ math-meet/
   own Team Round card, with the questions from that meet's papers. In a
   topic with several questions for the same points, New question moves between them.
 - Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`.
+- If a question's wording or answer differs from its PDF, give it a `review` (see `js/lib/review.js`), so it shows up on the
+  review screen. Look at the PDF page itself first, because text copied from a PDF can lose signs and lines. When a choice
+  comes back: for a confirm, delete the `review`. For a deny, go back to what the PDF says, then delete it.
 - KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).
 
 ## Run it locally

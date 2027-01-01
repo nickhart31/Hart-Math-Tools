@@ -216,6 +216,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'answer',
+            pdf: raw`The answer sheet says $\frac{100}{100 - P}$.`,
+            app: raw`The answer is $\frac{100P}{100 - P}$.`,
+            why: raw`The sheet gives the number to multiply the price by, not the percent to raise it. Try $P = 20$: a price of 100 drops to 80, and it takes a 25% raise to get back. The app gives 25, and the sheet gives 1.25.`,
+          },
           category: 'percent',
           text: raw`The price of a kitchen mixer is reduced by $P$ percent. By what percent must the new price be raised in order to return to the original price? Give your answer in terms of $P$.`,
           answer: expression('100P/(100 - P)', { units: ['%', 'percent'] }),
@@ -248,6 +254,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It does not say how the places are picked.`,
+            app: raw`The question says that each time they pick at random from the places that still fit the plan.`,
+            why: raw`The chance depends on how they pick. This is the way that gives 3/1100, the answer on the sheet.`,
+          },
           category: 'probability',
           text: raw`There are 3 Asian restaurants, 3 coffee shops, 2 fast food restaurants and 3 fancy restaurants that the Daleys go to near their home. In the next four weeks, they intend to go to 2 places per week, but not to the same place twice during that four week period. They have decided to go to 1 fast food, 3 coffee shops, 2 Asian restaurants and 2 fancy restaurants. Each time, they pick at random from the places that still fit this plan. What is the probability that they go to 2 Asian restaurants, 1 fast food, 2 fancy restaurants and 3 coffee shops in this order?`,
           answer: number('3/1100'),

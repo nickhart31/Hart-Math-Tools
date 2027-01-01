@@ -96,6 +96,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'answer',
+            pdf: raw`The answer sheet says $\frac{a^3}{2b^3}$.`,
+            app: raw`The answer is $\frac{a^3}{16}$.`,
+            why: raw`The problem is about $(a + 2)^8$, so $b$ is 2. Putting 2 in for $b$ gives $\frac{a^3}{16}$.`,
+          },
           text: raw`Find the quotient of the 3rd term divided by the 6th term in the expansion of $(a + 2)^8$. Express your answer as a single fraction with positive exponents.`,
           answer: expression('a³/16'),
           steps: [
@@ -211,6 +217,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It says that there are two values, and then asks for the difference between these two terms.`,
+            app: raw`The question says two values of $n$, and asks for the difference between these two values.`,
+            why: raw`The answer, 25, is the difference between the two values of $n$, not between two terms of the sequence.`,
+          },
           category: 'sequences',
           text: raw`The first three terms of an arithmetic sequence are 76, 72 and 68. There are two values of $n$ such that the sum of the first $n$ terms is 448. Find the absolute value of the difference between these two values.`,
           answer: number('25'),

@@ -33,6 +33,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It does not say if a player can win on the other player’s toss.`,
+            app: raw`The question says that each player can win only on their own toss.`,
+            why: raw`The meet accepted two more answers after an appeal, because this was not clear. The app uses one meaning, with the answer 117/1024.`,
+          },
           text: raw`Allie and Bobbie have two fair tetrahedral dice. One die has faces of 2, 3, 5 and 7. The other has faces of 3, 5, 7 and 11. Players take turns tossing both dice, until one or the other wins. On her own toss, Allie wins if the sum on the faces is prime. On his or her own toss, Bobbie wins if the sum of the faces is a perfect square or a perfect cube. If Allie tosses first, find the probability that Allie wins on her second toss.`,
           answer: number('117/1024'),
           steps: [
@@ -226,6 +232,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It calls the first triangle $T_1$, but its rule for $T_n$ makes the first one $T_0$.`,
+            app: raw`The question calls the first triangle $T_0$.`,
+            why: raw`The meet also accepted $16n - 8$ after an appeal, because the labels did not agree. Now only $16n + 8$ fits.`,
+          },
           category: 'areas',
           text: raw`A sequence of isosceles triangles have bases on the positive $x$-axis and vertices on the line $y = 2x$. The base of the first triangle, $T_0$, has endpoints $(0, 0)$ and $(4, 0)$. The next triangle, $T_1$, has endpoints $(4, 0)$ and $(8, 0)$, etc. If the endpoints of the base of $T_n$ are $(4n, 0)$ and $(4n + 4, 0)$, what is the area of triangle $T_n$? Give your answer in simplest form with all possible calculations completed.`,
           answer: expression('16n + 8'),

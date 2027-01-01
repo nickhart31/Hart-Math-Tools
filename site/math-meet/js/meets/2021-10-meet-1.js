@@ -234,6 +234,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'answer',
+            pdf: raw`The answer sheet says 342. The worked solution in the same PDF says 252.`,
+            app: raw`The answer is 252.`,
+            why: raw`Working the matrices out again gives 252, so 342 looks like a typing mistake on the answer sheet.`,
+          },
           category: 'matrices',
           text: raw`Let the operation @ be defined $A @ B = {}$ $AB + (AA)B + A(BB)$. Determine the sum of the entries of the result of $$\begin{bmatrix} 7 & 3 \\ 2 & 0 \end{bmatrix} @ \begin{bmatrix} 1 & 4 \\ -3 & 1 \end{bmatrix}$$`,
           answer: number('252'),

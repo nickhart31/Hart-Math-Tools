@@ -102,6 +102,12 @@ export function roundQuestions(paper, roundId) {
   });
 }
 
+/** A question's name on its own, such as "October 2021, Team Round, question 5". */
+export const questionName = (question) => {
+  const round = topicById(question.id.split('/')[1]).name;
+  return `${question.paper.date}, ${round}, ${question.team ? `question ${question.key}` : `${question.points} points`}`;
+};
+
 export const paperQuestions = (paper) => roundsOf(paper).flatMap((r) => roundQuestions(paper, r.id));
 
 /** A topic's questions from every paper; with `points`, only the ones worth that much. */

@@ -8,6 +8,9 @@ import {
 } from '../site/math-meet/js/lib/library.js';
 import { FIGURES } from '../site/math-meet/js/figures.js';
 import { textParts } from '../site/math-meet/js/lib/math-text.js';
+import {
+  KINDS, flaggedQuestions, cleanReviews, reviewOf, setReview, reviewText,
+} from '../site/math-meet/js/lib/review.js';
 import { cleanProgress, markSolved } from '../site/math-meet/js/lib/progress.js';
 import {
   cleanRounds, roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, scoredRound, meetScore,
@@ -1345,4 +1348,42 @@ test('broken saved rounds are dropped', () => {
   assert.deepEqual(cleanRounds({ a: 1, b: { draft: { 3: 5, 4: 'x' }, done: 'no', again: true } }), {
     b: { draft: { 4: 'x' }, done: null, again: false },
   });
+});
+
+test('each question to review says what the PDF has, what the app has, and why', () => {
+  const flagged = flaggedQuestions();
+  assert.equal(flagged.length, PAPERS.flatMap(paperQuestions).filter((q) => q.review).length, 'every kind is known');
+  for (const { id, review } of flagged) {
+    assert.deepEqual(Object.keys(review), ['kind', 'pdf', 'app', 'why'], id);
+    assert.ok(KINDS.some((k) => k.id === review.kind), id);
+    for (const text of [review.pdf, review.app, review.why]) {
+      assert.ok(text.length > 10, id);
+      for (const part of textParts(text)) {
+        if (part.kind === 'text' || part.kind === 'bold') assert.ok(!/[{}\\$]/.test(part.text), `${id}: ${part.text}`);
+        else assert.doesNotThrow(() => katex.renderToString(part.text, { throwOnError: true }), id);
+      }
+    }
+  }
+});
+
+test('a review choice is kept until its reason changes', () => {
+  const [paper] = PAPERS;
+  const [a, b] = paperQuestions(paper).map((q) => ({ ...q, review: { kind: 'wording', pdf: 'p', app: 'a', why: 'first' } }));
+  let reviews = setReview({}, a, { note: 'look\n again ' });
+  assert.deepEqual(reviewOf(reviews, a), { choice: '', note: 'look\n again ' });
+  assert.equal(reviewText(reviews, [a, b]), 'Math Meet Practice review');
+  reviews = setReview(reviews, a, { choice: 'deny' });
+  reviews = setReview(reviews, b, { choice: 'confirm' });
+  assert.deepEqual(cleanReviews(JSON.parse(JSON.stringify(reviews))), reviews);
+  const lines = reviewText(reviews, [a, b]).split('\n');
+  assert.ok(lines[1].startsWith(`DENY ${a.id} (October 2021, `) && lines[1].endsWith('. Note: look again'), lines[1]);
+  assert.ok(lines[2].startsWith(`CONFIRM ${b.id} (`));
+  const again = { ...a, review: { ...a.review, why: 'second' } };
+  assert.deepEqual(reviewOf(reviews, again), { choice: '', note: '' });
+});
+
+test('broken saved reviews are dropped', () => {
+  for (const saved of [null, [], 'x', 3]) assert.deepEqual(cleanReviews(saved), {});
+  const good = { choice: 'confirm', note: '', why: 'w' };
+  assert.deepEqual(cleanReviews({ a: good, b: null, c: { choice: 'maybe', note: '', why: 'w' }, d: { choice: 'deny' } }), { a: good });
 });

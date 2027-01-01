@@ -262,6 +262,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`The side is $a\sqrt[4]{b}$, with nothing about simplifying the root.`,
+            app: raw`The question says that the root is fully simplified.`,
+            why: raw`Without that, $a$ and $b$ could be many pairs of numbers, and $\frac ba$ would change with each pair. The answer, 18, is the same as the sheet.`,
+          },
           category: 'exponents',
           text: raw`Each side of a regular hexagon is 12. The side of the square with the same area is $a\sqrt[4]{b}$, where the root is fully simplified. Find the value of $\frac ba$.`,
           answer: number('18'),

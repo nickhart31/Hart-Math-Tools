@@ -242,6 +242,12 @@ export default {
         },
         {
           points: 4,
+          review: {
+            kind: 'wording',
+            pdf: raw`It does not say what kind of numbers $a$ and $b$ are.`,
+            app: raw`The question says that $a$ and $b$ are positive integers.`,
+            why: raw`If $a$ and $b$ could be fractions, $a + b$ could be many more whole numbers. The sheet has 24, which needs integers.`,
+          },
           category: 'number-theory',
           text: raw`How many positive integral values exist for $a + b$, where $a$ and $b$ are positive integers, $a + b < 200$ and $$\frac{a + b^{-1}}{a^{-1} + b} = 7$$`,
           answer: number('24'),
@@ -276,6 +282,12 @@ export default {
         },
         {
           points: 5,
+          review: {
+            kind: 'wording',
+            pdf: raw`It says that they sit at a large table with 12 chairs.`,
+            app: raw`The question says that they sit in one row of 12 chairs at a large table.`,
+            why: raw`The sheet has 1/5, which is right for a row. Around a table the answer would be 2/5.`,
+          },
           category: 'probability',
           text: raw`At a Halloween party there are 3 witches, 4 roaches, 3 angels and 2 goblins. They all sit down to eat in one row of 12 chairs at a large table. The witches and angels decide to sit together. The goblins decide to sit together also, but the roaches will sit anywhere. What is the probability that the roaches will end up sitting together?`,
           answer: number('1/5'),
