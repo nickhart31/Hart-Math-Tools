@@ -196,13 +196,22 @@ export function share(line, stage, id) {
 // ---- Picking the like terms ----
 
 const letters = (t) => (t.k === 'n' ? '' : termText(makeTerm(t.k, rat(1))));
-/** Picks a term, or lets go of it. Returns '' or why it can't be combined at all. Whether they are alike waits for Next. */
+/** Picks a term, or lets go of it. A group is found as soon as all of it is picked. Returns '' or why the term doesn't go with the others. */
 export function pick(line, stage, id) {
-  const { picked } = stage;
+  const { picked, found, groups } = stage;
   if (picked.includes(id)) { picked.splice(picked.indexOf(id), 1); return ''; }
-  const t = line[id[0]][Number(id.slice(1))];
+  const s = id[0];
+  const i = Number(id.slice(1));
+  const t = line[s][i];
   if (t.k === 'g') return `${termText(t)} still has parentheses, so it can\u2019t be combined yet. Distribute first.`;
+  const why = picked.length ? mixed(line, [...picked, id]) : '';
+  if (why) return why;
+  const n = groups.findIndex((g) => g.s === s && g.idx.includes(i));
+  if (n < 0) return `Nothing else on the ${s === 'L' ? 'left' : 'right'} side is like ${termText(t)}, so it stays as it is.`;
   picked.push(id);
+  if (picked.length < groups[n].idx.length) return '';
+  found.push(n);
+  stage.picked = [];
   return '';
 }
 // Why the terms that are picked don't all go together, or ''.
@@ -212,28 +221,10 @@ function mixed(line, picked) {
   const odd = picked.map(at).find((t) => t.k !== first.k);
   if (odd) {
     const [has, not] = letters(odd) ? [odd, first] : [first, odd];
-    return `${termText(first)} and ${termText(odd)} are not like terms. ${letters(not) ? 'Their letters don\u2019t match.' : `${termText(has)} has ${/^[aeioux]/i.test(letters(has)) ? 'an' : 'a'} ${letters(has)}, and ${termText(not)} doesn\u2019t.`} Tap one of them again to let go of it.`;
+    return `${termText(first)} and ${termText(odd)} are not like terms. ${letters(not) ? 'Their letters don\u2019t match.' : `${termText(has)} has ${/^[aeioux]/i.test(letters(has)) ? 'an' : 'a'} ${letters(has)}, and ${termText(not)} doesn\u2019t.`}`;
   }
   const across = picked.find((q) => q[0] !== picked[0][0]);
   return across ? `${termText(first)} and ${termText(at(across))} are alike, but they are on opposite sides of the equals sign. Only like terms on the same side can be combined.` : '';
-}
-/** Checks the terms that are picked: a whole group of like terms is found. Returns { msg: '' }, or what is wrong. */
-export function checkPicked(line, stage) {
-  const { picked, found, groups } = stage;
-  if (!picked.length) return { msg: 'Tap the terms that are alike first.', slip: true };
-  const why = mixed(line, picked);
-  if (why) return { msg: why, slip: true };
-  const s = picked[0][0];
-  const t = line[s][Number(picked[0].slice(1))];
-  const n = groups.findIndex((g) => g.s === s && g.idx.includes(Number(picked[0].slice(1))));
-  const side = s === 'L' ? 'left' : 'right';
-  if (n < 0) return { msg: `Nothing else on the ${side} side is like ${termText(t)}, so it stays as it is. Tap it again to let go of it.`, slip: true };
-  if (picked.length === 1) return { msg: `What else on the ${side} side is like ${termText(t)}? Tap that too.`, slip: true };
-  const left = groups[n].idx.length - picked.length;
-  if (left) return { msg: `Those are alike, but there ${left > 1 ? `are ${left} more terms` : 'is one more term'} like them on the ${side} side.` };
-  found.push(n);
-  stage.picked = [];
-  return { msg: '' };
 }
 export const allFound = (stage) => stage.found.length === stage.groups.length;
 

@@ -14,7 +14,7 @@ import { SIDES, chooseMove, conclude, columns, current, fix, resultCells, review
 import { askSheet, checkSheet, isFull, isSimplifying, openLines, sumSheet, takeBack, tapNumber, totalOf, typeIn } from './margin.js';
 import { canClear, doneText, filled, pairText, sumBoxes, termAt } from './sums.js';
 import {
-  allCut, allFound, allShared, answering, anyMatch, canReduce, canType, carriedOver, checkPicked, checkTyped, closeHelp, crossOut, finishSplit, helpOf, isCut, isPrime, leftOf, likeGroups, makeBuild, matches, nextStage, numberAt, openHelp, openTyped, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild, withOne,
+  allCut, allFound, allShared, answering, anyMatch, canReduce, canType, carriedOver, checkTyped, closeHelp, crossOut, finishSplit, helpOf, isCut, isPrime, leftOf, likeGroups, makeBuild, matches, nextStage, numberAt, openHelp, openTyped, pick, readFraction, scratchWork, share, sharing, stageOf, splitSoFar, startSplit, stillCancels, unbuild, withOne,
 } from './build.js';
 
 /** A side without the zeros added to it. A side that is only 0 stays 0. */
@@ -35,9 +35,8 @@ const PROMPTS = {
   one: 'What number is hiding in front of the parentheses?',
   cut: 'Cross out what cancels: tap one, then its match.',
 };
-const LEFT = {
-  distribute: 'What does each pair make?', combine: 'What does each group make?', '*': 'What does each one make?', '/': 'What does each one make?', '+': 'Work out each one. What does it make?', '-': 'Work out each one. What does it make?',
-};
+/** What to do at the end of every move. */
+export const WORK_OUT = 'Work out each one.';
 // Dividing starts with plain numbers, and the student decides how far to break each one down.
 function askCut(stage) {
   if (stage.splitting) {
@@ -47,14 +46,14 @@ function askCut(stage) {
     return made === n ? `${numbers.join(' \u00b7 ')} makes ${n}.` : `${numbers.join(' \u00b7 ')} times what makes ${n}?`;
   }
   if (stage.added && !stage.log.length) return 'That can be simplified. Type what it makes, or tap a number to split it and cross out.';
-  if (canType(stage) && !stage.log.length) return stage.cells.some((c) => c.splits) ? 'Type what is left, or tap numbers to split them and cross out.' : 'Type what is left, or cross out what cancels.';
+  if (canType(stage) && !stage.log.length) return stage.cells.some((c) => c.splits) ? `${WORK_OUT} You can tap a number to split it.` : `${WORK_OUT} You can cross out what cancels.`;
   if (!stage.cells.some((c) => c.splits)) return PROMPTS.cut;
   const open = stage.cells.some((c) => c.splits && [...c.tops, ...c.bottoms].some((f) => !f.label && f.to === undefined && !isPrime(f.n) && !matches(c, f)));
   if (anyMatch(stage)) return open ? 'Cross out numbers that match, or tap a number to split it.' : 'Something matches. Tap it on the top, then on the bottom, to cross it out.';
   return stage.log.length ? 'Nothing matches yet. Tap a number to split it.' : 'Tap a number to split it into numbers that multiply.';
 }
 function askLike({ picked, found }) {
-  if (picked.length) return 'Tap every term that is like it, then press Next.';
+  if (picked.length) return 'Tap every term that is like it.';
   return found.length ? 'There are more like terms. Tap the next group.' : 'Tap the like terms on the same side.';
 }
 function askShare(line, stage) {
@@ -71,7 +70,7 @@ function prompt(w) {
   const ask = { share: () => askShare(line, stage), like: () => askLike(stage), spread: () => askSpread(line), cut: () => (stage.pairs ? PROMPTS.cut : askCut(stage)) }[stage?.kind];
   const work = scratchWork(line);
   const left = sheetsOf(w).map((q) => q.lines.at(-1)).find((q) => q.cut && !String(q.r).trim());
-  tell(w, !stage && left ? `What is left of ${left.f.minus ? MINUS : ''}${left.f.n}/${left.f.d}? Type it in the box after it.` : ask ? ask() : stage ? PROMPTS[stage.kind] : work.length && work.every((q) => q.given) ? 'Nothing else to work out here.' : LEFT[line.op.move] ?? 'What is left?');
+  tell(w, !stage && left ? `What is left of ${left.f.minus ? MINUS : ''}${left.f.n}/${left.f.d}? Type it in the box after it.` : ask ? ask() : stage ? PROMPTS[stage.kind] : work.length && work.every((q) => q.given) ? 'Nothing else to work out here.' : WORK_OUT);
   openMargin(w);
 }
 // ---- The work in the margin (margin.js) ----
@@ -265,9 +264,9 @@ const otherSide = (w) => (w.tap[0] === 'L' ? 'R' : 'L');
 const nameOf = (s) => (s === 'L' ? 'left' : 'right');
 function askSum(w) {
   if (!w.tap) tell(w, 'Which term do you want to turn into 0? Tap it.');
-  else if (!w.zero) tell(w, askZero(w));
-  else if (!typedIn(w, otherSide(w))) tell(w, w.move === '-' ? `Now subtract ${termText(termAt(w, w.tap))} from the ${nameOf(otherSide(w))} side too.` : `Now add ${plus(opposite(w))} to the ${nameOf(otherSide(w))} side too.`);
-  else tell(w, 'Press Next when both sides have it.');
+  else if (!filled(w, w.tap)) tell(w, askZero(w));
+  else if (!typedIn(w, otherSide(w))) tell(w, !w.zero ? `Now do the same to the ${nameOf(otherSide(w))} side.` : w.move === '-' ? `Now subtract ${termText(termAt(w, w.tap))} from the ${nameOf(otherSide(w))} side too.` : `Now add ${plus(opposite(w))} to the ${nameOf(otherSide(w))} side too.`);
+  else tell(w, 'Both sides have it. Press Next.');
 }
 /** What goes in the box under the term that was tapped, as a question. */
 export const askZero = (w) => (w.move === '-' ? `What do you subtract from ${termText(termAt(w, w.tap))} to get 0?` : `What\u2019s the opposite of ${termText(termAt(w, w.tap))}?`);
@@ -438,21 +437,14 @@ export function pickTerm(w, id) {
   if (w.phase === 'place') return tapFirst(w, id);
   const stage = stageOf(w);
   const why = (stage.kind === 'share' ? share : pick)(current(w), stage, id);
-  if (stage.kind === 'share' && allShared(stage)) nextStage(w);
+  if (stage.kind === 'share' ? allShared(stage) : allFound(stage)) nextStage(w);
   if (!why) prompt(w);
   return why;
 }
 
-const NOT_YET = { share: 'Tap the number in front, and then each term it multiplies.', cut: 'Something still cancels. Tap a number on the top, then its match on the bottom.' };
+const NOT_YET = { like: 'Tap all of the like terms.', share: 'Tap the number in front, and then each term it multiplies.', cut: 'Something still cancels. Tap a number on the top, then its match on the bottom.' };
 // Checks the in-between work.
 function submitStage(w, stage) {
-  if (stage.kind === 'like') {
-    const { msg, slip = false } = checkPicked(current(w), stage);
-    w.slip = slip;
-    if (msg) return tell(w, msg, 'err');
-    if (allFound(stage)) nextStage(w);
-    return prompt(w);
-  }
   if (!stage.vals) {
     w.slip = true;
     return tell(w, stage.pairs?.length ? 'A pair still cancels. Tap one, then the one above or below it.' : NOT_YET[stage.kind], 'err');
@@ -474,7 +466,8 @@ function missed(w) {
   const groups = SIDES.flatMap((s) => line[s].filter((t) => t.k === 'g').map((t) => ({ t: { k: t.m ?? 'n', v: t.v }, by: op.cells[s][0].t })));
   const x = all.find(({ t }) => t.k.split('/')[0].includes(w.v));
   if (op.move === '*') {
-    const fewer = ({ t, by }) => { const [a, b] = [t, timesTerm(t, by)].map((q) => topAndBottom(q)[1]); return termText(a) !== termText(b); };
+    // A bottom that gets smaller, or loses a letter.
+    const fewer = ({ t, by }) => { const [a, b] = [t, timesTerm(t, by)].map((q) => topAndBottom(q)[1]); return b.v.p < a.v.p || (a.k !== 'n' && a.k !== b.k); };
     if ([...all, ...groups].some(fewer) || !x) return '';
     const after = timesTerm(x.t, x.by);
     if (after.k === w.v && isOne({ k: 'n', v: after.v })) return '';
@@ -497,7 +490,7 @@ function warn(w) {
   return true;
 }
 
-// Checks what turns the term that was tapped into 0, before it goes on the other side.
+// Checks what turns the term that was tapped into 0. The other side is checked after it.
 function submitZero(w) {
   const t = termAt(w, w.tap);
   const text = String(w.vals[w.tap] ?? '').trim();
@@ -519,7 +512,7 @@ function submitZero(w) {
   if (w.mode === 'step') {
     const by = opposite(w);
     const same = minus ? (t.v.p < 0 ? ` Subtracting ${termText(t)} is the same as adding ${termText(by)}.` : '') : by.v.p < 0 ? ` Adding ${termText(by)} is the same as subtracting ${termText(t)}.` : '';
-    w.praise = `${minus ? 'Yes, taking away what is there leaves 0.' : 'Yes, opposites add to 0.'}${same} Now do the same to the other side, to keep it balanced.`;
+    w.praise = `${minus ? 'Yes, taking away what is there leaves 0.' : 'Yes, opposites add to 0.'}${same}${typedIn(w, otherSide(w)) ? ' You did the same to both sides, so they stay balanced.' : ' Now do the same to the other side, to keep it balanced.'}`;
   }
   return askPlace(w);
 }
@@ -539,11 +532,6 @@ export function submitStep(w) {
   const stage = stageOf(w);
   const open = canType(stage);
   if (stage && !open) { submitStage(w, stage); return false; }
-  if (open && !Object.values(w.vals).some((v) => String(v).trim())) {
-    w.slip = true;
-    tell(w, 'Type what is left in the boxes, or tap a number to split it.', 'err');
-    return false;
-  }
   if (!checkMargin(w)) return false;
   if (w.phase === 'place' && w.hidden) {
     const text = String(w.vals[`h:${w.hidden}`] ?? '').trim().replace(/\u2212/g, '-');
@@ -561,7 +549,10 @@ export function submitStep(w) {
     return false;
   }
   const sum = w.phase === 'place' && isSum(w.move);
-  if (sum && !w.zero) { submitZero(w); return false; }
+  if (sum && !w.zero) {
+    submitZero(w);
+    if (!w.zero || !typedIn(w, otherSide(w))) return false;
+  }
   if (sum && w.mode === 'step' && !typedIn(w, otherSide(w))) {
     w.slip = true;
     w.bad = sumBoxes(w, otherSide(w)).filter((b) => !b.hidden).slice(0, 1).map((b) => b.id);

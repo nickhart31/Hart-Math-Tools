@@ -10,7 +10,7 @@ import { columns, current, lineText, newWork, resultCells, setValue, SIDES } fro
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
 import { readProduct, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
 import { canClear, sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, canRetype, choosing, cross, endWith, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { MOVES, amounts, askPlace, canRetype, choosing, cross, endWith, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { isFull, openLines, totalOf } from '../site/showing-work-v2/js/margin.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { finished, newRecord } from '../site/showing-work-v2/js/record.js';
@@ -59,8 +59,7 @@ function build(w, check = () => {}) {
     else if (stage.kind === 'share') tapAll(w);
     else if (stage.kind === 'like') {
       const n = stage.groups.findIndex((_, k) => !stage.found.includes(k));
-      for (const i of stage.groups[n].idx) assert.equal(pickTerm(w, stage.groups[n].s + i), '');
-      goOn(w);
+      for (const i of stage.groups[n].idx) assert.equal(goOn(w, () => pickTerm(w, stage.groups[n].s + i)), '');
     }
     else if (stage.kind === 'cut') {
       const pair = stage.pairs?.find((p) => !p.cut);
@@ -483,7 +482,7 @@ test('what is left can be typed without splitting, sign and all', () => {
   for (const eight of ['-8', '\u22128']) {
     const w = start([N(-16)], [X(2)], '2');
     assert.equal(stageOf(w).kind, 'cut');
-    assert.match(w.msg, /Type what is left/);
+    assert.match(w.msg, /Work out each one\. You can tap a number to split it/);
     assert.match(inPlay(w), /\u2212162 = \u2212162 = 2x2 = 2 \u00b7 x2 = $/); // the sign is typed, as it is part of the answer
     submitStep(w);
     assert.ok(w.slip); // nothing typed yet
@@ -492,7 +491,7 @@ test('what is left can be typed without splitting, sign and all', () => {
     submitStep(w);
     assert.match(w.msg, /tap a number to split it/);
     assert.deepEqual([w.bad, w.vals.L0, stageOf(w).kind], [['L0'], '7', 'cut']);
-    assert.match(hintsFor(w)[1], /\u221216 divided by 2 is \u22128/);
+    assert.match(hintsFor(w).at(-1), /\u221216 divided by 2 is \u22128/);
     typeAnswer(w, 'L0', '8');
     submitStep(w);
     assert.match(w.msg, /different signs make a negative/);
@@ -704,7 +703,7 @@ test('the circle and arrows appear as the student taps what is distributed', () 
   build(v, () => boardRows(v));
 });
 
-test('a like term is circled or boxed as it is tapped, and Next checks the group', () => {
+test('a like term is circled or boxed as it is tapped, and the last one of a group finishes it', () => {
   // 3x \u2212 2x + 4x \u2212 12 = 5x \u2212 2
   const w = newWork({ left: [X(3), X(-2), X(4), N(-12)], right: [X(5), N(-2)] });
   startMove(w, 'combine');
@@ -713,38 +712,24 @@ test('a like term is circled or boxed as it is tapped, and Next checks the group
   assert.equal(stageOf(w).kind, 'like');
   assert.equal(rings(), 0);
   assert.equal(boardRows(w).length, 2); // the heading and the equation
-  assert.ok(!goOn(w) && w.slip); // nothing picked yet
   assert.equal(pickTerm(w, 'L0'), '');
   assert.equal(rings(), 1);
-  assert.equal(pickTerm(w, 'L3'), ''); // a circle beside a box
-  assert.match(html(), /data-box/);
-  goOn(w);
-  assert.match(w.msg, /3x has an x, and \u221212 doesn/);
-  assert.ok(w.slip);
-  pickTerm(w, 'L3'); // tapped again to let go
+  // One that doesn't go with it is explained right away, and isn't picked.
+  assert.match(pickTerm(w, 'L3'), /3x has an x, and \u221212 doesn/);
+  assert.match(pickTerm(w, 'R0'), /opposite sides/);
   assert.ok(!/data-box/.test(html()));
-  pickTerm(w, 'R0');
-  goOn(w);
-  assert.match(w.msg, /opposite sides/);
-  pickTerm(w, 'R0');
   assert.deepEqual(stageOf(w).picked, ['L0']);
-  goOn(w);
-  assert.match(w.msg, /What else on the left side is like 3x/);
-  pickTerm(w, 'L2');
-  goOn(w);
-  assert.match(w.msg, /one more term/);
-  assert.ok(!w.slip);
+  pickTerm(w, 'L0'); // tapped again to let go
+  assert.equal(rings(), 0);
+  for (const id of ['L0', 'L2']) assert.equal(pickTerm(w, id), '');
   assert.equal(rings(), 2);
-  pickTerm(w, 'L1');
-  goOn(w);
+  assert.equal(stageOf(w).kind, 'like'); // one more to find
+  assert.equal(pickTerm(w, 'L1'), '');
   assert.equal(stageOf(w), null);
   assert.equal(rings(), 3); // the terms with nothing like them stay as they are
-  stepBack(w); // Undo opens the last group again, and then takes back one pick at a time
+  stepBack(w); // Undo opens the last group again
   assert.deepEqual([stageOf(w).kind, stageOf(w).found], ['like', []]);
-  pickTerm(w, 'R1');
-  goOn(w);
-  assert.match(w.msg, /Nothing else on the right side/);
-  pickTerm(w, 'R1');
+  assert.match(pickTerm(w, 'R1'), /Nothing else on the right side/);
   assert.deepEqual(stageOf(w).picked, []);
   stepBack(w);
   assert.equal(w.phase, 'pick');
@@ -752,7 +737,7 @@ test('a like term is circled or boxed as it is tapped, and Next checks the group
 
 test('the other side gets a box under its like term, or at the end', () => {
   const open = (w) => SIDES.flatMap((s) => sumBoxes(w, s).filter((b) => !b.hidden).map((b) => b.id));
-  const start = (left, right, id, text) => { const w = newWork({ left, right }); startMove(w, '+'); assert.deepEqual(open(w), []); pickTerm(w, id); assert.deepEqual(open(w), [id]); setValue(w, id, text); submitStep(w); return w; };
+  const start = (left, right, id, text) => { const w = newWork({ left, right }); startMove(w, '+'); assert.deepEqual(open(w), []); pickTerm(w, id); assert.ok(open(w).includes(id) && open(w).some((q) => q[0] !== id[0])); setValue(w, id, text); submitStep(w); return w; };
   assert.deepEqual(open(start([X(3), N(24)], [X(1), N(-6)], 'R0', '-x')), ['L0', 'R0']);
   assert.deepEqual(open(start([X(3), N(24)], [X(1)], 'L1', '-24')), ['L1', 'R1']);
   assert.deepEqual(open(start([X(3), N(24)], [N(0)], 'L1', '-24')), ['L1', 'R0']);
@@ -764,10 +749,10 @@ test('the other side gets a box under its like term, or at the end', () => {
   assert.deepEqual(open(w), ['L1', 'L2', 'R1']);
 });
 
-test('like terms are written with every sign, then more simply', () => {
+test('like terms are written together in parentheses, and then as what they make', () => {
   const w = newWork({ left: [N(-5), X(8), X(-3), N(12)], right: [N(22)] });
   startMove(w, 'combine');
-  for (const ids of [['L0', 'L3'], ['L1', 'L2']]) { for (const id of ids) assert.equal(pickTerm(w, id), ''); goOn(w); }
+  for (const ids of [['L0', 'L3'], ['L1', 'L2']]) { for (const id of ids) assert.equal(pickTerm(w, id), ''); }
   assert.equal(stageOf(w), null); // the lines are written as soon as the groups are found
   // Each group has a box in the next line, in its own color.
   const last = () => boardRows(w).at(-1).l;
@@ -777,7 +762,7 @@ test('like terms are written with every sign, then more simply', () => {
   assert.match(last(), /sw-later" data-join="L0"/); // 5x \u22127, not 5x + \u22127
   fill(w, { L0: '7', L1: '5x' });
   assert.equal(lineText(current(w)), '5x + 7 = 22');
-  assert.deepEqual(written(w).slice(1), ['(+8x+\u22123x)+(\u22125++12)=22', '(8x\u22123x)+(\u22125+12)=22', '5x+7=22']);
+  assert.deepEqual(written(w).slice(1), ['(8x\u22123x)+(\u22125+12)=22', '5x+7=22']);
   // A negative one is taken away, and a 0 is written before it is dropped.
   const v = newWork({ left: [X(9), N(-7), X(-7), N(3)], right: [X(4), X(-4), N(2)] });
   startMove(v, 'combine');
@@ -1117,10 +1102,10 @@ test('longer groups are added two at a time in any order, and the next line open
   submitStep(w);
   assert.match(w.msg, /^\u221280 \+ 13 doesn\u2019t make \u221266/);
   assert.deepEqual([w.offs.map((q) => `${q.i}${q.key}`), w.bad], [['0c'], ['L1']]);
-  assert.match(hintsFor(w)[1], /\u221280 \+ 13 is \u221267/);
+  assert.match(hintsFor(w).at(-1), /\u221280 \+ 13 is \u221267/);
   typeWork(w, sheet, 0, 'c', '-67');
   assert.deepEqual([sheet.lines[1].c, w.vals.L1, w.offs], ['', '', []]);
-  assert.match(hintsFor(w)[1], /\u221267 \+ 2 is \u221265/);
+  assert.match(hintsFor(w).at(-1), /\u221267 \+ 2 is \u221265/);
   typeWork(w, sheet, 1, 'c', '-65');
   stepBack(w);
   assert.deepEqual([w.vals.L1, sheet.lines[1].c, sheet.lines[0].c], ['', '', '-67']);
@@ -1189,6 +1174,54 @@ test('x terms and fractions are added in the margin the way they are written on 
   assert.deepEqual(openLines(parts, v)[1].pool.map((q) => q.text), ['3/6', '\u22122/6', '5/6']);
   typeLine(v, parts, 1, '8/6', '3/6', '5/6');
   assert.equal(openLines(parts, v)[2].pool[0].text, '8/6');
+});
+
+test('both sides are filled in and checked together, and what is right is kept', () => {
+  const start = () => { const w = newWork({ left: [X(3), N(24)], right: [X(1), N(-6)] }); startMove(w, '+'); pickTerm(w, 'L1'); return w; };
+  const w = start();
+  typeAnswer(w, 'L1', '-24');
+  askPlace(w);
+  assert.equal(w.msg, 'Now do the same to the right side.');
+  typeAnswer(w, 'R1', '24');
+  askPlace(w);
+  assert.equal(w.msg, 'Both sides have it. Press Next.');
+  goOn(w);
+  assert.ok(w.zero && !w.slip); // \u221224 was right
+  assert.deepEqual(w.bad, ['R1']);
+  assert.match(w.msg, /right side needs \u221224 too/);
+  const v = start();
+  for (const id of ['L1', 'R1']) typeAnswer(v, id, '-24');
+  goOn(v);
+  assert.equal(v.phase, 'result');
+  assert.match(v.praise, /opposites add to 0.*You did the same to both sides/);
+});
+
+test('the 1 in \u2212x has a box before both sides are divided or multiplied', () => {
+  for (const move of ['/', '*']) {
+    const w = newWork({ left: [X(-1)], right: [N(2)] });
+    startMove(w, move);
+    assert.match(w.msg, /hiding in front of x/);
+    const row = boardRows(w).at(-1);
+    assert.match(row.l, /data-slot="h:L0"/);
+    assert.ok(!/data-pick/.test(row.l + row.r));
+    setValue(w, 'h:L0', '1');
+    submitStep(w);
+    assert.equal(pickTerm(w, 'L0'), '', w.msg);
+    fill(w, { L0: '-1', R0: '-1' });
+    fill(w, { L0: 'x', R0: '-2' });
+    assert.equal(w.phase, 'solved', w.msg);
+  }
+});
+
+test('multiplying that leaves a bigger fraction is explained', () => {
+  for (const [by, warns] of [['1/4', true], ['3', true], ['4', false], ['8', false]]) {
+    const w = newWork({ left: [X(1, 4)], right: [N(7)] });
+    startMove(w, '*');
+    pickTerm(w, 'L0d');
+    for (const id of ['L0', 'R0']) setValue(w, id, by);
+    submitStep(w);
+    assert.equal(w.tone === 'err' && /fraction wouldn/.test(w.msg), warns, by);
+  }
 });
 
 test('subtracting works the same way: the term itself, sign and all, is taken away from both sides', () => {

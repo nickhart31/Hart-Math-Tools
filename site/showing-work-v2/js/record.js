@@ -83,19 +83,12 @@ export function look(w) {
 // Why a move wasn't set up right, as [type, did], or null if it only isn't finished.
 function setupMistake(w, was) {
   const typed = Object.entries(was.vals).filter(([, v]) => String(v).trim());
-  if (was.stage === 'like') {
-    const terms = was.picked.map((id) => ({ s: id[0], t: current(w)[id[0]][Number(id.slice(1))] }));
-    if (terms.length < 2) return null;
-    const did = terms.map((q) => termText(q.t)).join(' with ');
-    if (terms.some((q) => q.t.k !== terms[0].t.k)) return ['Combined unlike terms', did];
-    return terms.some((q) => q.s !== terms[0].s) ? ['Combined across the equals sign', did] : ['Missed a like term', did];
-  }
   if (w.slip) return null;
   if (was.stage === 'one' || was.hidden) return ['The 1 that isn\u2019t written', minus(Object.values(was.stage ? was.typed : was.vals).join(', '))];
   if (was.stage === 'spread') return ['Didn\u2019t do it to every term', minus(Object.values(was.typed).filter(Boolean).join(', '))];
   if (was.stage || was.phase !== 'place') return null;
   const words = labelOf(was.move).replace(/ (to|from)? ?both sides$/, '');
-  if (isSum(was.move) && !was.zero) return ['Wrong amount to make 0', `${words} ${minus(was.vals[was.tap])}`];
+  if (isSum(was.move) && !w.zero) return ['Wrong amount to make 0', `${words} ${minus(was.vals[was.tap])}`];
   if (typed.some(([, v]) => /^[-\u2212]?0+$/.test(v.trim()))) return ['Used 0', `${words} 0`];
   const on = (s) => minus(typed.find(([id]) => id[0] === s)?.[1]);
   const did = on('L') && on('R') ? `${on('L')} on the left, ${on('R')} on the right` : `${words} ${on('L') || on('R')} on one side`;
@@ -135,6 +128,15 @@ function noteSheets(rec, w, line, sheets, offs, ids, vals) {
   for (const id of ids.filter((q) => !offs.some((off) => off.id === q))) noteBox(rec, w, line, sheets, id, vals[id]);
 }
 
+/** The student tapped a term that doesn't go with the like terms picked before it. was is look() from before the tap. */
+export function notePick(rec, w, was, id) {
+  if (was.stage !== 'like' || !was.picked.length) return;
+  const line = current(w);
+  const at = (q) => line[q[0]][Number(q.slice(1))];
+  const [a, b] = [at(was.picked[0]), at(id)];
+  if (b.k === 'g') return;
+  mark(rec, line, 'algebra', a.k !== b.k ? 'Combined unlike terms' : 'Combined across the equals sign', `${termText(a)} with ${termText(b)}`);
+}
 /** After a check that found something wrong: files it as algebra or number work. was is look() from before the check. */
 export function noteWrong(rec, w, was) {
   const line = current(w);

@@ -8,7 +8,7 @@ import { rat } from '../site/js/lib/terms.js';
 import { SIDES, conclude, current, newWork, resultCells, setValue } from '../site/showing-work/js/work.js';
 import { cross, fixStep, needsTap, pickTerm, review, sheetsOf, split, startMove, submitStep, typeAnswer, typeWork } from '../site/showing-work-v2/js/steps.js';
 import { stageOf } from '../site/showing-work-v2/js/build.js';
-import { finished, hasNegative, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from '../site/showing-work-v2/js/record.js';
+import { finished, hasNegative, look, newRecord, noteHint, noteMove, notePick, noteReview, noteVerdict, noteWrong, scoreNow } from '../site/showing-work-v2/js/record.js';
 import { SKILLS, counts, mistakeIn, percent, pointsFor, pointsText, rateMove, scoreOf, simplifyMistake, sortCalc } from '../site/showing-work-v2/js/score.js';
 import { algebraTable, countText, dayGraph, daysOf, mathHtml, noFilters, numberTable, pickWork, scoresOf, workHtml } from '../site/showing-work-v2/js/report.js';
 import { MOST_BOARDS, cleanName, loadBoard, problemsOf, saveBoard, saveProblem } from '../site/showing-work-v2/js/store.js';
@@ -106,7 +106,6 @@ test('a problem is scored in two parts: 3 of 4 in algebra and 4 of 6 in numbers'
   assert.ok(s.type({ L0_0: '4x', L0_1: '-12' }), s.w.msg);
   s.move('combine');
   s.tap('L1', 'L2');
-  s.next();
   s.type({ L1: '-17' });
   s.next(); // the same answer again isn't another mistake
   assert.ok(s.type({ L1: '-7' }), s.w.msg);
@@ -150,8 +149,10 @@ test('moves that can\u2019t be done, uneven sides and unlike terms are algebra',
   assert.deepEqual([s.items('algebra'), finished(s.rec, s.w, 'now')], [[], null]);
   const t = sit([X(3), N(5), X(2)], [N(20)]);
   t.move('combine');
-  t.tap('L0', 'L1');
-  t.next();
+  t.tap('L0');
+  const was = look(t.w);
+  assert.match(pickTerm(t.w, 'L1'), /not like terms/);
+  notePick(t.rec, t.w, was, 'L1');
   assert.deepEqual(t.rec.marks.map((m) => [m.type, m.did]), [['Combined unlike terms', '3x with 5']]);
 });
 

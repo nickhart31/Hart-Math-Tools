@@ -551,18 +551,18 @@ showing-work-v2/
 - **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables
   on both sides. One-step and two-step also pick their operations (`solveBy`), named for how the equation is solved: x + 5 = 12 is Subtract. Longer equations are made by v4.
 - **Tap to choose, type to answer.** In every step the student taps the term they are working on, and types what it makes. Nothing is dragged.
-- **The lines are v4's**, in v4's order: the pairs of a distribution, like terms with every sign, what is added under both sides, the LCD in
+- **The lines are v4's**, in v4's order: the pairs of a distribution, like terms in parentheses, what is added under both sides, the LCD in
   front of every term, a fraction split into numbers that multiply, and what cancels. When v4's lines change, change `build.js` and `view.js` to match.
 - **Add** and **Subtract** work the same way. The student taps the term to turn into 0. To add, they
-  type its opposite, and to subtract, they type the term itself, with its sign. They see −65 + 65 = 0, or 24 − 24 = 0. Then a box opens on the other side (`sums.js`), under the like term or at the end. The opposite of 6 is written + (−6), and
+  type its opposite, and to subtract, they type the term itself, with its sign. The boxes under both sides open together (`sums.js`), on the other side under the like term or at the end, and one Next checks them both. They see −65 + 65 = 0, or 24 − 24 = 0. The opposite of 6 is written + (−6), and
   Delta says it is the same as subtracting 6. Subtracting −65 is written − (−65), the same as adding 65. The 0 is already shown, so it isn't asked for again (`given` in `scratchWork`).
 - **Distributing** opens with the plain equation too. The student taps the number outside and then each term it multiplies (`share` in `build.js`), which
   draws the circle and one arrow at a time. After the last arrow, the pairs are written under it, and the next line under that with a box for each pair (`pairsSide` and
   `nextSide` in `view.js`). What each pair makes is worked out in the margin: (−10)(−24) = with a box, in the pair's color. A wrong sign gets its
   reason (`askOff` in `margin.js`). When the number outside or inside is a fraction, its numbers can be split and crossed out there.
 - **Combining** opens with the plain equation, with nothing around its terms. Tapping a term circles it (x terms) or boxes it (numbers), and tapping it
-  again lets go (`pick` in `build.js`). Next checks the group (`checkPicked`): terms that aren't alike can be picked together, and Delta then says why
-  they don't go together. It asks for the next group until there are none left. Then the ( + ) line is written under it, and the next line under
+  again lets go (`pick` in `build.js`). A term that doesn't go with the ones picked is explained right away, and isn't picked. The last term of a group
+  finishes it, with no button to press, and then it asks for the next group until there are none left. Then the ( + ) line is written under it, and the next line under
   that with a box for each group, as close under its group as it fits (`combinedSide` in `view.js`). A group, its box and its work in the margin are
   one color. The arithmetic is in the margin, so there is no row for it here: if the margin goes, that row has to come back.
 - **Simplifying is always offered and never required** (`simplifyChoices` in `steps.js`), and all of it is in the margin. The answer boxes are open
@@ -604,14 +604,16 @@ showing-work-v2/
   `openMargin` in `steps.js`: a sheet is the terms to add and the id of the box the answer goes in.
 - **Finished work stays put:** each step has a heading, the line it starts from, what is written under both sides, and what is left. A row
   keeps its key from when it is first shown, so going on writes only what is new under it (`sameRows`). A box that is done turns into chalk that takes
-  up the same room (`settled` in `view.js`). Rows of a step
+  up the same room (`settled` in `view.js`), except in the line that ends Distribute, Combine, Multiply and Divide, which closes up (`doneSide`). Rows of a step
   share columns, which `alignColumns` in `page.js` sizes, so a term stays over what is typed under it.
 - The rings, arrows and slashes are v4's. A canceled pair is slashed only once its step is finished, and a leftover 0
   is written and then dropped (`dropZeros`).
 - **Step notes:** the sentences beside the finished steps are v4's column (`createColumn`), closed to start and remembered. Opening or
   closing it sizes the step columns again. Prompts and what Delta says are elsewhere, so nothing needed is hidden.
 - Delta gives two hints for whatever the student is doing: picking a move, each of the lines in between, or
-  working out one box. The second hint for a box says what goes in it.
+  working out one box. A box has one more in between, with the sign rule and how to start (`startHint` in `coach.js`). The last hint for a box says what goes in it.
+- **The moves match:** tap, type under both sides, cross out, work it out in the margin, and Check this step, which shows the whole time. Every move ends with
+  the same words (`WORK_OUT` in `steps.js`).
 - When every step is checked, each heading says how it went: First try, Got it on try 2, or With a hint. When the work
   is checked at the end, nothing is said until Check my work.
 - **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from

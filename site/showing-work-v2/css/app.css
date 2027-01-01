@@ -122,6 +122,11 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 
 /* The controls. */
 .sw-app .es-count { flex: 1 1 11rem; } /* a long prompt wraps, and the buttons stay beside it */
+/* A finger's height to tap. */
+@media (pointer: coarse) {
+  .sw-app .v4-small button { min-height: 2.75rem; }
+  .sw-app .es-bubble-close::after { content: ''; position: absolute; inset: -0.4rem -0.4rem 0 0; }
+}
 #moves[hidden], .sw-pad[hidden], #feedback[hidden] { display: none; }
 #moves .v4-key { font-size: 1.05rem; line-height: 1; }
 @media (min-width: 641px) {
@@ -158,7 +163,7 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
   .sw-app .es-dock .es-delta { height: 4.4rem; }
   /* While the student types, the board gets Delta's room until there is something to say. */
   .sw-app:has(#submit:not([hidden])) .es-dock .es-delta:has(.es-bubble[hidden]) { display: none; }
-  .sw-app .es-bubble { max-height: 4.2rem; min-height: 0; }
+  .sw-app .es-bubble { max-height: 4.2rem; min-height: 4.2rem; } /* the same height as Delta, so Hint is clear of the × */
 }
 
 /* On paper: the work in black on white, with a line for a name. */

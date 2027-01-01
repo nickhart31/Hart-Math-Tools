@@ -15,10 +15,10 @@ import { createCross } from './cross.js';
 import { settingsForm } from './form.js';
 import { makeEquation, readChoices } from './make.js';
 import {
-  ENDINGS, MOVES, askPlace, askSplit, askZero, canRetype, choosing, couldSplit, cross, endWith, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
+  ENDINGS, MOVES, WORK_OUT, askPlace, askSplit, askZero, choosing, couldSplit, cross, endWith, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
 } from './steps.js';
 import { allBoxes } from './sums.js';
-import { finished, look, newRecord, noteHint, noteMove, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
+import { finished, look, newRecord, noteHint, noteMove, notePick, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
 import { percent, pointsText, scoreOf } from './score.js';
 import { askName } from './student.js';
 import { boardOf, checkOf, lookAt } from './look.js';
@@ -280,9 +280,15 @@ function draw(writes = true) {
   chalk.hideAfter(writes ? same : rows.length);
   chalk.fit();
   if (board.classList.contains('es-stack')) { alignColumns(); chalk.fit(); }
+  // The board scrolls far enough to show the boxes in the last line, and on a phone what is under it. A note that isn't
+  // on the page has no place to scroll to.
+  const follow = () => {
+    for (const c of board.querySelectorAll(`.sw-live${PHONE.matches ? ', .v4-sum' : ''}`)) if (c.getClientRects().length) delete c.dataset.fade;
+  };
+  const chalked = writes && settings.write;
+  if (!chalked) follow();
   chalk.show(rows.length, writes ? 'write' : false);
-  // On a phone the board also scrolls far enough to show what is under the last line.
-  if (PHONE.matches) for (const c of board.querySelectorAll('.v4-sum')) delete c.dataset.fade;
+  if (chalked) requestAnimationFrame(follow);
 }
 
 // The boxes in the margin, of one sheet or of them all.
@@ -291,9 +297,11 @@ const slots = () => [...board.querySelectorAll('.sw-slot:not([hidden]) [data-slo
 /** Puts the cursor in the first box marked wrong, or else the first empty one. */
 function focusBox() {
   const all = slots();
+  // Under both sides, the side that was tapped comes first.
+  const tapped = work.phase === 'place' && work.tap && all.find((s) => !s.value && s.dataset.slot === (isSum(work.move) ? work.tap : `${work.tap[0]}0`));
   // The work in the margin comes first: what is wrong there, and then a box that is still empty.
   const wrong = work.offs?.find((q) => !q.slip); // what Delta is talking about
-  const to = (wrong && board.querySelector(`[data-work="${wrong.id}:${wrong.i}${wrong.key}"]`)) ?? workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? emptyWork() ?? all.find((s) => !s.value) ?? workBoxes().find((b) => b.dataset.work.endsWith('r') && !b.value.trim()) ?? all[0] ?? board.querySelector('[data-pick], [data-token]');
+  const to = (wrong && board.querySelector(`[data-work="${wrong.id}:${wrong.i}${wrong.key}"]`)) ?? workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? emptyWork() ?? (tapped || all.find((s) => !s.value)) ?? workBoxes().find((b) => b.dataset.work.endsWith('r') && !b.value.trim()) ?? all[0] ?? board.querySelector('[data-pick], [data-token]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -329,7 +337,7 @@ const TRY_AGAIN = {
 };
 function tryAgain() {
   const stage = stageOf(work);
-  if (sheetsOf(work).length && !stage?.splitting) return 'What does each one make?';
+  if (sheetsOf(work).length && !stage?.splitting) return WORK_OUT;
   if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return askZero(work);
   return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
 }
@@ -374,15 +382,13 @@ function updateControls() {
   for (const b of $('moves').children) b.hidden = b.classList.contains('sw-verdict') !== last;
   // The in-between lines that are only tapped or crossed out go on by themselves.
   const typed = Object.values(work.vals).some((v) => String(v).trim());
-  const like = stageOf(work)?.kind === 'like' ? stageOf(work) : null;
-  const tapping = needsTap(work) || Boolean(stageOf(work) && !like && !stageOf(work).vals && !(canType(stageOf(work)) && typed));
-  $('submit').hidden = !typing || tapping || (like && !like.picked.length) || (phase === 'place' && !work.hidden && !typed);
+  const tapping = needsTap(work) || Boolean(stageOf(work) && !stageOf(work).vals && !canType(stageOf(work)));
+  $('submit').hidden = !typing || tapping || (phase === 'place' && !work.hidden && !typed);
   $('submit').textContent = phase === 'result' && work.mode === 'step' && (!stageOf(work) || canType(stageOf(work))) ? 'Check this step' : 'Next';
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
   $('undo').hidden = phase === 'review';
   $('undo').disabled = phase === 'pick' && work.lines.length === 1 && !current(work).verdict;
-  $('undo').textContent = typing && !canRetype(work) ? 'Different move' : 'Undo';
   $('hide').disabled = $('eraser').disabled = phase === 'pick' && work.lines.length === 1;
   $('hint').hidden = !settings.coach || done || phase === 'review';
   showLink();
@@ -401,7 +407,7 @@ function updateControls() {
   $('chalk').disabled = done;
   $('chalk').setAttribute('aria-label', typing ? 'Chalk: check what you typed' : 'Chalk: pick a move');
   delta.offerHint(!$('hint').hidden);
-  beta.think(done ? '' : phase === 'review' ? 'Fix it' : tapping ? (stageOf(work)?.kind === 'cut' ? 'What cancels?' : 'Tap it') : like && !like.picked.length ? 'Tap like terms' : ready || typing ? 'Check' : last ? 'How many?' : 'Pick a move');
+  beta.think(done ? '' : phase === 'review' ? 'Fix it' : tapping ? ({ cut: 'What cancels?', like: 'Tap like terms' }[stageOf(work)?.kind] ?? 'Tap it') : ready || typing ? 'Check' : last ? 'How many?' : 'Pick a move');
 }
 // Beta's bubble and the chalk do the one thing there is to do next.
 function goOn() {
@@ -423,7 +429,7 @@ function refresh(writes = true) {
     const box = document.activeElement;
     const show = () => { if (document.activeElement === box) showWork(box); };
     afterResize(show);
-    if (box.closest('.sw-mline')) setTimeout(show, chalk.writingFor + FOLLOWS);
+    setTimeout(show, chalk.writingFor + FOLLOWS);
     return;
   }
   const next = { pick: $('review').hidden ? $('moves').querySelector('.v4-opt:not([hidden])') : $('review'), review: $('fix'), solved: $('new') }[work.phase];
@@ -480,7 +486,8 @@ function showScore() {
   const now = scores();
   const done = Boolean(looking) || (Boolean(record.done) && work.phase === 'solved');
   const saved = done ? null : soFar();
-  $('score').hidden = done;
+  // Nothing to show until something is scored.
+  $('score').hidden = done || (work.mode === 'step' && !now.algebra.of && !now.number.of);
   $('score').innerHTML = work.mode === 'end' && !record.done ? 'Your score shows after your work is checked.'
     : (saved ? '<span>This problem:</span>' : '') + PARTS.slice(0, 2).map(([cls, name, side]) => `<span class="sw-pts ${cls}">${name} ${now[side].of ? outOf(now[side]) : '\u2013'}</span>`).join('');
   $('total').hidden = !done && !saved;
@@ -562,6 +569,7 @@ function submitWork() {
   const finished = submitStep(work);
   if (work.tone === 'err') {
     noteWrong(record, work, was);
+    if (work.zero && !was.zero) draw(false); // the side that was right is written in chalk
     wrong(`Step ${work.lines.length}`);
     return;
   }
@@ -586,9 +594,9 @@ function submitWork() {
 $('submit').addEventListener('click', submitWork);
 
 // ---- The work in the margin ----
-/** Scrolls the board so the row that a box or a number in the margin is in shows: on a phone its work is under the step. */
+/** Scrolls the board so what the student is on shows: a box or a term in the step, or the row it is in in the margin. */
 function showWork(el) {
-  const row = el?.isConnected && el.closest('.sw-mrow, .sw-mask');
+  const row = el?.isConnected && (el.closest('.sw-mrow, .sw-mask') ?? el.closest('[data-slot], [data-pick], [data-token]'));
   if (!row) return;
   const [view, at] = [$('scroll'), row].map((el) => el.getBoundingClientRect());
   $('scroll').scrollTop += Math.max(0, at.bottom + 28 - view.bottom) + Math.min(0, at.top - 12 - view.top);
@@ -803,13 +811,18 @@ board.addEventListener('click', (e) => {
   const term = e.target.closest('[data-pick]')?.dataset.pick;
   if (term) {
     forgetWipe();
+    const was = look(work);
     const why = pickTerm(work, term);
     if (why) {
+      notePick(record, work, was, term);
       react('nod');
       say(why, 'You tapped a term', 'think', { kind: 'meh' });
     } else hush();
     refresh(false);
     board.querySelector(`[data-pick="${term}"]`)?.focus({ preventScroll: true });
+    const show = () => showWork(document.activeElement);
+    afterResize(show);
+    setTimeout(show, FOLLOWS);
     return;
   }
 });
@@ -903,13 +916,13 @@ function giveHint() {
   if (work.phase === 'review') return;
   const hints = hintsFor(work);
   // What is being worked on: another box in the same step gets hints of its own.
-  const key = `${work.lines.length} ${work.phase} ${hints[1]}`;
+  const key = `${work.lines.length} ${work.phase} ${hints.join(' ')}`;
   if (hint.key !== key) hint = { key, level: 0 };
   const why = `You asked for ${hint.level ? 'another hint' : 'a hint'} on step ${work.phase === 'pick' ? stepNo() : work.lines.length}`;
   if (hint.level < hints.length) {
     if (!hint.level) noteHint(record, work);
     hinted = true;
-    say(hints[hint.level], why, hint.level ? 'happy' : 'think', { forward: true });
+    say(hints[hint.level], why, hint.level === hints.length - 1 ? 'happy' : 'think', { forward: true });
     hint.level++;
   } else say(OUT_OF_HINTS, why, 'think', { forward: true });
   updateControls();
@@ -1043,6 +1056,7 @@ function showLooking() {
   const on = Boolean(looking);
   $('before').disabled = !seen.length || (on && looking.problem.id === seen[0].p.id);
   $('after').disabled = !on;
+  $('before').hidden = $('after').hidden = !seen.length;
   const newest = on && looking.problem.id === seen.at(-1)?.p.id;
   $('after').querySelector('span').textContent = newest ? 'My problem' : 'Forward';
   $('look-note').hidden = !on || looking.whole;
