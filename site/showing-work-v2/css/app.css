@@ -204,6 +204,7 @@ button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
 .sw-demos { margin-bottom: 1rem; }
 .sw-demos h3 { margin: 0 0 0.4rem; font-size: 1rem; }
 .sw-demo { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.6rem 0.8rem; text-align: left; }
+.sw-demo + .sw-demo { margin-top: 0.5rem; }
 .sw-demo small { display: block; font-size: 0.85rem; font-weight: 400; color: var(--muted); }
 .sw-play { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #1f7a70; }
 .sw-play::after { content: ''; margin-left: 0.2rem; border: 0.5rem solid transparent; border-left: 0.8rem solid #fff; border-right: 0; }

@@ -616,7 +616,7 @@ showing-work-v2/
   the same words (`WORK_OUT` in `steps.js`).
 - When every step is checked, each heading says how it went: First try, Got it on try 2, or With a hint. When the work
   is checked at the end, nothing is said until Check my work.
-- **The demo** opens from a button at the top of the settings and plays over them. To add another, put `demos/<name>.mp4` and a picture of it, `demos/<name>.jpg`, in the folder, and a button
+- **The videos**, a demo and a short ad, open from buttons at the top of the settings and play over them. To add another, put `demos/<name>.mp4` and a picture of it, `demos/<name>.jpg`, in the folder, and a button
   with `data-demo="<name>"` beside the first one in `index.html`. Keep a video to a few MB. Nothing of it loads until it is opened. When the steps or wording change, the video has to be recorded again.
 - **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from
   covering the board. **Print** prints the work in black on white, with lines for a name and date.
