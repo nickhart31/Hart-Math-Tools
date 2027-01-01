@@ -1,5 +1,10 @@
 // The question library: the papers, their rounds and the topics. No DOM.
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
+import december2021 from '../meets/2021-12-meet-3.js';
+import december2022 from '../meets/2022-12-meet-3.js';
+import december2023 from '../meets/2023-12-meet-3.js';
+import december2024 from '../meets/2024-12-meet-3.js';
+import december2025 from '../meets/2025-12-meet-3.js';
 import november2021 from '../meets/2021-11-meet-2.js';
 import november2022 from '../meets/2022-11-meet-2.js';
 import november2023 from '../meets/2023-11-meet-2.js';
@@ -15,6 +20,7 @@ import october2025 from '../meets/2025-10-meet-1.js';
 export const PAPERS = [
   october2021, october2022, october2023, october2024, october2025,
   november2021, november2022, november2023, november2024, november2025,
+  december2021, december2022, december2023, december2024, december2025,
 ];
 
 /** Meets are numbered by when they come in the school year; each has its own five topics. */
@@ -33,6 +39,11 @@ export const TOPICS = [
   { id: 'counting', name: 'Counting and the Binomial Theorem', about: 'How many ways, and expanding powers' },
   { id: 'polynomials', name: 'Polynomials', about: 'Roots, remainders and coefficients' },
   { id: 'areas', name: 'Areas and Volumes', about: 'Flat shapes and solids' },
+  { id: 'probability', name: 'Probability', about: 'Coins, cards, dice and choosing at random' },
+  { id: 'exponents', name: 'Exponents and Radicals', about: 'Powers, roots and equations with them' },
+  { id: 'angles', name: 'Lines, Angles and Polygons', about: 'Parallel lines, angles and diagonals' },
+  { id: 'complex', name: 'Complex Numbers', about: 'Arithmetic and equations with i' },
+  { id: 'percent', name: 'Arithmetic with Percent', about: 'Percent changes, prices and number puzzles' },
   { id: 'team', name: 'Team Round', about: 'Mixed questions for a team to solve together' },
 ];
 

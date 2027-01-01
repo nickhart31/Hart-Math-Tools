@@ -356,6 +356,36 @@ function checkExpression(answer, text) {
   return !answer.form || FORMS[answer.form](typed) ? 'right' : 'form';
 }
 
+/**
+ * Complex numbers: "3 + 4i", "5i or -i", "(-7 ± √11 i)/2". Returns [{ re, im, decimals }], or null when one
+ * can't be read as a + bi, such as 1/i.
+ */
+function parseComplex(text) {
+  const parts = tidy(text).toLowerCase().replace(/\+\/-|\+-/g, '±').split(/,| or | and |;/)
+    .flatMap((part) => (part.includes('±') ? ['+', '-'].map((sign) => part.replaceAll('±', sign)) : [part]));
+  const read = parts.map((part) => {
+    const typed = parseExpression(part.trim());
+    if (!typed || [...typed.letters].some((letter) => letter !== 'i')) return null;
+    const [re, one, two] = [0, 1, 2].map((i) => typed.at({ i })); // a + bi goes up by b each time
+    return Math.abs(two - 2 * one + re) < 1e-9 ? { re, im: one - re, decimals: typed.decimals } : null;
+  });
+  return read.every(Boolean) ? read : null;
+}
+
+function checkComplex(answer, text) {
+  const typed = parseComplex(text);
+  if (!typed) return 'unreadable';
+  const exact = answer.values.flatMap(parseComplex);
+  const found = typed.map((t) => {
+    const gaps = exact.map((e) => Math.max(Math.abs(e.re - t.re), Math.abs(e.im - t.im)));
+    const gap = Math.min(...gaps);
+    if (gap < 1e-9 || (t.decimals && gap < 5.1e-4)) return gaps.indexOf(gap);
+    return t.decimals && gap < 6e-3 ? 'close' : 'wrong';
+  });
+  const bad = ['wrong', 'close'].find((result) => found.includes(result));
+  return bad ?? (exact.every((_, i) => found.includes(i)) ? 'right' : 'partial');
+}
+
 /** A list of values: "2 or 2/5", "a = 2, a = 2/5", "2 and 2/5", "±3". Null when it isn't one. */
 function parseValues(text) {
   const values = tidy(text).toLowerCase().replace(/(?:±|\+\/-|\+-) ?([^,;]+?)(?=$| or | and |,|;)/g, '$1, -$1').split(/,| or | and |;/).map((part) => parseNumber(part.trim()));
@@ -397,6 +427,8 @@ function checkNumber(typed, exact) {
  *   { type: 'letter', value: 'W' }, { type: 'pair', value: ['2', '-1'] } for (2, -1),
  *   { type: 'values', values: ['2', '2/5'] } for 2 or 2/5 (with `some`, one of them is enough),
  *   { type: 'ratio', value: '2:5' } for 2:5, 2 to 5 or 2/5, { type: 'date', value: 'December 17' },
+ *   { type: 'order', value: 'BDECA' } for letters in order,
+ *   { type: 'complex', values: ['5i', '-i'] } for one or more numbers a + bi (± may be used),
  *   { type: 'interval', value: 'x < 1 or 3 ≤ x < 10' }, or
  *   { type: 'expression', value: '8√10 + 30' } for roots, π and letters. With form 'simplest' its roots must
  *   be simplified, with 'expanded' it can't have parentheses, and with 'factored' it is a product of parentheses.
@@ -432,6 +464,12 @@ export function checkAnswer(answer, text) {
     const typed = parseDate(text);
     return typed ? (typed === parseDate(answer.value) ? 'right' : 'wrong') : 'unreadable';
   }
+  if (answer.type === 'order') {
+    const typed = tidy(text).toUpperCase().replace(/[^A-Z]/g, '');
+    if ([...typed].sort().join('') !== [...answer.value].sort().join('')) return 'unreadable';
+    return typed === answer.value ? 'right' : 'wrong';
+  }
+  if (answer.type === 'complex') return checkComplex(answer, text);
   if (answer.type === 'interval') {
     const typed = parseSet(text);
     return typed ? checkSet(typed, parseSet(answer.value)) : 'unreadable';
@@ -448,6 +486,6 @@ export function checkAnswer(answer, text) {
 
 /** The right answer, written out for a student. */
 export function answerText({ type, value, values, show }) {
-  const text = show ?? { pair: () => `(${value.join(', ')})`, values: () => values.join(' or ') }[type]?.() ?? value;
+  const text = show ?? { pair: () => `(${value.join(', ')})`, values: () => values.join(' or '), complex: () => values.join(' or '), order: () => [...value].join(', ') }[type]?.() ?? value;
   return text.replace(/-/g, '−');
 }
