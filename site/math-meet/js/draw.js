@@ -48,3 +48,27 @@ export function ticks(a, b, count = 1, t = 0.5) {
     return line([x - uy * 7, y + ux * 7], [x + uy * 7, y - ux * 7], 'mm-thin');
   }).join('');
 }
+
+/** A length or angle in the middle of a side: on(at, 'A', 'B', '12', dx, dy). */
+export const on = (at, a, b, text, dx, dy, t = 0.5) => measure(text, between(at(a), at(b), t), dx, dy);
+export const shape = (cls, ...points) => `<polygon class="${cls}" points="${points.map((p) => p.map(f).join(',')).join(' ')}"/>`;
+/** A circle in a sketch: round(at, scale, center, radius). */
+export const round = (at, scale, center, r, cls = 'mm-line') => {
+  const [x, y] = at(center);
+  return `<circle class="${cls}" fill="none" cx="${f(x)}" cy="${f(y)}" r="${f(r * scale)}"/>`;
+};
+/** The point of a circle around (0, 0) at an angle in degrees, and a label `out` pixels past it. */
+export const polar = (r, degrees, out) => {
+  const [c, s] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  return out === undefined ? [r * c, r * s] : [r * c, r * s, out * c, 6 - out * s];
+};
+/** A short arrowhead at the end of the line from a to b. */
+export const arrow = (a, b) => {
+  const turn = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  return [0.45, -0.45].map((t) => line(b, [b[0] - 10 * Math.cos(turn + t), b[1] - 10 * Math.sin(turn + t)])).join('');
+};
+/** An ellipse in a sketch, for the round end of a cone or cylinder: oval(at, scale, center, rx, ry). */
+export const oval = (at, scale, center, rx, ry, cls = 'mm-line') => {
+  const [x, y] = at(center);
+  return `<ellipse class="${cls}"${cls === 'mm-line' ? ' fill="none"' : ''} cx="${f(x)}" cy="${f(y)}" rx="${f(rx * scale)}" ry="${f(ry * scale)}"/>`;
+};
