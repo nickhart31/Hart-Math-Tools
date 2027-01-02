@@ -1,5 +1,6 @@
 // The pieces every Math Meet screen is drawn with.
 import { FIGURES } from './figures.js';
+import { answerText } from './lib/answers.js';
 import { textParts } from './lib/math-text.js';
 
 /** el('p', { class: 'x', onclick: fn }, 'text', child) */
@@ -46,6 +47,36 @@ export function figure(name) {
   box.innerHTML = FIGURES[name]();
   return [box];
 }
+
+/** At the top of a relay question: a button that shows the number the seat before passes back. */
+export function received(question) {
+  if (!question.received) return [];
+  const before = String.fromCharCode(question.key.charCodeAt(0) - 1);
+  const number = el('p', { class: 'mm-received', role: 'status' });
+  const show = el('button', { type: 'button', class: 'secondary', onclick: () => {
+    number.replaceChildren('X = ', el('strong', {}, answerText(question.received)), ` (passed back by seat ${before})`);
+    show.hidden = true;
+  } }, 'Show the number you receive');
+  return [el('div', { class: 'mm-relay-top' }, show, number)];
+}
+
+/** Under a relay question: what to do with its answer. */
+export function relayRule(question) {
+  if (question.kind !== 'relay') return [];
+  const uses = question.received ? ', and $X$ is the number you receive' : '';
+  return [mathText(`**${question.key === 'E' ? 'Pass in' : 'Pass back'}:** $${question.rule}$, where $${question.key}$ is your answer to the question${uses}.`, { class: 'mm-rule' })];
+}
+
+/** A question's words, diagram and, in a relay, its numbers to receive and pass back. */
+export const questionBody = (question) => [
+  ...received(question), mathText(question.text, { class: 'mm-question' }), ...figure(question.figure), ...relayRule(question),
+];
+
+export const answerLabel = (question) => (question.kind !== 'relay' ? 'Your answer'
+  : `The number you ${question.key === 'E' ? 'pass in' : 'pass back'}`);
+
+/** When a relay answer is right for the question, but the rule still has to be used. */
+export const ownMessage = (question) => `${question.key} is right. Now use the rule to find the number to ${question.key === 'E' ? 'pass in' : 'pass back'}.`;
 
 export const heading = (text) => el('h1', { tabindex: '-1' }, text);
 export const lede = (text) => el('p', { class: 'lede' }, text);

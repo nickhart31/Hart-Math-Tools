@@ -807,7 +807,8 @@ points). Each of the year's meets has its own five topics. So far it has Meet 1
 (October), Meet 2 (November) and Meet 3 (December) from 2021 to 2025, Meet 4
 (February) from 2022 to 2026, and Meet 5 (March) from 2022 to 2025. Meet 1 also has
 older papers, from 1988 on, without a Team Round. Some of those have only three or four rounds, and a meet is scored
-out of the rounds it has. On the first screen each meet is a title that opens to show its cards.
+out of the rounds it has. The State Meet comes last in the year, with rounds of its own (below). On the first screen each
+meet is a title that opens to show its cards.
 
 - **By meet**, a round is one screen with all its questions: three, or nine in the Team Round. The
   student submits each answer, and can change it until they press Submit round. Then the round is
@@ -815,6 +816,11 @@ out of the rounds it has. On the first screen each meet is a title that opens to
   individual, out of 60, once all five individual rounds are submitted, and team, out of 36. Try this
   round again keeps the old score until the round is submitted again.
 - **By topic**, each answer is checked right away, and the solution can be opened at any time.
+- **State Meets** have six individual rounds, four relays (1 Blue, 1 Green, 2 Pink, 2 Yellow) and two Team Rounds of eight
+  questions. The three kinds have separate scores. A relay has seats A to E. Each seat solves its question, then uses its
+  answer and the number from the seat before (X) to get the number it passes back, which is what the student types. The
+  number they receive stays hidden until they click. The papers give relays no points, so each seat counts as 1. By topic,
+  State questions are grouped by kind and then by points or seat; each one's `category` is the topic it fits best.
 - **Question review** (`site/math-meet/#/review`) is for the teacher. It lists the questions that differ from their
   PDF, with the reason, to confirm or deny. A link at the bottom of the first screen opens it, with a
   password. Only a slow hash of the password is saved (`js/lib/lock.js`). It keeps students out, but it is not real security,
@@ -858,6 +864,8 @@ math-meet/
 - The older papers use the short forms in `js/meets/helpers.js` (`older`, `q`, `steps`) and are listed in `js/meets/older.js`;
   their diagrams are in `js/figures-older.js`. They came with an answer key that has mistakes and no solutions, so where the
   worked answer differs from the key, the app uses the worked one and the question has a `review`.
+- The State Meets use the short forms `state`, `p` and `s` (a relay seat) in `js/meets/helpers.js` and are listed in
+  `js/meets/state.js`; their diagrams are in `js/figures-state.js`, and `checkState` in the tests checks a whole meet.
 - KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).
 
 ## Run it locally

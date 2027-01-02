@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkAnswer, answerText, parseExpression, parseSet } from '../site/math-meet/js/lib/answers.js';
 import {
-  PAPERS, TOPICS, POINTS, paperById, roundsOf, individualRounds, roundQuestions, paperQuestions, topicQuestions, teamQuestions, teamCategories, MEETS,
-  pickQuestion,
+  PAPERS, TOPICS, POINTS, STATE_KINDS, SEATS, stateQuestions, paperById, roundsOf, individualRounds, roundQuestions, paperQuestions, topicQuestions, teamQuestions, teamCategories, MEETS,
+  pickQuestion, kindRounds,
 } from '../site/math-meet/js/lib/library.js';
 import { FIGURES } from '../site/math-meet/js/figures.js';
 import { textParts } from '../site/math-meet/js/lib/math-text.js';
@@ -15,6 +15,7 @@ import { hashPassword, isPassword } from '../site/math-meet/js/lib/lock.js';
 import { cleanProgress, markSolved } from '../site/math-meet/js/lib/progress.js';
 import {
   cleanRounds, roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, scoredRound, meetScore,
+  checkQuestion,
 } from '../site/math-meet/js/lib/rounds.js';
 
 const module = { exports: {} };
@@ -409,8 +410,8 @@ const atMost = (a, b) => a <= b + 1e-9;
  * `worked` has each answer found another way: a number, a list of numbers, a function of the letters in an
  * expression, a date, letters in order, a list of complex numbers [re, im], or for an inequality a test of whether x fits (with below and atMost, so its ends are exact).
  */
-function checkPaper(id, worked) {
-  const questions = paperQuestions(paperById(id));
+const checkPaper = (id, worked) => checkAnswers(paperQuestions(paperById(id)), worked);
+function checkAnswers(questions, worked) {
   assert.equal(questions.length, worked.length);
   questions.forEach(({ id: name, answer }, i) => {
     const want = worked[i];
@@ -419,7 +420,7 @@ function checkPaper(id, worked) {
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
     if (answer.letters) return; // such as m² + n² = p², a rule and not a number
-    if (answer.type === 'date' || answer.type === 'order') assert.equal(answer.value, want);
+    if (['date', 'order', 'letter'].includes(answer.type)) assert.equal(answer.value, want);
     else if (answer.type === 'complex') {
       const typed = want.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- '));
       assert.equal(checkAnswer(answer, typed.join(' or ')), 'right', `${name}: ${typed}`);
@@ -1257,7 +1258,7 @@ test('papers and topics hold the same questions, and every question works', () =
   const all = PAPERS.flatMap(paperQuestions);
   assert.equal(new Set(all.map((q) => q.id)).size, all.length);
   assert.deepEqual(
-    TOPICS.flatMap((t) => topicQuestions(t.id)).map((q) => q.id).sort(),
+    [...TOPICS.flatMap((t) => topicQuestions(t.id)), ...STATE_KINDS.flatMap((k) => stateQuestions(k.kind))].map((q) => q.id).sort(),
     all.map((q) => q.id).sort(),
   );
   for (const t of TOPICS) for (const p of POINTS) assert.ok(topicQuestions(t.id, p).length, `${t.id} ${p}`);
@@ -1317,14 +1318,14 @@ test('a meet is scored out of 60 once its five individual rounds are in', () => 
       rounds = submitRound(rounds, key, '');
     });
     const { complete, score, outOf, submitted } = meetScore(paper, rounds);
-    if (!paper.older) assert.equal(outOf, 60);
-    const all = individualRounds(paper).length; // an older paper may have fewer
+    const all = individualRounds(paper).length; // an older paper may have fewer, and a State Meet has six
+    if (!paper.older) assert.equal(all, paper.meet === 'State' ? 6 : 5);
     assert.deepEqual([complete, score, outOf, submitted], [true, 12 * all - 5, 12 * all, all]);
   }
 });
 
 test('the Team Round is scored out of 36, apart from the meet', () => {
-  for (const paper of PAPERS.filter((p) => !p.older)) {
+  for (const paper of PAPERS.filter((p) => !p.older && p.meet !== 'State')) {
     const round = roundsOf(paper).at(-1);
     const key = roundKey(paper, round.id);
     const questions = roundQuestions(paper, round.id);
@@ -1336,9 +1337,9 @@ test('the Team Round is scored out of 36, apart from the meet', () => {
     const { score, outOf } = scoredRound(paper, round, rounds);
     assert.deepEqual([score, outOf], [33, 36]);
     const meet = meetScore(paper, rounds);
-    assert.deepEqual([meet.submitted, meet.score, meet.outOf, meet.team.score, meet.team.outOf], [0, 0, 60, 33, 36]);
+    assert.deepEqual([meet.submitted, meet.score, meet.outOf, meet.team.complete, meet.team.score, meet.team.outOf], [0, 0, 60, true, 33, 36]);
   }
-  for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 3 * PAPERS.filter((p) => !p.older).length);
+  for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 3 * PAPERS.filter((p) => !p.older && p.meet !== 'State').length);
 });
 
 test('every Team question is in the category of another topic', () => {
@@ -1349,6 +1350,44 @@ test('every Team question is in the category of another topic', () => {
     assert.deepEqual(ids(groups.flatMap((g) => g.questions)), ids(teamQuestions(meet)));
   }
   assert.deepEqual(ids(MEETS.flatMap(teamQuestions)), ids(topicQuestions('team')));
+});
+
+test('a State Meet has individual, relay and team scores', () => {
+  for (const paper of PAPERS.filter((p) => p.meet === 'State')) {
+    let rounds = {};
+    for (const round of roundsOf(paper)) {
+      const key = roundKey(paper, round.id);
+      const questions = roundQuestions(paper, round.id);
+      for (const q of questions.slice(1)) rounds = setAnswer(rounds, key, q.key, answerText(q.answer)); // leaves out the first
+      assert.equal(scoredRound(paper, round, rounds).score, null);
+      rounds = submitRound(rounds, key, '');
+    }
+    const meet = meetScore(paper, rounds);
+    const of = (s) => [s.rounds.length, s.complete, s.score, s.outOf];
+    assert.deepEqual([of(meet), of(meet.relay), of(meet.team)], [[6, true, 54, 72], [4, true, 16, 20], [2, true, 92, 100]]);
+  }
+});
+
+test('a relay seat gets the number the seat before it passes back', () => {
+  for (const paper of PAPERS.filter((p) => p.meet === 'State')) {
+    for (const round of kindRounds(paper, 'relay')) {
+      const questions = roundQuestions(paper, round.id);
+      assert.deepEqual(questions.map((q) => q.key), SEATS);
+      questions.forEach((q, i) => {
+        assert.deepEqual(q.received, questions[i - 1]?.answer);
+        assert.equal(checkQuestion(q, answerText(q.answer)), 'right');
+        if (checkAnswer(q.answer, answerText(q.own)) !== 'right') assert.equal(checkQuestion(q, answerText(q.own)), 'own');
+      });
+    }
+  }
+});
+
+test('the State questions are grouped by points, and the relays by seat', () => {
+  const state = PAPERS.filter((p) => p.meet === 'State').length;
+  const count = (kind) => stateQuestions(kind).reduce((n, q) => ({ ...n, [q.level]: (n[q.level] ?? 0) + 1 }), {});
+  assert.deepEqual(count('individual'), { 3: 6 * state, 4: 6 * state, 5: 6 * state });
+  assert.deepEqual(count('team'), { 4: 4 * state, 6: 6 * state, 8: 6 * state });
+  assert.deepEqual(count('relay'), Object.fromEntries(SEATS.map((seat) => [seat, 4 * state])));
 });
 
 test('broken saved rounds are dropped', () => {
@@ -1932,6 +1971,90 @@ test('the 2006 to 2009 answers match the problems', () => {
     (4 / 3) * Math.PI * Math.sqrt(9 / 4) ** 3,
     perimeter([[0, 0], [10, 0], ...[1, 2, 3].map((k) => [10 * 0.8 ** k * Math.cos(k * Math.atan(6 / 8)), 10 * 0.8 ** k * Math.sin(k * Math.atan(6 / 8))])]),
   ]);
+});
+
+/**
+ * A State Meet's answers, each worked out another way: 18 for the individual rounds and 16 for the Team Rounds, as in
+ * checkPaper, and for each relay five [answer, rule] pairs, where rule(answer, X) is the number to pass back.
+ */
+function checkState(year, { individual, relays, team }) {
+  const questions = paperQuestions(paperById(`${year}-state`));
+  const of = (kind) => questions.filter((q) => q.kind === kind);
+  checkAnswers(of('individual'), individual);
+  checkAnswers(of('team'), team);
+  assert.deepEqual(of('relay').map((q) => q.key), relays.flatMap(() => SEATS));
+  relays.forEach((seats, i) => {
+    const mine = of('relay').slice(5 * i, 5 * i + 5);
+    checkAnswers(mine.map((q) => ({ ...q, answer: q.own })), seats.map(([own]) => own));
+    let x;
+    checkAnswers(mine, seats.map(([own, rule]) => { x = rule(own, x); return x; }));
+  });
+}
+
+test('the 2024 State Meet answers match the problems', () => {
+  const sumIs = (k) => ints(1, 60).flatMap((a) => ints(a + 1, 60).map((b) => [a, b])).find(([a, b]) => a + b === k * a && b * b - a * a === 2 * k * b);
+  const twins = (k) => { const [a, b] = sumIs(k); return a * b; };
+  const nextPrime = (n) => firstInt((m) => factors(m) === 2, n + 1);
+  const primesOf = (n) => factorList(n).filter((d) => factors(d) === 2);
+  const nexts = (n) => sum(primesOf(n).map(nextPrime)) - nextPrime(sum(primesOf(n)));
+  const onBisector = (place) => zero((a) => distance(place(a), [5, 14]) - distance(place(a), [-3, 2]), 0, 50);
+  const tangent = ([a, b], [c, d], [x, y]) => { const [h, k] = [(a + c) / 2, (b + d) / 2]; return y + ((x - h) / (y - k)) * x; };
+  const arithmetic = (first, last, d) => sum(ints(0, (last - first) / d).map((i) => first + i * d));
+  const [A, B, C, D] = times([[4, 2, -1], [3, 5, -2]], [[5, 7], [-1, 8], [3, -2]]).flat();
+  const turned = [[0, -5], [-7, -6], [-3, -2]].map(([x, y]) => [-y, -x]);
+  const coins = ints(0, 13).map((d) => [(487 - 35 * d) / 6, d]).filter(([p]) => Number.isInteger(p));
+  const rests = (n) => sum([2, 3, 4, 5].map((d) => n % d));
+  const set = ints(12, 20);
+  checkState(2024, {
+    individual: [
+      A * B - C * D,
+      ints(1, 64).filter((y) => 64 % y === 0).length,
+      6 * (1 + 5 / 3) * (1 - 7 / 2),
+      2 * Math.sqrt(13 ** 2 - 12 ** 2) * 12 + 13 ** 2,
+      ({ a, b }) => (a + b) ** 3 - (a - b) ** 3,
+      1 / (1 / (-1 + 3) / 3),
+      groups(set, 3).filter((g) => sum(g) % 2 === 0).length,
+      (16 * 0.85) / 0.8,
+      zero((x) => 3 * x * Math.log(x) - Math.log(64), 1, 5),
+      6 / 6 ** 5,
+      (Math.sqrt(144) + Math.cbrt(216)) ** 2 / (4 * ((Math.sqrt(144) + Math.cbrt(216)) / 6) ** 2),
+      Math.min(...coins.map(([p, d]) => 2 * (p + d))),
+      Math.max(...ints(10, 99).filter((n) => 7 * n === 4 * Number([...String(n)].reverse().join('')))),
+      sum(turned.map(([x, y]) => x + y)) + 0,
+      sum(roots((x) => Math.abs(x - 14) - 0.25 * Math.abs(x - 21) - 2, 12)),
+      'PROBLEMSOLVING'[(2024 - 1) % 14],
+      zero((x) => (10 - x) / 2 - x, 0, 10),
+      shoelace([[0, 0], [4, 0], [1, 9], [0, 6]]),
+    ],
+    relays: [
+      [[twins(4), (a) => a / 3], [lcm(2, 3, 4, 5, 6), (b, x) => b - x], [onBisector((a) => [-a / 2, a]), (c, x) => (x + 1) / c],
+        [nexts(2013), (d, x) => d * x], [tangent([10, 8], [24, 10], [12, 14]), (e, x) => x / e]],
+      [[twins(3), (a) => a / 8], [lcm(2, 3, 4, 6), (b, x) => b - x], [onBisector((a) => [a, 1.5 * a]), (c, x) => (c + 4) / x],
+        [nexts(2037), (d, x) => d * x], [tangent([6, 8], [20, 10], [8, 14]), (e, x) => e / (x + 2)]],
+      [[(3 * (1 / 5 + 7 / 15)) / 2, (a) => 2 * a], [(10 * (2 - 0.8)) / (0.8 * 2 - 1), (b, x) => b / x], [12 / 4, (c, x) => x - c],
+        [arithmetic(-58, 77, 9), (d, x) => d / (x + 1)], [360 / (2 * 180 * (5 / 30)), (e, x) => (x - 1) / e]],
+      [[(3 * (4 / 5 + 8 / 15)) / 2, (a) => 2 * a], [(12 * (2 - 0.8)) / (0.8 * 2 - 1), (b, x) => b / x], [20 / 4, (c, x) => x + c],
+        [arithmetic(-56, 32, 8), (d, x) => d / (x + 1)], [360 / (2 * 180 * (5 / 20)), (e, x) => (x + 4) / e]],
+    ],
+    team: [
+      roots((b) => 2 * 9 + 3 * b - 9).map((b) => 9 + 2 * b)[0],
+      2 * (3 / 4) + 1 + 2 * (3 / 4),
+      4 * 2 * 4 ** 2,
+      (1 / 2 - 1 / 7) / (1 / 2 + 1 / 7),
+      sum([...String(firstInt((n) => rests(n) === Math.max(...ints(1, 60).map(rests))))].map(Number)),
+      ints(6, 36).find((b) => [[220, 0], [251, 1], [304, 2]].every(([n, k]) => parseInt(n, b) === (Math.sqrt(parseInt(220, b)) + k) ** 2)),
+      perimeter([[0, 0], [24, 0], [17, 17], [7, 17]]),
+      Math.sqrt((25 + 16) ** 2 - (25 - 16) ** 2),
+      groups(set, 2).filter((g) => sum(g) % 2 === 0).length,
+      firstInt((n) => sum(ints(n, n + 4).filter((m) => m % 2 === 0)) === 60) + 1,
+      [[3, 1.5]].map(([x, y]) => [-y, x]).map(([x, y]) => [4 - x, y - 3])[0],
+      2 * (1 + 2.5) * 4,
+      ints(-60, 60).filter((m) => m * m - 2 * m < 4).length,
+      ints(parseInt('2012', 7) + 1, parseInt('3012', 7) - 1).filter((n) => n % parseInt('20', 7) === 0).length,
+      (() => { const c = solve([[7, 1], [1, 3]], [27, 21]); assert.ok(Math.abs(distance(c, [-5, 12]) - distance(c, [3, -4])) < 1e-9); return sum(c) + distance(c, [9, 14]); })(),
+      zero((a) => Math.sin(a) - sum([1, 4, 7, 10, 13, 16].map((k) => Math.sin((k * Math.PI) / 7))), 0, Math.PI / 2),
+    ],
+  });
 });
 
 test('each question to review says what the PDF has, what the app has, and why', () => {

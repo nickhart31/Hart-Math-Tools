@@ -22,6 +22,9 @@ export const matrix = (value) => ({ type: 'matrix', value });
 /** A solution from titles and bodies in turn: steps('Add', raw`...`, 'Check', raw`...`). */
 export const steps = (...list) => list.flatMap((title, i) => (i % 2 ? [] : [{ title, body: list[i + 1] }]));
 
+/** A solution with a diagram in its first step. */
+export const drawn = (figure, [first, ...rest]) => [{ ...first, figure }, ...rest];
+
 /** A question of an older meet: q(text, answer, steps(...), { figure, review }). */
 export const q = (text, answer, solution, extra) => ({ text, answer, steps: solution, ...extra });
 /** Why a question is on the review screen; see ../lib/review.js. */
@@ -41,4 +44,39 @@ export const older = (id, date, rounds, extra) => ({
     calculators: topic === 'similarity',
     problems: list.map((question, i) => ({ points: i + 3, ...question })),
   }])),
+});
+
+/** A State question with the topic it fits: p('matrices', text, answer, steps(...), { figure, review }). */
+export const p = (category, text, answer, solution, extra) => ({ category, text, answer, steps: solution, ...extra });
+
+/**
+ * A relay seat: s('matrices', text, own, rule, work, pass, steps(...), extra). `own` is the answer to the question
+ * and `pass` the number to pass back, each a number as text ('1/4') or [TeX, answer]. `rule` and `work` are TeX:
+ * 'B - X' and '60 - 9'. `state` adds the last step, which uses the rule.
+ */
+export const s = (category, text, own, rule, work, pass, solution, extra) => {
+  const [ownTex, ownAnswer] = Array.isArray(own) ? own : [fractionTex(own), number(own)];
+  const [passTex, passAnswer] = Array.isArray(pass) ? pass : [fractionTex(pass), number(pass)];
+  return { category, text, own: ownAnswer, answer: passAnswer, rule, steps: solution, last: { ownTex, passTex, work }, ...extra };
+};
+const fractionTex = (text) => text.replace(/^(-?)(\d+)\/(\d+)$/, '$1\\tfrac{$2}{$3}');
+
+const TEAM_POINTS = [4, 4, 6, 6, 6, 8, 8, 8];
+
+/** A State Meet: six individual rounds, the relays in the order blue, green, pink, yellow, and two Team Rounds. */
+export const state = (year, { individual, relays, team }) => ({
+  id: `${year}-state`,
+  meet: 'State',
+  date: `State ${year}`,
+  rounds: Object.fromEntries([
+    ...individual.map((list, i) => [`individual-${i + 1}`, { calculators: false, problems: list.map((q3, k) => ({ points: k + 3, ...q3 })) }]),
+    ...['blue', 'green', 'pink', 'yellow'].map((color, i) => [`relay-${color}`, { problems: relays[i].map(({ last, ...seat }, k) => ({
+      ...seat,
+      steps: [...seat.steps, {
+        title: k === 4 ? 'Pass it in' : 'Pass it back',
+        body: `The answer is $${'ABCDE'[k]} = ${last.ownTex}$.${k ? ` The number received is $X = ${relays[i][k - 1].last.passTex}$.` : ''} $$${seat.rule}${last.work ? ` = ${last.work}` : ''} = ${last.passTex}$$`,
+      }],
+    })) }]),
+    ...team.map((list, i) => [`team-${i + 1}`, { calculators: true, problems: list.map((q3, k) => ({ points: TEAM_POINTS[k], ...q3 })) }]),
+  ]),
 });

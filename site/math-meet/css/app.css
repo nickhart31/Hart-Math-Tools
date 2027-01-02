@@ -74,6 +74,12 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .mm-next { justify-content: flex-end; }
 
+/* A relay's number to receive, and its rule */
+.mm-relay-top { margin: 0 0 1rem; }
+.mm-received { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.mm-received:empty { display: none; }
+.mm-rule { margin: 1rem 0 0; padding: 0.6rem 0.9rem; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; line-height: 1.6; }
+
 /* A whole round on one screen, and scores */
 .mm-round-question h2 { font-size: 1.1rem; margin: 0 0 0.6rem; }
 .mm-round-question .mm-feedback:empty { min-height: 0; margin: 0; }

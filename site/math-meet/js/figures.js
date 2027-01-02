@@ -4,6 +4,7 @@ import {
   f, line, label, dot, svg, between, sketch, measure, square, ticks,
 } from './draw.js';
 import OLDER from './figures-older.js';
+import STATE from './figures-state.js';
 
 function parallelSegments() {
   const F = [370, 210];
@@ -1064,4 +1065,5 @@ export const FIGURES = {
   'five-squares-solved': () => fiveSquares(true),
   'letter-w': () => letterW(),
   ...OLDER,
+  ...STATE,
 };
