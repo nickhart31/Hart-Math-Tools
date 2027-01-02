@@ -824,13 +824,13 @@ meet is a title that opens to show its cards.
   Some PDFs are missing pages, so 1999, 2000 and 2004 have no relays, and 2006 has only Individual 5 and 6. The 1998
   relays were not colored. They are shown as Blue, Green, Pink and Yellow in the order of the paper.
 - **Make a new problem**, at the top of the first screen, makes problems like the real ones, for Meet 1 so far. The student
-  picks a category and points, and gets a problem with an answer box, a solution and a link to the real question it is like.
-  Most are made on the spot by a problem maker with new numbers, and a few per category and points are written by hand. The
+  picks a category and points, and gets a problem with an answer box, a solution and links to the real questions it is like.
+  Most are made on the spot by a problem maker with new numbers, and a few per category and points are pre-made, written by hand. The
   code on each problem (such as b4821) is in its address, so the same link always opens the same problem. They don't count
   toward the solved marks or scores. The codes already seen are saved in `mm-new`.
 - **Question review** (`site/math-meet/#/review`) is for the teacher. It lists the questions that differ from their
-  PDF, with the reason, to confirm or deny. Two more groups there have the new problems: every one written by hand,
-  and one example from each maker. A link at the bottom of the first screen opens it, with a
+  PDF, with the reason, to confirm or deny. Two more groups there have the new problems: every pre-made one,
+  and one example from each maker. Two rows of buttons pick the group and the meet, and work together. A link at the bottom of the first screen opens it, with a
   password. Only a slow hash of the password is saved (`js/lib/lock.js`). It keeps students out, but it is not real security,
   because the site's files are public. Choices are
   saved in that browser only (`mm-review`), and Copy my choices makes a list to send to whoever edits the questions.
@@ -843,6 +843,8 @@ math-meet/
   js/lib/library.js   no DOM, unit tested: the papers, their rounds and the topics
   js/generate/        no DOM, unit tested (tests/math-meet-new.test.js): new problems. meet1.js has the makers, written.js the
                       ones written by hand, kit.js the random numbers and fractions, and index.js puts them together
+  js/recipes/         no DOM, unit tested: a file for each category with its types of question, every real question sorted into
+                      one, and a recipe for each maker with the real questions it is based on
   js/new.js           Make a new problem, and a new problem's screen
   js/draw.js          no DOM: the pieces the diagrams are drawn with
   js/figures.js       no DOM, unit tested: the diagrams, drawn to scale as SVG (a question or a step
@@ -863,8 +865,11 @@ math-meet/
 - An answer can also be a letter, letters in order, a date, a ratio, an angle, an ordered pair, several values,
   points, complex numbers, an inequality, an equation or an expression with roots, π, letters or sin x; the types are listed at `checkAnswer` in `answers.js`.
 - In a problem's text, `$...$` and `$$...$$` are math (`js/lib/math-text.js`), and a dollar sign is `\$`.
+- To find, edit or take out a pre-made problem: look for its category and code (such as `3w1`) in `js/generate/written.js`.
+  Codes never change and are never used again. `off(...)` around one takes it out but keeps old links to it working.
+- When a paper is added, put each of its questions in a type in `js/recipes/`. A test lists any that are missing.
 - To add a problem maker: put it at the end of its list in `js/generate/meet1.js` (the order is part of each problem's code),
-  and add a check to `CHECKS` in `tests/math-meet-new.test.js` that works the answer out another way from the `given` numbers.
+  give it a recipe with the same code in `js/recipes/`, and add a check to `CHECKS` in `tests/math-meet-new.test.js` that works the answer out another way from the `given` numbers.
   For another meet, start a `meet2.js` and add it to `MAKERS` in `index.js`.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
   in `library.js`. A paper's Team Round is its `team` round, which is also a topic;

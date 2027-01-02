@@ -1,7 +1,8 @@
 // The review screen, for the teacher: questions that differ from their PDF, to confirm or deny.
 import { answerText } from './lib/answers.js';
+import { meetName } from './lib/library.js';
 import { isPassword } from './lib/lock.js';
-import { KINDS, reviewGroups, reviewName, reviewOf, setReview, reviewText } from './lib/review.js';
+import { KINDS, pickReviews, reviewGroups, reviewName, reviewOf, setReview, reviewText } from './lib/review.js';
 import { el, mathText, figure, heading, lede, solution, tagList } from './view.js';
 
 const LABEL = { confirm: '✓ Confirmed', deny: '✗ Denied' };
@@ -43,21 +44,23 @@ export function lockScreen(onOpen) {
 }
 
 const ABOUT = {
+  all: ['These are all the questions to look at: the ones that are not quite the same as their PDF, and the new problems.',
+    'Confirm keeps what is in the app. Deny goes back to the PDF, or takes a new problem out. You can stop at any time and come back.'],
   real: ['These questions are not quite the same as their PDF. The suggested change is already in the app.',
     'Confirm keeps the change. Deny goes back to what the PDF says. You can stop at any time and come back.'],
-  written: ['These are the new problems written by hand. Students can already get them from Make a new problem.',
+  written: ['These are the new problems Claude wrote by hand. Students can already get them from Make a new problem.',
     'Confirm keeps the problem. Deny takes it out, or changes it if your note says how.'],
   made: ['The app makes these with different numbers each time. Here is one example of each kind.',
     'Confirm keeps the kind. Deny takes it out, or changes it if your note says how.'],
 };
-/** The group on the screen, kept while the page is open. */
-let group = 'real';
+/** What is on the screen, kept while the page is open. */
+const shown = { group: 'real', meet: 'all' };
 
 /** `store` has the saved `reviews` and save(reviews); `fit` shrinks wide math once it is on the page. */
 export function reviewScreen(store, fit) {
   const groups = reviewGroups();
   const everything = groups.flatMap(([, , list]) => list);
-  let questions = groups.find(([id]) => id === group)[2];
+  let questions;
   const box = el('div', {});
   const change = (question, what) => store.save(setReview(store.reviews, question, what));
 
@@ -134,26 +137,29 @@ export function reviewScreen(store, fit) {
     ];
   }
 
-  /** Buttons to pick which questions to see. */
-  const tabs = () => el('div', { class: 'mm-actions mm-tabs', role: 'group', 'aria-label': 'Which questions' }, ...groups.map(([id, name, list]) => el('button', {
-    type: 'button', class: id === group ? '' : 'secondary', 'aria-pressed': String(id === group), 'data-group': id, onclick: () => {
-      group = id;
-      questions = list;
-      draw();
-      fit(box);
-      box.querySelector(`[data-group="${id}"]`).focus();
-    },
-  }, `${name} (${list.filter((q) => !reviewOf(store.reviews, q).choice).length} left)`)));
+  /** A row of buttons that changes `shown.group` or `shown.meet`. */
+  const choices = (what, label, list) => el('div', { class: 'mm-actions mm-tabs', role: 'group', 'aria-label': label }, el('span', { class: 'mm-tabs-name' }, label),
+    ...list.map(([id, name, left]) => el('button', {
+      type: 'button', class: id === shown[what] ? '' : 'secondary', 'aria-pressed': String(id === shown[what]), [`data-${what}`]: id, onclick: () => {
+        shown[what] = id;
+        draw();
+        fit(box);
+        box.querySelector(`[data-${what}="${id}"]`).focus();
+      },
+    }, `${name} (${left})`)));
 
   function draw() {
+    const picked = pickReviews(groups, store.reviews, shown.group, shown.meet);
+    questions = picked.questions;
     const left = waiting();
     const decided = questions.filter((q) => !left.includes(q));
     box.replaceChildren(
       heading('Question review'),
-      tabs(),
-      lede(ABOUT[group][0]),
-      el('p', {}, ABOUT[group][1]),
-      el('p', { class: 'mm-count' }, left.length ? `${left.length} of ${questions.length} left to review` : '✓ Nothing left to review'),
+      choices('group', 'Show', picked.groups),
+      choices('meet', 'Meet', picked.meets.map(([meet, count]) => [meet, meet === 'all' ? 'All meets' : meetName(meet), count])),
+      lede(ABOUT[shown.group][0]),
+      el('p', {}, ABOUT[shown.group][1]),
+      el('p', { class: 'mm-count' }, left.length ? `${left.length} of ${questions.length} left to review` : questions.length ? '✓ Nothing left to review' : 'Nothing to review here'),
       ...(decided.length ? [el('section', { class: 'panel mm-decided' },
         el('h2', { tabindex: '-1' }, `Decided (${decided.length})`), ...sendBox(decided.length),
         el('details', {}, el('summary', {}, 'See or undo a choice'), el('ul', {}, ...decided.map(decidedRow))))] : []),
