@@ -61,7 +61,8 @@ export const s = (category, text, own, rule, work, pass, solution, extra) => {
 };
 const fractionTex = (text) => text.replace(/^(-?)(\d+)\/(\d+)$/, '$1\\tfrac{$2}{$3}');
 
-const TEAM_POINTS = [4, 4, 6, 6, 6, 8, 8, 8];
+/** The points of a Team Round with 8 or 9 questions. Both add up to 50. */
+const TEAM_POINTS = { 8: [4, 4, 6, 6, 6, 8, 8, 8], 9: [4, 4, 4, 4, 6, 6, 6, 8, 8] };
 
 /** A State Meet: six individual rounds, the relays in the order blue, green, pink, yellow, and two Team Rounds. */
 export const state = (year, { individual, relays, team }) => ({
@@ -77,6 +78,6 @@ export const state = (year, { individual, relays, team }) => ({
         body: `The answer is $${'ABCDE'[k]} = ${last.ownTex}$.${k ? ` The number received is $X = ${relays[i][k - 1].last.passTex}$.` : ''} $$${seat.rule}${last.work ? ` = ${last.work}` : ''} = ${last.passTex}$$`,
       }],
     })) }]),
-    ...team.map((list, i) => [`team-${i + 1}`, { calculators: true, problems: list.map((q3, k) => ({ points: TEAM_POINTS[k], ...q3 })) }]),
+    ...team.map((list, i) => [`team-${i + 1}`, { calculators: true, problems: list.map((q3, k) => ({ points: TEAM_POINTS[list.length][k], ...q3 })) }]),
   ]),
 });

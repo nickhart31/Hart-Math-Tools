@@ -28,6 +28,65 @@ const tangentChord = (arc) => sketch({
   draw: (at, to) => [round(at, 62, [0, 0], 1), line(at([-2, -1]), at([2, -1])), arrow(at('O'), at([-2, -1])), arrow(at('L'), at([2, -1])), ...to('MI')],
 });
 
+/** Triangle DBE with AC parallel to DE, halfway: BC is `long` and AC is `short`. */
+const doubled = (long, short) => sketch({
+  scale: 230 / (2 * long),
+  alt: 'Triangle DBE. A is on BD and C is on BE, and AC is parallel to DE. AE is joined.',
+  points: { B: [0, 0, -12, 8], C: [long, 0, 0, 20], E: [2 * long, 0, 12, 12], A: [long, short, -4, -10], D: [2 * long, 2 * short, 12, -4] },
+  draw: (at, to) => to('BD', 'DE', 'BE', 'AC', 'AE'),
+});
+
+/** A beam from S that hits a slanted surface at P and goes straight up to T. The angle at S is `angle` degrees. */
+const beam = (angle) => {
+  const far = 2 / Math.tan((angle * Math.PI) / 180);
+  const tilt = (((90 - angle) / 2) * Math.PI) / 180;
+  const [x, y] = [Math.sin(tilt), Math.cos(tilt)];
+  const middle = polar(60, -angle - (tilt * 90) / Math.PI);
+  const low = polar(1800 / angle, 180 - angle / 2);
+  return sketch({
+    scale: 48, pad: 30,
+    alt: `Line RS is flat with S on the right, where the angle is ${angle} degrees. P is above the line. The beam goes from S to P and then straight up to T. A slanted surface goes through P, and the angle it makes with each part of the beam is M degrees.`,
+    points: { R: [-1.4, -2, 0, 22], S: [far, -2, 4, 22], P: [0, 0, -13, 6], T: [0, 1.7, 13, 6], U: [-1.9 * x, 1.9 * y], V: [(2 * x) / y, -2] },
+    draw: (at, to) => [...to('RS', 'SP', 'PT', 'UV'), measure('M°', at([-0.65 * Math.tan(tilt), 1.3]), 0, 2), measure('M°', at('P'), middle[0], 5 - middle[1]), measure(`${angle}°`, at('S'), low[0], 5 - low[1])],
+  });
+};
+
+/** Two circles in opposite corners of a pair of lines that cross at right angles. */
+const corners = (small, large) => sketch({
+  scale: 230 / (2 * small + 2 * large), pad: 16,
+  alt: 'Two lines cross at right angles. The smaller circle touches both lines at the top left. The larger circle touches both lines at the bottom right.',
+  points: { A: [-2 * small, 2 * small], B: [2 * large, -2 * large] },
+  draw: (at) => {
+    const scale = 230 / (2 * small + 2 * large);
+    return [line(at([-2 * small, 0]), at([2 * large, 0])), line(at([0, 2 * small]), at([0, -2 * large])), round(at, scale, [-small, small], small), round(at, scale, [large, -large], large)];
+  },
+});
+
+/** Triangle `top`-left-right with a line parallel to the left side, from a point on each of the other sides. */
+const parallel = (names, lengths) => sketch({
+  scale: 12,
+  alt: `Triangle ${names[0]}${names[1]}${names[2]}. ${names[3]} is on ${names[1]}${names[2]} and ${names[4]} is on ${names[0]}${names[2]}, and ${names[3]}${names[4]} is parallel to ${names[0]}${names[1]}.`,
+  points: (() => {
+    const [near, far] = lengths;
+    const k = near / (near + far);
+    const [a, b, c] = [[0, 0], [8, 12.7], [8 + Math.sqrt((near + far) ** 2 - 12.7 ** 2), 0]];
+    const mid = (p) => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k];
+    return { [names[0]]: [...a, -11, 12], [names[1]]: [...b, 0, -11], [names[2]]: [...c, 11, 12], [names[3]]: [...mid(b), 8, -9], [names[4]]: [...mid(a), 0, 22] };
+  })(),
+  draw: (at, to) => to(names[0] + names[1], names[1] + names[2], names[0] + names[2], names[3] + names[4]),
+});
+
+/** A right triangle with its right angle at C on top, and the height CD. */
+const height = (a, b) => {
+  const c = Math.hypot(a, b);
+  return sketch({
+    scale: 235 / c,
+    alt: 'Right triangle ABC with the right angle at C on top. CD is the height, with D on AB.',
+    points: { A: [0, 0, -11, 12], B: [c, 0, 11, 12], C: [(a * a) / c, (a * b) / c, 0, -11], D: [(a * a) / c, 0, 0, 22] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'CD'), square(at('D'), at('B'), at('C')), on(at, 'A', 'C', String(a), -13, 0), on(at, 'B', 'C', String(b), 14, 0)],
+  });
+};
+
 export default {
   's-2024-areas': () => sketch({
     scale: 7.5, pad: 24,
@@ -302,4 +361,207 @@ export default {
       draw: (at, to) => [...to('AB', 'BC', 'CA', 'BD'), square(at('B'), at('A'), at('C')), square(at('D'), at('B'), at('C')), on(at, 'A', 'B', '8', -12, 5), on(at, 'D', 'C', '12', 12, -7)],
     });
   },
+  's-2014-ray': () => sketch({
+    scale: 22,
+    alt: 'Triangle ABC. AB is 8 and lies flat with B on the left. Angle B is 30 degrees. C is on a ray from B that keeps going, and dashed lines marked x go from A to the ray in two places.',
+    points: { A: [8, 0, 12, 12], B: [0, 0, -12, 12], C: [8, 8 / Math.sqrt(3), -4, -10], D: [6, 6 / Math.sqrt(3)], R: [10.4, 10.4 / Math.sqrt(3)] },
+    draw: (at, to) => [...to('AB', 'BR'), line(at('A'), at('C'), 'mm-dashed'), line(at('A'), at('D'), 'mm-dashed'), arrow(at('B'), at('R')), on(at, 'A', 'B', '8', 0, 18), on(at, 'A', 'C', 'x', 11, 2), on(at, 'A', 'D', 'x', -11, 4), measure('30°', at('B'), 60, -7)],
+  }),
+  's-2014-blue': () => doubled(15, 8),
+  's-2014-green': () => doubled(24, 7),
+  's-2013-similar': () => sketch({
+    scale: 21,
+    alt: 'Triangles ABC and ACD share side AC. B is on the left and D is on the right.',
+    points: { A: [0, 0, 0, 21], B: [-Math.sqrt(128) / 3, 4 / 3, -13, 5], C: [0, 6, 0, -11], D: [Math.sqrt(72), 3, 13, 5] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'CD', 'DA'), on(at, 'A', 'B', '4', -4, 18), on(at, 'B', 'C', '6', -9, -5), on(at, 'A', 'C', '6', 9, 5)],
+  }),
+  's-2013-chords': () => {
+    const center = polar(3 / Math.cos(Math.PI / 18), 215);
+    const r = Math.hypot(4, 3 / Math.cos(Math.PI / 18));
+    return sketch({
+      scale: 17,
+      alt: 'Chords AC and BD cross at G inside a circle. B is close to G and D is far from it.',
+      points: { A: [...polar(4, 125), -6, -10], C: [...polar(4, 305), 12, 12], B: [...polar(2, 25), 13, 0], D: [...polar(8, 205), -13, 8], G: [0, 0, -4, 20], T: [center[0], center[1] + r], U: [center[0], center[1] - r], V: [center[0] - r, center[1]], W: [center[0] + r, center[1]] },
+      draw: (at, to) => [round(at, 17, center, r), ...to('AC', 'BD')],
+    });
+  },
+  's-2013-centroid': () => {
+    const k = 2 * Math.sqrt(3);
+    return sketch({
+      scale: 13.5,
+      alt: 'Equilateral triangle ABC with A on the left. AD crosses BC and ends at D on the right. Q is on AD inside the triangle. BD and CD are joined.',
+      points: { A: [0, 0, -13, 5], B: [3 * k, 6, 0, -11], C: [3 * k, -6, 0, 22], D: [4 * k, 0, 13, 5], Q: [2 * k, 0, 0, -10] },
+      draw: (at, to) => to('AB', 'BC', 'CA', 'AD', 'BD', 'CD'),
+    });
+  },
+  's-2013-pyramid': () => sketch({
+    scale: 36,
+    alt: 'A pyramid with square base ABCD and top corner E. The edges at D are dashed because they are behind.',
+    points: { A: [0, 0.5, -12, 8], B: [2.5, 0, 4, 20], C: [3.7, 1.2, 13, 6], D: [1.2, 1.7, -9, -7], E: [1.85, 4.6, 0, -11] },
+    draw: (at, to) => [...to('AB', 'BC', 'AE', 'BE', 'CE'), ...['DA', 'DC', 'DE'].map(([a, b]) => line(at(a), at(b), 'mm-dashed'))],
+  }),
+  's-2012-angles': () => {
+    const [x, y] = [1.635, 1.949];
+    return sketch({
+      scale: 52, pad: 30,
+      alt: 'A triangle with a 50 degree angle on the left. Its right side makes an angle of 125 degrees with the base. A line through the top goes down to the base farther right. It makes an angle of 80 degrees with the left side and x degrees with the right side.',
+      points: { A: [0, 0], B: [3, 0], P: [x, y], C: [x + 3.376, 0], U: [x - 1.3, y + 1.3 * Math.tan(Math.PI / 6)] },
+      draw: (at, to) => [...to('AC', 'AP', 'PB', 'UC'), measure('80°', at('P'), -38, 8), measure('50°', at('A'), 32, -9), measure('125°', at('B'), 20, -9), measure('x°', at('P'), 45, 46)],
+    });
+  },
+  's-2012-circle': () => sketch({
+    scale: 11,
+    alt: 'Square ABCD with A at the top left. A circle goes through A and D and touches the middle of BC.',
+    points: { A: [0, 14, -8, -9], B: [14, 14, 9, -7], C: [14, 0, 10, 15], D: [0, 0, -8, 18], L: [-3.5, 7], T: [5.25, 15.75], U: [5.25, -1.75] },
+    draw: (at, to) => [round(at, 11, [5.25, 7], 8.75), ...to('AB', 'BC', 'CD', 'DA')],
+  }),
+  's-2012-blue': () => beam(26),
+  's-2012-green': () => beam(36),
+  's-2012-pink': () => corners(2, 6),
+  's-2012-yellow': () => corners(3, 4),
+  's-2012-similar': () => sketch({
+    scale: 29,
+    alt: 'Right triangle ABE with the right angle at B, A above it and E far to the right. C is on BE and D is on AE. AC and CD are joined, and CD meets AE at a right angle.',
+    points: { A: [0, 4, -11, -4], B: [0, 0, -11, 14], C: [5, 0, 0, 22], D: [5.6, 1.2, 9, -9], E: [8, 0, 12, 12] },
+    draw: (at, to) => [...to('AB', 'BE', 'AE', 'AC', 'CD'), square(at('B'), at('A'), at('C')), square(at('D'), at('C'), at('E'), 9), on(at, 'A', 'B', '4', -11, 5), on(at, 'B', 'C', '5', 0, 18), on(at, 'C', 'E', '3', 4, 18)],
+  }),
+  's-2011-trapezoid': () => sketch({
+    scale: 8,
+    alt: 'Quadrilateral PQRS with right angles at P and Q. S is above P and R is above Q.',
+    points: { P: [0, 0, -12, 8], Q: [15, 0, 12, 8], R: [15, 27, 10, -7], S: [0, 19, -12, -4] },
+    draw: (at, to) => [...to('PQ', 'QR', 'RS', 'SP'), square(at('P'), at('Q'), at('S')), square(at('Q'), at('P'), at('R')), on(at, 'P', 'S', '19', -16, 5), on(at, 'Q', 'R', '27', 16, 5), on(at, 'P', 'Q', '15', 0, 20)],
+  }),
+  's-2011-kite': () => sketch({
+    scale: 8.5,
+    alt: 'Kite ABCD with A on the left, C on the right, D on top and B at the bottom. The long diagonal AC is drawn.',
+    points: { A: [0, 0, -12, 5], B: [8, -15, 0, 22], C: [28, 0, 12, 5], D: [8, 15, 0, -11] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA', 'AC'), on(at, 'A', 'D', '17', -14, 0), on(at, 'A', 'B', '17', -14, 12), on(at, 'D', 'C', '25', 10, -7), on(at, 'B', 'C', '25', 10, 18), on(at, 'A', 'C', '28', 0, -7)],
+  }),
+  's-2011-triangle': () => sketch({
+    scale: 45,
+    alt: 'Triangle ABC with AC flat on the bottom and B on top. The angle at A is 30 degrees.',
+    points: { A: [0, 0, -12, 8], B: [2 * Math.sqrt(3), 2, 0, -11], C: [3 * Math.sqrt(3), 0, 12, 8] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA'), on(at, 'A', 'B', '4', -5, -9), on(at, 'A', 'C', '3√3', 0, 20), measure('30°', at('A'), 50, -7)],
+  }),
+  's-2011-circle': () => {
+    const r = 5 * Math.sqrt(3);
+    return sketch({
+      scale: 13,
+      alt: 'A circle with center O and a flat diameter from D on the left to C on the right. A is on the circle at the top left. B is on chord AC, straight above O, and OB is joined.',
+      points: { D: [-r, 0, -13, 5], C: [r, 0, 13, 5], O: [0, 0, 0, 20], A: [...polar(r, 120), -7, -10], B: [0, 5, 9, -9], T: [0, r], U: [0, -r] },
+      draw: (at, to) => [round(at, 13, [0, 0], r), ...to('DC', 'AC', 'OB'), on(at, 'O', 'B', '5', -9, 5), measure('60°', at('B'), 21, 39), measure('60°', at(polar(r, 150)), -20, -4)],
+    });
+  },
+  's-2011-pieces': () => {
+    const w = 2 / Math.sqrt(5);
+    const h = 2 * Math.sqrt(5);
+    const x = 3.1;
+    return sketch({
+      scale: 52, pad: 28,
+      alt: 'On the left, square PQRS with S at the top left. U is the middle of SR and V is the middle of PQ. UP and RV are drawn, and ST meets UP at a right angle. On the right, the four pieces make a tall thin rectangle ABCD.',
+      points: { P: [0, 0, -9, 16], Q: [2, 0, 9, 16], R: [2, 2, 9, -7], S: [0, 2, -9, -7], U: [1, 2, 0, -10], V: [1, 0, 0, 21], T: [0.8, 1.6, 12, 8],
+        A: [x, h - 1.2, -9, -7], D: [x + w, h - 1.2, 9, -7], B: [x, -1.2, -9, 16], C: [x + w, -1.2, 10, 16] },
+      draw: (at, to) => {
+        const r = (a, b) => at([x + a * w, b - 1.2]);
+        return [...to('PQ', 'QR', 'RS', 'SP', 'UP', 'RV', 'ST', 'AB', 'BC', 'CD', 'DA'), square(at('T'), at('S'), at('P'), 9),
+          line(r(0, h), r(1, 0.6 * h)), line(r(0, h / 2), r(1, 0.6 * h)), line(r(0, 0), r(1, h / 10))];
+      },
+    });
+  },
+  's-2011-altitude': () => {
+    const [h, left] = [863 * Math.sin((29 + 34 / 60) * Math.PI / 180), 863 * Math.cos((29 + 34 / 60) * Math.PI / 180)];
+    return sketch({
+      scale: 0.2,
+      alt: 'Triangle ABC with AB flat on the bottom and C on top. CD goes straight down to D on AB.',
+      points: { A: [0, 0, -12, 8], B: [left + h / Math.tan((42 + 16 / 60) * Math.PI / 180), 0, 12, 8], C: [left, h, 0, -11], D: [left, 0, 0, 22] },
+      draw: (at, to) => [...to('AB', 'BC', 'CA', 'CD'), square(at('D'), at('B'), at('C'))],
+    });
+  },
+  's-2011-blue': () => parallel('AECDB', [8, 12]),
+  's-2011-green': () => parallel('ACBDE', [10, 15]),
+  's-2011-pink': () => height(9, 12),
+  's-2011-yellow': () => height(15, 20),
+  's-2010-sudoku': () => sketch({
+    scale: 38, pad: 12,
+    alt: 'A 4 by 4 grid in four 2 by 2 boxes. Row 1 has a 1 in the first square. Row 2 has a 2 in the last square. Row 3 has a 3 in the third square. Row 4 has an X in the second square.',
+    points: { A: [0, 0], B: [4, 4] },
+    draw: (at) => [...[0, 1, 2, 3, 4].flatMap((n) => [line(at([n, 0]), at([n, 4]), n % 2 ? 'mm-thin' : 'mm-line'), line(at([0, n]), at([4, n]), n % 2 ? 'mm-thin' : 'mm-line')]),
+      ...[['1', 0, 3], ['2', 3, 2], ['3', 2, 1]].map(([text, x, y]) => measure(text, at([x + 0.5, y + 0.5]), 0, 6)), label('X', at([1.5, 0.5]), 0, 6)],
+  }),
+  's-2009-rectangle': () => sketch({
+    scale: 110,
+    alt: 'Rectangle ABCD with A at the top left. Diagonal AC is drawn. BE goes from B to E on AC and meets it at a right angle.',
+    points: { A: [0, 1, -9, -7], B: [2, 1, 9, -7], C: [2, 0, 10, 15], D: [0, 0, -9, 16], E: [1.6, 0.2, -12, 12] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA', 'AC', 'BE'), square(at('E'), at('B'), at('A'))],
+  }),
+  's-2008-circles': () => {
+    const [s, r] = [2.9, 1.1];
+    const t = 2 * Math.sqrt(s * r);
+    const [big, left, right] = [[s + r, 0], [s, 0], [2 * s + r, 0]];
+    return sketch({
+      scale: 32, pad: 10,
+      alt: 'Two circles side by side inside a large circle. They touch each other and the large circle. A chord of the large circle goes up and down between them, with each half marked t. The left circle has radius s and the right one has radius r.',
+      points: { A: [0, s + r], B: [2 * s + 2 * r, -s - r] },
+      draw: (at) => {
+        const disc = (c, size, cls) => `<circle class="${cls}" cx="${at(c)[0]}" cy="${at(c)[1]}" r="${size * 32}"/>`;
+        return [disc(big, s + r, 'mm-shape'), disc(left, s, 'mm-paper'), disc(right, r, 'mm-paper'), round(at, 32, big, s + r), round(at, 32, left, s), round(at, 32, right, r),
+          line(at([2 * s, t]), at([2 * s, -t])), line(at(left), at([s + s * 0.6, s * 0.8])), line(at(right), at([2 * s + r, r])),
+          measure('s', at([s + s * 0.3, s * 0.4]), 11, 8), measure('r', at([2 * s + r, r / 2]), 9, 6), measure('t', at([2 * s, t * 0.75]), 9, 5), measure('t', at([2 * s, -t * 0.75]), 9, 5)];
+      },
+    });
+  },
+  's-2008-sector': () => sketch({
+    scale: 80, pad: 26,
+    alt: 'A shaded circle with center A and the top left quarter missing. C is at the top and B is on the left.',
+    points: { A: [0, 0, 11, 17], B: [-1, 0, -12, 5], C: [0, 1, 0, -11], D: [1, 0], E: [0, -1] },
+    draw: (at) => {
+      const [a, b, c] = ['A', 'B', 'C'].map((name) => at(name).map(f).join(' '));
+      return [`<path class="mm-shape" d="M${a}L${c}A80 80 0 1 1 ${b}Z"/>`];
+    },
+  }),
+  's-2008-rectangle': () => sketch({
+    scale: 20, pad: 30,
+    alt: 'A rectangle. The top is 8(7p - 16) + 12 and the bottom is 3(5p + 2) + 1. The left side is 3x squared - 15x - 11 and the right side is x squared - 5x + 17.',
+    points: { A: [0, 0], B: [5.2, 0], C: [5.2, 3.1], D: [0, 3.1], L: [-5, 0], M: [9.6, 0] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA'), on(at, 'D', 'C', '8(7p − 16) + 12', 0, -9), on(at, 'A', 'B', '3(5p + 2) + 1', 0, 20), on(at, 'A', 'D', '3x² − 15x − 11', -64, 5), on(at, 'B', 'C', 'x² − 5x + 17', 60, 5)],
+  }),
+  's-2008-square': () => sketch({
+    scale: 75,
+    alt: 'A square. Lines go from the bottom left corner P to B, the middle of the top side, and to C, the middle of the right side.',
+    points: { P: [0, 0, -11, 14], B: [1, 2, 0, -11], C: [2, 1, 13, 5], X: [0, 2], Y: [2, 2], Z: [2, 0] },
+    draw: (at, to) => [...to('PX', 'XY', 'YZ', 'ZP', 'PB', 'PC'), ticks(at('X'), at('B')), ticks(at('B'), at('Y')), ticks(at('Y'), at('C')), ticks(at('C'), at('Z'))],
+  }),
+  's-2008-star': () => {
+    const tips = [90, 18, 306, 234, 162].map((angle) => polar(1, angle));
+    const inner = [54, 342, 270, 198, 126].map((angle) => polar(0.382, angle));
+    return sketch({
+      scale: 95, pad: 26,
+      alt: 'A star with five equal points. B is the top point, A is the bottom left point and C is the bottom right point.',
+      points: { B: [...tips[0], 0, -11], C: [...tips[2], 12, 12], A: [...tips[3], -12, 12], L: tips[4], R: tips[1] },
+      draw: (at) => [shape('mm-shape', ...tips.flatMap((tip, i) => [at(tip), at(inner[i])]))],
+    });
+  },
+  's-2008-ellipse': () => sketch({
+    scale: 42, pad: 26,
+    alt: 'A wide ellipse with a circle in the middle that touches its top and bottom. Half of the long axis is a and half of the short axis is b.',
+    points: { L: [-3, 0], R: [3, 0], T: [0, 1], U: [0, -1], V: [3.5, 1.45] },
+    draw: (at) => {
+      const [x, y] = at([0, 0]);
+      return [`<ellipse class="mm-line" fill="none" cx="${f(x)}" cy="${f(y)}" rx="126" ry="42"/>`, round(at, 42, [0, 0], 1),
+        line(at([0, 1.3]), at([3, 1.3]), 'mm-thin'), line(at([0, 1.2]), at([0, 1.4]), 'mm-thin'), line(at([3, 1.2]), at([3, 1.4]), 'mm-thin'), measure('a', at([1.5, 1.3]), 0, -7),
+        line(at([3.3, 0]), at([3.3, 1]), 'mm-thin'), line(at([3.2, 0]), at([3.4, 0]), 'mm-thin'), line(at([3.2, 1]), at([3.4, 1]), 'mm-thin'), measure('b', at([3.3, 0.5]), 12, 5)];
+    },
+  }),
+  's-2008-trapezoid': () => sketch({
+    scale: 9.5,
+    alt: 'Trapezoid ABCD with AB on the bottom and the shorter side DC on top. Diagonal AC is drawn and meets BC at a right angle.',
+    points: { A: [0, 0, -12, 8], B: [25, 0, 12, 8], C: [16, 12, 8, -9], D: [9, 12, -8, -9] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA', 'AC'), square(at('C'), at('A'), at('B')), on(at, 'B', 'C', '15', 13, 0), on(at, 'A', 'B', '25', 0, 20)],
+  }),
+  's-2008-midpoints': () => sketch({
+    scale: 27,
+    alt: 'Triangle ABC with C on top. D is the middle of AC and E is the middle of BC, and DE is joined.',
+    points: { A: [0, 0, -12, 10], B: [7, 0, 12, 10], C: [2.4, 4.2, 0, -11], D: [1.2, 2.1, -12, 2], E: [4.7, 2.1, 12, 0] },
+    draw: (at, to) => to('AB', 'BC', 'CA', 'DE'),
+  }),
 };
