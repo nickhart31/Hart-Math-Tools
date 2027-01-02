@@ -119,4 +119,143 @@ export default {
     points: { A: [-1.5, 0, 0, 24], B: [0, 0, 0, 24], D: [1.5, 0, 0, 24], E: [...polar(0.9, 129), -20, 6], C: [0, 0.9, -16, 2], F: [...polar(0.9, 51), 20, 6], T: [0, 1.25] },
     draw: (at, to) => [...to('AD'), ...[129, 90, 51].map((a) => polar(1.2, a)).map((end) => line(at('B'), at(end)) + arrow(at('B'), at(end))), square(at('B'), at('C'), at('D'))],
   }),
+  's-2023-zigzag': () => {
+    const step = ([x, y], angle, r) => [x + r * Math.cos((angle * Math.PI) / 180), y + r * Math.sin((angle * Math.PI) / 180)];
+    const A = [0, 0];
+    const B = step(A, -35, 3.2);
+    const C = step(B, -125, 1.7);
+    const D = step(C, -45, 1.7);
+    const end = step(D, -135, 2.4);
+    return sketch({
+      scale: 40, pad: 26,
+      alt: 'Two parallel horizontal segments joined by a zigzag path of four sides. From top to bottom the angles are 145°, 90°, z and 90°, and 135° at the bottom.',
+      points: { A: [-2.6, 0], W: [4.4, 0], X: [-2.6, end[1]], Y: [4.4, end[1]] },
+      draw: (at, to) => [...to('AW', 'XY'), ...[[A, B], [B, C], [C, D], [D, end]].map(([p, q]) => line(at(p), at(q))),
+        measure('145°', at(A), -22, 20), measure('90°', at(B), -26, 6), measure('z', at(C), 20, 4), measure('90°', at(D), -26, 7), measure('135°', at(end), -26, -12)],
+    });
+  },
+  's-2023-creature': () => sketch({
+    scale: 70, pad: 12,
+    alt: 'A circle with center C and a 60° sector removed on the right side, like an open mouth.',
+    points: { T: [-1, 1], U: [1, -1] },
+    draw: (at) => {
+      const [c, p, q] = [[0, 0], polar(1, 0), polar(1, -60)].map((z) => at(z).map(f).join(' '));
+      return [`<path class="mm-shape" d="M${c}L${p}A70 70 0 1 0 ${q}Z"/>`, label('C', at([0, 0]), -12, 6), measure('60°', at([0, 0]), 32, 24)];
+    },
+  }),
+  's-2023-squares': () => sketch({
+    scale: 78,
+    alt: 'Three equal squares in a row. A is the top left corner and D is below it. C is at the bottom, two squares from D, and B is at the bottom right. Lines go from A to C and from A to B.',
+    points: { A: [0, 1, -8, -10], D: [0, 0, -8, 22], C: [2, 0, 0, 24], B: [3, 0, 8, 22], P: [1, 1], Q: [1, 0], R: [2, 1], S: [3, 1] },
+    draw: (at, to) => to('AS', 'DB', 'AD', 'PQ', 'RC', 'SB', 'AC', 'AB'),
+  }),
+  's-2023-semicircles': () => sketch({
+    scale: 92, pad: 20,
+    alt: 'A quarter circle of radius 2. Inside it, a large semicircle sits on the x-axis and a smaller one is against the y-axis, at the top. They touch each other.',
+    points: { O: [0, 0], X: [2.15, 0], Y: [0, 2.15] },
+    draw: (at, to) => {
+      const arc = (from, r, sweep, end) => `<path class="mm-line" fill="none" d="M${at(from).map(f).join(' ')}A${f(r * 92)} ${f(r * 92)} 0 0 ${sweep} ${at(end).map(f).join(' ')}"/>`;
+      return [...to('OX', 'OY'), arc([0, 2], 2, 1, [2, 0]), arc([0, 0], 1, 1, [2, 0]), arc([0, 2], 2 / 3, 1, [0, 2 / 3])];
+    },
+  }),
+  's-2023-ladder': () => {
+    const u = (18 * Math.PI) / 180;
+    const x = (k) => Math.cos(u) * 2 * k;
+    const F = [x(1), 0];
+    const D = [Math.cos(u), Math.sin(u)];
+    const E = [F[0] + Math.cos(3 * u), Math.sin(3 * u)];
+    const C = [F[0] + 2 * Math.cos(3 * u), 0];
+    return sketch({
+      scale: 84,
+      alt: 'Right triangle ABC with the right angle at C. D and E are on AB, and F is on AC. AD, DF, FE, EC and CB are marked equal.',
+      points: { A: [0, 0, -8, 20], B: [C[0], 1, 0, -11], C: [...C, 8, 20], D: [...D, -4, -11], E: [...E, -4, -11], F: [...F, 0, 23] },
+      draw: (at, to) => [...to('AB', 'BC', 'CA', 'DF', 'FE', 'EC'), ...['AD', 'DF', 'FE', 'EC', 'CB'].map(([a, b]) => ticks(at(a), at(b))), square(at('C'), at('A'), at('B'))],
+    });
+  },
+  's-2019-center': () => sketch({
+    scale: 78,
+    alt: 'A circle with center P. A is on the left side of the circle, B is at the upper right and C at the lower right. Lines join A to B, A to C, P to B and P to C. Angle BPC is marked x°.',
+    points: { A: polar(1, 180, 15), B: polar(1, 60, 15), C: polar(1, -40, 15), P: [0, 0, -14, 5], T: [0, 1], U: [0, -1] },
+    draw: (at, to) => [round(at, 78, [0, 0], 1), ...to('AB', 'AC', 'PB', 'PC'), measure('x°', at('P'), 24, 2)],
+  }),
+  's-2019-parallel': () => {
+    const t = Math.tan((70 * Math.PI) / 180);
+    const x = (y) => y / t;
+    return sketch({
+      scale: 46,
+      alt: 'Three parallel horizontal lines QR, ST and VW, crossed by a slanted line that goes up to the right through W, T, R and P. U is to the right of T, and N is to the right of W.',
+      points: {
+        P: [x(4.4), 4.4, 16, 2], W: [0, 0, -12, -9], T: [x(1.6), 1.6, -12, -9], R: [x(3.2), 3.2, -12, -9], E: [x(-0.9), -0.9],
+        V: [-2, 0, 0, 22], N: [2.4, 0, 0, 22], S: [-1.5, 1.6, 0, 22], U: [3, 1.6, 0, 22], Q: [-0.9, 3.2, 0, 22], X: [3, 3.2],
+      },
+      draw: (at, to) => to('PE', 'VN', 'SU', 'QX'),
+    });
+  },
+  's-2019-rhombus': () => sketch({
+    scale: 30,
+    alt: 'Rhombus RHOM with diagonals HM and RO that meet at B.',
+    points: (() => {
+      const turn = ([a, b]) => [(4 * a - 3 * b) / 5, (3 * a + 4 * b) / 5];
+      const at = (point, dx, dy) => [...turn(point), dx, dy];
+      return { R: at([-4, 0], -12, 14), H: at([0, 3], -8, -10), O: at([4, 0], 12, -6), M: at([0, -3], 10, 20), B: [0, 0, 0, 25] };
+    })(),
+    draw: (at, to) => to('RH', 'HO', 'OM', 'MR', 'HM', 'RO'),
+  }),
+  's-2019-chords': () => sketch({
+    scale: 22,
+    alt: 'PQ touches a circle at Q. A line from P enters the circle at R, passes through S and leaves at U. Chord QT also passes through S.',
+    points: {
+      P: [0, 0, -12, 0], Q: [6, 0, 0, -11], R: [2.4375, -1.749, -12, 14], S: [4.0625, -2.915, 15, 0], T: [1.848, -6.246, -10, 16], U: [9.75, -6.996, 12, 14],
+      X: [10.5, -4.5], Y: [6, -9],
+    },
+    draw: (at, to) => [round(at, 22, [6, -4.503], 4.503), ...to('PQ', 'PU', 'QT'), on(at, 'P', 'Q', '6', 0, -8), on(at, 'P', 'R', '3', -7, 15),
+      on(at, 'R', 'S', '2', -4, 17), on(at, 'S', 'T', '4', 13, 9), on(at, 'Q', 'S', 'b', -12, 2), on(at, 'S', 'U', 'a', 7, -5)],
+  }),
+  's-2019-triangle': () => sketch({
+    scale: 22,
+    alt: 'Triangle ABC with B on top. BD goes straight down to AC and meets it at a right angle. Angle ABD is 30° and angle C is 60°.',
+    points: { A: [-6, 0, -10, 18], B: [0, 10.39, 0, -11], C: [6, 0, 10, 18], D: [0, 0, 0, 24] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'BD'), square(at('D'), at('B'), at('C')), measure('30°', at('B'), -17, 72), measure('60°', at('C'), -30, -8)],
+  }),
+  's-2019-star': () => {
+    const star = Array.from({ length: 12 }, (_, i) => polar(i % 2 ? 4 : 4 * Math.sqrt(3), 90 - 30 * i));
+    return sketch({
+      scale: 15, pad: 8,
+      alt: 'A six-pointed star made of two equal equilateral triangles, one pointing up and one pointing down.',
+      points: Object.fromEntries(star.map((place, i) => [`${i}`, place])),
+      draw: (at) => [shape('mm-shape', ...star.map((place) => at(place))), ...[[0, 4], [4, 8], [8, 0], [2, 6], [6, 10], [10, 2]].map(([a, b]) => line(at(star[a]), at(star[b])))],
+    });
+  },
+  's-2018-pentagon': () => sketch({
+    scale: 78,
+    alt: 'Pentagon ABCDE inside a circle, with its corners on the circle, and lines from B to D and from B to E.',
+    points: { A: polar(1, 125, 15), B: polar(1, 55, 15), C: polar(1, -5, 15), D: polar(1, -65, 15), E: polar(1, 195, 15), T: [0, 1], U: [0, -1], V: [-1, 0], W: [1, 0] },
+    draw: (at, to) => [round(at, 78, [0, 0], 1), ...to('AB', 'BC', 'CD', 'DE', 'EA', 'BD', 'BE')],
+  }),
+  's-2018-altitude': () => sketch({
+    scale: 13,
+    alt: 'Right triangle ABC with the right angle at C on top. CD goes straight down to D on AB.',
+    points: { A: [0, 0, -11, 14], B: [18, 0, 11, 14], C: [10, Math.sqrt(80), 0, -11], D: [10, 0, 0, 24] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'CD'), square(at('C'), at('A'), at('B')), square(at('D'), at('C'), at('B')), on(at, 'A', 'D', '10', 0, 19), on(at, 'B', 'C', '12', 12, -6)],
+  }),
+  's-2018-triangles': () => {
+    const d = 10 * Math.sqrt(3);
+    return sketch({
+      scale: 4.4,
+      alt: 'Triangle ABC with a right angle at B. D is on line CE. Triangle BDE is on the lower right of D, and EF goes up to the right from E, with F joined to D.',
+      points: { A: [-20, 0, -10, 16], B: [0, 0, 2, 22], C: [0, 2 * d, 0, -11], D: [d, d, 4, -11], E: [d + 10, d - 10, 9, 18], F: [d + 10 + 8 * Math.sqrt(1.5), d - 10 + 8 * Math.sqrt(1.5), 11, -6] },
+      draw: (at, to) => [...to('AB', 'BC', 'CA', 'CE', 'BD', 'BE', 'EF', 'DF'), square(at('B'), at('A'), at('C')), square(at('D'), at('B'), at('C')), square(at('E'), at('D'), at('F')),
+        on(at, 'A', 'C', '40', -14, 2), on(at, 'E', 'F', '8√3', 24, 13), ticks(at('C'), at('D')), ticks(at('B'), at('D'))],
+    });
+  },
+  's-2018-bisectors': () => {
+    const [b, c] = [1, 2.4];
+    const d = (b + c + Math.hypot(b, c)) / 2; // D is the same distance from both axes and from BC
+    return sketch({
+      scale: 50,
+      alt: 'The x-axis and y-axis with A where they meet. B and F are on the x-axis, and C and E are on the y-axis. D is up and to the right, joined to B and to C.',
+      points: { A: [0, 0, -13, 20], B: [b, 0, 0, 23], F: [2.3, 0, 0, 23], C: [0, c, -14, 6], E: [0, 3.3, -14, 6], D: [d, d, 13, 4], X: [3.1, 0], Y: [0, 3.7] },
+      draw: (at, to) => [...to('AX', 'AY', 'BC', 'CD', 'BD'), arrow(at('A'), at('X')), arrow(at('A'), at('Y'))],
+    });
+  },
 };
