@@ -23,9 +23,15 @@ import inequalities from './inequalities.js';
 import matrices from './matrices.js';
 import numberTheory from './number-theory.js';
 import similarity from './similarity.js';
+import ratio from './ratio.js';
+import sequences from './sequences.js';
+import counting from './counting.js';
+import polynomials from './polynomials.js';
+import areas from './areas.js';
 
 export const RECIPES = {
   'star-operations': starOperations, inequalities, matrices, 'number-theory': numberTheory, similarity,
+  ratio, sequences, counting, polynomials, areas,
 };
 
 export const typeById = (topic, id) => RECIPES[topic].types.find((t) => t.id === id);

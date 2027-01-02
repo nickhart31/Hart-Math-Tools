@@ -1,13 +1,12 @@
-// Pre-made problems: written by hand, for kinds of question that can't be made from a pattern with new numbers.
+// The pre-made problems for Meet 1, written by hand, for kinds of question that can't be made from a pattern with new numbers.
 // They are mixed in with the ones the app makes. Each has
 //   its category, and a code of its own, such as 3w1 (3 points, pre-made number 1). The code is in the problem's address,
-//   so never change it or use it again. To take a problem out, put off(...) around it: it is no longer picked, but old
+//   so never change it or use it again. To take a problem out, put off(...) around it (from written-kit.js): it is no longer picked, but old
 //   links to it still work
 //   its type (see ../recipes/), and the paper of the real question it is like (same category and points).
 import { raw, number, interval, pair, expression, steps } from '../meets/helpers.js';
+import { w } from './written-kit.js';
 
-const w = (topic, code, type, like, text, answer, solution) => ({ topic, code, points: Number(code[0]), type, real: [`${like}/${code[0]}`], text, answer, steps: solution });
-const off = (problem) => ({ ...problem, off: true });
 
 export default [
   w('star-operations', '3w1', 'puzzles', '2000-10', raw`If $a$, $b$, and $c$ are digits for which $$\begin{array}{r} 8\,a\,3 \\ -\ 3\,7\,b \\ \hline c\,5\,6 \end{array}$$ find $a + b + c$.`, number('14'), steps(
