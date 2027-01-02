@@ -42,14 +42,14 @@ function askCut(stage) {
   if (stage.splitting) {
     const { n } = stage.splitting;
     const { numbers, made, off } = splitSoFar(stage);
-    if (off || made === 1 || (made === n && numbers.length < 2)) return `What numbers multiply to make ${n}?`;
+    if (off || made === 1 || (made === n && numbers.length < 2)) return `What times what makes ${n}? Type one number, and the next box opens.`;
     return made === n ? `${numbers.join(' \u00b7 ')} makes ${n}.` : `${numbers.join(' \u00b7 ')} times what makes ${n}?`;
   }
   if (stage.added && !stage.log.length) return 'That can be simplified. Type what it makes, or tap a number to split it and cross out.';
-  if (canType(stage) && !stage.log.length) return stage.cells.some((c) => c.splits) ? `${WORK_OUT} You can tap a number to split it.` : `${WORK_OUT} You can cross out what cancels.`;
+  if (canType(stage) && !stage.log.length) return WORK_OUT; // a key beside it says what can be tapped
   if (!stage.cells.some((c) => c.splits)) return PROMPTS.cut;
   const open = stage.cells.some((c) => c.splits && [...c.tops, ...c.bottoms].some((f) => !f.label && f.to === undefined && !isPrime(f.n) && !matches(c, f)));
-  if (anyMatch(stage)) return open ? 'Cross out numbers that match, or tap a number to split it.' : 'Something matches. Tap it on the top, then on the bottom, to cross it out.';
+  if (anyMatch(stage)) return open ? 'Cross out what matches, or split a number.' : 'Something matches. Cross it out.';
   return stage.log.length ? 'Nothing matches yet. Tap a number to split it.' : 'Tap a number to split it into numbers that multiply.';
 }
 function askLike({ picked, found }) {
@@ -422,6 +422,13 @@ function offerSimplify(w) {
   tell(w, `${f.n}/${f.d} is right. Can it be simpler? Tap a number to split it, and cross out what matches.`);
   return true;
 }
+
+/** Answers of a line that could have been simpler, which the next line writes simplified: { id, from, to } each. */
+export const leftAlone = (w, line) => (line.margin ?? []).flatMap((sheet) => {
+  const now = openLines(sheet, w).at(-1);
+  const f = now?.last && now.c && !now.r ? readFraction(now.line.c) : null;
+  return f && canReduce(f) ? [{ id: sheet.id, from: now.c.text, to: termText(now.c.t) }] : [];
+});
 
 /** Opens the boxes to split a number. Returns '' or why not. */
 export function split(w, id) {

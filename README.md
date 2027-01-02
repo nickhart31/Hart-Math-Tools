@@ -619,6 +619,9 @@ showing-work-v2/
   the same words (`WORK_OUT` in `steps.js`).
 - When every step is checked, each heading says how it went: First try, Got it on try 2, or With a hint. When the work
   is checked at the end, nothing is said until Check my work.
+- **The way is shown** by `css/guide.css`: words on an empty board, a key for the numbers in a fraction (dashed: tap to split, yellow: tap both to cross out), and a check button that fills in when
+  nothing is empty. Splitting a number goes on by itself (`splitStep` in `build.js`). A fraction that could be simpler is written simplified on the next line, marked "simplified for you", and Delta says
+  why it cost the point. Delta also says why a right move earned half a point.
 - **The videos** open from a button at the top of the settings and play over them, with a list of titles to pick from. To add one, put `demos/<name>.mp4` and a picture of it, `demos/<name>.jpg`, in
   the folder, and a button with `data-demo="<name>"` in `#demo-list` in `index.html`. Keep a video to a few MB. Nothing loads until they are opened. When the steps or wording change, record them again.
 - **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from

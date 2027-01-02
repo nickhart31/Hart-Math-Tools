@@ -419,6 +419,20 @@ export function splitSoFar(stage) {
   const more = last >= 0 && gap > last && !off && made < n && !numbers.includes(1);
   return { numbers, made, off, gap, open: Math.max(1, last + 1 + (more ? 1 : 0)) };
 }
+/**
+ * Whether the number typed in box k of a split is finished, so the student doesn't have to press anything: 'next' when it is
+ * and there is more to fill in, 'done' when they all multiply to n, or ''. 1 isn't finished while 12 could be on its way.
+ */
+export function splitStep(stage, k) {
+  const { n } = stage.splitting;
+  const { numbers, made, off, gap, open } = splitSoFar(stage);
+  const text = String(stage.vals[`f${k}`] ?? '').trim();
+  if (off || !/^[1-9]\d*$/.test(text) || text === '1') return '';
+  const room = (n / made) * Number(text); // what this box could go up to
+  for (let d = Number(text) + 1; d <= room; d++) if (room % d === 0 && d !== n && String(d).startsWith(text)) return '';
+  if (made === n) return numbers.filter((q) => q > 1).length > 1 ? 'done' : '';
+  return gap === k + 1 && gap < open ? 'next' : '';
+}
 /** Checks a split and puts its numbers in place. Any numbers that multiply back will do. */
 export function finishSplit(stage) {
   const { id, n } = stage.splitting;

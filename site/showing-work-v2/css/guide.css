@@ -1,0 +1,22 @@
+/* What shows the student the way in Showing Work v2: the words on an empty board, what the marked numbers in a fraction are
+   for, and a check button that fills in when everything is typed. It works with either look (app.css alone, or theme.css). */
+@media screen {
+  /* What a new board says, until there is work on it. */
+  .sw-empty { position: absolute; inset: 0 1rem; margin: 0; display: grid; align-content: center; justify-items: center; text-align: center; pointer-events: none; font: 400 clamp(1.05rem, 1.5vw, 1.5rem)/1.5 'EsChalk', 'Segoe Print', cursive; color: var(--es-ink); opacity: 0.72; }
+  .sw-empty b { font-size: 1.25em; }
+  .sw-empty[hidden] { display: none; }
+
+  /* What can be tapped in a fraction. */
+  .sw-tile-key { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin: 0; font-size: 0.88rem; color: var(--muted); }
+  .sw-tile-key[hidden], .sw-tile-key [hidden] { display: none; }
+  .sw-tile-key i { display: inline-block; min-width: 1.5rem; margin-right: 0.15rem; padding: 0 0.3rem; border-radius: 7px; text-align: center; font: 700 0.85rem/1.5 'EsChalk', cursive; color: var(--text); background: transparent; }
+  .sw-k-split { outline: 1.5px dashed var(--muted); }
+  .sw-tile-key .sw-k-match { color: #3d2a00; background: #ffe9ae; box-shadow: 0 0 0 1.5px #d9a520; }
+
+  .sw-app .v4-next.sw-unready { color: var(--accent); background: var(--accent-soft); box-shadow: none; } /* something is still empty */
+  @media (prefers-color-scheme: dark) { .sw-tile-key i { color: inherit; } }
+  .sw-app .sw-forthem { font: 600 0.6em/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--es-note); white-space: nowrap; }
+  .sw-app #moves:focus { outline: none; }
+  @media (max-width: 640px) { .sw-tile-key { font-size: 0.82rem; } }
+}
+@media print { .sw-empty, .sw-tile-key { display: none; } }

@@ -8,9 +8,9 @@ import { solveSteps, nextMove, solvedState } from '../site/equation-steps-v4/js/
 import { termText } from '../site/js/lib/terms.js';
 import { columns, current, lineText, newWork, resultCells, setValue, SIDES } from '../site/showing-work/js/work.js';
 import { canceled } from '../site/showing-work-v2/js/cancels.js';
-import { readProduct, splitSoFar, stageOf } from '../site/showing-work-v2/js/build.js';
+import { readProduct, splitSoFar, splitStep, stageOf } from '../site/showing-work-v2/js/build.js';
 import { canClear, sumBoxes } from '../site/showing-work-v2/js/sums.js';
-import { MOVES, amounts, askPlace, canRetype, choosing, cross, endWith, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
+import { leftAlone, MOVES, amounts, askPlace, canRetype, choosing, cross, endWith, fixStep, needsTap, openSimplify, pickTerm, review, saySimple, sheetsOf, simplifyChoices, split, tapSplits, typeAnswer, typeInstead, typeWork, startMove, stepBack, tapWork, submitStep, swapMove, swapsOf, tally } from '../site/showing-work-v2/js/steps.js';
 import { isFull, openLines, totalOf } from '../site/showing-work-v2/js/margin.js';
 import { boardRows, sameRows } from '../site/showing-work-v2/js/view.js';
 import { finished, newRecord } from '../site/showing-work-v2/js/record.js';
@@ -316,6 +316,24 @@ test('a split opens one box at a time until the numbers make it', () => {
   assert.deepEqual(stageOf(w).cells.find((c) => c.id === 'R0').tops.map((f) => f.n), [12, 2]);
 });
 
+test('a split goes on by itself once a number can only be finished', () => {
+  const at = (n, ...vals) => splitStep({ splitting: { id: 'R0t0', n }, vals: Object.fromEntries(vals.map((v, i) => [`f${i}`, v])) }, vals.length - 1);
+  assert.deepEqual([at(18, '6'), at(18, '6', '3'), at(12, '2', '2'), at(12, '2', '2', '3')], ['next', 'done', 'next', 'done']);
+  assert.deepEqual([at(36, '1'), at(36, '12'), at(36, '12', '3')], ['', 'next', 'done']); // 12 and 18 start with a 1
+  assert.deepEqual([at(48, '2'), at(48, '24'), at(48, '2', '2')], ['', 'next', '']); // it could be 24
+  assert.deepEqual([at(18, '5'), at(18, '18'), at(18, '1'), at(18, '')], ['', '', '', '']);
+});
+
+test('a fraction that was left as it was is written simplified, and says so', () => {
+  const w = newWork({ left: [X(12)], right: [N(18)] });
+  begin(w, '/'); Object.assign(w.vals, { L0: '12', R0: '12' }); submitStep(w);
+  typeAnswer(w, 'L0', 'x'); typeAnswer(w, 'R0', '18/12');
+  submitStep(w);
+  if (w.phase === 'result') submitStep(w); // it is offered once
+  assert.deepEqual(leftAlone(w, w.lines[0]), [{ id: 'R0', from: '18/12', to: '3/2' }]);
+  assert.match(boardRows(w)[0].margin, /simplified for you/);
+});
+
 test('the pairs are written once everything is tapped, and x is +1x when a number multiplies it', () => {
   const w = newWork({ left: [G(-10, [X(1), N(-24)])], right: [N(5)] });
   startMove(w, 'distribute');
@@ -482,7 +500,7 @@ test('what is left can be typed without splitting, sign and all', () => {
   for (const eight of ['-8', '\u22128']) {
     const w = start([N(-16)], [X(2)], '2');
     assert.equal(stageOf(w).kind, 'cut');
-    assert.match(w.msg, /Work out each one\. You can tap a number to split it/);
+    assert.match(w.msg, /^Work out each one\.$/);
     assert.match(inPlay(w), /\u2212162 = \u2212162 = 2x2 = 2 \u00b7 x2 = $/); // the sign is typed, as it is part of the answer
     submitStep(w);
     assert.ok(w.slip); // nothing typed yet
