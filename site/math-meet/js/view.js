@@ -53,11 +53,11 @@ export function fitMath(root) {
   });
 }
 
-/** A diagram from figures.js, as a list to spread (empty when there is none). */
+/** A diagram from figures.js, or a new problem's own SVG, as a list to spread (empty when there is none). */
 export function figure(name) {
   if (!name) return [];
   const box = el('div', { class: 'mm-figure' });
-  box.innerHTML = FIGURES[name]();
+  box.innerHTML = name.startsWith('<svg') ? name : FIGURES[name]();
   return [box];
 }
 
