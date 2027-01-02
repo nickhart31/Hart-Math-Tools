@@ -593,6 +593,7 @@ function checkList(values, parts, check, some) {
  *   'standard' it is Ax + By = C, and with 'equals 1' the right side is 1.
  *   { type: 'matrix', value: '1, 2; 3, 4' } for a matrix by its rows,
  *   { type: 'digits', value: '13', digits: '2222' } for anything worth 13 that uses four 2s,
+ *   { type: 'word', value: 'CAT' }, { type: 'minutes', value: '28:20' } for minutes and seconds,
  *   { type: 'time', value: '9:07 PM' }, or { type: 'length', value: '4 ft 8 in' }.
  * An interval can be for more than a letter: with `of: 'y^2+4x'`, 16 < y^2 + 4x < 69 is read too.
  * An equation can have other letters: { type: 'equation', value: 'm^2 + n^2 = p^2', letters: 'mnp' }.
@@ -633,6 +634,14 @@ export function checkAnswer(answer, text) {
     const typed = tidy(text).toUpperCase().replace(/[^A-Z]/g, '');
     if ([...typed].sort().join('') !== [...answer.value].sort().join('')) return 'unreadable';
     return typed === answer.value ? 'right' : 'wrong';
+  }
+  if (answer.type === 'word') {
+    const typed = tidy(text).toUpperCase().replace(/[^A-Z]/g, '');
+    return typed ? (typed === answer.value ? 'right' : 'wrong') : 'unreadable';
+  }
+  if (answer.type === 'minutes') {
+    const [typed, value] = [text, answer.value].map((t) => /^0?(\d+):([0-5]\d)$/.exec(tidy(t))?.slice(1).join(':'));
+    return typed ? (typed === value ? 'right' : 'wrong') : 'unreadable';
   }
   if (answer.type === 'complex') return checkComplex(answer, text);
   if (answer.type === 'interval') {
