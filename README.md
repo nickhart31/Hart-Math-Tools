@@ -806,7 +806,7 @@ meet (a paper, then one of its rounds) or by topic (one kind of question from ev
 points). Each of the year's meets has its own five topics. So far it has Meet 1
 (October), Meet 2 (November) and Meet 3 (December) from 2021 to 2025, Meet 4
 (February) from 2022 to 2026, and Meet 5 (March) from 2022 to 2025. Meet 1 also has
-older papers from 1988 to 2009, and Meets 2 and 3 from 1988 to 2016. Few of those have a Team Round, and some are missing other rounds. A meet is
+older papers from 1988 to 2009, Meets 2 and 3 from 1988 to 2016, and Meet 4 from 1989 to 2016. Few of those have a Team Round, and some are missing other rounds. A meet is
 scored out of the rounds it has. The State Meet comes last in the year, with rounds of its own (below). On the first screen each
 meet is a title that opens to show its cards, newest first. A paper's title has its year and no month.
 
@@ -871,7 +871,7 @@ math-meet/
 - Equal forms all count: −11/5, −2 1/5 and −2.2. A decimal that never ends can be rounded, to at
   least 2 places and 3 digits.
 - An answer can also be a letter, letters in order, a date, a ratio, an angle, an ordered pair, several values,
-  points, complex numbers, an inequality, an equation or an expression with roots, π, letters or sin x; the types are listed at `checkAnswer` in `answers.js`.
+  points, complex numbers, an inequality, one or more equations, or an expression with roots, π, letters, sin x or logs; the types are listed at `checkAnswer` in `answers.js`.
 - In a problem's text, `$...$` and `$$...$$` are math (`js/lib/math-text.js`), and a dollar sign is `\$`.
 - To find, edit or take out a pre-made problem: look for its category and code (such as `3w1`) in `js/generate/written.js` (Meet 1) or
   `written2.js` (Meet 2).
@@ -889,7 +889,7 @@ math-meet/
   own Team Round card, with the questions from that meet's papers. In a
   topic with several questions for the same points, New question moves between them.
 - Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`, or for the older papers
-  to `math-meet-older.test.js` (Meet 2) or `math-meet-older-3.test.js` (Meet 3). They all use the helpers in `tests/math-meet-check.js`.
+  to `math-meet-older.test.js` (Meet 2), `math-meet-older-3.test.js` (Meet 3) or `math-meet-older-4.test.js` (Meet 4). They all use the helpers in `tests/math-meet-check.js`.
 - If a question's wording or answer differs from its PDF, give it a `review` (see `js/lib/review.js`), so it shows up on the
   review screen. Look at the PDF page itself first, because text copied from a PDF can lose signs and lines. When a choice
   comes back: for a confirm, delete the `review`. For a deny, go back to what the PDF says, then delete it.

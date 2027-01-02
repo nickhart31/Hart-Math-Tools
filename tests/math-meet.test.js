@@ -1113,6 +1113,25 @@ test('the March 2025 answers match the problems', () => {
   assert.equal(9 + 4 - 36 + 16 + 7, 0);
 });
 
+test('a list of equations, logs in an answer, and seconds are read', () => {
+  const both = { type: 'equations', values: ['y = 8x - 32', 'y = -4x - 8'] };
+  assert.equal(answerText(both), 'y = 8x − 32 and y = −4x − 8');
+  for (const [text, result] of [['y = -4x - 8 and y=8x-32', 'right'], ['8x - y = 32, 4x + y = -8', 'right'], ['y = 8x - 32', 'partial'],
+    ['y = 8x - 32 or y = 4x - 8', 'wrong'], ['8, -4', 'unreadable'], ['', 'empty']]) assert.equal(checkAnswer(both, text), result, text);
+
+  const logs = { type: 'values', values: ['log(y)', 'log(3y)'] };
+  for (const [text, result] of [['log y, log 3y', 'right'], ['log(3) + log(y) or log y', 'right'], ['log_10(y), log3y', 'right'],
+    ['log y', 'partial'], ['log y, 3log y', 'wrong'], ['ln y, ln 3y', 'unreadable']]) assert.equal(checkAnswer(logs, text), result, text);
+  const based = { type: 'expression', value: 'log((1 - a^2)/(ae))/log(p)' };
+  for (const text of ['log_p((1 - a^2)/(ae))', 'log_p (1/(ae) - a/e)', '(log(1 - a^2) - log a - log e)/log p']) assert.equal(checkAnswer(based, text), 'right', text);
+  assert.equal(checkAnswer({ type: 'expression', value: 'log(5)' }, 'log_2 5/log_2 10'), 'right');
+  assert.equal(checkAnswer({ type: 'expression', value: 'log(5)' }, 'log_2 8'), 'wrong');
+
+  const angle = { type: 'angle', value: '39.2725804', seconds: true };
+  for (const [text, result] of [['39°16\'21"', 'right'], ['39 deg 16 min 21 sec', 'right'], ['39°16′21″', 'right'], ['39°16\'22"', 'wrong'],
+    ['39°16\'', 'close'], ['39.2726', 'form']]) assert.equal(checkAnswer(angle, text), result, text);
+});
+
 test('equations, points, trig functions and fractions', () => {
   const is = (answer, typed, result = 'right') => assert.equal(checkAnswer(answer, typed), result, typed);
   const conicAnswer = { type: 'equation', value: '(x + 3)²/16 - (y - 6)²/4 = 1' };

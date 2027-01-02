@@ -6,6 +6,7 @@ import {
 import OLDER from './figures-older.js';
 import OLDER2 from './figures-older-2.js';
 import OLDER3 from './figures-older-3.js';
+import OLDER4 from './figures-older-4.js';
 import STATE from './figures-state.js';
 
 function parallelSegments() {
@@ -1067,6 +1068,6 @@ export const FIGURES = {
   'five-squares-solved': () => fiveSquares(true),
   'letter-w': () => letterW(),
   ...OLDER,
-  ...OLDER2, ...OLDER3,
+  ...OLDER2, ...OLDER3, ...OLDER4,
   ...STATE,
 };
