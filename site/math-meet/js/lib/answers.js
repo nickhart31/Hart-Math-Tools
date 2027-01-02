@@ -138,11 +138,19 @@ function joined(pieces) {
   return out;
 }
 
+/** An end like -3 + √14, as a number to 10 places. Null when it isn't one. */
+function parseRoot(text) {
+  const typed = /√|sqrt/.test(text) && parseExpression(text);
+  if (!typed || typed.letters.size) return null;
+  const value = Math.round(typed.at({}) * 1e10);
+  return Number.isSafeInteger(value) ? { value: fraction(BigInt(value), 10n ** 10n), places: null, digits: null, open: false } : null;
+}
+
 /** One condition on x: "x > 3", "3 < x ≤ 5" or (3, 5]. Null when it isn't one. */
 function parsePiece(text) {
   const end = (number, closed) => {
     if (/^[+-]? ?∞$/.test(number)) return closed ? undefined : null;
-    const read = parseNumber(number);
+    const read = parseNumber(number) ?? parseRoot(number);
     return read ? { ...read, closed } : undefined;
   };
   const piece = (low, high) => (low === undefined || high === undefined ? null : { low, high });
