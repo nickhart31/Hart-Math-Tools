@@ -34,16 +34,27 @@ export function makerPanel(store, title = 'Make a new problem') {
   el('div', { class: 'mm-maker-row' }, field('Meet', meet), field('Category', topic), field('Points', points), el('button', { type: 'submit' }, 'Make a problem')));
 }
 
+/** Links to the real questions like a new problem. */
+function similarPanel({ type, based, more }) {
+  const links = (list) => el('ul', { class: 'mm-similar' }, ...list.map((q) => el('li', {},
+    el('a', { href: `#/question/${q.id}` }, `${q.paper.date}, ${q.points} points`))));
+  return el('section', { class: 'panel mm-similar-panel' },
+    el('h2', {}, 'Similar problems from real meets'),
+    el('p', {}, based.length > 1 ? 'This problem is based on these. The first one is the closest.' : 'This problem is based on this one.'),
+    links(based),
+    ...(more.length ? [el('details', {}, el('summary', {}, `${more.length} more of the same type: ${type.name}`), links(more))] : []));
+}
+
 /** A new problem. `questionPanel` draws a question with its answer box and solution. */
 export function newScreen(problem, store, questionPanel) {
-  const { topic, points, code, real } = problem;
+  const { topic, points, code, similar } = problem;
   return [
     heading(`New ${points} point problem`),
-    tagList(topicById(topic).name, ...calculatorTag(problem), `Problem ${code}`),
+    tagList(topicById(topic).name, similar.type.name, ...calculatorTag(problem), `${code.startsWith('w') ? 'Pre-made problem' : 'Problem'} ${code}`),
     questionPanel(problem, () => {}),
     el('div', { class: 'mm-actions mm-next' },
-      el('a', { href: `#/question/${real.id}` }, `See the real question it is like (${real.paper.date})`),
       el('button', { type: 'button', onclick: () => { window.location.hash = address(topic, points, store); } }, 'Another problem')),
+    similarPanel(similar),
     makerPanel(store, 'Make a different problem'),
   ];
 }
