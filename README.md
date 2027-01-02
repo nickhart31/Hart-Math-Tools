@@ -554,6 +554,7 @@ showing-work-v2/
   Each solved board is saved as the work itself, not as HTML (`boardOf` in `look.js`), under its own `sw2-board` key, about 3 KB each. The newest 500 in the browser are kept, and the oldest
   go first when it runs out of room, never the scores. A problem with no saved board is put together from its scores.
 - **Colors around the board:** Sky, Sunrise, Garden or Gumdrop, in Settings (`looks.js`, `css/looks.css`, saved under `sw2-look`). The board itself stays black or white. To change which one is first, change `data-look` in `index.html`.
+- **Telling the moves apart:** each move has a sign, a line (hops, double, solid, dashes, dots or ÷ signs) and a chalk color, the same on its button and on its steps on the board, and the same in every look (`css/moves.css`). The sign and the line work without color, and the colors differ in lightness so they stay apart for color blind students.
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
 - **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables

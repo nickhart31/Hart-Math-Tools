@@ -1,9 +1,9 @@
 /* The colors around the board in Showing Work v2, over theme.css. The board stays black or white. looks.js puts the one
-   that was picked in Settings on .sw-app as data-look. --c1 to --c6 are the six moves, and the rest is made from them. */
-.sw-app[data-look='sunrise'] { --main: #b83a35; --main-dark: #ffa797; --main-soft: #ffe5de; --page: #fff8f2; --line: #f6dccd; --soft: #fdeadd; --wall: linear-gradient(180deg, #ffe3d3, #ffd3cf 55%, #f9d5e5); --shelf: linear-gradient(#f3b79a, #dd9478); --night: #2a1f20; --c1: #ffd766; --c2: #ffa794; --c3: #ffa6ca; --c4: #ffbd7a; --c5: #d3a9f0; --c6: #f49aa3; }
-.sw-app[data-look='garden'] { --main: #23784f; --main-dark: #8ad8a9; --main-soft: #dcf3e2; --page: #f8fcf4; --line: #d6e8d4; --soft: #e8f4e3; --wall: linear-gradient(180deg, #dff3e1, #cdebdc 55%, #fdf1c7); --shelf: linear-gradient(#e0c69a, #c5a271); --night: #1b2620; --c1: #a9da8c; --c2: #f5d05a; --c3: #85d6be; --c4: #ffb48c; --c5: #9dcaf3; --c6: #d7a8dc; }
-.sw-app[data-look='sky'] { --main: #5146c9; --main-dark: #b5afff; --main-soft: #e6e4ff; --page: #f7f9ff; --line: #d9def6; --soft: #e8ecfd; --wall: linear-gradient(180deg, #d4e8ff, #dcdcff 55%, #f3dcfa); --shelf: linear-gradient(#b9c1f2, #949edc); --night: #1d2030; --c1: #9ec7ff; --c2: #c0aeff; --c3: #88dcf0; --c4: #f2a5de; --c5: #8fdfc0; --c6: #ffcf70; }
-.sw-app[data-look='gumdrop'] { --main: #0f766e; --main-dark: #6bd3c6; --main-soft: #d9f5ef; --page: #fffdf9; --line: #ece5da; --soft: #f5efe6; --wall: linear-gradient(100deg, #ffe0e6, #ffeccc 28%, #e3f6d5 54%, #d3eefc 78%, #e6dfff); --shelf: linear-gradient(90deg, #ffb3c0, #ffd58a 28%, #b9e39a 54%, #98d5f5 78%, #c5b5f8); --night: #22222a; --c1: #ff94a8; --c2: #ffc552; --c3: #a0d97a; --c4: #82cdf6; --c5: #b6a4ff; --c6: #ff9ad7; }
+   that was picked in Settings on .sw-app as data-look. The moves are in moves.css. */
+.sw-app[data-look='sunrise'] { --main: #b83a35; --main-dark: #ffa797; --main-soft: #ffe5de; --page: #fff8f2; --line: #f6dccd; --soft: #fdeadd; --wall: linear-gradient(180deg, #ffe3d3, #ffd3cf 55%, #f9d5e5); --shelf: linear-gradient(#f3b79a, #dd9478); --night: #2a1f20; --c1: #ffd766; --c5: #d3a9f0; }
+.sw-app[data-look='garden'] { --main: #23784f; --main-dark: #8ad8a9; --main-soft: #dcf3e2; --page: #f8fcf4; --line: #d6e8d4; --soft: #e8f4e3; --wall: linear-gradient(180deg, #dff3e1, #cdebdc 55%, #fdf1c7); --shelf: linear-gradient(#e0c69a, #c5a271); --night: #1b2620; --c1: #a9da8c; --c5: #9dcaf3; }
+.sw-app[data-look='sky'] { --main: #5146c9; --main-dark: #b5afff; --main-soft: #e6e4ff; --page: #f7f9ff; --line: #d9def6; --soft: #e8ecfd; --wall: linear-gradient(180deg, #d4e8ff, #dcdcff 55%, #f3dcfa); --shelf: linear-gradient(#b9c1f2, #949edc); --night: #1d2030; --c1: #9ec7ff; --c5: #8fdfc0; }
+.sw-app[data-look='gumdrop'] { --main: #0f766e; --main-dark: #6bd3c6; --main-soft: #d9f5ef; --page: #fffdf9; --line: #ece5da; --soft: #f5efe6; --wall: linear-gradient(100deg, #ffe0e6, #ffeccc 28%, #e3f6d5 54%, #d3eefc 78%, #e6dfff); --shelf: linear-gradient(90deg, #ffb3c0, #ffd58a 28%, #b9e39a 54%, #98d5f5 78%, #c5b5f8); --night: #22222a; --c1: #ff94a8; --c5: #b6a4ff; }
 
 @media screen {
   .sw-app[data-look] {
@@ -28,13 +28,6 @@
   .sw-app[data-look] :is(.es-transcript-head, .sw-player) { background: var(--main); }
   .sw-app[data-look] .sw-total:not(.sw-sofar *) .sw-to-report a { background: var(--main); }
   @media (min-width: 641px) { .sw-app[data-look] .sw-to-report a { background: var(--main); } }
-
-  /* Each move has a color of its own, on the button and around its sign. */
-  .sw-app [data-move='distribute'] { --c: var(--c1); } .sw-app [data-move='combine'] { --c: var(--c2); } .sw-app [data-move='+'] { --c: var(--c3); }
-  .sw-app [data-move='-'] { --c: var(--c4); } .sw-app [data-move='*'] { --c: var(--c5); } .sw-app [data-move='/'] { --c: var(--c6); }
-  .sw-app[data-look] #moves [data-move] { border-color: transparent; color: color-mix(in srgb, var(--c) var(--ink-mix), var(--ink-on)); background: color-mix(in srgb, var(--c) var(--tint), var(--tint-on)); }
-  .sw-app[data-look] #moves [data-move]:hover { border-color: var(--c); }
-  .sw-app[data-look] #moves [data-move] .v4-key { color: color-mix(in srgb, var(--c) 24%, #16111f); background: var(--c); }
 }
 .sw-look { display: inline-flex; overflow: hidden; width: 2.6rem; height: 1.3rem; border: 1px solid rgb(20 20 40 / 0.16); border-radius: 99px; }
 .sw-look u { flex: 1; }

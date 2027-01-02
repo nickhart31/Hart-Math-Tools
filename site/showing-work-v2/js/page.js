@@ -129,7 +129,7 @@ const beta = createBeta({
 const chalk = createChalkboard({
   board, strip: $('strip'), scroller: $('scroll'), wrap: $('frame'), beta,
   isWriting: () => settings.write,
-  marks: (el, waitFor) => { fitMargins(); drawMarks(el, waitFor); },
+  marks: (el, waitFor) => { fitMargins(); marksOf(el, waitFor); },
   back: $('back'),
   isDone: () => Boolean(looking) || work?.phase === 'solved',
   ink: '.es-expr',
@@ -163,7 +163,7 @@ $('demo').addEventListener('close', () => { $('demo-video').removeAttribute('src
 $('demo').addEventListener('click', (e) => { if (e.target === $('demo') || e.target.closest('[data-close]')) $('demo').close(); });
 openWith($('rules-open'), $('rules'), { onOpen: () => drawKey($('rules')) });
 fullscreenButton($('fullscreen'), $('fullscreen-label'));
-createZoom({ board, dialog: $('zoom'), marks: drawMarks, open: '.v4-why' });
+createZoom({ board, dialog: $('zoom'), marks: marksOf, open: '.v4-why' });
 const delta = createDelta({ margin: $('margin'), dock: $('dock'), transcript: $('transcript'), tab: $('notes-tab'), isOn: () => settings.coach, canMove: () => settings.move, onHint: giveHint });
 
 function say(text, why, expr = 'happy', how = {}) {
@@ -254,7 +254,14 @@ function headHtml(row) {
   }
   const w = looking?.work ?? work;
   const name = row.no ? `step ${row.no}` : row.check ? 'the check' : 'the answer';
-  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${keepSigns(row.title)}${pill}${row.live ? '' : stepPoints(row.plain ? w.lines.length : row.no)}${row.live ? '' : zoomButton(name)}`;
+  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${row.move ? `<span class="sw-sign-key" aria-hidden="true">${badgeOf[row.move]}</span> <span class="sw-line">${keepSigns(row.title)}</span>` : keepSigns(row.title)}${pill}${row.live ? '' : stepPoints(row.plain ? w.lines.length : row.no)}${row.live ? '' : zoomButton(name)}`;
+}
+
+// Every piece of a step says which move it is, so its chalk, its sign and its line are the ones on that move's button.
+const badgeOf = Object.fromEntries(MOVES.map((m) => [m.id, m.badge]));
+function marksOf(el, waitFor) {
+  drawMarks(el, waitFor);
+  for (const path of el.querySelectorAll('.v4-marks path')) path.dataset.did = el.querySelector(`[data-part="${path.dataset.of}"]`)?.dataset.did ?? '';
 }
 
 const PHONE = window.matchMedia('(max-width: 640px)');
@@ -297,7 +304,11 @@ function draw(writes = true) {
       }
     }
   });
-  for (const c of board.children) c.style.setProperty('--part', c.dataset.part);
+  const did = Object.fromEntries(rows.filter((q) => q.move).map((q) => [q.part, q.move]));
+  for (const c of board.children) {
+    c.style.setProperty('--part', c.dataset.part);
+    if (did[c.dataset.part]) c.dataset.did = did[c.dataset.part];
+  }
   syncPad();
   alignColumns();
   const same = sameRows(before, rows);
@@ -347,7 +358,7 @@ function moveButton(id, label, badge, onPick, cls = '') {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `v4-opt${cls}`;
-  b.innerHTML = `<span class="v4-key" aria-hidden="true">${badge}</span><span>${label}</span>`;
+  b.innerHTML = `<span class="v4-key" aria-hidden="true">${badge}</span><span class="sw-line">${label}</span>`;
   b.dataset.move = id;
   b.addEventListener('click', onPick);
   $('moves').append(b);

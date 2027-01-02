@@ -145,6 +145,7 @@ test('checking at the end points at the wrong step', () => {
   assert.equal(w.phase, 'review');
   const heads = boardRows(w).filter((r) => r.kind === 'head');
   assert.deepEqual(heads.map((r) => r.marked), [true, false]);
+  assert.deepEqual(heads.map((r) => r.move), ['+', '/']); // the sign and the line beside each step's name
   assert.ok(boardRows(w).some((r) => r.bad));
   // The wrong opposite isn't given away until then either.
   const v = newWork({ left: [X(2), N(8)], right: [N(10)] }, 'end');
