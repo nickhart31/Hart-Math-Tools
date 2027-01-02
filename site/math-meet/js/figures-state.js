@@ -258,4 +258,48 @@ export default {
       draw: (at, to) => [...to('AX', 'AY', 'BC', 'CD', 'BD'), arrow(at('A'), at('X')), arrow(at('A'), at('Y'))],
     });
   },
+  's-2017-chords': () => {
+    const [P, A, B, C, D] = [[0, 0], polar(4, 200), polar(2, 20), polar(3, 125), polar(8 / 3, 305)];
+    const center = [-0.907, -0.4317]; // the one center that is the same distance from A, B, C and D
+    const r = Math.hypot(A[0] - center[0], A[1] - center[1]);
+    return sketch({
+      scale: 27,
+      alt: 'Chords AB and CD cross at P inside a circle. AP is 4.',
+      points: { A: [...A, -13, 8], B: [...B, 13, 2], C: [...C, -6, -10], D: [...D, 7, 18], P: [...P, 10, -8], T: [center[0], center[1] + r], U: [center[0], center[1] - r], V: [center[0] - r, center[1]], W: [center[0] + r, center[1]] },
+      draw: (at, to) => [round(at, 27, center, r), ...to('AB', 'CD'), on(at, 'A', 'P', '4', 0, 18)],
+    });
+  },
+  's-2017-hexagon': () => sketch({
+    scale: 24,
+    alt: 'An L shape ABCDEF. F is at the lower left, A is above it, and B is right of A. C is straight below B, D is right of C, and E is below D. M is on FE straight below C. FC is joined.',
+    points: { A: [0, 7, -4, -10], B: [3, 7, 4, -10], C: [3, 4, 12, -8], D: [6, 4, 8, -9], E: [6, 0, 8, 19], F: [0, 0, -8, 19], M: [3, 0, 0, 21] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DE', 'EF', 'FA', 'FC', 'CM'), on(at, 'D', 'E', '4', 13, 5), on(at, 'F', 'C', '5', -8, -4), square(at('M'), at('C'), at('E')), ticks(at('B'), at('C')), ticks(at('C'), at('D'))],
+  }),
+  's-2016-squares': () => {
+    const k = 1 / Math.sqrt(3);
+    const a = 3;
+    const b = a / (1 + k);
+    const h = a * (1 + k);
+    return sketch({
+      scale: 32,
+      alt: 'Right triangle ABC with the right angle at B, A above it and C to the right. A square with side a is in the corner at B, and a smaller square with side b is next to it. Each square has a corner on AC.',
+      points: { A: [0, h, -12, 0], B: [0, 0, -12, 12], C: [h / k, 0, 14, 10], D: [0, a], E: [a, a], F: [a, 0], G: [a, b], H: [a + b, b], I: [a + b, 0] },
+      draw: (at, to) => [...to('AB', 'BC', 'CA', 'DE', 'EF', 'GH', 'HI'), on(at, 'D', 'E', 'a', 0, 18), on(at, 'G', 'H', 'b', 0, 18)],
+    });
+  },
+  's-2015-circles': () => sketch({
+    scale: 32,
+    alt: 'Circle F and a smaller circle L touch. The diameters of both circles go up and down, and their ends are joined to make a trapezoid.',
+    points: { A: [0, 2], B: [0, -2], C: [3, 1], D: [3, -1], F: [0, 0, -12, 5], L: [3, 0, 11, 5], T: [-2, 0], U: [4, 0] },
+    draw: (at, to) => [round(at, 32, [0, 0], 2), round(at, 32, [3, 0], 1), ...to('AB', 'CD', 'AC', 'BD')],
+  }),
+  's-2015-altitude': () => {
+    const c = 8 * Math.sqrt(3);
+    return sketch({
+      scale: 15,
+      alt: 'Right triangle ABC with the right angle at B, A above it and C to the right. BD goes up to D on AC.',
+      points: { A: [0, 8, -12, 0], B: [0, 0, -12, 12], C: [c, 0, 14, 10], D: [c / 4, 6, 8, -10] },
+      draw: (at, to) => [...to('AB', 'BC', 'CA', 'BD'), square(at('B'), at('A'), at('C')), square(at('D'), at('B'), at('C')), on(at, 'A', 'B', '8', -12, 5), on(at, 'D', 'C', '12', 12, -7)],
+    });
+  },
 };
