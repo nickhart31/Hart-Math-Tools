@@ -93,6 +93,7 @@ function parseGroup(text, count) {
     s = named[1] < named[3] ? `${named[2]},${named[4]}` : `${named[4]},${named[2]}`;
   }
   if (count > 2) s = s.replace(/[a-z:=]+/g, ' ');
+  else s = s.replace(/ and /, s.includes(',') ? ' ' : ',').replace(/(\d) (?!sqrt|pi\b)[a-z]{3,}/g, '$1'); // 3 notebooks, 25 pens
   const parts = s.split(',').map((part) => part.trim());
   return parts.length === count ? parts : null;
 }
@@ -359,6 +360,7 @@ const FORMS = {
   'trig without fractions': (typed) => isOneTerm(typed) && functions(typed).length === 1 && !typed.tokens.includes('/'),
   'fraction of tangents': (typed) => isFraction(typed) && functions(typed).every((t) => t.toLowerCase() === 'tan'),
   factored: isFactored,
+  'prime powers': ({ tokens }) => tokens.join('').split('*').every((part) => /^[2357](\^\d+)?$/.test(part)), // 2^3 * 7^5
   simplest: (typed) => typed.roots.every(squareFree),
   expanded: (typed) => !typed.brackets,
 };
@@ -374,7 +376,10 @@ function checkExpression(answer, text) {
   const exact = parseExpression(answer.value, answer.cased, answer.trig);
   const number = parseNumber(s);
   if (number && !exact.letters.size) {
-    if (number.places === null) return 'wrong';
+    if (number.places === null) {
+      if (Number(number.value.n) / Number(number.value.d) !== exact.at({})) return 'wrong';
+      return answer.form ? 'form' : 'right';
+    }
     const off = Math.abs(Number(number.value.n) / Number(number.value.d) - exact.at({})) * 10 ** number.places;
     if (off >= (number.open ? 1 : 0.5) + 1e-9) return off < 1 ? 'close' : 'wrong';
     if (answer.form) return 'form';
@@ -480,11 +485,11 @@ function checkAngle(answer, text) {
   return answer.minutes && result === 'right' ? 'form' : result;
 }
 
-/** An equation in x and y as its two sides, and the gap between them at a point. Null when it isn't one. */
-function parseEquation(text) {
+/** An equation (in x and y, or other letters) as its two sides, and the gap between them at a point. Null when it isn't one. */
+function parseEquation(text, letters = 'xy') {
   const sides = tidy(text).replace(/(\d+) (\d+ ?\/ ?\d+)/g, '($1 + $2)').split('=') // 1 3/4 is 1 + 3/4
     .map((side) => parseExpression(side));
-  if (sides.length !== 2 || !sides.every((side) => side && [...side.letters].every((letter) => 'xy'.includes(letter)))) return null;
+  if (sides.length !== 2 || !sides.every((side) => side && [...side.letters].every((letter) => letters.includes(letter)))) return null;
   const [left, right] = sides;
   return { left, right, gap: (v) => left.at(v) - right.at(v) };
 }
@@ -495,13 +500,53 @@ const EQUATION_FORMS = {
 };
 /** Two equations are the same one when the gaps between their sides are always in the same ratio. */
 function checkEquation(answer, text) {
-  const typed = parseEquation(text);
+  const typed = parseEquation(text, answer.letters);
   if (!typed) return 'unreadable';
-  const exact = parseEquation(answer.value);
+  const exact = parseEquation(answer.value, answer.letters);
   const ratios = SAMPLES.map((v) => typed.gap(v) / exact.gap(v));
   const [first] = ratios;
   if (!Number.isFinite(first) || Math.abs(first) < 1e-9 || ratios.some((r) => !(Math.abs(r / first - 1) < 1e-9))) return 'wrong';
   return !answer.form || EQUATION_FORMS[answer.form](typed) ? 'right' : 'form';
+}
+
+/**
+ * The rows of a matrix: "1, 2; 3, 4", "[1 2] [3 4]" or [[1, 2], [3, 4]]. Entries have commas or spaces between
+ * them (with spaces, an entry can't be a mixed number). Null when its rows aren't the same length.
+ */
+function parseMatrix(text) {
+  const rows = tidy(text).replace(/[\])] ?,? ?[[(]/g, ';').replace(/[[\]()]/g, '').split(';')
+    .map((row) => row.trim()).filter(Boolean)
+    .map((row) => row.split(row.includes(',') ? ',' : ' ').map((entry) => entry.trim()));
+  return rows.length && rows.every((row) => row.length === rows[0].length) ? rows : null;
+}
+
+function checkMatrix(answer, text) {
+  const [exact, typed] = [parseMatrix(answer.value), parseMatrix(text)];
+  if (!typed) return 'unreadable';
+  if (typed.length !== exact.length || typed[0].length !== exact[0].length) return typed.length > 1 ? 'wrong' : 'unreadable';
+  return worst(typed.flatMap((row, i) => row.map((entry, j) => checkPart(exact[i][j], entry))));
+}
+
+/** Any expression with the right value that uses exactly these digits, such as 22/2 + 2 for four 2s. */
+function checkDigits(answer, text) {
+  const typed = parseExpression(text);
+  if (!typed || typed.letters.size || typed.tokens.includes('π')) return 'unreadable';
+  if (Math.abs(typed.at({}) - Number(answer.value)) > 1e-9) return 'wrong';
+  return typed.tokens.join('').replace(/\D/g, '').split('').sort().join('') === answer.digits ? 'right' : 'form';
+}
+
+/** A clock time as minutes: 9:07 PM, or 9:07. Without AM or PM, it is the afternoon or evening one. */
+function parseTime(text) {
+  const m = /^(\d{1,2}):(\d{2}) ?([ap])?\.?m?\.?$/.exec(tidy(text).toLowerCase());
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12 || Number(m[2]) > 59) return null;
+  return (Number(m[1]) % 12 + (m[3] === 'a' ? 0 : 12)) * 60 + Number(m[2]);
+}
+
+/** A length as inches: 4'8", 4 ft 8 in, 4 feet 8 inches or 56 inches. Null when it isn't one. */
+function parseLength(text) {
+  const s = tidy(text).toLowerCase().replace(/[′’]/g, "'").replace(/[″”]|''/g, '"').replace(/,|\band\b/g, ' ').replace(/ +/g, ' ');
+  const m = /^(?:(\d+) ?(?:'|ft\.?|feet|foot))? ?(?:(\d+) ?(?:"|in\.?|inch|inches)?)?$/.exec(s);
+  return m && (m[1] || /[a-z"]$|\.$/.test(s)) ? 12 * Number(m[1] || 0) + Number(m[2] || 0) : null;
 }
 
 /** The points in "(1, 2) and (3, 4)" or "(5 ± 2√5, -7)", as the text of each one. */
@@ -538,6 +583,11 @@ function checkList(values, parts, check, some) {
  *   { type: 'points', values: [['1', '2'], ['3', '4']] } for (1, 2) and (3, 4), in either order,
  *   { type: 'equation', value: 'x - 2y = -1' } for any equation in x and y with the same graph. With form
  *   'standard' it is Ax + By = C, and with 'equals 1' the right side is 1.
+ *   { type: 'matrix', value: '1, 2; 3, 4' } for a matrix by its rows,
+ *   { type: 'digits', value: '13', digits: '2222' } for anything worth 13 that uses four 2s,
+ *   { type: 'time', value: '9:07 PM' }, or { type: 'length', value: '4 ft 8 in' }.
+ * An interval can be for more than a letter: with `of: 'y^2+4x'`, 16 < y^2 + 4x < 69 is read too.
+ * An equation can have other letters: { type: 'equation', value: 'm^2 + n^2 = p^2', letters: 'mnp' }.
  * The parts of a pair and a list may be expressions too. Any answer can have `show`, the way to write it for a
  * student, and `help`, the line under its answer box.
  * Returns 'empty', 'unreadable', 'right', 'close' (a decimal rounded too much), 'form' (equal, but not in
@@ -554,6 +604,13 @@ export function checkAnswer(answer, text) {
   if (answer.type === 'values') return checkList(answer.values, parseValues(text), checkPart, answer.some);
   if (answer.type === 'points') return checkList(answer.values, parsePoints(text), checkPoint);
   if (answer.type === 'equation') return checkEquation(answer, text);
+  if (answer.type === 'matrix') return checkMatrix(answer, text);
+  if (answer.type === 'digits') return checkDigits(answer, text);
+  if (answer.type === 'time' || answer.type === 'length') {
+    const read = answer.type === 'time' ? parseTime : parseLength;
+    const typed = read(text);
+    return typed === null ? 'unreadable' : typed === read(answer.value) ? 'right' : 'wrong';
+  }
   if (answer.type === 'angle') return checkAngle(answer, text);
   if (answer.type === 'ratio') {
     const typed = parseNumber(tidy(text).toLowerCase().replace(/ ?(?::| to ) ?/, '/'));
@@ -571,7 +628,7 @@ export function checkAnswer(answer, text) {
   }
   if (answer.type === 'complex') return checkComplex(answer, text);
   if (answer.type === 'interval') {
-    const typed = parseSet(text);
+    const typed = parseSet(answer.of ? tidy(text).toLowerCase().replace(/ (?=[^ ])/g, '').replace(answer.of, 'x') : text);
     return typed ? checkSet(typed, parseSet(answer.value)) : 'unreadable';
   }
   if (answer.type === 'expression') {

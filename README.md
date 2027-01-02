@@ -805,7 +805,9 @@ word-flash-cards/
 meet (a paper, then one of its rounds) or by topic (one kind of question from every paper, picked by
 points). Each of the year's meets has its own five topics. So far it has Meet 1
 (October), Meet 2 (November) and Meet 3 (December) from 2021 to 2025, Meet 4
-(February) from 2022 to 2026, and Meet 5 (March) from 2022 to 2025. On the first screen each meet is a title that opens to show its cards.
+(February) from 2022 to 2026, and Meet 5 (March) from 2022 to 2025. Meet 1 also has
+older papers, from 1988 on, without a Team Round. Some of those have only three or four rounds, and a meet is scored
+out of the rounds it has. On the first screen each meet is a title that opens to show its cards.
 
 - **By meet**, a round is one screen with all its questions: three, or nine in the Team Round. The
   student submits each answer, and can change it until they press Submit round. Then the round is
@@ -825,6 +827,7 @@ math-meet/
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/meets/           one file per PDF: the questions, answers and solution steps
   js/lib/library.js   no DOM, unit tested: the papers, their rounds and the topics
+  js/draw.js          no DOM: the pieces the diagrams are drawn with
   js/figures.js       no DOM, unit tested: the diagrams, drawn to scale as SVG (a question or a step
                       names one with `figure`)
   js/lib/answers.js   no DOM, unit tested: reads and checks answers as exact fractions
@@ -852,6 +855,9 @@ math-meet/
 - If a question's wording or answer differs from its PDF, give it a `review` (see `js/lib/review.js`), so it shows up on the
   review screen. Look at the PDF page itself first, because text copied from a PDF can lose signs and lines. When a choice
   comes back: for a confirm, delete the `review`. For a deny, go back to what the PDF says, then delete it.
+- The older papers use the short forms in `js/meets/helpers.js` (`older`, `q`, `steps`) and are listed in `js/meets/older.js`;
+  their diagrams are in `js/figures-older.js`. They came with an answer key that has mistakes and no solutions, so where the
+  worked answer differs from the key, the app uses the worked one and the question has a `review`.
 - KaTeX is shared with the Calculus Flash Cards (`calculus-flash-cards/vendor/katex/`).
 
 ## Run it locally
