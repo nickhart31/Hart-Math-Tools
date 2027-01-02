@@ -42,9 +42,9 @@ function frame(width, height, high, step, unit, names) {
 const svg = (width, height, label, inside) => `<svg class="rx-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(label)}">${inside}</svg>`;
 const hit = (f, i, big, small) => `<rect class="rx-hit" x="${(f.x(i) - f.slot / 2).toFixed(1)}" y="0" width="${f.slot.toFixed(1)}" height="${f.bottom}" ${tipOf(big, small)}/>`;
 
-/** Columns up: { label, value, tip }. unit is '%' for percents, which go up to 100. */
-export function columns(list, width, { unit = '', label = '', height = 220, cls = '' } = {}) {
-  const most = unit ? 100 : Math.max(1, ...list.map((c) => c.value ?? 0));
+/** Columns up: { label, value, tip }. unit is '%' for percents, which go up to 100. high is the least the top can be, to keep graphs alike. */
+export function columns(list, width, { unit = '', label = '', height = 220, cls = '', high = 1 } = {}) {
+  const most = unit ? 100 : Math.max(high, ...list.map((c) => c.value ?? 0));
   const step = unit ? 25 : stepFor(most);
   const f = frame(width, height, Math.ceil(most / step) * step, step, unit, list.map((c) => c.label));
   const w = Math.max(3, Math.min(24, f.slot - 2));

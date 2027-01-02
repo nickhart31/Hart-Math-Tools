@@ -1,6 +1,7 @@
 // The Reports tab: it lays the reports over the board, so the problem underneath stays as it is. The full report
 // (report.html) is one of them, shown unchanged. Each of the others is { id, name, about, html(ctx), click?(data, ctx) },
 // where ctx has the problems that are in, and html gives the whole report as text.
+import { MAKER } from './maker.js';
 import { lastName, problemsOf } from './store.js';
 import { FILTERS, allIn, modesOf, pickProblems, plural } from './facts.js';
 import { makeSample } from './sample.js';
@@ -14,6 +15,8 @@ const LIST = [
   ...INSIGHTS,
 
   { id: 'full', name: 'Full report', about: 'Every equation and every calculation, all the way down to your work.' },
+
+  MAKER,
 
 ];
 
