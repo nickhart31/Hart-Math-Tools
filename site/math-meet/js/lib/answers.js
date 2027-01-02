@@ -191,6 +191,8 @@ export function parseSet(text) {
     .replace(/([)\]]) ?(?:∪|u|,|;)? ?(?=[([])/g, '$1 or ')
     .replace(/sqrt/g, '√').replace(/\+\/?-/g, '±')
     .replace(/(?<![a-z])[a-z](?![a-z])/g, 'x');
+  // "all reals", "all real numbers" and "any real number" are the whole line.
+  s = s.replace(/^(?:x ?= ?)?(?:(?:all|any|every) )?(?:the )?(?:reals?|real (?:numbers?|values?))$/, '-∞ < x < ∞');
   // "all reals except 1, 2 and 1 ± √2" and "x ≠ 1, 2, 3" both mean every number but those.
   s = s.replace(/^(?:all )?(?:the )?(?:real numbers|reals?|numbers)(?: numbers)?,? (?:except|but|other than|not|where|such that)(?: for)? *(?:x ?= ?|x ?(?=≠))?/, 'x ≠ ').replace(/^x ≠ ≠/, 'x ≠');
   if (/^x ?≠/.test(s) && !/[<>≤≥∞[]/.test(s)) {
@@ -378,6 +380,7 @@ const FORMS = {
   'trig without fractions': (typed) => isOneTerm(typed) && functions(typed).length === 1 && !typed.tokens.includes('/'),
   'fraction of tangents': (typed) => isFraction(typed) && functions(typed).every((t) => t.toLowerCase() === 'tan'),
   factored: isFactored,
+  'factored completely': (typed) => isFactored(typed) && !/\^[3-9]/.test(typed.tokens.join('')),
   'prime powers': ({ tokens }) => tokens.join('').split('*').every((part) => /^[2357](\^\d+)?$/.test(part)), // 2^3 * 7^5
   simplest: (typed) => typed.roots.every(squareFree),
   expanded: (typed) => !typed.brackets,
@@ -388,7 +391,7 @@ const SAMPLES = [1, 0.3].flatMap((size) => [0, 1, 2].map((k) => Object.fromEntri
   .map((letter, i) => [letter, size * (0.7 + k * 0.9 + ((i * 7 + k * 3) % 11) * 0.31)]))));
 
 function checkExpression(answer, text) {
-  let s = answer.cased ? tidy(text) : tidy(text).toLowerCase();
+  let s = (answer.cased ? tidy(text) : tidy(text).toLowerCase()).replace(/^f\(x\) ?= ?/i, '');
   const unit = (answer.units || []).find((u) => s.endsWith(u));
   if (unit) s = s.slice(0, -unit.length).trim();
   const exact = parseExpression(answer.value, answer.cased, answer.trig);
@@ -597,7 +600,8 @@ function checkList(values, parts, check, some) {
  *   { type: 'complex', values: ['5i', '-i'] } for one or more numbers a + bi (± may be used),
  *   { type: 'interval', value: 'x < 1 or 3 ≤ x < 10' }, or
  *   { type: 'expression', value: '8√10 + 30' } for roots, π and letters. With form 'simplest' its roots must
- *   be simplified, with 'expanded' it can't have parentheses, and with 'factored' it is a product of parentheses.
+ *   be simplified, with 'expanded' it can't have parentheses, and with 'factored' it is a product of parentheses
+ *   ('factored completely' has none that still need it, such as x³ - 1).
  *   With `cased`, B and b are two letters. With `trig` it can have sin, cos and so on. FORMS has the other forms.
  *   { type: 'points', values: [['1', '2'], ['3', '4']] } for (1, 2) and (3, 4), in either order,
  *   { type: 'equation', value: 'x - 2y = -1' } for any equation in x and y with the same graph. With form
