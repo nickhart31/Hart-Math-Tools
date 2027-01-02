@@ -1,55 +1,99 @@
-// Imposter Numbers: the rules, with no DOM. In a room, every number but one has a partner, and all
-// the pairs make the same total (or the same product). The one left over is the imposter.
+// Imposter Numbers: the rules, with no DOM. In a room, every number but one has a partner, and all the pairs
+// make the same secret number. The one left over is the imposter.
 
 export const ROOMS = 5; // the five imposters are the guests of the last room
 
-// size: numbers in a room. max: the biggest number. add: total range, mul: product range.
+// size: numbers in a room. max: the biggest number (and, with negatives, the smallest is −max).
+// from, to: the secret number. With negatives, it can also be −from to −to, except for a difference.
+const sizes = (easy, medium, hard) => [
+  { id: 'easy', name: 'Easy', size: 5, ...easy },
+  { id: 'medium', name: 'Medium', size: 7, ...medium },
+  { id: 'hard', name: 'Hard', size: 9, ...hard },
+];
+const range = (max, from, to) => ({ max, from, to });
+
+// order: how a pair is written. make: what it makes, or null if it can't be a pair.
+const bigFirst = (a, b) => (a > b ? [a, b] : [b, a]);
+const farFirst = (a, b) => (Math.abs(a) > Math.abs(b) ? [a, b] : [b, a]);
+const asIs = (a, b) => [a, b];
 export const MODES = [
   {
-    id: 'add', name: 'Adding', sign: '+', word: 'add up to',
-    levels: [
-      { id: 'easy', name: 'Easy', size: 5, max: 14, from: 8, to: 15 },
-      { id: 'medium', name: 'Medium', size: 7, max: 30, from: 16, to: 40 },
-      { id: 'hard', name: 'Hard', size: 9, max: 90, from: 50, to: 120 },
-    ],
+    id: 'add', name: 'Add', sign: '+', least: 0, rule: 'add up to the same secret number',
+    order: asIs, make: (a, b) => a + b,
+    levels: sizes(range(14, 8, 15), range(30, 16, 40), range(90, 50, 120)),
+    negatives: sizes(range(10, 0, 8), range(20, 0, 20), range(50, 0, 50)),
   },
   {
-    id: 'mul', name: 'Multiplying', sign: '×', word: 'multiply to',
-    levels: [
-      { id: 'easy', name: 'Easy', size: 5, max: 12, from: 12, to: 72 },
-      { id: 'medium', name: 'Medium', size: 7, max: 30, from: 24, to: 120 },
-      { id: 'hard', name: 'Hard', size: 9, max: 60, from: 48, to: 240 },
-    ],
+    id: 'sub', name: 'Subtract', sign: '−', least: 0, rule: 'have the same secret difference',
+    order: bigFirst, make: (a, b) => a - b,
+    levels: sizes(range(20, 2, 9), range(40, 4, 20), range(90, 11, 45)),
+    negatives: sizes(range(10, 3, 14), range(20, 5, 30), range(50, 11, 70)),
+  },
+  {
+    id: 'mul', name: 'Multiply', sign: '×', least: 2, rule: 'multiply to the same secret number',
+    order: asIs, make: (a, b) => a * b,
+    levels: sizes(range(12, 12, 72), range(30, 24, 120), range(60, 48, 240)),
+    negatives: sizes(range(12, 8, 72), range(20, 12, 120), range(40, 24, 240)),
+  },
+  {
+    id: 'div', name: 'Divide', sign: '÷', least: 2, rule: 'divide to make the same secret number',
+    order: farFirst, make: (a, b) => (a % b || Math.abs(a) === Math.abs(b) ? null : a / b),
+    levels: sizes(range(30, 2, 6), range(60, 2, 9), range(100, 2, 12)),
+    negatives: sizes(range(30, 2, 6), range(60, 2, 9), range(100, 2, 12)),
   },
 ];
 
 export const findMode = (id) => MODES.find((m) => m.id === id) || MODES[0];
-export const findLevel = (mode, id) => mode.levels.find((l) => l.id === id) || mode.levels[0];
-export const combine = (mode, a, b) => (mode.id === 'mul' ? a * b : a + b);
-export const equation = (mode, [a, b]) => `${a} ${mode.sign} ${b} = ${combine(mode, a, b)}`;
+export const findLevel = (mode, id, negatives = false) => {
+  const levels = negatives ? mode.negatives : mode.levels;
+  return levels.find((l) => l.id === id) || levels[0];
+};
+export const combine = (mode, a, b) => mode.make(...mode.order(a, b));
 
-// With positive numbers, equal totals (or products) can only come from pairing the smallest with the
-// biggest, the next smallest with the next biggest, and so on.
-export function outerPairs(numbers) {
-  const s = [...numbers].sort((a, b) => a - b);
-  return s.slice(0, s.length / 2).map((n, i) => [n, s[s.length - 1 - i]]);
+export const fmt = (n) => (n < 0 ? `−${-n}` : String(n));
+export function expression(mode, pair) {
+  const [a, b] = mode.order(...pair);
+  return `${fmt(a)} ${mode.sign} ${b < 0 ? `(${fmt(b)})` : b}`;
+}
+export const equation = (mode, pair) => `${expression(mode, pair)} = ${fmt(combine(mode, ...pair))}`;
+
+// Every way to pair everyone up so that each pair makes this total. Stops after the first.
+function pairUp(mode, numbers, total) {
+  if (!numbers.length) return [];
+  const [first, ...rest] = numbers;
+  for (let i = 0; i < rest.length; i++) {
+    if (combine(mode, first, rest[i]) !== total) continue;
+    const others = pairUp(mode, rest.filter((_, j) => j !== i), total);
+    if (others) return [[first, rest[i]], ...others];
+  }
+  return null;
 }
 
-export function pairsWithout(numbers, who) {
-  const rest = [...numbers];
-  rest.splice(rest.indexOf(who), 1);
-  return outerPairs(rest);
+// Every way to read a room: who the imposter is, what the pairs make, and the pairs, smallest number first.
+// In a fair room they all name the same imposter. Differences and quotients can have two readings: 2, 5, 9, 12
+// pairs up as 5 − 2 and 12 − 9, or as 9 − 2 and 12 − 5. Both are right, so the page takes either.
+export function solutions(mode, numbers) {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  return sorted.flatMap((imposter, i) => {
+    const [first, ...rest] = sorted.filter((_, j) => j !== i);
+    const totals = new Set(rest.map((n) => combine(mode, first, n)));
+    totals.delete(null);
+    return [...totals].flatMap((total) => {
+      const pairs = pairUp(mode, [first, ...rest], total);
+      return pairs ? [{ imposter, total, pairs }] : [];
+    });
+  });
 }
 
-const allSame = (mode, pairs) => pairs.every(([a, b]) => combine(mode, a, b) === combine(mode, ...pairs[0]));
+// Where the smallest number always goes with the biggest: sums, and products with no negative numbers.
+export const nests = (mode, numbers) => mode.id === 'add' || (mode.id === 'mul' && numbers.every((n) => n > 0));
 
-// Everyone who could be the imposter. A fair room has exactly one.
-export const suspects = (mode, numbers) => numbers.filter((n) => allSame(mode, pairsWithout(numbers, n)));
-
-// For a wrong guess: two pairs that would have to match if that number left, and don't.
+// For a wrong guess in those rooms: two pairs that would have to match if that number left, and don't.
 export function mismatch(mode, numbers, who) {
-  const pairs = pairsWithout(numbers, who);
-  const other = pairs.find(([a, b]) => combine(mode, a, b) !== combine(mode, ...pairs[0]));
+  if (!nests(mode, numbers)) return null;
+  const s = numbers.filter((n) => n !== who).sort((a, b) => a - b);
+  const pairs = s.slice(0, s.length / 2).map((n, i) => [n, s[s.length - 1 - i]]);
+  const other = pairs.find((p) => combine(mode, ...p) !== combine(mode, ...pairs[0]));
   return other ? [pairs[0], other] : null;
 }
 
@@ -63,43 +107,56 @@ export function shuffle(list, random = Math.random) {
   return out;
 }
 
-// Every pair of two different numbers with this total or product. Multiplying leaves out 1.
-export function allPairs(mode, total, max) {
-  const out = [];
-  for (let a = mode.id === 'mul' ? 2 : 1; a <= max; a++) {
-    const b = mode.id === 'mul' ? total / a : total - a;
-    if (b <= a) break;
-    if (Number.isInteger(b) && b <= max) out.push([a, b]);
-  }
+// The pairs of two different numbers that make each secret number of a level: total → pairs. × and ÷ leave out 0 and ±1.
+const known = new Map();
+export function pairsByTotal(mode, level, negatives = false) {
+  const key = `${mode.id} ${level.id} ${negatives}`;
+  if (known.has(key)) return known.get(key);
+  const numbers = [];
+  for (let n = negatives ? -level.max : 1; n <= level.max; n++) if (Math.abs(n) >= mode.least) numbers.push(n);
+  const out = new Map();
+  numbers.forEach((a, i) => numbers.slice(i + 1).forEach((b) => {
+    const total = combine(mode, a, b);
+    if (total === null || Math.abs(total) < level.from || Math.abs(total) > level.to) return;
+    if (!out.has(total)) out.set(total, []);
+    out.get(total).push([a, b]);
+  }));
+  known.set(key, out);
   return out;
 }
 
+const far = (numbers) => Math.max(...numbers.map(Math.abs));
+
 // One room, or null if this try didn't work out. imposter: who it has to be (anyone if left out).
-function tryRoom(mode, level, size, total, random, imposter) {
+function tryRoom(setup, size, total, random, imposter) {
+  const { mode, level, negatives, totals } = setup;
   const couples = (size - 1) / 2;
-  const pairs = shuffle(allPairs(mode, total, level.max).filter((p) => !p.includes(imposter)), random).slice(0, couples);
-  if (pairs.length < couples) return null;
-  const paired = pairs.flat();
-  const biggest = Math.max(...paired);
+  const numbers = [];
+  for (const pair of shuffle(totals.get(total), random)) {
+    if (numbers.length === couples * 2) break;
+    // With a difference or a quotient, a number can be in two pairs: use it once.
+    if (!pair.includes(imposter) && !pair.some((n) => numbers.includes(n))) numbers.push(...pair);
+  }
+  if (numbers.length < couples * 2) return null;
+  const biggest = far(numbers);
   let odd = imposter;
   if (odd === undefined) {
-    const smallest = mode.id === 'mul' ? 2 : 1;
-    odd = smallest + Math.floor(random() * (biggest - smallest + 1));
+    const low = negatives ? -biggest : Math.max(1, mode.least);
+    odd = low + Math.floor(random() * (biggest - low + 1));
+    if (Math.abs(odd) < mode.least) return null;
   }
-  // One number far above the rest would give itself away. Products have fewer pairs, so they get more room.
-  if (paired.includes(odd) || odd > (mode.id === 'mul' ? biggest * 1.4 : biggest + 1)) return null;
-  const numbers = shuffle([...paired, odd], random);
-  const found = suspects(mode, numbers);
-  return found.length === 1 && found[0] === odd ? { numbers, imposter: odd, total } : null;
+  // One number far beyond the rest would give itself away. × and ÷ have fewer pairs, so they get more room.
+  if (numbers.includes(odd) || Math.abs(odd) > (mode.least === 2 ? biggest * 1.4 : biggest + 1)) return null;
+  numbers.push(odd);
+  if (negatives && (numbers.every((n) => n >= 0) || numbers.every((n) => n <= 0))) return null;
+  const found = solutions(mode, numbers);
+  return found.every((s) => s.imposter === odd) ? { numbers: shuffle(numbers, random), imposter: odd, total, readings: found } : null;
 }
 
-function makeRoom(mode, level, size, used, random, imposter) {
-  const totals = [];
-  for (let t = level.from; t <= level.to; t++) {
-    if (!used.includes(t) && allPairs(mode, t, level.max).length >= (size - 1) / 2) totals.push(t);
-  }
+function makeRoom(setup, size, used, random, imposter) {
+  const totals = [...setup.totals.keys()].filter((t) => !used.includes(t) && setup.totals.get(t).length >= (size - 1) / 2);
   for (let i = 0; i < 300 && totals.length; i++) {
-    const room = tryRoom(mode, level, size, pick(totals, random), random, imposter);
+    const room = tryRoom(setup, size, pick(totals, random), random, imposter);
     if (room) return room;
   }
   return null;
@@ -107,23 +164,29 @@ function makeRoom(mode, level, size, used, random, imposter) {
 
 // A whole case: five rooms, then the last room, where the five imposters are the guests.
 // It is made backwards, starting with the last room.
-export function makeCase(modeId, levelId, random = Math.random) {
+export function makeCase(modeId, levelId, { negatives = false, random = Math.random } = {}) {
   const mode = findMode(modeId);
-  const level = findLevel(mode, levelId);
+  const level = findLevel(mode, levelId, negatives);
+  const setup = { mode, level, negatives, totals: pairsByTotal(mode, level, negatives) };
   for (let i = 0; i < 500; i++) {
-    const last = makeRoom(mode, level, ROOMS, [], random);
+    const last = makeRoom(setup, ROOMS, [], random);
     if (!last) continue;
     const rooms = [];
     const used = [last.total];
     for (const imposter of last.numbers) {
-      const room = makeRoom(mode, level, level.size, used, random, imposter);
+      // Every room gets its own secret number. ÷ has too few for that, so there only neighbors differ.
+      const room = makeRoom(setup, level.size, mode.id === 'div' ? used.slice(-1) : used, random, imposter);
       if (!room) break;
       used.push(room.total);
       rooms.push(room);
     }
     if (rooms.length === ROOMS) return [...rooms, last];
   }
-  throw new Error(`No case for ${modeId} ${levelId}`);
+  throw new Error(`No case for ${modeId} ${levelId}${negatives ? ' with negatives' : ''}`);
 }
+
+// The reading that fits the pairs a student has made, or else the one the room was made with.
+export const readingFor = (mode, room, couples = []) => room.readings.find((s) => couples.length && s.total === combine(mode, ...couples[0]))
+  || room.readings.find((s) => s.total === room.total);
 
 export const starsFor = (misses) => (misses === 0 ? 3 : misses <= 2 ? 2 : 1);

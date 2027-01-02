@@ -153,7 +153,7 @@ ghost-hop/
 ## Imposter Numbers
 
 `site/imposter-numbers/` is a party where every number has a partner except one. All the pairs in a room make
-the same total (or product), but the student isn't told what it is. They pair guests up or go straight to
+the same secret number, but the student isn't told what it is. They pair guests up or go straight to
 accusing one. The five imposters they catch are the guests of the last room, where the one without a partner
 is the mastermind.
 
@@ -168,11 +168,15 @@ imposter-numbers/
   js/page.js          pairing, accusing, hints, moving from room to room (uses ../characters/js)
 ```
 
-- Adding and Multiplying, each Easy (5 numbers in a room), Medium (7) and Hard (9). The number ranges are
-  in `MODES`.
+- Add, Subtract, Multiply and Divide, each with positive numbers or with negatives, and each Easy (5 numbers in
+  a room), Medium (7) and Hard (9). The number ranges are in `MODES`.
+- A pair in Subtract is the bigger number minus the smaller. In Divide it is the one farther from 0 divided by the
+  other, and it always comes out whole. × and ÷ leave out 0, 1 and −1. With negatives, every room mixes both signs.
 - A case is made backwards: the last room first, then a room for each of its numbers. A room is only used if
-  exactly one number could be the imposter (`suspects`).
-- A wrong guess shows two pairs that wouldn't match if that number left. Three stars with no wrong guesses in
+  exactly one number could be the imposter (`solutions`). With − and ÷ the same guests can sometimes pair up in
+  two ways around that one imposter; the page follows the pairs the student made (`readingFor`).
+- A wrong guess shows two pairs that wouldn't match if that number left, or a tip on finding pairs where the
+  smallest doesn't always go with the biggest. Three stars with no wrong guesses in
   the case, two with one or two, then one. Hints don't count. The best stars are saved in localStorage
   (`in-progress`).
 
