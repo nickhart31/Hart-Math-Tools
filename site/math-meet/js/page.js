@@ -4,6 +4,7 @@
 //   #/new/matrices/4/b4821        a new problem like the real ones, by its code (see generate/index.js)
 //   #/question/2025-10/matrices/4 one real question
 //   #/review                      for the teacher, with a password: the questions that differ from their PDF
+//   #/recipes                     for the teacher, with the same password: the recipes for new problems, then /matrices
 //   #/topic/matrices              a topic from every paper, then /4 for its 4 point questions
 //   #/topic/state-relay           the State Meets' individual, relay or team questions, then /B for seat B (or /4 for 4 points)
 //   #/topic/team                  the Team Rounds by meet, then /2 for Meet 2's by category, then /2/matrices/4
@@ -17,6 +18,8 @@ import { cleanReviews } from './lib/review.js';
 import { cleanNew, markSeen, makeProblem } from './generate/index.js';
 import { makerPanel, newScreen } from './new.js';
 import { lockScreen, reviewScreen } from './review.js';
+import { recipesScreen } from './recipes.js';
+import { cleanDrafts } from './lib/drafts.js';
 import { roundScreen, calculatorTag } from './round.js';
 import {
   el, fitMath, heading, lede, tagList, solution, answerInput, answerLabel, helpFor, questionBody, ownMessage,
@@ -82,6 +85,15 @@ const reviewStore = {
   save(reviews) {
     this.reviews = reviews;
     save('mm-review', reviews);
+  },
+};
+
+/** The teacher's changes to the recipes, not in the app yet. */
+const draftStore = {
+  drafts: cleanDrafts(load('mm-recipes')),
+  save(drafts) {
+    this.drafts = drafts;
+    save('mm-recipes', drafts);
   },
 };
 
@@ -160,7 +172,7 @@ function homeScreen() {
     groups('By meet', 'Work through one meet, round by round.', MEETS.map((m) => [meetName(m), newestFirst(m).map(paperCard)])),
     groups('By topic', 'Work on one topic, with questions from every year.',
       MEETS.map((m) => [meetName(m), m === 'State' ? STATE_KINDS.map(topicCard) : [...meetTopics(m).map(topicCard), teamCard(m)]])),
-    el('p', { class: 'mm-teacher' }, el('a', { href: '#/review' }, 'Question review (for teachers)')),
+    el('p', { class: 'mm-teacher' }, el('a', { href: '#/review' }, 'Question review'), ' and ', el('a', { href: '#/recipes' }, 'problem recipes'), ' (for teachers)'),
   ];
 }
 
@@ -312,7 +324,8 @@ function nextLink(base, name, level, questions, back = base) {
 /** The screen for an address, as { trail, nodes }; trail is the [address, name] links above it. */
 function screenFor([kind, id, ...rest]) {
   const trail = [['#/', 'All meets and topics']];
-  if (kind === 'review') return { trail: [...trail, ['', 'Question review']], nodes: unlocked ? [reviewScreen(reviewStore, fitMath)] : lockScreen(unlock) };
+  if (kind === 'review') return { trail: [...trail, ['', 'Question review']], nodes: unlocked ? [reviewScreen(reviewStore, fitMath)] : lockScreen('Question review', unlock) };
+  if (kind === 'recipes') return { trail: [...trail, ['', 'Problem recipes']], nodes: unlocked ? recipesScreen(id, draftStore, fitMath) : lockScreen('Problem recipes', unlock) };
   const problem = kind === 'new' && makeProblem(id, Number(rest[0]), rest[1] ?? '');
   if (problem) {
     newStore.add(problem);

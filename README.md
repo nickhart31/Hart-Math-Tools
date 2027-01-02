@@ -825,12 +825,16 @@ meet is a title that opens to show its cards, newest first. A paper's title has 
   relays were not colored. They are shown as Blue, Green, Pink and Yellow in the order of the paper.
 - **Make a new problem**, at the top of the first screen, makes problems like the real ones, for Meet 1 so far. The student
   picks a category and points, and gets a problem with an answer box, a solution and links to the real questions it is like.
-  Most are made on the spot by a problem maker with new numbers, and a few per category and points are pre-made, written by hand. The
+  Most are made on the spot from a recipe with new numbers, and a few per category and points are pre-made, written by hand. The
   code on each problem (such as b4821) is in its address, so the same link always opens the same problem. They don't count
   toward the solved marks or scores. The codes already seen are saved in `mm-new`.
+- **Problem recipes** (`site/math-meet/#/recipes`) is for the teacher, behind the same password. It lists each category's
+  types of question, the real questions of each type, the recipes and the pre-made problems. The teacher can change the
+  numbers, see examples with them, take one out, set how often it comes up, and leave notes. The changes are saved in that
+  browser only (`mm-recipes`). Copy my changes makes a list to send to whoever edits `js/recipes/`.
 - **Question review** (`site/math-meet/#/review`) is for the teacher. It lists the questions that differ from their
   PDF, with the reason, to confirm or deny. Two more groups there have the new problems: every pre-made one,
-  and one example from each maker. Two rows of buttons pick the group and the meet, and work together. A link at the bottom of the first screen opens it, with a
+  and one example from each recipe. Two rows of buttons pick the group and the meet, and work together. A link at the bottom of the first screen opens it, with a
   password. Only a slow hash of the password is saved (`js/lib/lock.js`). It keeps students out, but it is not real security,
   because the site's files are public. Choices are
   saved in that browser only (`mm-review`), and Copy my choices makes a list to send to whoever edits the questions.
@@ -841,10 +845,14 @@ math-meet/
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/meets/           one file per PDF: the questions, answers and solution steps
   js/lib/library.js   no DOM, unit tested: the papers, their rounds and the topics
-  js/generate/        no DOM, unit tested (tests/math-meet-new.test.js): new problems. meet1.js has the makers, written.js the
-                      ones written by hand, kit.js the random numbers and fractions, and index.js puts them together
-  js/recipes/         no DOM, unit tested: a file for each category with its types of question, every real question sorted into
-                      one, and a recipe for each maker with the real questions it is based on
+  js/recipes/         no DOM, unit tested (tests/math-meet-new.test.js): a file for each category with its types of question,
+                      every real question sorted into one, and the recipes: what each new problem is, its numbers, and the
+                      real questions it is based on. index.js explains each part, and numbers.js reads the number rules
+  js/generate/        no DOM, unit tested: new problems. meet1.js has a maker for each recipe (the words, the answer and the
+                      steps), written.js the pre-made problems, kit.js the random numbers and fractions, and index.js puts
+                      them together
+  js/lib/drafts.js    no DOM, unit tested: the teacher's changes to the recipes (`mm-recipes`)
+  js/recipes.js       the Problem recipes page
   js/new.js           Make a new problem, and a new problem's screen
   js/draw.js          no DOM: the pieces the diagrams are drawn with
   js/figures.js       no DOM, unit tested: the diagrams, drawn to scale as SVG (a question or a step
@@ -868,9 +876,12 @@ math-meet/
 - To find, edit or take out a pre-made problem: look for its category and code (such as `3w1`) in `js/generate/written.js`.
   Codes never change and are never used again. `off(...)` around one takes it out but keeps old links to it working.
 - When a paper is added, put each of its questions in a type in `js/recipes/`. A test lists any that are missing.
-- To add a problem maker: put it at the end of its list in `js/generate/meet1.js` (the order is part of each problem's code),
-  give it a recipe with the same code in `js/recipes/`, and add a check to `CHECKS` in `tests/math-meet-new.test.js` that works the answer out another way from the `given` numbers.
-  For another meet, start a `meet2.js` and add it to `MAKERS` in `index.js`.
+- To change a recipe's numbers, or take it out (`off: true`): edit `js/recipes/`, then run the tests. They make 60 problems from
+  each recipe and work every answer out another way.
+- To add a recipe: give it the next letter for its points in `js/recipes/`, write a maker with the same code in `js/generate/`,
+  and add a check to `CHECKS` in `tests/math-meet-new.test.js` that works the answer out another way from the `given` numbers.
+  For another meet, start a `meet2.js` and add it to `MAKERS` in `generate/index.js`.
+- `notes/math-meet/` has the notes on how the recipes were chosen, what makes a good one, and ideas for more.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
   in `library.js`. A paper's Team Round is its `team` round, which is also a topic;
   each Team question's `category` is the topic it is grouped under there. By topic, each meet has its

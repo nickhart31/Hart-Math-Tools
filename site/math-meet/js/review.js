@@ -3,17 +3,17 @@ import { answerText } from './lib/answers.js';
 import { meetName } from './lib/library.js';
 import { isPassword } from './lib/lock.js';
 import { KINDS, pickReviews, reviewGroups, reviewName, reviewOf, setReview, reviewText } from './lib/review.js';
-import { el, mathText, figure, heading, lede, solution, tagList } from './view.js';
+import { copyBox, el, mathText, figure, heading, lede, solution, tagList } from './view.js';
 
 const LABEL = { confirm: '✓ Confirmed', deny: '✗ Denied' };
 
 /** Asks for the password, then calls `onOpen`. */
-export function lockScreen(onOpen) {
+export function lockScreen(title, onOpen) {
   const input = el('input', { id: 'password', type: 'password', autocomplete: 'current-password' });
   const button = el('button', { type: 'submit' }, 'Open');
   const status = el('p', { class: 'mm-feedback', role: 'status' });
   return [
-    heading('Question review'),
+    heading(title),
     lede('This page is for teachers.'),
     el('form', { class: 'panel', onsubmit: async (event) => {
       event.preventDefault();
@@ -118,24 +118,10 @@ export function reviewScreen(store, fit) {
 
   const waiting = () => questions.filter((q) => !reviewOf(store.reviews, q).choice);
 
-  function sendBox(count) {
-    const text = el('textarea', { id: 'review-text', rows: String(Math.min(10, count + 2)), readonly: true });
-    text.value = reviewText(store.reviews, everything);
-    const status = el('p', { class: 'mm-feedback', role: 'status' });
-    return [
-      el('p', {}, 'Your choices are saved only in this browser. The box has all of them, from every group. Copy them and paste them in the chat with Claude to have them carried out.'),
-      el('label', { for: 'review-text' }, 'Your choices'), text,
-      el('button', { type: 'button', onclick: async () => {
-        try {
-          await navigator.clipboard.writeText(text.value);
-          status.textContent = '✓ Copied. Now paste it in the chat.';
-        } catch {
-          text.select();
-          status.textContent = 'The text is selected. Copy it, then paste it in the chat.';
-        }
-      } }, 'Copy my choices'), status,
-    ];
-  }
+  const sendBox = () => [
+    el('p', {}, 'Your choices are saved only in this browser. The box has all of them, from every group. Copy them and paste them in the chat with Claude to have them carried out.'),
+    ...copyBox('review-text', 'Your choices', reviewText(store.reviews, everything), 'Copy my choices'),
+  ];
 
   /** A row of buttons that changes `shown.group` or `shown.meet`. */
   const choices = (what, label, list) => el('div', { class: 'mm-actions mm-tabs', role: 'group', 'aria-label': label }, el('span', { class: 'mm-tabs-name' }, label),
@@ -161,7 +147,7 @@ export function reviewScreen(store, fit) {
       el('p', {}, ABOUT[shown.group][1]),
       el('p', { class: 'mm-count' }, left.length ? `${left.length} of ${questions.length} left to review` : questions.length ? '✓ Nothing left to review' : 'Nothing to review here'),
       ...(decided.length ? [el('section', { class: 'panel mm-decided' },
-        el('h2', { tabindex: '-1' }, `Decided (${decided.length})`), ...sendBox(decided.length),
+        el('h2', { tabindex: '-1' }, `Decided (${decided.length})`), ...sendBox(),
         el('details', {}, el('summary', {}, 'See or undo a choice'), el('ul', {}, ...decided.map(decidedRow))))] : []),
       el('ol', { class: 'mm-reviews' }, ...left.map(openCard)),
     );
