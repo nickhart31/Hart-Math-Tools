@@ -44,6 +44,7 @@ function loadSettings() {
   const flag = (name, start) => (typeof s[name] === 'boolean' ? s[name] : start);
   return {
     ...readChoices(s),
+    board: s.board === 'white' ? 'white' : 'black',
     mode: s.mode === 'end' ? 'end' : 'step',
     write: flag('write', !CALM), beta: flag('beta', false), coach: flag('coach', true), move: flag('move', !CALM), pad: flag('pad', TOUCH), notes: flag('notes', false),
     pace: PACES.includes(s.pace) ? s.pace : 0.5,
@@ -75,6 +76,13 @@ $('beta-toggle').disabled = !settings.write;
 toggle('beta', () => { beta.sync(); updateControls(); });
 toggle('coach', () => { delta.sync(); updateControls(); if (settings.coach && delta.quiet) say(greeting(eq), 'New problem'); });
 toggle('move', () => { delta.sync(); react('wave'); });
+// The color of the board: white writing on black, or the other way around.
+const showBoard = () => { document.querySelector('.sw-app').dataset.board = settings.board; };
+for (const input of document.querySelectorAll('input[name="sw-board"]')) {
+  input.checked = input.value === settings.board;
+  input.addEventListener('change', () => { settings.board = input.value; save(); showBoard(); });
+}
+showBoard();
 toggle('pad', () => { syncPad(); updateControls(); });
 
 // Beta's speed: a slider on the ledge, and on phones, where the ledge has no room, one in the settings.

@@ -513,6 +513,8 @@ their own kind of work. The format is at the top of `work-board.js`.
 showing-work-v2/
   index.html          the solving screen, laid out like v4 Equation Steps
   css/app.css         the boxes, what can be tapped, the number pad and the printed page, on top of v4's chalkboard.css and app.css
+  css/theme.css       the look of this page: a black board with white writing, or white with black (a setting), and the softer buttons.
+                      Factoring and Show Work: Calculus use app.css, so the look is kept out of it. Without this file the page looks like v4
   js/make.js          no DOM, unit tested: the kind of equation, and the one-step and two-step equations
   js/form.js          the settings for the kind of equation, above v4's settings for the rest
   js/steps.js         no DOM, unit tested: this version's moves, tapping a term, going on and back, the tally
