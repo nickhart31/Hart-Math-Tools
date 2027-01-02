@@ -10,12 +10,12 @@ import { createDelta } from '../../equation-steps-v4/js/board/delta.js';
 import { createTray, fullscreenButton, openWith } from '../../equation-steps-v4/js/board/tray.js';
 import { createZoom, zoomButton } from '../../equation-steps-v4/js/board/zoom.js';
 import { current, isolated, newWork } from '../../showing-work/js/work.js';
-import { canType, finishSplit, splitSoFar, stageOf } from './build.js';
+import { canType, finishSplit, splitSoFar, splitStep, stageOf } from './build.js';
 import { createCross } from './cross.js';
 import { settingsForm } from './form.js';
 import { makeEquation, readChoices } from './make.js';
 import {
-  ENDINGS, MOVES, WORK_OUT, askPlace, askSplit, askZero, choosing, couldSplit, cross, endWith, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
+  ENDINGS, MOVES, WORK_OUT, leftAlone, askPlace, askSplit, askZero, choosing, couldSplit, cross, endWith, fixStep, isSum, isWaiting, needsTap, openSimplify, pickTerm, review, saySimple, setMode, sheetsOf, simplifyChoices, split, startMove, stepBack, submitStep, swapMove, swapsOf, tally, tapSplits, tapWork, typeAnswer, typeInstead, typeWork,
 } from './steps.js';
 import { allBoxes } from './sums.js';
 import { finished, look, newRecord, noteHint, noteMove, notePick, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
@@ -324,7 +324,8 @@ function focusBox() {
   const tapped = work.phase === 'place' && work.tap && all.find((s) => !s.value && s.dataset.slot === (isSum(work.move) ? work.tap : `${work.tap[0]}0`));
   // The work in the margin comes first: what is wrong there, and then a box that is still empty.
   const wrong = work.offs?.find((q) => !q.slip); // what Delta is talking about
-  const to = (wrong && board.querySelector(`[data-work="${wrong.id}:${wrong.i}${wrong.key}"]`)) ?? workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? emptyWork() ?? (tapped || all.find((s) => !s.value)) ?? workBoxes().find((b) => b.dataset.work.endsWith('r') && !b.value.trim()) ?? all[0] ?? board.querySelector('[data-pick], [data-token]');
+  const mine = near && workBoxes(`${near}:`).findLast((b) => !b.value.trim()); // in the fraction that was just split
+  const to = (wrong && board.querySelector(`[data-work="${wrong.id}:${wrong.i}${wrong.key}"]`)) ?? workBoxes().find((b) => b.hasAttribute('aria-invalid')) ?? all.find((s) => s.hasAttribute('aria-invalid')) ?? (mine || emptyWork()) ?? (tapped || all.find((s) => !s.value)) ?? workBoxes().find((b) => b.dataset.work.endsWith('r') && !b.value.trim()) ?? all[0] ?? board.querySelector('[data-pick], [data-token]');
   to?.focus({ preventScroll: true });
   return Boolean(to);
 }
@@ -362,7 +363,7 @@ function tryAgain() {
   const stage = stageOf(work);
   if (sheetsOf(work).length && !stage?.splitting) return WORK_OUT;
   if (work.phase === 'place' && isSum(work.move) && work.tap && !work.zero) return askZero(work);
-  return stage?.splitting ? `What numbers multiply to make ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
+  return stage?.splitting ? `What times what makes ${stage.splitting.n}?` : TRY_AGAIN[canType(stage) ? 'result' : stage?.kind ?? work.phase];
 }
 // What to do instead of multiplying or dividing when that doesn't help, and the ways to work out a fraction.
 function drawChoices() {
@@ -385,6 +386,12 @@ function drawChoices() {
     return b;
   }));
 }
+/** What to do now. Fractions with different bottoms say what goes in their boxes while the student is on them. */
+function lead() {
+  const key = document.activeElement?.dataset?.work?.split(':')[1] ?? '';
+  return work.msg === WORK_OUT && /^\d+[nd]\d/.test(key) ? 'Write both fractions with the same bottom number.' : work.msg;
+}
+board.addEventListener('focusin', (e) => { if (e.target.dataset.work && work && !looking) updateControls(); });
 const stepNo = () => work.lines.filter((q) => q.op).length + 1;
 let finishTimer = 0; // until there is nothing left to finish
 function updateControls() {
@@ -395,7 +402,7 @@ function updateControls() {
   const done = phase === 'solved';
   const last = choosing(work);
   const ready = work.mode === 'end' && phase === 'pick' && Boolean(current(work).verdict || isolated(current(work), work.v));
-  const count = typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? tryAgain() : work.msg}`
+  const count = typing ? `Step ${work.lines.length}: ${work.tone === 'err' ? tryAgain() : lead()}`
     : phase === 'review' ? 'One step needs another look.' : done ? (current(work).verdict ? 'Solved.' : 'Solved and checked.')
       : ready ? 'Ready to check your work?' : last ? 'Final step: how many solutions does it have?' : `Step ${stepNo()}: what would you do next?`;
   $('count').textContent = keepSigns(count);
@@ -408,6 +415,14 @@ function updateControls() {
   const tapping = needsTap(work) || Boolean(stageOf(work) && !stageOf(work).vals && !canType(stageOf(work)));
   $('submit').hidden = !typing || tapping || (phase === 'place' && !work.hidden && !typed);
   $('submit').textContent = phase === 'result' && work.mode === 'step' && (!stageOf(work) || canType(stageOf(work))) ? 'Check this step' : 'Next';
+  // It fills in once there is nothing left to type.
+  $('submit').classList.toggle('sw-unready', [...slots()].some((s) => 'required' in s.dataset && !s.value.trim()));
+  $('tile-key').hidden = !['split', 'match'].map((k) => {
+    const on = phase === 'result' && Boolean(board.querySelector(`[data-${k}]`));
+    $(`key-${k}`).hidden = !on;
+    return on;
+  }).some(Boolean);
+  $('empty').hidden = phase !== 'pick' || work.lines.length > 1 || ready;
   $('review').hidden = !ready;
   $('fix').hidden = phase !== 'review';
   $('undo').hidden = phase === 'review';
@@ -455,7 +470,8 @@ function refresh(writes = true) {
     setTimeout(show, chalk.writingFor + FOLLOWS);
     return;
   }
-  const next = { pick: $('review').hidden ? $('moves').querySelector('.v4-opt:not([hidden])') : $('review'), review: $('fix'), solved: $('new') }[work.phase];
+  // The moves as a group: a ring around the first one would look like the answer.
+  const next = { pick: $('review').hidden ? $('moves') : $('review'), review: $('fix'), solved: $('new') }[work.phase];
   next?.focus({ preventScroll: true });
 }
 
@@ -525,7 +541,8 @@ function showScore() {
 }
 
 // ---- Doing the work ----
-function newStep() { tries = 0; hinted = false; }
+let near = ''; // the box of the fraction that was split or crossed out last
+function newStep() { tries = 0; hinted = false; near = ''; }
 
 function pickMove(id) {
   if (work.phase !== 'pick') return;
@@ -580,8 +597,18 @@ function finishIfSolved(why) {
   // Once the board has been drawn, so it waits for the chalk.
   setTimeout(() => { if (work.phase === 'solved' && !looking) { partyWhenWritten('party'); updateControls(); } });
   const other = /You could also write it as .*$/.exec(work.msg)?.[0] ?? '';
-  say(`${solvedWords(work, misses)} ${other}`.trim(), why);
+  const last = work.mode === 'step' ? extraWords(work.lines.findLast((q) => q.op)) : [];
+  say([...(last.length ? ['Solved and checked!', ...last] : [solvedWords(work, misses)]), other].filter(Boolean).join(' '), why);
   return true;
+}
+/** Why a step that was right didn't earn every point. */
+function extraWords(line) {
+  if (!line) return [];
+  const out = leftAlone(work, line).map(({ from, to }) => `${from} can be simpler, so I wrote it as ${to}. Simplify it yourself to earn that point.`);
+  const { rate, points } = scores().items.find((q) => q.step === work.lines.indexOf(line) + 1 && q.side === 'algebra') ?? {};
+  if (points && rate === 'detour') out.push('It was a longer way around, so it earned half a point.');
+  if (points && rate === 'early') out.push('Another move first would keep the numbers simpler, so it earned half a point.');
+  return out;
 }
 function submitWork() {
   if (!['place', 'result'].includes(work.phase)) return;
@@ -608,7 +635,7 @@ function submitWork() {
     const answer = answerRight(line, { tries, streak });
     if (!finishIfSolved(why)) {
       react('cheer');
-      say(answer, why, 'happy', { fade: 8000 });
+      say([answer, ...extraWords(line)].join(' '), why, 'happy', { fade: 8000 });
     }
   } else if (phase === 'result') hush();
   newStep();
@@ -781,6 +808,7 @@ board.addEventListener('input', (e) => {
   e.target.removeAttribute('aria-invalid');
   const stage = stageOf(work);
   if (slot.startsWith('b:') && stage) {
+    const longer = e.target.value.length > String(stage.vals[slot.slice(2)] ?? '').length;
     stage.vals[slot.slice(2)] = e.target.value;
     work.bad = work.bad.filter((id) => id !== slot);
     if (stage.splitting) {
@@ -790,6 +818,9 @@ board.addEventListener('input', (e) => {
       alignColumns();
       askSplit(work);
       updateControls();
+      const now = longer && splitStep(stage, Number(slot.slice(3)));
+      if (now === 'done') { submitWork(); return; }
+      if (now === 'next') slots().find((s) => s.dataset.slot === `b:f${Number(slot.slice(3)) + 1}`)?.focus({ preventScroll: true });
     }
   } else {
     typeAnswer(work, slot, e.target.value);
@@ -806,9 +837,12 @@ board.addEventListener('input', (e) => {
   }
 });
 const crossing = createCross({ board, onPair: crossOff, onHold: drawChoices, onTap: (id) => tapSplits(work, id) && splitUp(id) });
+/** The box a number in a fraction belongs to: L0 for L0t1, and for L0rt0 in a fraction under an answer. */
+const nearOf = (id) => id.replace(/r?[tb]\d+$/, '');
 /** Opens the boxes to split a number, or says why it can't be. */
 function splitUp(id) {
   forgetWipe();
+  near = nearOf(id);
   const why = split(work, id);
   if (why) say(why, 'You tapped a number to split it', 'think', { kind: 'meh' });
   else { hush(); refresh(false); }
@@ -818,6 +852,7 @@ function splitUp(id) {
 function crossOff(one, two) {
   if (work.phase !== 'result') return;
   forgetWipe();
+  near = nearOf(one);
   const why = cross(work, one, two);
   if (why) {
     // Trying two is how you find out, so it isn't counted as a wrong answer.
@@ -994,7 +1029,7 @@ function newProblem() {
   say(greeting(eq), 'New problem');
   updateControls();
 }
-$('new').addEventListener('click', () => { newProblem(); $('moves').firstElementChild.focus({ preventScroll: true }); });
+$('new').addEventListener('click', () => { newProblem(); $('moves').focus({ preventScroll: true }); });
 $('finish').addEventListener('click', () => {
   chalk.finishWriting();
   chalk.show(rows.length, false); // and down to the last line
@@ -1087,6 +1122,7 @@ function showLooking() {
   $('unwipe').hidden = on || !wiped;
   if (!on) return;
   const day = new Date(looking.problem.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  $('empty').hidden = $('tile-key').hidden = true;
   $('count').textContent = `Finished problem ${looking.no} of ${looking.of}, ${day}`;
   for (const id of ['hint', 'finish', 'undo', 'moves', 'choices', 'pad', 'submit', 'review', 'fix', 'feedback']) $(id).hidden = true;
   $('chalk').disabled = $('eraser').disabled = true;

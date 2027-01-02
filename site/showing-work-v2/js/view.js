@@ -11,7 +11,7 @@ import { answering, carriedOver, flipCell, helpOf, isPrime, isWorked, matches, l
 import { canceled } from './cancels.js';
 import { sideWork, v4Step } from './match.js';
 import { isFull, isPair, joined, openLines, plainSum, sumText } from './margin.js';
-import { ENDINGS, MOVES, amounts, choosing, isSum, live, needsTap, opposite, sheetsOf } from './steps.js';
+import { ENDINGS, MOVES, amounts, choosing, isSum, leftAlone, live, needsTap, opposite, sheetsOf } from './steps.js';
 import { canClear, doneText, pairText, sumBoxes, termAt } from './sums.js';
 import { summaryFor, verdictSummary } from './coach.js';
 
@@ -377,6 +377,8 @@ const overHtml = (sheet, part) => {
 };
 // A number as it was written, without its sign.
 const madeSize = ({ t, text }) => madeHtml({ t: size(t), text: text.replace(/^[-\u2212]/, '') });
+// What is left of a fraction that the student left as it was, so the next line doesn't change by surprise.
+const forThem = (v) => (sheet, { t }) => `<span class="sw-made ${ofKind(sheet.k, v)}">${termHtml(t)}</span> <small class="sw-forthem">simplified for you</small>`;
 const madeIn = (v) => (sheet, q) => `<span class="sw-made ${ofKind(sheet.k, v)}">${madeHtml(q)}</span>`;
 const BOXES = { a: 'First number', b: 'Second number', c: 'What they make', r: 'What is left once it is simplified' };
 const simplified = (line, id) => (line.build?.stages ?? []).filter((q) => q.extra && q.cells[0].id === id);
@@ -426,11 +428,12 @@ function marginHtml(w, line, active, { placing }, lcd) {
   const zeros = placing ? (w.zero && w.mode === 'step' ? [[termAt(w, w.tap), opposite(w)]] : []) : line.op && isSum(line.op.move) ? scratchWork(line).filter((q) => q.given).map((q) => q.terms) : [];
   if (!sheets.length && !zeros.length && !lcd) return '';
   const made = madeIn(w.v);
+  const alone = active ? [] : leftAlone(w, line).map(({ id }) => id);
   const zero = zeros.map((terms) => `<div class="sw-sheet"><p class="sw-mrow">${zeroHtml(terms, line.op?.move ?? w.move)}</p></div>`).join('');
   return `<p class="sw-mtitle">${active ? 'Show your work' : 'Your work'}</p>${lcd ? `<div class="sw-sheet"><p class="sw-mlcd">${lcd}</p></div>` : ''}${zero}${sheets.map((q) => {
     const rows = active ? sheetLines(w, q).map((html, i) => `<div class="sw-mline" data-line="${q.id}:${i}">${html}</div>`)
       : openLines(q, w).map(({ line: own, last, a, b, c, r }) => own.over ? overHtml(q, (key) => esc(own[key]))
-        : last ? lastHtml(w, line, q, { a, b }, ...(r ? [madeHtml(c), made(q, r)] : [made(q, c)])) : `<p class="sw-mrow">${inBits(sumText(q, a, b, madeHtml), plainSum(q, [a, b], madeSize))} <span class="sw-bit">= ${madeHtml(c)}</span></p>`);
+        : last ? lastHtml(w, line, q, { a, b }, ...(r ? [madeHtml(c), made(q, r)] : alone.includes(q.id) ? [madeHtml(c), forThem(w.v)(q, c)] : [made(q, c)])) : `<p class="sw-mrow">${inBits(sumText(q, a, b, madeHtml), plainSum(q, [a, b], madeSize))} <span class="sw-bit">= ${madeHtml(c)}</span></p>`);
     // A longer group is named, so it is plain which work goes with which. A pair names itself.
     const name = isPair(q) || sheets.length < 2 ? '' : `<p class="sw-mfor">${signsDropped(q.terms.map(({ t }) => t))}</p>`;
     return `<div class="sw-sheet ${ofKind(q.k, w.v)}" data-sheet="${q.id}">${name}${rows.join('')}</div>`;
