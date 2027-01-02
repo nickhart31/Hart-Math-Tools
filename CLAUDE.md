@@ -26,6 +26,8 @@ Dawnward and Cross My Math. Those two live in `apps/` and the deploy builds them
   - Showing Work uses `make.js`, `form.js` and `equations.js` from `site/equation-steps/js/`.
   - Showing Work v2 uses the rules in `site/showing-work/js/work.js`, and the board, steps and settings
     from `site/equation-steps-v4/`.
+  - Showing Work v3 uses the same files as v2, plays the videos in `site/showing-work-v2/demos/`, and shares v2's saved
+    student work (`sw2-` keys).
   - Factoring uses the v4 board too, and styles from `site/showing-work-v2/css/app.css`.
   - Show Work Calculus uses the v4 board, styles from `site/showing-work-v2/css/app.css`, and `functions.js` and
     `derivatives.js` from `site/calculus-steps/js/`.

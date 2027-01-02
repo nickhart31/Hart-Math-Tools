@@ -1,0 +1,155 @@
+/* The look of Showing Work v3, over ../../equation-steps-v4/css/ and app.css (which Factoring and Show Work: Calculus use
+   too, so nothing here belongs in there): a black board with white writing, or a white one with black, in a quiet room. */
+
+/* ---- Colors ---- */
+.sw-app {
+  --accent: #0f766e; --accent-soft: #e3f3f0; --border: #dfe3e8; --bg: #f5f6f8; --surface: #fff; --text: #1b1f24; --muted: #5a626d;
+  --room: #eceff3; --quiet: #eef1f4; --quiet-over: #e2e7ec; --lift: 0 1px 2px rgba(20, 30, 45, 0.06), 0 4px 14px rgba(20, 30, 45, 0.07);
+  background: var(--bg); color: var(--text);
+}
+/* --ink-rgb is the writing, for the faint fills and lines that are made from it. */
+.sw-app[data-board='black'] {
+  --ink-rgb: 255 255 255; --es-board: #121315; --es-ink: #fff; --es-note: #b9e6df; --es-op: #ff9fb0; --es-box: #98e3ab;
+  --v4-m: #ff9fb0; --v4-x: #93cdff; --v4-n: #ffca94; --v4-pos: #98e3ab; --v4-neg: #ff9fb0; --v4-branch: #d3bcff;
+  --ring: #5fd3c4; --match: #ffe08a; --match-rgb: 255 224 138; --bad: #ff8a95; --bad-rgb: 255 110 125; --edge: #121315;
+}
+.sw-app[data-board='white'] {
+  --ink-rgb: 18 20 24; --es-board: #fff; --es-ink: #121418; --es-note: #0f6a62; --es-op: #b81d4b; --es-box: #177a38;
+  --v4-m: #b81d4b; --v4-x: #1a5fb4; --v4-n: #a34a00; --v4-pos: #177a38; --v4-neg: #b81d4b; --v4-branch: #6a3fc0;
+  --ring: #12897e; --match: #8a5b00; --match-rgb: 255 196 60; --bad: #c62839; --bad-rgb: 226 60 80; --edge: #d5dae1;
+}
+.sw-app[data-board='black'] .es-muted { --es-ink: #a6abb3; --es-note: #93b8b2; --es-op: #cf8c98; --es-box: #84b893; --v4-m: #cf8c98; --v4-x: #86acca; --v4-n: #cda67f; --v4-pos: #84b893; --v4-neg: #cf8c98; --v4-branch: #b3a3d0; }
+.sw-app[data-board='white'] .es-muted { --es-ink: #666c76; --es-note: #4b716d; --es-op: #a04a63; --es-box: #43764f; --v4-m: #a04a63; --v4-x: #4a6f9c; --v4-n: #8a5a30; --v4-pos: #43764f; --v4-neg: #a04a63; --v4-branch: #7460a0; }
+@media (prefers-color-scheme: dark) {
+  .sw-app {
+    --accent: #5cc9bb; --accent-soft: #17332f; --border: #363b43; --bg: #1b1e22; --surface: #24282e; --text: #eceff3; --muted: #a7afba;
+    --room: #23272d; --quiet: #2a2f36; --quiet-over: #353b44; --lift: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+  .sw-app[data-board='black'] { --es-board: #0c0d0f; --edge: #3a4049; }
+  .sw-app[data-board='white'] { --es-board: #f6f7f8; }
+}
+
+@media screen {
+  /* ---- The room and the board ---- */
+  .sw-app .es-boardcol { --es-wall: var(--room); background: var(--room); padding-top: 14px; }
+  .sw-app .es-board-wrap {
+    border: 1px solid var(--edge); border-image: none; border-radius: 20px; background-color: var(--es-board); background-image: none;
+    box-shadow: 0 2px 4px rgba(20, 30, 45, 0.08), 0 12px 32px rgba(20, 30, 45, 0.14);
+  }
+  .sw-app :is(.es-board, .es-strip)::after { content: none; } /* clean writing, with no specks in it */
+  .sw-app .es-strip { border-bottom: 1px solid rgb(var(--ink-rgb) / 0.16); background: rgb(var(--ink-rgb) / 0.045); }
+  .sw-app .es-fade { background: linear-gradient(var(--es-board), transparent); opacity: 0.9; }
+  .sw-app .es-scroll { scrollbar-color: rgb(var(--ink-rgb) / 0.3) transparent; }
+  .sw-app :is(.es-menu, .es-colbtn) { color: var(--es-ink); background: rgb(var(--ink-rgb) / 0.08); border: none; border-radius: 12px; }
+  .sw-app :is(.es-menu, .es-colbtn):hover { background: rgb(var(--ink-rgb) / 0.16); }
+  .sw-app .v4-no { border: none; border-radius: 50%; color: var(--es-board); background: var(--es-note); }
+  /* A tray under the board, in place of the wooden ledge. */
+  .sw-app .es-ledge { background: linear-gradient(#f7f8fa, #d4d9e0); border-radius: 999px; margin-left: 22px; margin-right: 0; box-shadow: 0 2px 4px rgba(20, 30, 45, 0.16); }
+  .sw-app .es-stick { box-shadow: 0 0 0 1px rgba(20, 30, 45, 0.18); border-radius: 999px; }
+  .sw-app .es-eraser { background: linear-gradient(#7d8794 0 55%, #4b535e 55%); border-radius: 5px; }
+  .sw-app .es-ledge .es-pace { color: var(--text); background: var(--surface); border-color: var(--border); }
+  .sw-app .es-shelf { background: linear-gradient(#f7f8fa, #d4d9e0); }
+  .sw-app .es-shelf::after { background: #c3c9d2; }
+  .sw-app .es-notes-tab { background: var(--accent); border-radius: 14px 14px 0 0; box-shadow: none; }
+  .sw-app .es-zoom { border: 1px solid var(--edge); border-radius: 20px; }
+  .sw-app .es-zoom-close:hover { background: rgb(var(--ink-rgb) / 0.14); }
+  .sw-app .es-zoombtn { opacity: 0.75; }
+  .sw-app .es-zoombtn:hover { opacity: 1; background: rgb(var(--ink-rgb) / 0.12); }
+  @media (prefers-color-scheme: dark) { .sw-app :is(.es-ledge, .es-shelf) { background: linear-gradient(#4a515c, #333941); } }
+
+  /* ---- Steps ---- */
+  .sw-app .v4-head { border-top: 1px solid rgb(var(--ink-rgb) / 0.18); }
+  .sw-app .v4-stepno { text-decoration: none; margin-right: 0.35rem; padding: 0.05rem 0.6rem; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.1); }
+  .sw-app .v4-stepno:empty { display: none; }
+  .sw-app .v4-head:first-child { border-top: none; }
+  .sw-app :is(.v4-picked, .sw-pts) { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-weight: 600; padding: 0.08rem 0.6rem; font-size: 0.75rem; }
+  .sw-app .v4-oprow .es-expr { border-bottom: 2px solid rgb(var(--ink-rgb) / 0.55); }
+  .sw-app .es-boxdraw { border-radius: 14px; transform: none; border-width: 2.5px; }
+  .sw-app .es-verdict span { border-radius: 14px; transform: none; }
+
+  /* ---- Boxes to type in, and numbers to tap ---- */
+  .sw-app .sw-box:not(.sw-set) { background: rgb(var(--ink-rgb) / 0.09); border: 1.5px solid rgb(var(--ink-rgb) / 0.42); border-radius: 10px; transition: box-shadow 0.15s, background 0.15s; }
+  .sw-app .sw-box:is(.sw-of-x, .sw-of-n):not([aria-invalid], .sw-set) { border-color: var(--own); }
+  .sw-app .sw-box:not(.sw-set):focus { outline: 2.5px solid var(--ring); outline-offset: 0; border-color: transparent; background: rgb(var(--ink-rgb) / 0.05); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ring) 28%, transparent); }
+  .sw-app :is(.sw-box, .sw-spot)[aria-invalid] { border: 1.5px solid var(--bad); background: rgb(var(--bad-rgb) / 0.2); }
+  .sw-app .sw-box.sw-linked:not([aria-invalid]) { border: 2px solid var(--own); background: color-mix(in srgb, var(--own) 14%, transparent); }
+  .sw-app .sw-tile { background: rgb(var(--ink-rgb) / 0.11); box-shadow: none; border-radius: 9px; }
+  .sw-app button.sw-tile:not([aria-pressed='true']):hover { background: rgb(var(--ink-rgb) / 0.22); }
+  .sw-app .sw-tile[data-split] { background: rgb(var(--ink-rgb) / 0.07); outline: 1.5px dashed rgb(var(--ink-rgb) / 0.55); }
+  .sw-app .sw-tile[data-match]:not([aria-pressed='true']) { background: rgb(var(--match-rgb) / 0.24); box-shadow: 0 0 0 1.5px var(--match); }
+  .sw-app .sw-tile[aria-pressed='true'] { color: #15171a; background: #ffe08a; }
+  .sw-app :is(.sw-tile.sw-like, .sw-tile.sw-like[aria-pressed='true'], button.sw-tile.sw-like:not([aria-pressed='true']):hover) { color: inherit; background: none; }
+  .sw-app .sw-bad .es-expr { background: rgb(var(--bad-rgb) / 0.2); box-shadow: 0 0 0 0.25em rgb(var(--bad-rgb) / 0.2); border-radius: 8px; }
+
+  /* ---- The work in the margin: a card of its own ---- */
+  .sw-app .sw-margin > div { border-left: 2px solid rgb(var(--ink-rgb) / 0.18); }
+  .sw-app .sw-sheet + .sw-sheet { border-top: 1px solid rgb(var(--ink-rgb) / 0.16); }
+  /* Wide enough for a product of fractions on one line. */
+  @media (min-width: 901px) { .sw-app .sw-room.es-board.es-no-notes { grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1.1fr) minmax(12.5rem, 41%); } }
+
+  /* ---- Under the board ---- */
+  .sw-app .es-dock { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .sw-app .es-count { font-size: 1.08rem; }
+  .sw-app :is(.v4-small, .v4-tools) button.secondary { color: var(--text); background: var(--quiet); border: 1.5px solid transparent; border-radius: 999px; font-weight: 600; }
+  .sw-app :is(.v4-small, .v4-tools) button.secondary:not(:disabled):hover { background: var(--quiet-over); }
+  .sw-app :is(.v4-small, .v4-tools) button.secondary:disabled { opacity: 0.45; }
+  .sw-app .v4-small button.es-hintbtn { color: var(--accent); background: var(--accent-soft); }
+  .sw-app .v4-small button.v4-glow { color: #3d2a00; background: #ffe08a; }
+  .sw-app .v4-small button:not(.secondary) { border-radius: 999px; font-weight: 700; }
+  .sw-app .v4-opt { min-height: 2.9rem; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font-weight: 600; transition: border-color 0.15s, transform 0.15s; }
+  .sw-app .v4-opt:hover { border-color: var(--accent); background: var(--surface); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .sw-app .v4-opt:hover { transform: translateY(-1px); } }
+  .sw-app .v4-key, .sw-app #moves [data-move='+'] .v4-key { color: var(--accent); background: var(--accent-soft); width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 50%; }
+  .sw-app .v4-next { border-radius: 14px; font-weight: 700; box-shadow: var(--lift); transition: background 0.2s, color 0.2s; }
+  .sw-app .v4-seg { border: none; background: var(--quiet); padding: 3px; }
+  .sw-app .v4-seg label:has(input:checked) { color: var(--text); background: var(--surface); box-shadow: 0 1px 3px rgba(20, 30, 45, 0.18); }
+  .sw-app .sw-pad button { border: none; border-radius: 12px; background: var(--surface); box-shadow: var(--lift); }
+  .sw-app .sw-pad button:active { background: var(--accent-soft); }
+  .sw-app .es-bubble { border: none; border-radius: 18px; color: #1b1f24; background: #fff; box-shadow: 0 2px 4px rgba(20, 30, 45, 0.08), 0 6px 20px rgba(20, 30, 45, 0.14); }
+  .sw-app .es-bubble::before { border: none; background: #fff; border-radius: 3px; }
+  @media (min-width: 641px) {
+    .sw-app #moves { grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: 0.5rem; row-gap: 0.5rem; margin: 0; }
+    .sw-app #moves .v4-opt { grid-column: span 12; margin: 0; }
+    .sw-app #moves :is([data-move='+'], [data-move='-'], [data-move='*'], [data-move='/']) { grid-column: span 6; padding-inline: 0.55rem; gap: 0.45rem; font-size: 0.92rem; }
+    .sw-app #moves [data-move='-'] { grid-column: span 7; }
+    .sw-app #moves [data-move='/'] { grid-column: span 5; }
+    .sw-app #moves .sw-verdict { grid-column: span 8; }
+  }
+  /* ---- Scores: the same orange and blue, softer ---- */
+  .sw-app .sw-pts-alg { --pts: #fdebdc; --on: #803600; }
+  .sw-app .sw-pts-num { --pts: #e1edfb; --on: #17487f; }
+  .sw-app .sw-pts-all { --pts: #e3f3f0; --on: #0c5a53; }
+  .sw-app :is(.sw-pts, .sw-total > div) { color: var(--on); background: var(--pts); }
+  .sw-app .sw-total > div { border-radius: 16px; }
+  .sw-app .sw-to-report a { color: #fff; background: #0f766e; border-radius: 999px; }
+  .sw-app .sw-sofar .sw-to-report a { color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    .sw-app .sw-pts-alg { --pts: #4a2c14; --on: #ffd2ae; }
+    .sw-app .sw-pts-num { --pts: #1c3654; --on: #c3ddfb; }
+    .sw-app .sw-pts-all { --pts: #17413b; --on: #bdeae2; }
+    .sw-app .v4-next:not(.sw-unready), .sw-app .es-notes-tab, .sw-app .v4-small button:not(.secondary, .v4-glow) { color: #06211e; }
+  }
+
+  /* ---- Panels ---- */
+  .sw-app .es-drawer { border-radius: 20px 0 0 20px; }
+  .sw-app :is(.es-transcript-head, .sw-player) { background: #0f766e; }
+  .sw-app :is(.sw-player, .sw-who) { border-radius: 20px; }
+  .sw-app .es-chip { border: 1.5px solid var(--border); background: var(--surface); }
+  .sw-app .es-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .sw-app .v4-card { border: none; border-radius: 16px; background: var(--surface); box-shadow: var(--lift); }
+  .sw-app .v4-chip { border-radius: 10px; border: 1px solid var(--edge); }
+  .sw-app .sw-demos-open { border-radius: 14px; border: none; color: var(--accent); background: var(--accent-soft); }
+  .sw-boards { margin-bottom: 1rem; }
+
+  @media (max-width: 900px) { .sw-app .es-ledge { margin: 0; } .sw-app .es-margin { padding-top: 12px; } }
+  @media (max-width: 640px) {
+    .sw-app .es-boardcol { background: none; padding: 6px 8px 0; }
+    .sw-app .es-board-wrap { border-width: 1px; border-radius: 16px; }
+    .sw-app .es-drawer { border-radius: 20px 20px 0 0; }
+    .sw-app .es-count { font-size: 0.98rem; }
+    .sw-app .v4-opt { min-height: 2.75rem; }
+    .sw-app .v4-key, .sw-app #moves [data-move='+'] .v4-key { width: 1.5rem; height: 1.5rem; }
+    .sw-app .es-dock { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .sw-app .sw-sofar .sw-to-report a { color: var(--accent); background: none; }
+  }
+}

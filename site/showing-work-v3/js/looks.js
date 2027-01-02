@@ -6,7 +6,7 @@ const LOOKS = [
   { id: 'green', label: 'Green chalkboard', board: 'black', edge: '#8a5a33', fill: '#2c463a', chalk: '#fff' },
   { id: 'dusk', label: 'Twilight', board: 'black', edge: '#ffc3d3', fill: '#241f4d', chalk: '#ffcb98' },
 ];
-const KEY = 'sw2-look';
+const KEY = 'sw3-look';
 const app = document.querySelector('.sw-app');
 
 const box = document.createElement('fieldset');

@@ -1,4 +1,4 @@
-/* The four color schemes of Showing Work v2, over theme.css. looks.js puts the one that was picked on .sw-app as data-look,
+/* The four color schemes of Showing Work v3, over theme.css. looks.js puts the one that was picked on .sw-app as data-look,
    and whether its board is dark or light as data-board. The color of each move is in moves.css. */
 .sw-app[data-look='gray'] { --main: #3d3d3d; --main-dark: #d6d6d6; --main-soft: #e4e4e4; --page: #f6f6f6; --line: #d4d4d4; --soft: #e9e9e9; --wall: linear-gradient(180deg, #ededed, #d3d3d3 55%, #b4b4b4); --shelf: linear-gradient(#a5a5a5, #757575); --night: #1b1b1b; --night-wall: linear-gradient(180deg, #3a3a3a, #262626); }
 .sw-app[data-look='white'] { --main: #5146c9; --main-dark: #b5afff; --main-soft: #e6e4ff; --page: #f7f9ff; --line: #d9def6; --soft: #e8ecfd; --wall: linear-gradient(180deg, #d4e8ff, #dcdcff 55%, #f3dcfa); --shelf: linear-gradient(#b9c1f2, #949edc); --night: #1d2030; --night-wall: linear-gradient(180deg, #33415a, #33504d); }
