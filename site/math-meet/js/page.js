@@ -3,19 +3,19 @@
 //   #/meet/2021-10                a paper's rounds, then /matrices or /team for a whole round
 //   #/review                      for the teacher, with a password: the questions that differ from their PDF
 //   #/topic/matrices              a topic from every paper, then /4 for its 4 point questions
+//   #/topic/state-relay           the State Meets' individual, relay or team questions, then /B for seat B (or /4 for 4 points)
 //   #/topic/team                  the Team Rounds by meet, then /2 for Meet 2's by category, then /2/matrices/4
-import { checkAnswer } from './lib/answers.js';
 import {
-  MEETS, POINTS, meetPapers, meetTopics, paperById, paperName, topicById, roundsOf, roundQuestions, paperQuestions, topicQuestions,
+  MEETS, STATE_KINDS, meetName, meetPapers, meetTopics, kindRounds, stateQuestions, paperById, paperName, topicById, roundsOf, roundQuestions, paperQuestions, questionName, topicQuestions,
   teamQuestions, teamCategories, pickQuestion,
 } from './lib/library.js';
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
-import { cleanRounds, roundKey, roundState, scoredRound, meetScore } from './lib/rounds.js';
+import { cleanRounds, checkQuestion, roundKey, roundState, scoredRound, meetScore } from './lib/rounds.js';
 import { cleanReviews } from './lib/review.js';
 import { lockScreen, reviewScreen } from './review.js';
-import { roundScreen } from './round.js';
+import { roundScreen, calculatorTag } from './round.js';
 import {
-  el, mathText, fitMath, figure, heading, lede, tagList, solution, answerInput, helpFor,
+  el, fitMath, heading, lede, tagList, solution, answerInput, answerLabel, helpFor, questionBody, ownMessage,
 } from './view.js';
 
 const screen = document.getElementById('screen');
@@ -119,17 +119,19 @@ const groups = (title, about, list) => el('section', { class: 'mm-section' },
   el('h2', {}, title), el('p', { class: 'mm-section-about' }, about),
   ...list.map(([name, cards, inner]) => group(`${title}, ${name}`, el('h3', {}, name), cards, inner)));
 
-const topicCard = (topic) => solvedCard(`#/topic/${topic.id}`, topic.name, topic.about, topicQuestions(topic.id));
+const topicCard = (topic) => solvedCard(`#/topic/${topic.id}`, topic.name, topic.about, cardQuestions(topic));
+/** The questions of a topic's card: a topic of Meets 1 to 5, or a kind of State question. */
+const cardQuestions = (topic) => (topic.kind ? stateQuestions(topic.kind) : topicQuestions(topic.id));
 const teamName = (meet) => `Meet ${meet} Team Round`;
 const teamCard = (meet) => solvedCard(`#/topic/team/${meet}`, teamName(meet), topicById('team').about, teamQuestions(meet));
 
 /** A meet's card on the first screen: its scores so far. */
 function paperCard(p) {
   const meet = meetScore(p, rounds);
-  const team = meet.team && meet.team.score !== null;
+  const extra = [['Relay', meet.relay], ['Team', meet.team]].filter(([, part]) => part?.complete);
   let mark = meet.complete ? `✓ Individual: ${meet.score} of ${meet.outOf}`
     : `${meet.submitted} of ${meet.rounds.length} individual rounds submitted`;
-  if (team) mark += `, Team: ${meet.team.score} of ${meet.team.outOf}`;
+  for (const [name, part] of extra) mark += `, ${name}: ${part.score} of ${part.outOf}`;
   return card(`#/meet/${p.id}`, paperName(p),
     `${roundsOf(p).length} rounds, ${paperQuestions(p).length} questions`, mark, meet.complete);
 }
@@ -144,10 +146,10 @@ function homeScreen() {
       const papers = meetPapers(m).filter((p) => !p.topicOnly);
       const older = papers.filter((p) => p.older);
       const name = `${paperYear(older[0])} to ${paperYear(older.at(-1))}`;
-      return [`Meet ${m}`, papers.filter((p) => !p.older).map(paperCard), older.length ? [name, older.map(paperCard)] : null];
+      return [meetName(m), papers.filter((p) => !p.older).map(paperCard), older.length ? [name, older.map(paperCard)] : null];
     })),
     groups('By topic', 'Work on one topic, with questions from every year.',
-      MEETS.map((m) => [`Meet ${m}`, [...meetTopics(m).map(topicCard), teamCard(m)]])),
+      MEETS.map((m) => [meetName(m), m === 'State' ? STATE_KINDS.map(topicCard) : [...meetTopics(m).map(topicCard), teamCard(m)]])),
     el('p', { class: 'mm-teacher' }, el('a', { href: '#/review' }, 'Question review (for teachers)')),
   ];
 }
@@ -162,41 +164,51 @@ function roundCard(paper, round) {
   return card(`#/meet/${paper.id}/${round.id}`, round.name, round.about, mark, round.score !== null);
 }
 
-const scoreBox = (name, done, score, outOf, about) => el('div', {},
-  el('p', { class: 'mm-score-label' }, name),
-  el('p', { class: 'mm-score-number' }, done ? `${score} of ${outOf}` : 'Not finished yet'),
-  el('p', {}, about));
+/** A meet's score of one kind, or how far along it is. */
+const scoreBox = (kind, { complete, score, outOf, rounds: all, submitted, soFar }) => el('div', {},
+  el('p', { class: 'mm-score-label' }, `${kind} score`),
+  el('p', { class: 'mm-score-number' }, complete ? `${score} of ${outOf}` : 'Not finished yet'),
+  el('p', {}, all.length === 1 ? 'From the Team Round' : complete ? `From all ${all.length} ${kind.toLowerCase()} rounds`
+    : `${submitted} of ${all.length} rounds submitted${submitted ? `, ${score} of ${soFar} points so far` : ''}`));
+
+const KINDS = [['Individual', 'individual'], ['Relay', 'relay'], ['Team', 'team']];
 
 function paperScreen(paper) {
   const meet = meetScore(paper, rounds);
-  const all = meet.rounds.length;
+  const cards = (list) => list.map((r) => roundCard(paper, scoredRound(paper, r, rounds)));
   return [
     heading(paperName(paper)),
     lede('Pick a round.'),
     el('section', { class: 'panel mm-score mm-scores', 'aria-label': 'Meet scores' },
-      scoreBox('Individual score', meet.complete, meet.score, meet.outOf, meet.complete ? `From all ${all} individual rounds`
-        : `${meet.submitted} of ${all} rounds submitted${meet.submitted ? `, ${meet.score} of ${meet.soFar} points so far` : ''}`),
-      ...(meet.team ? [scoreBox('Team score', meet.team.score !== null, meet.team.score, meet.team.outOf, 'From the Team Round')] : [])),
-    grid(...roundsOf(paper).map((r) => roundCard(paper, scoredRound(paper, r, rounds)))),
+      ...KINDS.map(([name, kind]) => [name, kind === 'individual' ? meet : meet[kind]]).filter(([, part]) => part).map(([name, part]) => scoreBox(name, part))),
+    ...(meet.relay ? KINDS.map(([name, kind]) => section(`${name} rounds`, '', ...cards(kindRounds(paper, kind))))
+      : [grid(...cards(roundsOf(paper)))]),
   ];
 }
 
 const LEVEL = { 3: 'A warm-up', 4: 'A step harder', 5: 'The toughest' };
+const TEAM_LEVEL = { ...LEVEL, 4: 'A warm-up', 6: 'A step harder', 8: 'The toughest' };
+const isSeat = (level) => typeof level === 'string';
+const levelName = (level) => (isSeat(level) ? `Seat ${level}` : `${level} points`);
+const levelAbout = (level, state) => (isSeat(level) ? (level === 'A' ? 'Starts the relay' : 'Uses the number from the seat before')
+  : (state ? TEAM_LEVEL : LEVEL)[level]);
 
-/** A card for each point value that has questions. */
-const pointCards = (base, questions) => POINTS.map((p) => [p, questions.filter((q) => q.points === p)])
-  .filter(([, some]) => some.length)
-  .map(([p, some]) => solvedCard(`${base}/${p}`, `${p} points`, LEVEL[p], some));
+/** The point values or seats that some questions have, in order. */
+const levels = (questions) => [...new Set(questions.map((q) => q.level))].sort();
+
+/** A card for each point value or seat that has questions. */
+const pointCards = (base, questions) => levels(questions).map((level) => solvedCard(`${base}/${level}`, levelName(level),
+  levelAbout(level, questions.some((q) => q.level > 5)), questions.filter((q) => q.level === level)));
 
 function pointsScreen(name, base, questions) {
   return [
     heading(name),
-    lede('How many points do you want to go for?'),
+    lede(questions[0].kind === 'relay' ? 'Which seat do you want to practice?' : 'How many points do you want to go for?'),
     grid(...pointCards(base, questions)),
   ];
 }
 
-const teamsScreen = (name) => [heading(name), lede('Pick a meet.'), grid(...MEETS.map(teamCard))];
+const teamsScreen = (name) => [heading(name), lede('Pick a meet.'), grid(...MEETS.filter((m) => m !== 'State').map(teamCard))];
 
 function teamTopicScreen(meet, base) {
   return [
@@ -229,18 +241,18 @@ function questionScreen({ question, others, name, next }) {
     class: 'mm-answer',
     onsubmit: (event) => {
       event.preventDefault();
-      const result = checkAnswer(question.answer, input.value);
+      const result = checkQuestion(question, input.value);
       feedback.className = `mm-feedback ${result}`;
       if (result === 'right') {
         solved(question, helped);
-        feedback.textContent = `✓ Correct! That's worth ${question.points} points.`;
+        feedback.textContent = question.kind === 'relay' ? '✓ Correct! That is the number to pass.' : `✓ Correct! That's worth ${question.points} points.`;
       } else {
-        feedback.textContent = result === 'unreadable' ? `I can't read that. ${help}` : MESSAGE[result];
+        feedback.textContent = { unreadable: `I can't read that. ${help}`, own: ownMessage(question) }[result] ?? MESSAGE[result];
         input.focus();
       }
     },
   },
-  el('label', { for: 'answer' }, 'Your answer'),
+  el('label', { for: 'answer' }, answerLabel(question)),
   el('div', { class: 'mm-answer-row' }, input, el('button', { type: 'submit' }, 'Check')),
   el('p', { id: 'answer-help', class: 'mm-help' }, help));
 
@@ -254,11 +266,13 @@ function questionScreen({ question, others, name, next }) {
   }
   links.append(el('a', { href: next.href }, next.text));
 
+  const state = question.paper.meet === 'State';
   const from = question.team ? `Team Round, ${question.paper.date}, question ${question.key}` : question.paper.date;
+  const about = state ? [topicById(question.category)?.name, questionName(question)].filter(Boolean) : [name, from];
   return [
-    heading(`${question.points} point question`),
-    tagList(name, from, question.calculators ? 'Calculator allowed' : 'No calculator'),
-    el('div', { class: 'panel' }, mathText(question.text, { class: 'mm-question' }), ...figure(question.figure), form, feedback,
+    heading(question.kind === 'relay' ? `Seat ${question.key} question` : `${question.points} point question`),
+    tagList(...about, ...calculatorTag(question)),
+    el('div', { class: 'panel' }, ...questionBody(question), form, feedback,
       solution(question, () => { helped = true; })),
     links,
   ];
@@ -275,10 +289,10 @@ function focusTop() {
   screen.querySelector('h1').focus({ preventScroll: true });
 }
 
-/** The link after a question: more points, or back to the topic. */
-function nextLink(base, name, points, questions, back = base) {
-  const next = POINTS.find((p) => p > points && questions.some((q) => q.points === p));
-  return next ? { href: `${base}/${next}`, text: `Go to the ${next} point question →` } : { href: back, text: `Back to ${name}` };
+/** The link after a question: more points or the next seat, or back to the topic. */
+function nextLink(base, name, level, questions, back = base) {
+  const next = levels(questions).find((p) => p > level);
+  return next ? { href: `${base}/${next}`, text: isSeat(next) ? `Go to the seat ${next} question →` : `Go to the ${next} point question →` } : { href: back, text: `Back to ${name}` };
 }
 
 /** The screen for an address, as { trail, nodes }; trail is the [address, name] links above it. */
@@ -301,7 +315,7 @@ function screenFor([kind, id, ...rest]) {
   }
 
   if (id === 'team') {
-    const meet = MEETS.find((m) => String(m) === rest[0]);
+    const meet = MEETS.find((m) => m !== 'State' && String(m) === rest[0]);
     if (!meet) return { trail: [...trail, [base, topic.name]], nodes: teamsScreen(topic.name) };
     const home = `${base}/${meet}`;
     trail.push([home, teamName(meet)]);
@@ -314,12 +328,12 @@ function screenFor([kind, id, ...rest]) {
     return { trail, nodes: questionScreen({ question: pickQuestion(some, progress), others: some, name: group.topic.name, next: after }) };
   }
   trail.push([base, topic.name]);
-  const questions = topicQuestions(id);
-  const points = Number(rest[0]);
-  const others = questions.filter((q) => q.points === points);
+  const questions = cardQuestions(topic);
+  const level = levels(questions).find((l) => String(l) === rest[0]);
+  const others = questions.filter((q) => q.level === level);
   if (!others.length) return { trail, nodes: pointsScreen(topic.name, base, questions) };
-  trail.push(['', `${points} points`]);
-  const next = nextLink(base, topic.name, points, questions);
+  trail.push(['', levelName(level)]);
+  const next = nextLink(base, topic.name, level, questions);
   return { trail, nodes: questionScreen({ question: pickQuestion(others, progress), others, name: topic.name, next }) };
 }
 

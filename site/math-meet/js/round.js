@@ -1,11 +1,12 @@
-// A meet's round: all its questions on one screen, three of them, or nine in the Team Round. Each answer is submitted on its own,
+// A meet's round: all its questions on one screen, such as three, or nine in the Team Round. Each answer is submitted on its own,
 // then the round is submitted, and only then does it show the score, the right answers and the solutions.
 import { checkAnswer, answerText } from './lib/answers.js';
+import { topicById } from './lib/library.js';
 import {
   roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, meetScore,
 } from './lib/rounds.js';
 import {
-  el, mathText, figure, heading, lede, tagList, solution, answerInput, helpFor,
+  el, heading, lede, tagList, solution, answerInput, answerLabel, helpFor, questionBody, ownMessage,
 } from './view.js';
 
 const today = () => {
@@ -18,11 +19,13 @@ const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -
 const button = (text, onclick, secondary = true) =>
   el('button', { type: 'button', class: secondary ? 'secondary' : '', onclick }, text);
 
-const title = (q) => (q.team ? `Question ${q.key}, ${q.points} points` : `${q.points} points`);
+const title = (q) => ({ team: `Question ${q.key}, ${q.points} points`, relay: `Seat ${q.key}`, individual: `${q.points} points` }[q.kind]);
 
 const questionPanel = (q, ...rest) => el('section', { class: 'panel mm-round-question', 'aria-labelledby': `q-${q.key}` },
-  el('h2', { id: `q-${q.key}` }, title(q)),
-  mathText(q.text, { class: 'mm-question' }), ...figure(q.figure), ...rest);
+  el('h2', { id: `q-${q.key}` }, title(q)), ...questionBody(q), ...rest);
+
+/** Whether a calculator is allowed, when the paper says so. */
+export const calculatorTag = ({ calculators }) => (calculators === undefined ? [] : [calculators ? 'Calculator allowed' : 'No calculator']);
 
 /** One question while the round is open: a box and Submit, or the submitted answer and Change. */
 function openQuestion(q, key, store, onChange) {
@@ -58,7 +61,7 @@ function openQuestion(q, key, store, onChange) {
         onChange();
       },
     },
-    el('label', { for: id }, 'Your answer'),
+    el('label', { for: id }, answerLabel(q)),
     el('div', { class: 'mm-answer-row' }, input, el('button', { type: 'submit', class: 'secondary' }, 'Submit')),
     el('p', { id: `${id}-help`, class: 'mm-help' }, helpFor(q.answer)), feedback));
     if (focus) input.focus();
@@ -91,8 +94,9 @@ function openRound({ paper, round, questions, store, redraw }) {
         return;
       }
       const one = missing.length === 1;
-      const names = list(missing.map((q) => (q.team ? q.key : `${q.points} point`)));
-      const which = missing[0].team ? `Question${one ? '' : 's'} ${names}` : `The ${names} question${one ? '' : 's'}`;
+      const { kind } = missing[0];
+      const names = list(missing.map((q) => (kind === 'individual' ? `${q.points} point` : q.key)));
+      const which = kind === 'individual' ? `The ${names} question${one ? '' : 's'}` : `${kind === 'team' ? 'Question' : 'Seat'}${one ? '' : 's'} ${names}`;
       count.textContent = `${which} ${one ? 'has' : 'have'} no submitted answer. ${one ? 'It' : 'They'} will score 0.`;
       const back = button('Keep working', () => { drawActions(); actions.firstChild.focus(); });
       actions.replaceChildren(back, button('Submit round anyway', finish, false));
@@ -105,9 +109,10 @@ function openRound({ paper, round, questions, store, redraw }) {
 
   return [
     heading(round.name),
-    lede('Submit an answer to each question, then submit the round to see your score. '
-      + 'Give exact answers, or round decimals to 4 places.'),
-    tagList(paper.date, questions[0].calculators ? 'Calculator allowed' : 'No calculator'),
+    lede(questions[0].kind === 'relay' ? 'Solve your seat\'s question, then use its rule to find the number you pass back. The next seat uses that number. '
+      + 'Submit an answer for each seat, then submit the round to see your score.'
+      : 'Submit an answer to each question, then submit the round to see your score. Give exact answers, or round decimals to 4 places.'),
+    tagList(paper.date, ...calculatorTag(questions[0])),
     ...questions.map((q) => openQuestion(q, key, store, drawActions)),
     el('section', { class: 'panel mm-round-end', 'aria-label': 'Submit the round' }, count, actions),
   ];
@@ -123,11 +128,13 @@ const VERDICT = {
 
 function markedQuestion(q, mark) {
   const right = mark.result === 'right';
+  const points = q.kind === 'relay' ? '' : `: ${mark.earned} of ${q.points} points`;
+  const verdict = mark.result === 'own' ? `✗ ${ownMessage(q)}` : VERDICT[mark.result] || '✗ Not correct';
   return questionPanel(q,
-    el('p', { class: `mm-feedback ${right ? 'right' : 'wrong'}` },
-      `${VERDICT[mark.result] || '✗ Not correct'}: ${mark.earned} of ${q.points} points`),
+    el('p', { class: `mm-feedback ${right ? 'right' : 'wrong'}` }, `${verdict}${points}`),
     el('p', { class: 'mm-answers' }, 'Your answer: ', el('strong', {}, mark.typed || 'none'),
       ...(right ? [] : [el('br'), 'Correct answer: ', el('strong', {}, answerText(q.answer))])),
+    ...(q.category && q.paper.meet === 'State' ? [el('p', { class: 'mm-answers' }, 'Topic: ', topicById(q.category).name)] : []),
     solution(q, () => {}));
 }
 
@@ -135,16 +142,19 @@ function markedRound({ paper, paperTitle, round, questions, store, redraw }) {
   const key = roundKey(paper, round.id);
   const { score, outOf, marks } = gradeRound(questions, roundState(store.rounds, key).done.answers);
   const meet = meetScore(paper, store.rounds);
-  const next = meet.rounds.find((r) => r.score === null);
+  const { kind } = questions[0];
+  const mine = kind === 'individual' ? meet : meet[kind];
+  const next = [...mine.rounds, ...meet.rounds, ...(paper.meet === 'State' ? [...meet.relay.rounds, ...meet.team.rounds] : [])].find((r) => r.score === null);
   const meetLink = `#/meet/${paper.id}`;
-  let about = `${meet.submitted} of ${meet.rounds.length} individual rounds submitted. Submit them all to get your individual score.`;
-  if (questions[0].team) about = `This is your team score for ${paperTitle}. It is separate from your individual score.`;
-  else if (meet.complete) about = `All ${meet.rounds.length} individual rounds are in. Your individual score for ${paperTitle} is ${meet.score} of ${meet.outOf}.`;
+  const many = mine.rounds.length;
+  let about = `${mine.submitted} of ${many} ${kind} rounds submitted. Submit them all to get your ${kind} score.`;
+  if (many === 1 && kind === 'team') about = `This is your team score for ${paperTitle}. It is separate from your individual score.`;
+  else if (mine.complete) about = `All ${many} ${kind} rounds are in. Your ${kind} score for ${paperTitle} is ${mine.score} of ${mine.outOf}.`;
 
   return [
     heading(round.name),
     el('section', { class: 'panel mm-score', 'aria-label': 'Your score' },
-      el('p', { class: 'mm-score-label' }, questions[0].team ? 'Team score' : 'Round score'),
+      el('p', { class: 'mm-score-label' }, many === 1 && kind === 'team' ? 'Team score' : 'Round score'),
       el('p', { class: 'mm-score-number' }, `${score} of ${outOf}`),
       el('p', {}, about),
       el('div', { class: 'mm-actions' },

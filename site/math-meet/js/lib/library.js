@@ -1,6 +1,7 @@
 // The question library: the papers, their rounds and the topics. No DOM.
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
 import OLDER from '../meets/older.js';
+import STATE from '../meets/state.js';
 import december2021 from '../meets/2021-12-meet-3.js';
 import december2022 from '../meets/2022-12-meet-3.js';
 import december2023 from '../meets/2023-12-meet-3.js';
@@ -28,7 +29,8 @@ import october2025 from '../meets/2025-10-meet-1.js';
 
 /**
  * One paper for each meet, by meet number, then oldest first. The `older` ones (before 2021) come after the
- * others. They have no Team Round, and some have only a few of the five rounds.
+ * others. They have no Team Round, and some have only a few of the five rounds. The State Meets come last,
+ * with rounds of their own: see STATE_ROUNDS.
  */
 export const PAPERS = [
   october2021, october2022, october2023, october2024, october2025,
@@ -37,11 +39,13 @@ export const PAPERS = [
   december2021, december2022, december2023, december2024, december2025,
   february2022, february2023, february2024, february2025, february2026,
   march2022, march2023, march2024, march2025,
+  ...STATE,
 ];
 
-/** Meets are numbered by when they come in the school year; each has its own five topics. */
+/** Meets are numbered by when they come in the school year, and the State Meet is last. Meets 1 to 5 each have their own five topics. */
 export const MEETS = [...new Set(PAPERS.map((p) => p.meet))];
 export const meetPapers = (meet) => PAPERS.filter((p) => p.meet === meet);
+export const meetName = (meet) => (meet === 'State' ? 'State Meet' : `Meet ${meet}`);
 
 /** The topics: each meet's five in the order of its rounds, then the Team Round, which mixes them. A round uses its topic's id. */
 export const TOPICS = [
@@ -74,33 +78,59 @@ export const TOPICS = [
 ];
 
 export const POINTS = [3, 4, 5];
+export const SEATS = ['A', 'B', 'C', 'D', 'E'];
+
+/** The State Meet's rounds. In a relay, each seat uses the number that the seat before it passes back. */
+const RELAY = 'Five seats, and each passes a number to the next';
+export const STATE_ROUNDS = [
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: `individual-${n}`, name: `Individual ${n}`, about: 'One question each for 3, 4 and 5 points' })),
+  ...['1 Blue', '1 Green', '2 Pink', '2 Yellow'].map((name) => ({ id: `relay-${name.slice(2).toLowerCase()}`, name: `Relay ${name}`, about: RELAY })),
+  ...[1, 2].map((n) => ({ id: `team-${n}`, name: `Team Round ${n}`, about: 'Eight questions for a team to solve together' })),
+];
+
+/** How State questions are grouped with the topics: by the kind of round, and then by points or seat. */
+export const STATE_KINDS = [
+  { id: 'state-individual', kind: 'individual', name: 'Individual questions', about: 'For 3, 4 or 5 points' },
+  { id: 'state-relay', kind: 'relay', name: 'Relay questions', about: 'By seat, from A to E' },
+  { id: 'state-team', kind: 'team', name: 'Team questions', about: 'For 4, 6 or 8 points' },
+];
+
+/** What kind of round an id names: 'individual', 'relay' or 'team'. */
+export const roundKind = (id) => /^(relay|team)(?=-|$)/.exec(id)?.[1] ?? 'individual';
 
 export const paperById = (id) => PAPERS.find((p) => p.id === id);
-export const paperName = (paper) => `Meet ${paper.meet}, ${paper.date}`;
-export const topicById = (id) => TOPICS.find((t) => t.id === id);
+export const paperName = (paper) => (paper.meet === 'State' ? `State Meet ${paper.date.split(' ')[1]}` : `Meet ${paper.meet}, ${paper.date}`);
+export const topicById = (id) => [...TOPICS, ...STATE_KINDS].find((t) => t.id === id);
 
-/** A paper's rounds; the Team Round is last. */
-export const roundsOf = (paper) => TOPICS.filter((r) => paper.rounds[r.id]);
+/** A paper's rounds; a Team Round is last. */
+export const roundsOf = (paper) => [...TOPICS, ...STATE_ROUNDS].filter((r) => paper.rounds[r.id]);
 
 /** The topics that a meet's papers have, without the Team Round. */
 export const meetTopics = (meet) => TOPICS.filter((t) => t.id !== 'team' && meetPapers(meet).some((p) => p.rounds[t.id]));
 
-/** The rounds that make the meet score: all but the Team Round. */
-export const individualRounds = (paper) => roundsOf(paper).filter((r) => r.id !== 'team');
+/** The rounds of one kind. Each kind has its own score. */
+export const kindRounds = (paper, kind) => roundsOf(paper).filter((r) => roundKind(r.id) === kind);
+export const individualRounds = (paper) => kindRounds(paper, 'individual');
 
 /**
  * The questions of one round, with their place filled in. `key` names a question in its round: its
- * points (3, 4, 5), or its number (1 to 9) in the Team Round. The id is saved with students' progress.
+ * points (3, 4, 5), its number in a Team Round, or its seat (A to E) in a relay. The id is saved with students'
+ * progress. `level` is what it is picked by: its points or seat. In a relay, `received` is the answer of the
+ * seat before, and each seat is worth 1 point, because the papers give none.
  */
 export function roundQuestions(paper, roundId) {
   const round = paper.rounds[roundId];
+  const kind = roundKind(roundId);
   return round.problems.map((problem, i) => {
-    const key = roundId === 'team' ? i + 1 : problem.points;
+    const key = { team: i + 1, relay: SEATS[i], individual: problem.points }[kind];
     return {
       ...problem,
       key,
+      kind,
+      level: kind === 'relay' ? key : problem.points,
+      ...(kind === 'relay' && { points: 1, received: round.problems[i - 1]?.answer }),
       id: `${paper.id}/${roundId}/${key}`,
-      team: roundId === 'team',
+      team: kind === 'team',
       paper,
       calculators: round.calculators,
     };
@@ -109,11 +139,15 @@ export function roundQuestions(paper, roundId) {
 
 /** A question's name on its own, such as "October 2021, Team Round, question 5". */
 export const questionName = (question) => {
-  const round = topicById(question.id.split('/')[1]).name;
-  return `${question.paper.date}, ${round}, ${question.team ? `question ${question.key}` : `${question.points} points`}`;
+  const round = roundsOf(question.paper).find((r) => r.id === question.id.split('/')[1]).name;
+  const which = { team: `question ${question.key}`, relay: `seat ${question.key}`, individual: `${question.points} points` }[question.kind];
+  return `${question.paper.date}, ${round}, ${which}`;
 };
 
 export const paperQuestions = (paper) => roundsOf(paper).flatMap((r) => roundQuestions(paper, r.id));
+
+/** The State questions of one kind, from every State Meet. */
+export const stateQuestions = (kind) => meetPapers('State').flatMap((p) => kindRounds(p, kind).flatMap((r) => roundQuestions(p, r.id)));
 
 /** A topic's questions from every paper; with `points`, only the ones worth that much. */
 export const topicQuestions = (topicId, points) =>
