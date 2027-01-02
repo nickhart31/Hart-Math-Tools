@@ -160,4 +160,72 @@ export default {
     draw: (at, to) => [...to('WB', 'WY', 'YZ'), line(at('Y'), at('A'), 'mm-dashed'), line(at('Z'), at('A'), 'mm-dashed'), square(at('W'), at('V'), at('Y')), square(at('Y'), at('W'), at('Z')),
       on(at, 'W', 'V', '10', -2, -8), on(at, 'V', 'B', '10', 6, -8), on(at, 'W', 'Y', '48', -14, 4, 0.25), on(at, 'Y', 'Z', '18', 2, 20), measure('canyon', at([-20, 28]), 0, 0)],
   }),
+  'o-2004-3': () => sketch({
+    scale: 30,
+    alt: 'Triangle ABC with B on top. Rectangle ABDE is on the outside of side AB, and rectangle CBFG is on the outside of side CB. Angle BAC is 70°.',
+    points: { A: [0, 0, -4, 24], B: [2, 5.49, 0, -11], C: [4, 0, 4, 24], D: [0.4, 6.07, -6, -10], E: [-1.6, 0.58, -13, 6], F: [3.6, 6.07, 6, -10], G: [5.6, 0.58, 14, 6] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'BD', 'DE', 'EA', 'BF', 'FG', 'GC'), measure('70°', at('A'), 27, -9)],
+  }),
+  'o-2004-5': () => sketch({
+    scale: 17,
+    alt: 'Triangle ABC with BC along the bottom. F is on AB, E is on AC and D is on BC. FE and DE are drawn, so BDEF is a rhombus.',
+    points: { A: [7, 7.14, 0, -11], B: [0, 0, -10, 18], C: [15, 0, 10, 18], D: [6, 0, 0, 24], E: [10.2, 4.285, 10, -8], F: [4.2, 4.285, -10, -7] },
+    draw: (at, to) => to('AB', 'BC', 'CA', 'FE', 'DE'),
+  }),
+  'o-2006-3': () => sketch({
+    scale: 22, pad: 26,
+    alt: 'Three right triangles with right angles at B, E and H. AB is 2, BC is 1.5 and AC is 2.5. DF is 5. GH is 5.',
+    points: {
+      A: [0, 2, 0, -11], B: [0, 0, -14, 8], C: [1.5, 0, 14, 8], D: [3.6, 4, 0, -11], E: [3.6, 0, -4, 24], F: [6.6, 0, 6, 24],
+      G: [8.6, 5, 0, -11], H: [8.6, 0, -4, 24], I: [12.35, 0, 6, 24],
+    },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'DE', 'EF', 'FD', 'GH', 'HI', 'IG'), square(at('B'), at('A'), at('C'), 8), square(at('E'), at('D'), at('F')), square(at('H'), at('G'), at('I')),
+      on(at, 'A', 'B', '2', -10, 5), on(at, 'B', 'C', '1.5', 1, 24), on(at, 'A', 'C', '2.5', 20, -3), on(at, 'D', 'F', '5', 10, -4), on(at, 'G', 'H', '5', -11, 5)],
+  }),
+  'o-2006-4': () => sketch({
+    scale: 8.5,
+    alt: 'Rectangle ABCD with A at the top left and B at the bottom left. BC is 30 and DC is 16. Diagonal BD is 34. E is on AD and F is on AB, and EF is 28 and parallel to BD.',
+    points: { A: [0, 16, -10, -6], B: [0, 0, -10, 18], C: [30, 0, 10, 18], D: [30, 16, 10, -6], E: [24.7, 16, 0, -11], F: [0, 2.82, -13, 4] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA', 'BD', 'EF'), on(at, 'E', 'F', '28', -8, -8), on(at, 'B', 'D', '34', 12, 14), on(at, 'B', 'C', '30', 0, 20), on(at, 'C', 'D', '16', 15, 5)],
+  }),
+  'o-2006-square': () => sketch({
+    scale: 52, pad: 24,
+    alt: 'A graph of a shaded square with corners (1, 0), (2, −1), (3, 0) and (2, 1).',
+    points: { L: [-0.5, 0], R: [3.8, 0], T: [0, 1.5], U: [0, -1.5] },
+    draw: (at, to) => [`<polygon class="mm-fill" points="${[[1, 0], [2, -1], [3, 0], [2, 1]].map((p) => at(p).join(',')).join(' ')}"/>`,
+      line(at('L'), at('R'), 'mm-thin'), line(at('T'), at('U'), 'mm-thin'), label('x', at('R'), 10, 5), label('y', at('T'), 0, -8),
+      measure('(1, 0)', at([1, 0]), -22, -10), measure('(3, 0)', at([3, 0]), 24, -10), measure('(2, 1)', at([2, 1]), 0, -9), measure('(2, −1)', at([2, -1]), 0, 20)],
+  }),
+  'o-2007-3': () => {
+    const big = [[0, 0], [7.2, 27], [38.1, 35.3], [42.2, -12.6]];
+    const small = big.map(([x, y]) => [60 + x / 4, 8 + y / 4]);
+    return sketch({
+      scale: 4,
+      alt: 'Two similar four-sided shapes. The big one has sides 32, 48, 44 and 28. The small one has sides A, 12, C and B in the same places.',
+      points: Object.fromEntries([...big, ...small].map((p, i) => [`p${i}`, p])),
+      draw: (at) => [big, small].flatMap((shape, k) => shape.map((p, i) => line(at(p), at(shape[(i + 1) % 4])))
+        .concat([['28', 'B', -13, 2], ['32', 'A', -3, -8], ['48', '12', 14, 5], ['44', 'C', -2, 18]]
+          .map(([one, two, dx, dy], i) => measure([one, two][k], between(at(shape[i]), at(shape[(i + 1) % 4]), 0.5), dx, dy)))),
+    });
+  },
+  'o-2007-4': () => sketch({
+    scale: 7,
+    alt: 'Triangle ABC with AC along the bottom. D is on AB, and DC cuts angle C in half. AB is 25, BC is 36 and AC is 39.',
+    points: { A: [0, 0, -12, 8], B: [10.9, 22.5, 0, -11], C: [39, 0, 12, 8], D: [5.67, 11.7, -14, 0] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'CD'), on(at, 'B', 'C', '36', 9, -7), on(at, 'A', 'C', '39', 0, 20)],
+  }),
+  'o-2008-5': () => sketch({
+    scale: 2.9, pad: 62,
+    alt: 'A triangle with a segment that joins the midpoints of two sides. The segment is x + 2, and the side across from it is 5/3 x + 11. The right side is cut into equal parts 3y − 9 and 2y + 6.',
+    points: { T: [0, 0], L: [-33, -32], R: [26, -67], M: [13, -33.5], N: [-3.5, -49.5] },
+    draw: (at, to) => [...to('TL', 'LR', 'RT', 'MN'), ticks(at('T'), at('M')), ticks(at('M'), at('R')), ticks(at('L'), at('N'), 2), ticks(at('N'), at('R'), 2),
+      on(at, 'T', 'L', '5/3 x + 11', -54, -6), on(at, 'M', 'N', 'x + 2', -28, -5), on(at, 'T', 'M', '3y − 9', 42, 0), on(at, 'M', 'R', '2y + 6', 42, 0)],
+  }),
+  'o-2009-5': () => sketch({
+    scale: 27,
+    alt: 'Pentagon ABCDE with AC and AD drawn from A. Angle 1 is between AB and AC, angle 2 is between AC and AD, and angle 3 is between AD and AE. There are right angles at C, D and E.',
+    points: { A: [0, 0, -4, 24], B: [10, 0, 10, 18], C: [6.4, 4.8, 10, -7], D: [1.79, 6.14, 4, -11], E: [-1.8, 4.79, -11, -5] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DE', 'EA', 'AC', 'AD'), square(at('C'), at('A'), at('B')), square(at('D'), at('A'), at('C')), square(at('E'), at('A'), at('D')),
+      measure('1', at('A'), 46, -10), measure('2', at('A'), 26, -36), measure('3', at('A'), -3, -46), on(at, 'A', 'B', '10', 0, 20), on(at, 'B', 'C', '6', 11, 0), on(at, 'A', 'C', '8', 4, -8, 0.62)],
+  }),
 };

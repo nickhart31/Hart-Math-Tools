@@ -1756,6 +1756,184 @@ test('the 2000 to 2002 answers match the problems', () => {
   ]);
 });
 
+test('the 2003 to 2005 answers match the problems', () => {
+  const op = (a, b) => (a + b) ** 2 - (b + a * a);
+  const cos = (12 ** 2 + 15 ** 2 - 19 ** 2) / (2 * 12 * 15);
+  const [u, v] = solve([[5, -2], [15, -4]], [-6, -6]);
+  checkPaper('2003-10', [
+    op(op(1, 2), 3),
+    roots((x) => 3 * (4 + x) - x * x - 2).filter((x) => x > 0),
+    16 / (1.2 * 0.9 - 1),
+
+    Math.max(...ints(0, 60).filter((x) => Math.abs(3 * x - 7) < 25)),
+    (x) => atMost(2 * x + 1, Math.abs(3 * x - 2)),
+    (x) => x !== 1 && x !== 2 && below(1 / (x * x - 3 * x + 2), 2 / (x - 1) - 1 / (x - 2)),
+
+    sum(combine([[7, 2], [-3, 1], [5, 8]], 3, [[9, 3], [4, -2], [4, -3]], 2).flat()),
+    shoelace([[3, 7], [2, 1], [5, -5]]),
+    solve([[1, 1], [1, -1]], [1 / u, 1 / v]),
+
+    lcm(48, 84),
+    ints(401, 499).filter((n) => n % 7 === 6 && n % 5 === 4),
+    sum(ints(1, 200).filter((n) => factors(n) === 12).slice(0, 2)),
+
+    `${Math.floor((140 * 64) / 160 / 12)} feet ${((140 * 64) / 160) % 12} inches`,
+    Math.round(142 * (73 / 64) ** 3),
+    Math.sqrt(35 ** 2 + 28 ** 2 - 2 * 35 * 28 * cos),
+  ]);
+  const product = (n, k) => ints(1, k).reduce((p, i) => p * (1 + n / i), 1);
+  const reach = (list) => new Set(list.reduce((all, w) => all.flatMap((n) => [n - w, n, n + w]), [0]));
+  assert.ok(ints(1, 40).every((n) => reach([1, 3, 9, 27]).has(n)));
+  checkPaper('2004-10', [
+    5 ** 2 - 2 ** 5,
+    (4 * (2 ** 2 - 3 ** 2) - 1) ** 2 - 1,
+    product(17, 19) / product(19, 17),
+
+    (y) => atMost(Math.abs(6 - (y - 3)), 9),
+    (m) => below(2 * m, m * m),
+    (x) => atMost(Math.abs(x - 2), 3 * x),
+
+    solve([[1, -1], [1, 1]], [6, -2]),
+    solve([[-1, 2], [3, 4]], [-6, 8]),
+    det(times([[-7, 4], [-9, -4]], [[3, 3], [0, 3]])),
+
+    ints(10, 99).find((n) => Math.abs((Math.floor(n / 10) + (n % 10)) - Math.cbrt(n) ** 2) < 1e-9),
+    ints(1, 99).filter((n) => n.toString(4).length === 3 && n.toString(3).length === 3).length,
+    [1, 3, 9, 27],
+
+    360 - 180 - (180 - 2 * 70),
+    (4 / 6) ** 2,
+    zero((s) => (15 - s) / 15 - s / 10, 0, 10),
+  ]);
+  const star = (a, b) => b * b - a * b;
+  const wedge = (m, p) => 2 * m * p + m * m;
+  const A = [[1, 0, 1], [0, 1, 1], [-1, -1, -1]];
+  assert.deepEqual(times([[2, 3, 1], [0, 1, 2]], A), [[1, 2, 4], [-2, -1, -1]]);
+  for (const b of [-3, 0, 8]) assert.equal(((16 + b) / 2 - b / 2) / 2, 4);
+  checkPaper('2005-10', [
+    Math.round(1295 * 0.8 + 1295 * 0.05) / 100,
+    wedge(star(2, 4), star(4, 2)),
+    zero((a) => ((a + 6) / 2 - 3) / 2 - 4, 0, 50),
+
+    roots((x) => Math.abs(2 * x - 1) - Math.abs(3 * x + 2), 5),
+    (x) => below(x ** 3 - 2 * x, x * x),
+    (x) => below(x * Math.abs(x - 1), x),
+
+    roots((x) => x * det([[x, 1], [1, 1]]) - 6).reverse(),
+    sum(solve([[2, 1, 0], [0, 1, 1], [1, 0, 2]], [8, 1, 6])),
+    det(A),
+
+    sum(ints(80, 100).filter((n) => factors(n) === 2)),
+    Math.min(...factorList(572).filter((x) => x % 4 === 0).flatMap((x) => factorList(572).filter((y) => gcd(x, y) === 4 && lcm(x, y) === 572).map((y) => x + y))),
+    ints(1, 4).flatMap((x) => ints(1, 3).filter((y) => 5 * x + y === 16 * y + 5).map((y) => x + y)),
+
+    [1 + 3 * (3 - 1), 2 + 3 * (5 - 2)],
+    (6 * 6) / 8,
+    2 * Math.cbrt(9),
+  ]);
+});
+
+test('the 2006 to 2009 answers match the problems', () => {
+  const circle = (x, y) => x + y + 1;
+  const ssn = orders([2, 4, 5, 7, 9]).map((rest) => Number(`3816${rest.join('')}`)).filter((n) => ints(1, 9).every((k) => Number(String(n).slice(0, k)) % k === 0));
+  assert.equal(ssn.length, 1);
+  for (const [x, y] of [[1, 0], [2, -1], [3, 0], [2, 1]]) assert.equal(Math.abs(x - 2) + Math.abs(y), 1);
+  assert.deepEqual(times([[1, 0, 2], [3, 1, 1], [4, 1, 2]], [[2, 4], [1, 0], [3, 1]]), [[8, 6], [10, 13], [15, 18]]);
+  checkPaper('2006-10', [
+    circle(circle(circle(1, 2), 3), circle(circle(4, 5), 6)),
+    ({ b }) => b,
+    ints(-200, 200).filter((x) => 1 - 2 * (1 - 2 * x) < 0 && 1 - 2 * (1 - 2 * x) >= -100).length,
+
+    roots((k) => Math.abs(7 + 5 * k) - 17, 5).filter((k) => k > 0),
+    (() => { const all = roots((x) => Math.abs(2 - Math.abs(2 - Math.abs(2 - x)))); return sum(all) / all.length; })(),
+    [2, 1],
+
+    det([[det([[1, 2], [3, 4]]), det([[5, 6], [7, 8]])], [det([[9, 10], [11, 12]]), det([[13, 14], [15, 16]])]]),
+    zero((jim) => jim - 6 - (16 / 17) * (jim - 2), 0, 100),
+    0 + 2 + 4,
+
+    2 * factors(48),
+    ssn[0],
+    Math.max(...ints(2, 2000).filter((p) => (2 ** 20 - 1) % p === 0 && factors(p) === 2)),
+
+    6 * (1 + 5 / 2.5 + 5 / 2),
+    34 + 28 + (1 - 28 / 34) * 46,
+    18 * Math.SQRT2 * (4 / 3) ** 3,
+  ]);
+  const power = (a, b) => 3 * a - 2 ** b;
+  const swap = (c, d) => 3 * c * c - 4 * d;
+  assert.ok(Math.abs(swap(1, -7 / 3) - swap(-7 / 3, 1)) < 1e-9);
+  checkPaper('2007-10', [
+    power(power(6, 4), 2),
+    1 - 7 / 3,
+    37.8 / (0.8 * 0.75 * 1.4),
+
+    firstInt((x) => (x + 2) / 3 - 0.4 * (3 * x - 1) < (4 * (2 * x + 1)) / 15, -60),
+    (x) => atMost(Math.abs(3 * x - 5), 5 * x + 8),
+    (x) => below(0, x * x - x - 12) && below(6 * x * x - 47 * x + 80, 0),
+
+    2 * det([[7, 9], [5, 7]]) - det([[2, 3, 4], [4, 3, 2], [-1, 2, -3]]),
+    combine([[3, 5], [7, 2]], 1, times([[2, 5, 3], [5, -1, 6]], [[3, -2], [2, 3], [3, -2]]), 1),
+    solve([[5, 3, -2], [3, 2, 3], [4, -1, -7]], [-1, 7, 2]),
+
+    sum(ints(40, 65).filter((n) => factors(n) === 2)),
+    Number((parseInt('624', 8) * parseInt('56', 8)).toString(8)),
+    ints(501, 999).filter((n) => n % 6 === 5 && n % 7 === 6).filter((_, i, all) => i === 0 || i === all.length - 1),
+
+    (32 + 28 + 44) * (12 / 48),
+    (25 * 39) / (39 + 36),
+    64 * Math.cbrt(14580 / 1280) ** 2,
+  ]);
+  const square = (a, b) => a * a - a * b + b * b;
+  const [m, n] = solve([[1, 3], [6, 9]], [5, 21]);
+  assert.deepEqual([8 * m + 2 * n, 3 * m + n].map(Math.round), [18, 7]);
+  const primeList = (k) => { const p = ints(2, k).find((d) => k % d === 0); return p ? [p, ...primeList(k / p)] : []; };
+  checkPaper('2008-09', [
+    square(4, square(3, 2)),
+    ints(10000, 99999).find((k) => 10 * k + 1 === 3 * (100000 + k)),
+    11 * m + 20 * n,
+
+    (x) => below(0, x * x - 6 * x - 7),
+    (x) => below(2, Math.abs(3 * x - 1)) && below(Math.abs(3 * x - 1), 8),
+    (x) => below(5, Math.abs(x) + Math.abs(x - 2)),
+
+    84 / 2,
+    [3, -2].flatMap((x) => [6, -2].map((y) => [x, y])).filter(([x, y]) => x * x - x === 6 && y * y - 4 * y === 12),
+    det([[2, -4, 7, 3], [0, 5, 1, -2], [-2, 1, 0, -3], [0, -6, 4, 2]]),
+
+    Math.max(2 ** 100, 3 ** 75),
+    ints(100, 999).filter((k) => /^[2357]{3}$/.test(k) && new Set(String(k)).size === 3 && primeList(k).length === 4 && sum(primeList(k)) === 30),
+    new Set(primeList(parseInt('231', 4) * parseInt('120', 4))).size,
+
+    (19 * 36) / 4,
+    0.6 * 27,
+    [zero((x) => (5 / 3) * x + 11 - 2 * (x + 2), 0, 50), zero((y) => 3 * y - 9 - 2 * y - 6, 0, 50)],
+  ]);
+  const step = (a, b) => a * b - 2 * b;
+  assert.equal(step(2 * 3, 6), step(6, 2 * 3));
+  checkPaper('2009-10', [
+    1386 / 3003,
+    ({ n: k }) => k / 2 - k,
+    ints(-60, 60).filter((x) => [16, 25, 36, 49, 64, 81].includes(x * x - 2 * (x + 5))).map((x) => 2 * x + 5).reverse(),
+
+    ints(-60, 60).filter((x) => 3 * x < x + 6 && x + 6 < 3 * x + 5),
+    roots((x) => Math.abs(x * x - 2) - x),
+    (x) => below(Math.abs(x * x - 5 * x + 6), Math.abs(x * x + x - 6)),
+
+    times([[-1, 0, -1], [1, 2, 3]], [[3, 7, 1], [4, 5, -1], [3, 1, 0]]),
+    sum(solve([[3, -2, 5], [-1, 1, -3], [-1, 2, -1]], [14, 10, -2])),
+    ints(0, 400).filter((x) => Math.abs(det([[Math.sqrt(x), 2, 0], [3, -1, Math.sqrt(x)], [1, -1, 1]]) - 14) < 1e-9),
+
+    lcm(1176, 378),
+    factors(2 * 5 ** 2 * 7 ** 4) * 5,
+    ints(2, 63).filter((p) => factors(p) === 2 && factors(128 - p) === 2).map((p) => [p, 128 - p]),
+
+    4 + 25,
+    (4 / 3) * Math.PI * Math.sqrt(9 / 4) ** 3,
+    perimeter([[0, 0], [10, 0], ...[1, 2, 3].map((k) => [10 * 0.8 ** k * Math.cos(k * Math.atan(6 / 8)), 10 * 0.8 ** k * Math.sin(k * Math.atan(6 / 8))])]),
+  ]);
+});
+
 test('each question to review says what the PDF has, what the app has, and why', () => {
   const flagged = flaggedQuestions();
   assert.equal(flagged.length, PAPERS.flatMap(paperQuestions).filter((q) => q.review).length, 'every kind is known');
