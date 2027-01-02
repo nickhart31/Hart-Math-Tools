@@ -87,6 +87,18 @@ const height = (a, b) => {
   });
 };
 
+/** The point with p · u = m and p · v = n. */
+const solve2 = (u, m, v, n) => {
+  const d = u[0] * v[1] - u[1] * v[0];
+  return [(m * v[1] - n * u[1]) / d, (n * u[0] - m * v[0]) / d];
+};
+/** A label just outside a circle around `center`, next to the point p. */
+const beside = (p, center, out = 13) => {
+  const [x, y] = [p[0] - center[0], p[1] - center[1]];
+  const r = Math.hypot(x, y);
+  return [...p, (out * x) / r, 6 - (out * y) / r];
+};
+
 export default {
   's-2024-areas': () => sketch({
     scale: 7.5, pad: 24,
@@ -564,4 +576,117 @@ export default {
     points: { A: [0, 0, -12, 10], B: [7, 0, 12, 10], C: [2.4, 4.2, 0, -11], D: [1.2, 2.1, -12, 2], E: [4.7, 2.1, 12, 0] },
     draw: (at, to) => to('AB', 'BC', 'CA', 'DE'),
   }),
+  's-2006-triangle': () => sketch({
+    scale: 17,
+    alt: 'Triangle ABC with AB on the bottom. BC goes on past C to P, and PA is joined. AB is 8, BC is 7 and CA is 6.',
+    points: { A: [0, 0, -12, 10], B: [8, 0, 12, 10], C: [3.1875, 5.083, 10, -6], P: [-3, 11.618, 0, -10] },
+    draw: (at, to) => [...to('AB', 'BP', 'CA', 'PA'), on(at, 'A', 'B', '8', 0, 19), on(at, 'B', 'C', '7', 11, -2), on(at, 'A', 'C', '6', -10, 0)],
+  }),
+  's-2006-circle': () => sketch({
+    scale: 88, pad: 28,
+    alt: 'A circle with center O. Diameter AB goes up and down with B on top. Chords AC and AD go up to the right, and the angle from AB to AC is equal to the angle from AC to AD.',
+    points: { A: [0, -1, 0, 21], B: [0, 1, 0, -9], C: polar(1, 32.09, 13), D: polar(1, -25.82, 13), O: [0, 0, -12, 5], L: [-1, 0] },
+    draw: (at, to) => [round(at, 88, [0, 0], 1), ...to('AB', 'AC', 'AD')],
+  }),
+  's-2006-quad': () => {
+    const h = 4 * Math.SQRT2;
+    return sketch({
+      scale: 11.5, pad: 26,
+      alt: 'Two quadrilaterals with sides 8, 8, 9 and 9. On the left, the sides of 8 are above a dashed diagonal and the sides of 9 are below it. On the right, both pairs are above the diagonal, and the shaded part between them is thin.',
+      points: { P: [0, 0], Q: [2 * h, 0], R: [h, h], S: [h, -7], A: [2 * h + 5, -3], B: [4 * h + 5, -3], C: [3 * h + 5, h - 3], D: [3 * h + 5, 4] },
+      draw: (at, to) => [shape('mm-shape', at('P'), at('R'), at('Q'), at('S')), line(at('P'), at('Q'), 'mm-dashed'), square(at('R'), at('P'), at('Q')),
+        shape('mm-shape', at('A'), at('D'), at('B'), at('C')), line(at('A'), at('B'), 'mm-dashed'), square(at('C'), at('A'), at('B')), ...to('AC'),
+        on(at, 'P', 'R', '8', -9, -3), on(at, 'R', 'Q', '8', 9, -3), on(at, 'P', 'S', '9', -9, 10), on(at, 'S', 'Q', '9', 9, 10),
+        on(at, 'A', 'C', '8', 10, 12), on(at, 'C', 'B', '8', -10, 12), on(at, 'A', 'D', '9', -9, -3), on(at, 'D', 'B', '9', 9, -3)],
+    });
+  },
+  's-2005-chords': () => {
+    const turn = ([x, y]) => { const t = -Math.PI / 6; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)]; };
+    const [c, s] = [Math.sqrt(1 - 0.49), 0.7];
+    const center = turn([0, -2.5]);
+    const put = (p) => beside(turn(p), center);
+    return sketch({
+      scale: 13.5, pad: 26,
+      alt: 'A circle with two chords, AC and BD, that cross at Q inside it.',
+      points: { A: put([-6, 0]), B: put([4.5 * c, 4.5 * s]), C: put([6, 0]), D: put([-8 * c, -8 * s]), Q: [0, 0, 2, 20], U: [center[0], center[1] + 6.5], V: [center[0], center[1] - 6.5] },
+      draw: (at, to) => [round(at, 13.5, center, 6.5), ...to('AC', 'BD')],
+    });
+  },
+  's-2005-secants': () => {
+    const u = polar(1, 192);
+    const v = polar(1, 226);
+    const center = solve2(u, 13, v, 12.5);
+    const r = Math.sqrt(center[0] ** 2 + center[1] ** 2 - 144);
+    const go = (d, k) => [d[0] * k, d[1] * k];
+    return sketch({
+      scale: 11, pad: 26,
+      alt: 'A is outside a circle on the right. One line from A meets the circle at B and then C. Another line from A meets it at D and then E.',
+      points: { A: [0, 0, 12, 4], B: [...go(u, 8), 2, -11], C: beside(go(u, 18), center), D: [...go(v, 9), 11, 14], E: beside(go(v, 16), center), L: [center[0] - r, center[1]], M: [center[0], center[1] - r] },
+      draw: (at, to) => [round(at, 11, center, r), ...to('AC', 'AE')],
+    });
+  },
+  's-2005-diameter': () => sketch({
+    scale: 36, pad: 26,
+    alt: 'A is outside a circle on the left. One line from A meets the circle at B and then C. Another line from A meets it at E and then D. CD and the diameter BD are drawn.',
+    points: { A: [0, 0, -12, 5], B: [2, 0, -6, -9], C: [6, 0, 10, -5], D: [6, -3, 10, 14], E: [1.6, -0.8, -8, 17], U: [4, 1], V: [4, -4] },
+    draw: (at, to) => [round(at, 36, [4, -1.5], 2.5), ...to('AC', 'AD', 'CD', 'BD'), on(at, 'A', 'B', '2', 0, -7), on(at, 'B', 'C', '4', 0, -7), on(at, 'C', 'D', '3', 9, 5)],
+  }),
+  's-2005-triangles': () => sketch({
+    scale: 27,
+    alt: 'Triangles XYZ and XYA share side XY. Angle Z is 40 degrees, ZX is 6 and ZY is 5. XA and YA are both 5.',
+    points: { Z: [0, 0, -12, 10], Y: [5, 0, 2, 20], X: [4.596, 3.857, 0, -10], A: [9.382, 2.408, 12, 5] },
+    draw: (at, to) => [...to('ZX', 'ZY', 'XY', 'XA', 'YA'), on(at, 'Z', 'X', '6', -9, -4), on(at, 'Z', 'Y', '5', 0, 19), on(at, 'X', 'A', '5', 4, -8), on(at, 'Y', 'A', '5', 6, 17), measure('40°', at('Z'), 38, -8)],
+  }),
+  's-2005-crossing': () => {
+    const center = [-1.69, 1];
+    return sketch({
+      scale: 17, pad: 26,
+      alt: 'A circle. Chord AE goes up and down with A on top. Chord BC crosses it at F, and chord BD crosses it at G, below F.',
+      points: { A: beside([0, 6], center), E: beside([0, -4], center), B: beside([-5.259, -2.889], center), C: beside([3.506, 1.926], center), D: beside([2.958, -1.5], center), F: [0, 0, -9, -8], G: [0, -2, 9, 18], U: [-1.69, 6.278], V: [-1.69, -4.278], W: [-6.968, 1] },
+      draw: (at, to) => [round(at, 17, center, 5.278), ...to('AE', 'BC', 'BD')],
+    });
+  },
+  's-2004-semicircle': () => {
+    const r = Math.sqrt(5);
+    return sketch({
+      scale: 45, pad: 14,
+      alt: 'A circle with a diameter across the middle. A square with sides s sits on the diameter and touches the circle above. Each part of the diameter outside the square is a.',
+      points: { A: [-r, 0], B: [r, 0], C: [-1, 0], D: [1, 0], E: [1, 2], F: [-1, 2], T: [0, r], U: [0, -r] },
+      draw: (at, to) => [round(at, 45, [0, 0], r), ...to('AB', 'DE', 'EF', 'FC'), on(at, 'F', 'E', 's', 0, 17), on(at, 'C', 'F', 's', 10, 5), on(at, 'D', 'E', 's', -10, 5), on(at, 'C', 'D', 's', 0, 16), on(at, 'A', 'C', 'a', 0, 16), on(at, 'D', 'B', 'a', 0, 16)],
+    });
+  },
+  's-2004-bisectors': () => sketch({
+    scale: 11.5,
+    alt: 'Triangle PQR with PQ on the bottom. S is on PR and T is on QR, and ST is parallel to PQ. U is on ST, and PU and QU are drawn.',
+    points: { P: [0, 0, -12, 10], Q: [20, 0, 12, 10], R: [11.7, 13.68, 0, -10], S: [4.333, 5.066, -12, 2], T: [16.926, 5.066, 12, 2], U: [11, 5.066, 0, -8] },
+    draw: (at, to) => to('PQ', 'PR', 'QR', 'ST', 'PU', 'QU'),
+  }),
+  's-2004-math': () => sketch({
+    scale: 12,
+    alt: 'Parallelogram MATH with M at the top left, A at the bottom left, T at the bottom right and H at the top right. K is on MH near M, S is on AT near T, and KS is joined.',
+    points: { A: [0, 0, -11, 12], T: [15.5, 0, 11, 14], M: [3.77, 11.92, -11, -4], H: [19.27, 11.92, 12, -4], K: [8.94, 11.92, 0, -9], S: [10.33, 0, 0, 20] },
+    draw: (at, to) => to('MA', 'AT', 'TH', 'HM', 'KS'),
+  }),
+  's-2004-four': () => sketch({
+    scale: 90, pad: 12,
+    alt: 'A large equilateral triangle cut into four equal equilateral triangles.',
+    points: { A: [0, 0], B: [2, 0], C: [1, Math.sqrt(3)], D: [0.5, Math.sqrt(3) / 2], E: [1.5, Math.sqrt(3) / 2], F: [1, 0] },
+    draw: (at, to) => to('AB', 'BC', 'CA', 'DE', 'EF', 'FD'),
+  }),
+  's-2004-pentagon': () => sketch({
+    scale: 84,
+    alt: 'Pentagon ABCDE with A on top. AB and AE are 2, and BC, CD and DE are 1. Angles B, C, D and E are 120 degrees.',
+    points: { A: [0.5, 2.598, 0, -10], B: [-0.5, 0.866, -12, 4], C: [0, 0, -8, 16], D: [1, 0, 8, 16], E: [1.5, 0.866, 12, 4] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DE', 'EA'), on(at, 'A', 'B', '2', -10, 0), on(at, 'A', 'E', '2', 10, 0), on(at, 'B', 'C', '1', -9, 8), on(at, 'C', 'D', '1', 0, 19), on(at, 'D', 'E', '1', 9, 8),
+      measure('120°', at('B'), 26, 4), measure('120°', at('E'), -26, 4), measure('120°', at('C'), 15, -10), measure('120°', at('D'), -15, -10)],
+  }),
+  's-2003-tangent': () => {
+    const center = [6.5, 1.9775];
+    return sketch({
+      scale: 26, pad: 26,
+      alt: 'AB touches a circle at B. Another line from A meets the circle at D and then C. Chord DE is parallel to AB. Chord BC crosses it at P.',
+      points: { A: [0, 0, -11, 8], B: [4.25, 4.2353, -7, -8], C: beside([9, 0], center), D: [4, 0, -4, 20], E: beside([8.486, 4.471], center), P: [6.361, 2.353, 1, -12], U: [6.5, 5.165], V: [6.5, -1.21], W: [9.6875, 2] },
+      draw: (at, to) => [round(at, 26, center, 3.1875), ...to('AB', 'AC', 'DE', 'BC')],
+    });
+  },
 };

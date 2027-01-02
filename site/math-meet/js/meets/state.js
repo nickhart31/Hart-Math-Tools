@@ -1,4 +1,9 @@
-// The State Meets, oldest first. Each has six individual rounds, four relays and two Team Rounds; see `state` in helpers.js.
+// The State Meets, oldest first. Each has six individual rounds, four relays and two Team Rounds, unless
+// its PDF is missing pages; see `state` in helpers.js.
+import state2003 from './2003-state.js';
+import state2004 from './2004-state.js';
+import state2005 from './2005-state.js';
+import state2006 from './2006-state.js';
 import state2008 from './2008-state.js';
 import state2009 from './2009-state.js';
 import state2010 from './2010-state.js';
@@ -17,5 +22,5 @@ import state2025 from './2025-state.js';
 import state2026 from './2026-state.js';
 
 export default [
-  state2008, state2009, state2010, state2011, state2012, state2013, state2014, state2015, state2016, state2017, state2018, state2019, state2023, state2024, state2025, state2026,
+  state2003, state2004, state2005, state2006, state2008, state2009, state2010, state2011, state2012, state2013, state2014, state2015, state2016, state2017, state2018, state2019, state2023, state2024, state2025, state2026,
 ];

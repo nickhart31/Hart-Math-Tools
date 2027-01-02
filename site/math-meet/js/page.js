@@ -195,7 +195,7 @@ function paperScreen(paper) {
     lede('Pick a round.'),
     el('section', { class: 'panel mm-score mm-scores', 'aria-label': 'Meet scores' },
       ...KINDS.map(([name, kind]) => [name, kind === 'individual' ? meet : meet[kind]]).filter(([, part]) => part).map(([name, part]) => scoreBox(name, part))),
-    ...(meet.relay ? KINDS.map(([name, kind]) => section(`${name} rounds`, '', ...cards(kindRounds(paper, kind))))
+    ...(paper.meet === 'State' ? KINDS.filter(([, kind]) => kindRounds(paper, kind).length).map(([name, kind]) => section(`${name} rounds`, '', ...cards(kindRounds(paper, kind))))
       : [grid(...cards(roundsOf(paper)))]),
   ];
 }

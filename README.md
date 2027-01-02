@@ -821,6 +821,7 @@ meet is a title that opens to show its cards.
   answer and the number from the seat before (X) to get the number it passes back, which is what the student types. The
   number they receive stays hidden until they click. The papers give relays no points, so each seat counts as 1. By topic,
   State questions are grouped by kind and then by points or seat; each one's `category` is the topic it fits best.
+  Two PDFs are missing pages, so 2004 has no relays, and 2006 has only Individual 5 and 6.
 - **Make a new problem**, at the top of the first screen, makes problems like the real ones, for Meet 1 so far. The student
   picks a category and points, and gets a problem with an answer box, a solution and a link to the real question it is like.
   Most are made on the spot by a problem maker with new numbers, and a few per category and points are written by hand. The

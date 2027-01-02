@@ -555,9 +555,10 @@ function checkDigits(answer, text) {
 
 /** A clock time as minutes: 9:07 PM, or 9:07. Without AM or PM, it is the afternoon or evening one. */
 function parseTime(text) {
-  const m = /^(\d{1,2}):(\d{2}) ?([ap])?\.?m?\.?$/.exec(tidy(text).toLowerCase());
-  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12 || Number(m[2]) > 59) return null;
-  return (Number(m[1]) % 12 + (m[3] === 'a' ? 0 : 12)) * 60 + Number(m[2]);
+  const m = /^(\d{1,2})(?::(\d{2}))? ?(?:([ap])\.? ?m?\.?)?$/.exec(tidy(text).toLowerCase());
+  const minutes = Number(m?.[2] ?? 0);
+  if (!m || !(m[2] || m[3]) || Number(m[1]) < 1 || Number(m[1]) > 12 || minutes > 59) return null;
+  return (Number(m[1]) % 12 + (m[3] === 'a' ? 0 : 12)) * 60 + minutes;
 }
 
 /** A length as inches: 4'8", 4 ft 8 in, 4 feet 8 inches or 56 inches. Null when it isn't one. */
