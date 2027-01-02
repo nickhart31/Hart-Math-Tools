@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="../equation-steps-v4/css/chalkboard.css">
   <link rel="stylesheet" href="../equation-steps-v4/css/app.css">
   <link rel="stylesheet" href="css/app.css">
+  <!-- The look of this page: the black and white board, and the softer buttons. Without it, the page looks like v4. -->
+  <link rel="stylesheet" href="css/theme.css">
   <script type="module" src="js/page.js"></script>
 </head>
 <body>
@@ -128,6 +130,13 @@
         </div>
         <div class="v4-panel-body">
           <button type="button" class="secondary sw-demo sw-demos-open" id="demos-open" aria-haspopup="dialog"><span class="sw-play" aria-hidden="true"></span><span><b>Watch the videos</b><small>See how it works, start to finish.</small></span></button>
+          <fieldset class="es-options sw-boards">
+            <legend>Board</legend>
+            <div class="es-chips">
+              <label class="es-chip"><input type="radio" name="sw-board" value="black"> <i class="sw-swatch" aria-hidden="true">x</i> Black</label>
+              <label class="es-chip"><input type="radio" name="sw-board" value="white"> <i class="sw-swatch sw-swatch-white" aria-hidden="true">x</i> White</label>
+            </div>
+          </fieldset>
           <div class="es-form" id="kind-options"></div>
           <div class="es-form" id="equation-options"></div>
           <label class="es-switch">
