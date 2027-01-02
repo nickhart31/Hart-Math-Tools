@@ -20,3 +20,5 @@ export const solve = (m, right) => m.map((_, j) => det(m.map((row, i) => row.map
 export const two = ([a, b, c, d]) => [[a, b], [c, d]];
 export const compare = (a, sign, b) => ({ '<': a < b && !near(a, b), '>': a > b && !near(a, b), '≤': a < b || near(a, b), '≥': a > b || near(a, b) })[sign];
 export const inequality = (works) => ({ works });
+/** An answer with letters: both sides of an equation, from v('a') for a letter's number and the answer's own number. */
+export const solves = (sides) => ({ sides });

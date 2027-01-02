@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkAnswer, answerText } from '../site/math-meet/js/lib/answers.js';
+import { checkAnswer, answerText, parseExpression } from '../site/math-meet/js/lib/answers.js';
 import { textParts } from '../site/math-meet/js/lib/math-text.js';
 import { MEETS, POINTS, topicQuestions } from '../site/math-meet/js/lib/library.js';
 import {
@@ -17,6 +17,7 @@ import { newQuestions, flaggedQuestions, pickReviews, reviewGroups, reviewText, 
 import { ints, sum, near, divisors, prime, gcdOf, only, frac, zero, det, solve, two, compare, inequality } from './math-meet-new-kit.js';
 import { CHECKS_2, ANSWERS_2 } from './math-meet-new-2.js';
 import { CHECKS_3, ANSWERS_3 } from './math-meet-new-3.js';
+import { CHECKS_4, ANSWERS_4 } from './math-meet-new-4.js';
 
 const module = { exports: {} };
 new Function('module', 'exports', readFileSync(
@@ -27,6 +28,7 @@ const katex = module.exports.default || module.exports;
 const CHECKS = {
   ...CHECKS_2,
   ...CHECKS_3,
+  ...CHECKS_4,
   'star-operations/3': [
     ({ kind, a, b, c, x, y, z }) => {
       const f = [(m, n) => a * m - b * n + c, (m, n) => a * m ** 2 - b * n, (m, n) => m ** 2 - a * m * n + n ** 2, (m, n) => m * n + a * m - b * n][kind];
@@ -195,12 +197,12 @@ const CHECKS = {
   ],
 };
 
-/** Is x in an answer like "x < 2 or 3 ≤ x < 5"? */
-const inSet = (set, x) => set.split(' or ').some((piece) => {
+/** Is x in an answer like "x < 2 or 3 ≤ x < 5", or "x ≠ 1, 3"? */
+const inSet = (set, x) => (set.includes('≠') ? set.slice(3).split(', ').every((n) => !near(x, Number(n))) : set.split(' or ').some((piece) => {
   const parts = piece.split(' ');
   const value = (text) => (/^[a-z]$/.test(text) ? x : text.split('/').reduce((a, b) => a / b));
   return ints(0, (parts.length - 3) / 2).every((i) => compare(Number(value(parts[2 * i])), parts[2 * i + 1], Number(value(parts[2 * i + 2]))));
-});
+}));
 
 function checkWords(problem) {
   for (const text of [problem.text, ...problem.steps.map((s) => s.body)]) {
@@ -208,7 +210,7 @@ function checkWords(problem) {
     for (const part of textParts(text)) {
       if (part.kind === 'inline' || part.kind === 'display') {
         (part.pieces ?? [part.text]).forEach((tex) => katex.renderToString(tex, { throwOnError: true }));
-        assert.doesNotMatch(part.text, /[+-] [+-]|(?<![\d.}])1[a-z]\b/, `${problem.id}: ${part.text}`);
+        assert.doesNotMatch(part.text, /[+-] [+-]|(?<![\d.}])1[a-z]\b|\^\d\d/, `${problem.id}: ${part.text}`);
       } else assert.doesNotMatch(part.text, /[\\{}^_*]/, `${problem.id}: ${part.text}`);
     }
   }
@@ -219,7 +221,7 @@ function checkWords(problem) {
 const SEEDS_TRIED = 60;
 /** Recipes that can't make many different problems, and how many different ones to expect. */
 const FEW = { 'star-operations/5e': 18, 'inequalities/4g': 18, 'similarity/4f': 18, 'similarity/5e': 18, 'counting/3c': 20, 'counting/4h': 16, 'counting/5b': 8, 'counting/5c': 20, 'counting/5f': 18, 'counting/5g': 15, 'areas/5a': 16,
-  'probability/3e': 18, 'probability/4h': 20, 'angles/3b': 20, 'angles/5e': 20 };
+  'probability/3e': 18, 'probability/4h': 20, 'angles/3b': 20, 'angles/5e': 20, 'literal/5e': 20 };
 
 test('every maker gets the right answer, worked out again here', () => {
   for (const { id } of NEW_TOPICS) {
@@ -237,6 +239,14 @@ test('every maker gets the right answer, worked out again here', () => {
             for (const x of [...ints(-400, 400).map((n) => n / 8 + 0.01), ...ends.flatMap((e) => [e, e - 1e-4, e + 1e-4])]) {
               assert.equal(inSet(problem.answer.value, x), expected.works(x), `${problem.id}: ${problem.text} at ${x}, ${problem.answer.value}`);
             }
+          } else if (expected.sides) {
+            const all = problem.answer.values ?? [problem.answer.value];
+            const typed = all.map((text) => parseExpression(text, false, false, text.includes('log')));
+            for (const numbers of [1, 2, 3].map((k) => (l) => 2 + ((l.toLowerCase().charCodeAt(0) * 7 * k + k * k) % 23) / 8 + l.toLowerCase().charCodeAt(0) / 970)) {
+              const found = typed.map((t) => t.at(Object.fromEntries([...t.letters].map((l) => [l, numbers(l)]))));
+              for (const x of found) { const [left, right] = expected.sides(numbers, x); assert.ok(Math.abs(left - right) < 1e-6 * Math.max(1, Math.abs(left)), `${problem.id}: ${problem.text} ${all}: ${left}, ${right}`); }
+              assert.equal(new Set(found.map((x) => x.toFixed(6))).size, all.length, problem.id);
+            }
           } else assert.equal(checkAnswer(problem.answer, expected), 'right', `${problem.id}: ${problem.text} ${expected}, not ${answerText(problem.answer)}`);
           assert.equal(checkAnswer(problem.answer, answerText(problem.answer)), 'right', problem.id);
           checkWords(problem);
@@ -251,6 +261,7 @@ test('the written problems have the right answers', () => {
   const answers = {
     ...ANSWERS_2,
     ...ANSWERS_3,
+    ...ANSWERS_4,
     'star-operations/3': [
       () => { const all = ints(0, 999).map((n) => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]); return sum(only(all, ([a, b, c]) => 803 + 10 * a - 370 - b === 100 * c + 56)); },
       () => only(ints(9, 50), (n) => n - 6 + 1 === 9),
@@ -324,11 +335,12 @@ test('each new problem links to a real question of the same kind, and its code o
     assert.equal(again.text, problem.text);
   }
   for (const code of ['', 'z1', 'a', 'a12345', 'w0', 'w99', 'b-1', 'constructor']) assert.equal(makeProblem('matrices', 4, code), null, code);
-  assert.equal(makeProblem('logs', 3, 'a1'), null);
+  assert.equal(makeProblem('not-a-topic', 3, 'a1'), null);
   assert.equal(makeProblem('constructor', 3, 'a1'), null);
   assert.equal(newTopics(1).length, 5);
   assert.equal(newTopics(2).length, 5);
   assert.equal(newTopics(3).length, 5);
+  assert.equal(newTopics(4).length, 5);
   assert.equal(newTopics('State').length, 0);
 });
 
@@ -373,7 +385,7 @@ test('each kind takes its turn, and a written problem is shown once', () => {
   assert.equal(new Set(codes.slice(0, kinds).map((c) => (c[0] === 'w' ? c : c[0]))).size, kinds);
   assert.equal(store.last, 'matrices/4');
   assert.deepEqual(cleanNew(JSON.parse(JSON.stringify(store))), store);
-  for (const bad of [null, 3, [], 'x', { last: 'logs/3', seen: 4 }, { seen: { 'matrices/4': 'a1', nope: [] } }]) assert.deepEqual(cleanNew(bad), { last: null, seen: {} });
+  for (const bad of [null, 3, [], 'x', { last: 'not-a-topic/3', seen: 4 }, { seen: { 'matrices/4': 'a1', nope: [] } }]) assert.deepEqual(cleanNew(bad), { last: null, seen: {} });
 });
 
 test('the new problems are on the review screen in groups of their own', () => {
