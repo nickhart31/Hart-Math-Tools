@@ -491,7 +491,7 @@ export function boardRows(w, check = null) {
     const clear = own ?? (active && w.phase === 'result' && !line.issue ? v4Step(line, w.v) : null);
     const lcd = clear?.id === 'clear' ? sideWork(clear)?.wide : '';
     add(`head:${isSum(move) ? '+-' : move}`, {
-      kind: 'head', no: n + 1, live: active, marked: Boolean(issue), move,
+      kind: 'head', no: n + 1, live: active, marked: Boolean(issue),
       title: active || !line.op.cells ? ACTIVE[move] : own && !isSum(move) ? own.title : opNote(line.op),
       tries: line.tries ?? 0, hinted: Boolean(line.hinted), graded: !active && w.mode === 'step',
       margin: marginHtml(w, line, active, state, lcd),

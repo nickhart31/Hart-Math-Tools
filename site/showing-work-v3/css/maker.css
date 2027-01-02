@@ -1,0 +1,33 @@
+/* "Make your own" in the Reports tab, over reports.css. */
+.sw-app { --rx-c1: #257de0; --rx-c2: #f47230; --rx-c3: #00b894; }
+@media (prefers-color-scheme: dark) { .sw-app { --rx-c1: #338ced; --rx-c2: #e76624; --rx-c3: #00a888; } }
+.rx .rx-c1 { --c: var(--rx-c1); } .rx .rx-c2 { --c: var(--rx-c2); } .rx .rx-c3 { --c: var(--rx-c3); }
+.rx-track u:is(.rx-c1, .rx-c2, .rx-c3) { background: var(--c); }
+.rx-make { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9rem 2rem; margin-top: 0.7rem; }
+.rx-make fieldset { min-width: 0; margin: 0; padding: 0; border: none; }
+.rx-make fieldset:first-child { grid-row: span 2; }
+.rx-make legend { padding: 0; margin-bottom: 0.3rem; color: var(--rx-soft); font-size: 0.82rem; }
+.rx-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 1rem; }
+.rx .rx-checks label, .rx .rx-raw label { display: flex; flex-direction: row; align-items: center; gap: 0.6rem; min-height: 2.5rem; cursor: pointer; text-align: left; color: var(--rx-ink); }
+.rx input[type='checkbox'] { flex: none; width: 1.2rem; height: 1.2rem; min-width: 0; min-height: 0; margin: 0; accent-color: var(--rx-go); }
+.rx-picks, .rx-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.rx .rx-btns button[aria-pressed='true'], .rx .rx-btns .rx-go:not(:disabled) { border-color: transparent; background: var(--rx-go); color: #fff; }
+.rx .rx-btns button:disabled { opacity: 0.6; }
+.rx-each { margin: 0.4rem 0 0 !important; }
+.rx-after { margin-top: 1rem; }
+.rx-link { display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 0.5rem; color: var(--rx-go); }
+.rx h4.rx-what { margin: 0.9rem 0 0.3rem; font-size: 0.98rem; }
+.rx h3.rx-mine { margin: 1.8rem 0 0.2rem; font-size: 1.25rem; }
+.rx-raw { max-height: 21rem; margin-top: 0.6rem; overflow: auto; border: 1px solid var(--rx-edge); border-radius: 10px; }
+.rx .rx-raw label { padding: 0.15rem 0.8rem; border-bottom: 1px solid var(--rx-grid); }
+.rx .rx-raw label > b { flex: 1 1 11rem; }
+.rx .rx-raw label > span { flex: 0 1 11rem; margin: 0; font-size: 0.9rem; }
+.rx .rx-raw label > span:last-child { flex: none; min-width: 3.6rem; text-align: right; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .rx .rx-btns button[aria-pressed='true'], .rx .rx-btns .rx-go:not(:disabled) { color: #06211e; } }
+@media (max-width: 700px) {
+  .rx-make { grid-template-columns: minmax(0, 1fr); }
+  .rx-checks { grid-template-columns: 1fr 1fr; }
+  .rx .rx-raw label > span:nth-of-type(1) { display: none; }
+  .rx .rx-raw label > span:nth-of-type(2) { flex: none; white-space: nowrap; }
+}
+@media print { .rx-make, .rx-btns { display: none !important; } }

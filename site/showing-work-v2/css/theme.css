@@ -140,6 +140,8 @@
   .sw-app .v4-chip { border-radius: 10px; border: 1px solid var(--edge); }
   .sw-app .sw-demos-open { border-radius: 14px; border: none; color: var(--accent); background: var(--accent-soft); }
   .sw-boards { margin-bottom: 1rem; }
+  .sw-swatch { display: inline-block; width: 1.7rem; border-radius: 6px; text-align: center; font: 700 0.95rem/1.5 'EsChalk', cursive; color: #fff; background: #121315; border: 1px solid #121315; }
+  .sw-swatch-white { color: #121418; background: #fff; border-color: #c5ccd5; }
 
   @media (max-width: 900px) { .sw-app .es-ledge { margin: 0; } .sw-app .es-margin { padding-top: 12px; } }
   @media (max-width: 640px) {

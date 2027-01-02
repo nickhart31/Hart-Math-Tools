@@ -1,0 +1,279 @@
+/* Showing Work v3: what it adds to the v4 board (../../equation-steps-v4/css/chalkboard.css and app.css). */
+
+/* A side of a row, in columns, so what is typed sits under the term it works on. page.js sets how wide
+   each column is, the same for every row of a step. */
+.es-expr.sw-side { display: inline-grid; align-items: center; column-gap: 0.42em; }
+.sw-col { text-align: center; white-space: nowrap; }
+.sw-all { grid-column: 1 / -1; }
+.es-expr.sw-roomy { column-gap: 0.75em; } /* room for the circles and boxes */
+.sw-many { display: inline-flex; justify-content: center; gap: 0.28em; }
+.v4-oprow .es-expr.sw-side { padding-top: 0.1rem; }
+.sw-hang > .sw-col { justify-self: start; } /* what is added runs away from the = sign, not into it */
+.sw-hang-l > .sw-col { justify-self: end; }
+.sw-out-r > .sw-col:last-child { justify-self: start; } /* the same for what is left, at the outside end of its side */
+.sw-out-l > .sw-col:first-child { justify-self: end; }
+
+/* The boxes. */
+.sw-slot { display: inline-flex; align-items: center; gap: 0.1em; }
+.sw-box {
+  --box: 3.1em; width: var(--box); min-width: 0; height: 1.65em; padding: 0 0.1em; text-align: center; font: 700 1em/1 'EsChalk', 'Segoe Print', cursive;
+  color: var(--es-ink); background: rgba(255, 255, 255, 0.1); border: 2px dashed rgba(255, 255, 255, 0.65); border-radius: 8px;
+}
+.sw-start { text-align: left; justify-content: flex-start; }
+.sw-end { text-align: right; justify-content: flex-end; }
+/* A finished box is plain chalk that takes up the same room, so the work around it stays where it was. */
+.sw-set { display: inline-flex; align-items: center; width: auto; min-width: var(--box); height: auto; min-height: 1.65em; font-weight: inherit; color: inherit; background: none; border-color: transparent; white-space: nowrap; }
+.sw-set:not(.sw-start, .sw-end) { justify-content: center; }
+.sw-set.v4-pos { color: var(--v4-pos); }
+.sw-set.v4-neg { color: var(--v4-neg); }
+.sw-later { visibility: hidden; }
+.es-board > .sw-later { height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+/* What is added under a term, which takes up the room its box did. */
+.sw-hold { display: inline-flex; align-items: center; justify-content: center; min-height: 1.65em; }
+.v4-oprow .sw-box { --box: 2.3em; color: var(--es-op); }
+.sw-zero { color: var(--v4-pos); }
+.v4-mult .sw-box { --box: 2em; }
+.sw-box:focus { outline: 3px solid var(--es-note); outline-offset: 1px; background: rgba(255, 255, 255, 0.18); }
+.sw-box[aria-invalid] { border: 2px solid #ff7b7b; background: rgba(255, 90, 90, 0.28); }
+.es-eq.sw-own:not(.v4-oprow, .v4-prodrow) { align-self: stretch; display: grid; place-items: center; } /* as tall as the boxes, so the board scrolls far enough to show them */
+
+/* What can be tapped: a term, or a number that cancels. It is a button, so the keyboard reaches it too. .sw-spot is a number
+   written in its place. */
+.sw-tile, .sw-spot { min-width: 0; min-height: 0; margin: 0 -0.16em; padding: 0 0.16em; font: inherit; color: inherit; border-radius: 8px; white-space: nowrap; }
+.sw-tile { position: relative; background: rgba(255, 255, 255, 0.13); border: none; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.32); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+button.sw-tile::after { content: ''; position: absolute; inset: -0.35rem -0.2rem; } /* a finger's width to tap */
+.sw-tile + .sw-letters, .v4-cancel + .sw-letters { margin-left: 0.3em; }
+.sw-tile .es-frac { pointer-events: none; }
+button.sw-tile:not([aria-pressed='true']):hover { background: rgba(255, 255, 255, 0.24); }
+.sw-tile[aria-pressed='true'] { color: #23352c; background: var(--es-note); }
+.sw-tile.sw-like, .sw-tile.sw-like[aria-pressed='true'] { color: inherit; background: none; box-shadow: none; }
+button.sw-tile.sw-like:not([aria-pressed='true']):hover { background: none; }
+@media (hover: hover) { button.sw-tile.sw-like:not([aria-pressed='true']):hover { color: var(--es-note); } }
+.sw-tile[data-match]:not([aria-pressed='true']) { box-shadow: 0 0 0 2px var(--es-note); background: rgba(255, 224, 130, 0.22); } /* the same on the top and the bottom */
+.sw-tile[data-split] { box-shadow: none; outline: 2px dashed rgba(255, 255, 255, 0.6); } /* tap to split */
+.sw-split { display: inline-flex; align-items: center; gap: 0.15em; }
+.es-bigfrac .sw-sign { margin-right: 0.18em; } /* clear of the ring around a number to tap */
+.sw-split .sw-sign { margin: 0 0.2em 0 0.15em; } /* clear of the ring around a box */
+.sw-wait .es-frac > span:first-child { border-color: transparent; } /* room for the bar and the box under it */
+.es-l:has(.sw-wait) + .es-eq { transform: translateY(-0.95em); } /* level with the numbers until the bar is drawn */
+.sw-paren { display: inline-block; }
+.sw-tall { transform: scaleY(1.75); } /* around fractions */
+.sw-spot { line-height: 1.35; margin: 0; min-width: 2em; min-height: 1.45em; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.65); }
+.sw-spot.sw-full { display: inline-block; min-width: 0; margin: 0 calc(-0.05em - 2px); padding: 0 0.05em; background: none; border-color: transparent; }
+.sw-spot[aria-invalid] { border: 2px solid #ff7b7b; background: rgba(255, 90, 90, 0.28); }
+:is(.sw-tile, .sw-spot):focus-visible { outline: 3px solid var(--es-ink); outline-offset: 2px; }
+.sw-part, .sw-together { white-space: nowrap; }
+.sw-still { display: inline-flex; align-items: center; justify-content: center; opacity: 0.75; } /* waiting while a fraction is simplified */
+.sw-small { --box: 1.7em; }
+.sw-box.sw-each, .v4-mult .sw-box.sw-each { --box: 1.5em; color: inherit; }
+.es-stack .v4-prodrow .es-expr.sw-under { display: inline-block; } /* after its own = sign */
+.es-stack .v4-prodrow .sw-under > .sw-col + .sw-col { margin-left: 0.35em; }
+/* A group of like terms, its box and its work in the margin. */
+.sw-of-x { --own: var(--v4-x); }
+.sw-of-n { --own: var(--v4-n); }
+.v4-prod.sw-of-x, .v4-prod.sw-of-n, .sw-term, .sw-set :is(.sw-of-x, .sw-of-n), .sw-box:is(.sw-of-x, .sw-of-n) { color: var(--own); }
+.sw-box:is(.sw-of-x, .sw-of-n):not([aria-invalid]) { border-color: var(--own); }
+.sw-col > span > .sw-join { margin-right: 0.3em; }
+.es-frac .sw-box { margin: 0.12em 0; }
+#choices[hidden] { display: none; }
+#moves [data-move='+'] .v4-key { width: auto; padding: 0 0.45rem; border-radius: 999px; white-space: nowrap; }
+.sw-slot[hidden] { display: none; }
+
+/* "Show your work": the arithmetic behind a step, in the margin beside it (js/margin.js). There is room for it from
+   the start (.sw-room), so the algebra never moves over. It takes no height: page.js makes room below. */
+@media screen and (min-width: 641px) {
+  .sw-room.es-board.es-no-notes { grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1.5fr) minmax(12.5rem, 35%); }
+  .sw-room.es-no-notes > .es-l { grid-column-start: 1; }
+  .es-board:not(.es-zoom-board) > .sw-margin { grid-column: 4; height: 0; padding-left: 1.2rem; }
+}
+@media screen { .es-no-notes .sw-mnote { display: none; } }
+.sw-margin { line-height: 1.3; }
+.sw-margin > div { border-left: 2px solid rgba(243, 241, 231, 0.3); padding-left: 0.8rem; }
+.sw-mnote { font-size: clamp(1rem, 1.2vw, 1.5rem); line-height: 1.4; color: var(--es-note); }
+.sw-mnote:not(:empty) { margin-bottom: 0.6rem; }
+.sw-mtitle { font-size: 0.7em; font-weight: 700; color: var(--es-note); }
+.sw-sheet + .sw-sheet { margin-top: 0.5em; padding-top: 0.3em; border-top: 2px dashed rgba(243, 241, 231, 0.3); }
+.sw-margin .sw-mfor { font-size: 0.68em; color: var(--es-note); margin: 0.2em 0; white-space: nowrap; }
+/* The work the student is on, and the box in the step that it is for. */
+.sw-sheet { position: relative; }
+.sw-sheet.sw-linked::before { content: ''; position: absolute; left: calc(-0.8rem - 3px); top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--own); }
+.sw-box.sw-linked:not([aria-invalid]) { border: 2px solid var(--own); }
+.sw-margin .sw-mrow { font-size: 0.85em; white-space: nowrap; margin: 0.25em 0; }
+.sw-margin .sw-mrow:has(.sw-bit) { white-space: normal; margin-right: -0.9rem; }
+.sw-bit, .sw-more { display: inline-block; white-space: nowrap; }
+.sw-more { margin-left: 0.2em; }
+.sw-mrow .sw-more .sw-box { --box: 1.9em; field-sizing: content; min-width: 1.9em; max-width: 3.2em; }
+:is(.sw-more, .sw-same, .sw-help):empty { display: none; }
+.sw-mrow > .sw-part, .sw-mrow > .sw-bit > .sw-part { margin-left: 0.16em; }
+.sw-mrow .sw-box { --box: 2.5em; }
+.sw-mrow .sw-split .sw-box { --box: 1.7em; }
+.sw-mrow .sw-still { vertical-align: middle; }
+.sw-of-x > .sw-mline:last-child .sw-mrow > .sw-bit > .sw-box { --box: 3.1em; } /* 16/12x */
+.sw-margin .sw-mask { font-size: 0.68em; color: var(--es-note); margin: 0.5em 0 0.6em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.sw-mtiles { display: inline-flex; flex-wrap: wrap; gap: 0.5em; font-size: 1.25em; color: var(--es-ink); }
+.sw-mtiles .sw-tile { margin: 0; padding: 0 0.35em; line-height: 1.5; }
+.sw-margin .sw-mlcd { font-size: 0.68em; margin: 0.25em 0; }
+.sw-made { font-weight: 700; color: var(--own); }
+.sw-past .sw-mask { display: none; }
+
+/* The step to look at again, when the work is checked at the end. */
+.sw-bad .es-expr { background: rgba(255, 90, 90, 0.22); box-shadow: 0 0 0 0.25em rgba(255, 90, 90, 0.22); border-radius: 4px; }
+.v4-picked.sw-again { border-color: var(--es-op); color: var(--es-op); }
+
+/* The controls. */
+.sw-app .es-count { flex: 1 1 11rem; } /* a long prompt wraps, and the buttons stay beside it */
+/* A finger's height to tap. */
+@media (pointer: coarse) {
+  .sw-app .v4-small button { min-height: 2.75rem; }
+  .sw-app .es-bubble-close::after { content: ''; position: absolute; inset: -0.4rem -0.4rem 0 0; }
+}
+#moves[hidden], .sw-pad[hidden], #feedback[hidden] { display: none; }
+#moves .v4-key { font-size: 1.05rem; line-height: 1; }
+@media (min-width: 641px) {
+  #moves { grid-template-columns: repeat(80, minmax(0, 1fr)); column-gap: 0; margin: 0 -0.2rem; }
+  #moves .v4-opt { grid-column: span 40; margin: 0 0.2rem; } /* a gap between 80 columns would be wider than the row */
+  #moves :is([data-move='+'], [data-move='-'], [data-move='*'], [data-move='/']) { padding-inline: 0.45rem; gap: 0.4rem; text-wrap: balance; }
+  #moves .sw-verdict { grid-column: span 26; }
+  #moves [data-move='all'] { grid-column: span 28; }
+  #moves [data-move='+'] { grid-column: span 26; }
+  #moves [data-move='-'] { grid-column: span 20; }
+  #moves :is([data-move='*'], [data-move='/']) { grid-column: span 17; }
+}
+#moves .v4-opt[hidden] { display: none; }
+/* The final step, while the student still has to say how many solutions there are. */
+.sw-ask span { border-style: dashed; border-color: var(--es-note); color: var(--es-note); }
+.sw-pad { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.35rem; }
+.sw-pad button { min-width: 0; min-height: 2.75rem; padding: 0; font-size: 1.2rem; font-weight: 600; line-height: 1; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 10px; touch-action: manipulation; }
+.sw-pad button:active { background: var(--accent-soft); border-color: var(--accent); }
+@media (max-width: 640px) {
+  .sw-box { --box: 2.6em; font-size: max(16px, 1em); } /* a phone zooms in on writing smaller than this */
+  .sw-app .v4-head:not(.es-checkhead) { min-height: 3.25rem; box-sizing: border-box; } /* room for “First try” under a title, once the step is done */
+  /* What a step did goes under its work, so it doesn't push the work down when it is written. */
+  .sw-app .es-board > * { order: calc(2 * var(--part)); }
+  .sw-app .es-board > .v4-sum { order: calc(2 * var(--part) + 1); }
+  .v4-prodrow .es-expr.sw-under { display: inline-block; }
+  .v4-prodrow .sw-under > .sw-col + .sw-col { margin-left: 0.35em; }
+  .sw-margin { grid-column: 1 / -1; font-size: 1.15em; }
+  .sw-app .es-zoom-board > .sw-margin { order: 1; }
+  .sw-margin > div { width: fit-content; margin: 0.2rem auto 0.5rem; }
+  .sw-margin .sw-mrow, .sw-mtiles { font-size: max(16px, 0.85em); }
+  .sw-margin .sw-mask, .sw-mtitle { font-size: 0.9rem; }
+  .sw-pad { gap: 0.25rem; }
+  .sw-pad button { min-height: 2.6rem; }
+  .sw-app .es-dock .es-delta { height: 4.4rem; }
+  /* While the student types, the board gets Delta's room until there is something to say. */
+  .sw-app:has(#submit:not([hidden])) .es-dock .es-delta:has(.es-bubble[hidden]) { display: none; }
+  .sw-app .es-bubble { max-height: 4.2rem; min-height: 4.2rem; } /* the same height as Delta, so Hint is clear of the × */
+}
+
+/* On paper: the work in black on white, with a line for a name. */
+.sw-paper { display: none; }
+@media print {
+  @page { margin: 1.5cm; }
+  html, body { background: #fff; }
+  .v4-bar, .es-menu, .es-fade, .es-back, .es-margin, .es-shelf, .es-ledge, .es-notes-tab, .es-dock, .es-beta, .es-swing, .es-thought, .es-zoombtn, .sw-app .v4-marks, .es-boxdraw { display: none !important; }
+  .es-app, .es-boardcol, .es-board-wrap, .es-view, .es-scroll { display: block; position: static; height: auto; min-height: 0; overflow: visible; padding: 0; margin: 0; border: none; box-shadow: none; background: none; }
+  .sw-app, .sw-app .es-board > * { --es-ink: #000; --es-note: #333; --es-op: #a11; --es-box: #000; --v4-m: #a11; --v4-pos: #060; --v4-neg: #a11; --v4-n: #333; --v4-branch: #333; }
+  .sw-app .sw-of-x { --own: #0b4f8a; }
+  .sw-app .sw-of-n { --own: #8a4b00; }
+  .sw-app .es-strip { padding: 0 0 0.4rem; color: #000; border-color: #000; filter: none; font-size: 1.5rem; overflow: visible; }
+  .sw-app .es-board { --es-size: 1.15rem; --es-fit: 1 !important; color: #000; text-shadow: none; filter: none; grid-template-columns: max-content max-content max-content minmax(0, 1fr); }
+  .sw-app .es-board > * { filter: none; animation: none; clip-path: none; break-inside: avoid; }
+  .sw-app :is(.es-l, .es-eq, .es-r) { padding-top: 0.05rem; padding-bottom: 0.05rem; }
+  .sw-app .v4-head, .sw-app .v4-sum { margin-top: 0.4rem; padding-top: 0.25rem; }
+  .sw-app .es-note { font-size: 0.9rem; }
+  .sw-app .sw-box:not(.sw-set), .sw-app .sw-spot:not(.sw-full) { border-color: #777; outline: none; }
+  .sw-app .sw-tile { background: none; box-shadow: none; outline: none; }
+  .sw-sheet.sw-linked::before { content: none; }
+  .sw-app .es-box .es-expr { border-bottom: 4px double #000; }
+  .v4-head, .v4-sum { border-color: #999; }
+  .sw-paper { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; margin-bottom: 0.8rem; font-size: 1rem; color: #000; }
+  .sw-paper p { margin: 0; }
+  .sw-paper span { display: inline-block; width: 11rem; border-bottom: 1px solid #000; margin-right: 1rem; }
+}
+
+/* ---- Settings: the kind of equation, and the operations for one-step and two-step ---- */
+.sw-kind > p { margin: 0 0 0.35rem; color: var(--muted); font-size: 0.9rem; }
+.sw-kind + .sw-kind, .sw-ops + .sw-kind { margin-top: 0.8rem; }
+.sw-kind .es-chip small { color: var(--muted); font-size: 0.88rem; font-weight: 400; white-space: nowrap; }
+.sw-kind .es-frac { font-size: 0.85em; }
+.sw-ops { margin: 0.6rem 0 0 0.4rem; padding-left: 0.8rem; border-left: 3px solid var(--accent); }
+.sw-ops[hidden], .sw-kind[hidden] { display: none; }
+
+/* The videos: a button in the settings, and the player with its list over them. */
+.sw-demos-open { display: flex; align-items: center; gap: 0.8rem; width: 100%; margin-bottom: 1rem; padding: 0.6rem 0.8rem; text-align: left; }
+.sw-demo small { display: block; font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+.sw-play { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #1f7a70; }
+.sw-play::after { content: ''; margin-left: 0.2rem; border: 0.5rem solid transparent; border-left: 0.8rem solid #fff; border-right: 0; }
+.sw-player { width: calc(100vw - 24px); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: none; border-radius: 12px; overflow: hidden; background: #1f7a70; color: #fff; }
+.sw-player[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.sw-player::backdrop { background: rgba(0, 0, 0, 0.6); }
+.sw-player-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0.3rem 0.4rem 0.3rem 0.9rem; }
+.sw-player h2 { margin: 0; font-size: 1.05rem; }
+.sw-player video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.sw-player p { grid-column: 1 / -1; margin: 0; padding: 0.7rem 0.9rem; }
+.sw-list { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.5rem; overflow-y: auto; background: #17594f; }
+.sw-list .sw-demo { flex: none; min-height: 44px; padding: 0.5rem 0.7rem; border: 2px solid transparent; border-radius: 8px; text-align: left; background: none; color: #fff; }
+.sw-list .sw-demo:hover { background: rgba(255, 255, 255, 0.12); }
+.sw-list .sw-demo[aria-current='true'] { border-color: #fff; background: #0f4039; }
+.sw-list small { color: #d9ece8; }
+@media (min-aspect-ratio: 1 / 1) { /* a wide screen: the list goes beside the video */
+  .sw-player { width: min(86rem, calc(100vw - 24px), (100dvh - 6rem) * 16 / 9 + 16rem); }
+  .sw-player[open] { grid-template: auto auto auto / minmax(0, 1fr) 16rem; }
+  .sw-list { height: 0; min-height: 100%; box-sizing: border-box; }
+}
+
+/* Asking for a username at the start. */
+.sw-who { width: min(26rem, calc(100vw - 32px)); padding: 1.3rem 1.4rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.sw-who::backdrop { background: rgba(0, 0, 0, 0.45); }
+.sw-who h2 { margin: 0 0 0.8rem; }
+.sw-who label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
+.sw-who input { width: 100%; min-width: 0; font-size: 1.15rem; padding: 0.5rem 0.7rem; }
+.sw-who p { margin: 0.5rem 0; color: var(--muted); font-size: 0.93rem; }
+.sw-who .sw-who-error { color: var(--error); font-weight: 700; }
+.sw-who-error:empty { display: none; }
+.sw-who-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+
+/* Points: orange for algebra and blue for number operations, the same as in the report. */
+.sw-pts { display: inline-block; margin-left: 0.4rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; vertical-align: 0.12em; color: #fff; white-space: nowrap; }
+.sw-pts-alg { --pts: #9a4708; }
+.sw-pts-num { --pts: #1f5796; }
+.sw-pts-all { --pts: #2f4a3e; }
+.sw-pts { background: var(--pts); }
+.sw-score { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; font-size: 0.88rem; color: var(--muted); }
+.sw-score .sw-pts { margin: 0; padding: 0.1rem 0.65rem; font-size: 0.85rem; }
+.sw-score[hidden], .sw-totals[hidden] { display: none; }
+.sw-totals { position: relative; }
+.sw-totals > p { margin: 0 0 0.2rem; font-size: 0.82rem; font-weight: 700; line-height: 1.3; color: var(--muted); }
+.sw-save-note { color: var(--error); font-weight: 700; }
+.sw-total { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 0.5rem; margin: 0; }
+.sw-total > div { padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--pts); color: #fff; }
+.sw-total dt { font-weight: 700; font-size: 0.9rem; line-height: 1.2; }
+.sw-total dd { margin: 0; font-size: 0.88rem; line-height: 1.25; }
+.sw-total b { font-size: 1.6rem; line-height: 1.15; margin-right: 0.25rem; }
+/* The way to the report, on the right of the overall score. */
+.sw-total > .sw-pts-all { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; align-items: center; }
+/* On a phone the buttons in the top row go onto a second line. */
+.sw-app .v4-tools { flex-wrap: wrap; }
+.sw-total span { display: inline-block; }
+.sw-to-report { grid-area: 1 / 2 / span 2; }
+.sw-to-report a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.2rem 0.9rem; border-radius: 10px; background: #fff; color: #2f4a3e; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.sw-to-report a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* Smaller while a problem is being worked on, so the board keeps its room. */
+.sw-sofar .sw-total > div { padding-block: 0.25rem; }
+.sw-sofar .sw-total b { font-size: 1.15rem; }
+.sw-sofar .sw-to-report a { min-height: 2.1rem; }
+@media (max-width: 640px) {
+  .sw-total { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+  .sw-total > div { padding: 0.4rem 0.5rem; }
+  .sw-total dt { font-size: 0.78rem; }
+  .sw-total dd { font-size: 0.78rem; }
+  .sw-total b { display: block; font-size: 1.3rem; }
+  .sw-total > .sw-pts-all { display: block; }
+  .sw-to-report a { width: 100%; margin-top: 0.3rem; padding: 0.2rem 0.3rem; }
+  .sw-sofar .sw-total > div { padding-block: 0.2rem; }
+  .sw-sofar .sw-total dd > span { display: none; }
+  .sw-sofar .sw-to-report a { position: absolute; top: -0.35rem; right: 0; width: auto; margin: 0; min-height: 1.75rem; padding: 0 0.2rem; background: none; color: var(--accent); text-decoration: underline; }
+  .sw-sofar > p { padding-right: 5.5rem; margin-bottom: 0.35rem; }
+}
+@media print { .sw-pts { color: #000; background: none; border: 1px solid #000; } }

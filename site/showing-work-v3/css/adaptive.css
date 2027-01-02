@@ -1,0 +1,37 @@
+/* Adaptive in Showing Work v3: the bar with the level, over the question under the board. */
+@media screen {
+  .sw-ad { margin: 0 0 0.6rem; padding: 0.55rem 0.9rem 0.6rem; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--border); }
+  .sw-ad[hidden], .sw-ad [hidden] { display: none; }
+  .sw-ad p { margin: 0; }
+  .sw-ad-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; }
+  .sw-ad-level b { font-size: 1.08rem; }
+  .sw-ad-level span { color: var(--muted); }
+  .sw-ad-acts { display: flex; gap: 0.35rem; }
+  .sw-ad .sw-ad-acts button { min-width: 0; min-height: 2.2rem; padding: 0.25rem 0.95rem; border-radius: 999px; font-size: 0.92rem; font-weight: 600; }
+  .sw-ad-track { height: 6px; margin-top: 0.5rem; border-radius: 99px; background: var(--border); }
+  .sw-ad-track u { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.5s; }
+  #ad-said { margin-top: 0.4rem; font-size: 0.92rem; }
+  #ad-said:empty { display: none; }
+  .sw-ad fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; min-width: 0; margin: 0.4rem 0 0; padding: 0; border: none; font-size: 0.92rem; }
+  .sw-ad legend { float: left; padding: 0; margin-right: 0.8rem; color: var(--muted); }
+  .sw-ad label { display: flex; flex-direction: row; align-items: center; gap: 0.35rem; min-height: 1.9rem; color: var(--text); cursor: pointer; }
+  .sw-ad input { flex: none; width: 1.1rem; height: 1.1rem; min-width: 0; min-height: 0; margin: 0; accent-color: var(--accent); }
+  .sw-app #new.sw-ad-wait { display: none; } /* Skip is in the bar until the problem is solved */
+  .sw-app .v4-small #adaptive { color: var(--accent); background: var(--accent-soft, var(--surface)); }
+  @media (prefers-color-scheme: dark) { .sw-ad .sw-ad-acts button:not(.secondary) { color: #10201e; } }
+  @media (max-width: 640px) {
+    /* One row, with room for the board. */
+    .sw-app .v4-small { flex-wrap: nowrap; gap: 0.25rem; width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .sw-app .v4-small button { min-width: 0; min-height: 2.4rem; flex: none; padding: 0.2rem 0.4rem; font-size: 0.78rem; white-space: nowrap; }
+    .sw-ad { padding: 0.45rem 0.65rem; margin-bottom: 0.4rem; }
+    .sw-ad-level { font-size: 0.88rem; }
+    .sw-ad-level b { font-size: 0.95rem; }
+    .sw-ad .sw-ad-acts { width: 100%; justify-content: space-between; gap: 0.15rem; justify-content: space-between; width: 100%; }
+    .sw-ad .sw-ad-acts button { padding: 0.2rem 0.6rem; font-size: 0.82rem; }
+    .sw-ad-track { height: 4px; margin-top: 0.35rem; }
+    .sw-ad label, #ad-said { font-size: 0.82rem; }
+    .sw-ad legend { display: none; }
+    .sw-ad:not([hidden]) ~ .sw-totals.sw-sofar { display: none; } /* room for the board */
+  }
+}
+@media print { .sw-ad { display: none; } }

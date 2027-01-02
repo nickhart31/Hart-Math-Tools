@@ -4,9 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Showing Work v2 · Hart Math Tools</title>
-  <link rel="stylesheet" href="css/looks.css">
-  <link rel="stylesheet" href="css/moves.css">
-  <script type="module" src="js/looks.js"></script>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/guide.css">
   <link rel="stylesheet" href="../css/style.css">
@@ -27,7 +24,7 @@
 </head>
 <body>
   <!-- The solving screen fills the window: the tray, the board, and the controls under it. -->
-  <main class="es-app es-panel sw-app" data-look="white" data-board="white">
+  <main class="es-app es-panel sw-app">
     <!-- Tucked away while the student works. The menu button on the board brings it back. -->
     <header class="v4-bar" id="tray">
       <a class="v4-back" href="../">‹ All tools</a>
@@ -49,7 +46,6 @@
         <button type="button" class="secondary" id="who-open" aria-haspopup="dialog">Username</button>
         <button type="button" class="secondary" id="report-open" title="Opens in a new tab" hidden>My report</button>
         <button type="button" class="secondary" id="settings-open" aria-haspopup="dialog">Settings</button>
-        <button type="button" class="secondary" id="look-next" title="Switch to the next color scheme">Colors</button>
         <button type="button" class="secondary" id="rules-open" aria-haspopup="dialog">Sign rules</button>
         <button type="button" class="secondary" id="print">Print</button>
         <button type="button" class="secondary" id="fullscreen" hidden><span id="fullscreen-label">Fullscreen</span></button>
@@ -169,6 +165,13 @@
         </div>
         <div class="v4-panel-body">
           <button type="button" class="secondary sw-demo sw-demos-open" id="demos-open" aria-haspopup="dialog"><span class="sw-play" aria-hidden="true"></span><span><b>Watch the videos</b><small>See how it works, start to finish.</small></span></button>
+          <fieldset class="es-options sw-boards">
+            <legend>Board</legend>
+            <div class="es-chips">
+              <label class="es-chip"><input type="radio" name="sw-board" value="black"> <i class="sw-swatch" aria-hidden="true">x</i> Black</label>
+              <label class="es-chip"><input type="radio" name="sw-board" value="white"> <i class="sw-swatch sw-swatch-white" aria-hidden="true">x</i> White</label>
+            </div>
+          </fieldset>
           <div class="es-form" id="kind-options"></div>
           <div class="es-form" id="equation-options"></div>
           <label class="es-switch">

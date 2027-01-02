@@ -1,0 +1,244 @@
+/* Where things are in Showing Work v3. At the top: the tabs, the level and the scores. At the left: the tools. The board
+   has the rest of the window. The moves are on a card over the right of the board, only while a step is to be picked
+   (data-mode, from js/layout.js). Delta's and Beta's eyes peek over the bottom edge. The colors are from looks.css.
+   Up to 900px wide the card goes under the board, and the tools go in a row at the bottom. */
+@media screen {
+  .sw-app.es-app { display: grid; grid-template: auto minmax(0, 1fr) auto / 96px minmax(13rem, 36%) minmax(0, 1fr); overflow: clip; background: var(--wall); }
+  .sw-app :is(.sw3-dock, .sw3-rail, .sw3-top) [hidden] { display: none !important; }
+  .sw-app :is(.es-ledge, .es-margin, .es-thought) { display: none; }
+  .sw-app .es-pace-set { display: none; }
+  .sw-app:has(.es-with-beta) .es-pace-set { display: flex; }
+
+  /* ---- The top ---- */
+  .sw3-top { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; gap: 0.5rem 1rem; padding: 9px 18px 9px 14px; min-width: 0; }
+  .sw3-home { color: var(--text); font-weight: 600; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
+  .sw3-home:hover span + span { text-decoration: underline; }
+  .sw-app .rx-tabs { flex: none; background: var(--surface); box-shadow: var(--lift); }
+  .sw-app .rx-tabs button { color: var(--text); }
+  .sw-app .rx-tabs button[aria-pressed='true'] { background: var(--accent); color: var(--surface); }
+  .sw-app .sw3-who { flex: 0 1 auto; min-width: 0; min-height: 2.1rem; margin-left: auto; padding: 0.2rem 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: none; border-radius: 99px; background: none; color: var(--text); font-size: 0.9rem; font-weight: 600; }
+  .sw-app .sw3-who:hover { background: var(--surface); }
+  .sw3-top .sw-score { flex: none; flex-wrap: nowrap; }
+  .rx-on .sw3-top :is(.sw-ad, .sw-score) { display: none; }
+  .sw3-top .sw-ad { position: relative; flex: 1 1 20rem; display: flex; align-items: center; gap: 0.9rem; min-width: 0; margin: 0; padding: 0; border: none; background: none; }
+  .sw3-top .sw-ad-top { display: contents; }
+  .sw3-top .sw-ad-level { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .sw3-top .sw-ad-level b { font-size: 1rem; }
+  .sw3-top .sw-ad-level span { color: var(--text); font-size: 0.92rem; }
+  .sw3-top .sw-ad-track { order: 1; flex: 1 1 4rem; min-width: 3rem; height: 8px; margin: 0; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+  .sw3-top .sw-ad-acts { order: 2; flex: none; gap: 0.1rem; }
+  .sw-app .sw3-top .sw-ad-acts button { border: none; background: none; color: var(--text); padding: 0.2rem 0.6rem; font-size: 0.9rem; }
+  .sw-app .sw3-top .sw-ad-acts button:not(:disabled):hover { background: var(--surface); }
+  .sw3-top .sw-ad fieldset { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: max-content; max-width: min(30rem, 92vw); padding: 0.6rem 0.9rem; border-radius: 14px; background: var(--surface); box-shadow: 0 10px 34px rgb(20 20 50 / 0.28); }
+
+  /* ---- The tools ---- */
+  .sw3-menu { grid-area: 2 / 1; z-index: 9; }
+  .sw3-rail { grid-area: 2 / 1; display: flex; flex-direction: column; gap: 0.4rem; margin-top: calc(3.35rem + 0.4rem); padding: 2px 11px 0 12px; }
+  .sw-app .sw3-menu { align-self: start; margin: 2px 11px 0 12px; width: auto; }
+  .sw-app .sw3-tool { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 3.35rem; padding: 0.25rem 0.1rem; border: none; border-radius: 16px; background: var(--surface); color: var(--text); font-size: 0.8rem; font-weight: 600; line-height: 1.15; box-shadow: var(--lift); }
+  .sw-app .sw3-tool i { font-style: normal; font-size: 1.2rem; line-height: 1; }
+  .sw-app .sw3-tool:not(:disabled, [aria-expanded='true']):hover { background: var(--accent-soft); }
+  .sw-app .sw3-tool:disabled { opacity: 1; color: color-mix(in srgb, var(--text) 52%, var(--surface)); box-shadow: none; background: color-mix(in srgb, var(--surface) 60%, transparent); }
+  .sw-app .sw3-tool:focus-visible, .sw3-peek:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sw-app .sw3-menu[aria-expanded='true'] { background: var(--accent); color: var(--surface); }
+  @media (min-width: 901px) and (max-height: 690px) {
+    .sw-app .sw3-tool { min-height: 2.7rem; border-radius: 13px; }
+    .sw3-rail { gap: 0.25rem; margin-top: 2.95rem; }
+  }
+  .sw-app .sw3-tray { grid-area: 2 / 2; z-index: 12; align-self: start; justify-self: start; display: flex; flex-direction: column; align-items: stretch; gap: 0.8rem; width: 17rem; max-width: 92vw; box-sizing: border-box; margin: 2px 0 0 4px; padding: 1rem; border-radius: 20px; background: var(--surface); box-shadow: 0 12px 44px rgb(20 20 50 / 0.34); }
+  .sw-app .sw3-tray[hidden] { display: none; }
+  .sw-app .sw3-tray .v4-modes { order: 0; flex: none; }
+  .sw3-tray .v4-choice { flex-direction: column; align-items: stretch; gap: 0.35rem; }
+  .sw3-tray .v4-choice legend { display: block; float: none; }
+  .sw3-tray .v4-seg { display: flex; }
+  .sw-app .sw3-tray .v4-seg label { flex: 1; justify-content: center; text-align: center; padding: 0.35rem 0.3rem; font-size: 0.86rem; }
+  .sw-app .sw3-tray .v4-tools { flex-direction: column; flex-wrap: nowrap; gap: 0.35rem; }
+  .sw-app .sw3-tray .v4-tools button { width: 100%; min-height: 2.5rem; padding: 0.3rem 1rem; text-align: left; justify-content: flex-start; font-size: 0.95rem; border-radius: 12px; }
+
+  /* ---- The board ---- */
+  .sw-app .es-boardcol.es-boardcol { grid-area: 2 / 2 / 3 / -1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 2px 18px 0 0; background: none; overflow: visible; }
+  .sw-app .es-boardcol > .es-board-wrap { grid-area: 1 / 1; }
+  .sw-app .sw-empty { text-wrap: balance; }
+
+  /* ---- What to do now ---- */
+  .sw3-dock { --pad: 1rem; z-index: 6; min-width: 0; box-sizing: border-box; color: var(--text); }
+  .sw3-dock p { margin: 0; }
+  .sw-app .sw3-dock .es-count { flex: none; min-width: 0; margin: 0; color: var(--text); }
+  .sw3-ask { font-weight: 750; text-wrap: balance; }
+  .sw3-kick { font-weight: 700; color: var(--accent); }
+  .sw3-said { color: var(--muted); font-size: 0.95rem; }
+  .sw3-said:empty, .sw-app .sw3-dock .sw-sofar { display: none; }
+  .sw-app[data-mode='work'] .sw3-said { display: none; }
+  .sw3-dock .v4-fb { background: var(--surface); }
+
+  .sw-app .sw3-dock .v4-opts { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0; }
+  .sw-app .sw3-dock .v4-opt[hidden] { display: none; }
+  .sw3-dock .sw3-acts { display: flex; align-items: center; gap: 0.5rem; }
+  .sw-app .sw3-dock .sw3-acts button { min-width: 0; margin: 0; white-space: nowrap; }
+  .sw-app .sw3-acts .es-hintbtn { min-height: 2.75rem; border: none; border-radius: 99px; padding: 0.3rem 1.1rem; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .sw-app .sw3-acts .es-hintbtn.v4-glow { background: #ffe08a; color: #3d2a00; }
+  .sw-app[data-look='gray'] .sw3-acts .es-hintbtn.v4-glow { background: var(--text); color: var(--surface); }
+  .sw-app .sw3-dock .v4-next { min-height: 3rem; padding: 0.4rem 1.7rem; font-size: 1.05rem; color: var(--surface); background: var(--accent); border: none; }
+  .sw-app .sw3-dock .v4-next.sw-unready { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+  /* A row under the board. It is always as tall, so the board stays as it is when the card comes and goes. */
+  .sw-app[data-mode='work'] .sw3-dock { grid-area: 3 / 3; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-end; gap: 0.5rem 1rem; padding: 10px 128px 10px 12px; }
+  .sw-app[data-mode='work'] .sw3-dock .es-count { flex: 1 1 14rem; text-align: right; font-size: 1.2rem; line-height: 1.25; }
+  .sw-app[data-mode='work'] .sw3-dock .v4-opts .v4-opt { min-height: 2.75rem; }
+  .sw3-dock .sw-pad { order: 3; flex: 1 0 100%; }
+  .sw-app::after { content: ''; grid-area: 3 / 1; height: 82px; }
+
+  @media (min-width: 901px) {
+    .sw-app .es-strip.es-strip { padding-left: 1.1rem; }
+    /* A card over the right of the board. */
+    .sw-app:is([data-mode='pick'], [data-mode='solved'], [data-mode='look']) .sw3-dock { grid-area: 2 / 2 / 3 / -1; justify-self: end; align-self: start; width: 288px; max-height: calc(100% - 74px); overflow-y: auto; margin: 66px 34px 0 0; padding: 1.1rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.55rem; border-radius: 22px; border-top: 7px solid var(--accent); background: var(--surface); box-shadow: 0 3px 8px rgb(20 20 50 / 0.12), 0 14px 44px rgb(20 20 50 / 0.3); }
+    .sw-app:is([data-mode='pick'], [data-mode='solved'], [data-mode='look']) :is(.sw3-kick, .sw3-ask) { display: block; }
+    .sw-app:is([data-mode='pick'], [data-mode='solved'], [data-mode='look']) .sw3-kick { font-size: 0.98rem; }
+    .sw-app:is([data-mode='pick'], [data-mode='solved'], [data-mode='look']) .sw3-ask { font-size: 1.45rem; line-height: 1.2; margin-bottom: 0.2rem; }
+    .sw-app .sw3-dock #moves { flex-direction: column; flex-wrap: nowrap; gap: 0.4rem; }
+    .sw-app .sw3-dock #moves .v4-opt { flex: none; width: 100%; min-height: 2.85rem; margin: 0; padding: 0.25rem 0.7rem; gap: 0.65rem; justify-content: flex-start; text-align: left; font-size: 0.98rem; }
+    .sw-app[data-mode='pick'] .sw3-acts > button { flex: 1; }
+    .sw-app .sw3-dock #go-next { width: 100%; min-height: 3.3rem; font-size: 1.15rem; }
+    .sw-app .sw3-dock .sw-total { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sw-app .sw3-dock .sw-total > .sw-pts-all { grid-column: 1 / -1; }
+    .sw-app .sw3-dock .sw-to-report a { min-height: 2.3rem; }
+    /* Wide enough to keep the work clear of the card, so nothing is under it and nothing moves over. */
+    @media (min-width: 1180px) { .sw-app .es-scroll { padding-right: 326px; } .sw-app .es-back { left: calc(50% - 150px); } }
+    @media (max-height: 760px) { .sw-app .sw3-dock #moves .v4-opt { min-height: 2.6rem; } .sw-app:is([data-mode='pick'], [data-mode='solved'], [data-mode='look']) .sw3-dock { gap: 0.4rem; padding: 0.85rem 1rem; } }
+    @media (max-height: 690px) { .sw-app .sw3-dock #moves .v4-opt { min-height: 2.3rem; } .sw-app .sw3-dock .sw3-ask { font-size: 1.2rem !important; } .sw-app .sw3-acts .es-hintbtn { min-height: 2.3rem; } .sw-app:is([data-mode='pick'], [data-mode='solved'], [data-mode='look']) .sw3-dock { max-height: calc(100% - 64px); margin-top: 58px; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .sw-app[data-mode='pick'] .sw3-dock { animation: sw3-card 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+      .sw-app[data-mode='solved'] .sw3-dock { animation: sw3-card-too 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+    }
+  }
+  @keyframes sw3-card { from { opacity: 0; transform: translateX(60px); } }
+  @keyframes sw3-card-too { from { opacity: 0; transform: translateX(60px); } }
+
+  /* ---- The helpers ---- */
+  .sw3-peek { position: relative; z-index: 7; grid-area: 3 / 1 / 4 / -1; align-self: end; width: 106px; min-width: 0; height: 101px; margin: 0; padding: 0; border: none; border-radius: 16px 16px 0 0; background: none; overflow: hidden; transition: translate 0.3s; }
+  .sw3-peek:hover { background: none; }
+  .sw3-peek-d { justify-self: start; margin-left: 4px; }
+  .sw3-peek-b { justify-self: end; margin-right: 16px; }
+  .sw3-peek svg { position: absolute; left: 0; top: 10px; width: 100%; height: auto; overflow: visible; transition: translate 0.25s; }
+  @media (hover: hover) { .sw3-peek:hover svg { translate: 0 -3px; } }
+  .sw3-tag { position: absolute; left: 50%; bottom: 2px; translate: -50% 0; padding: 0.05rem 0.55rem 0.1rem; border-radius: 99px; background: #fff; color: #1b1f24; box-shadow: 0 0 0 2px #1c1726; font-size: 0.8rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+  .sw3-tag b { font-size: 0.95rem; }
+  .sw3-lid { transform: scaleY(0); }
+  .sw3-peek[data-awake='true'] .sw3-half { display: none; }
+  .sw-app[data-look='gray'] :is(.sw3-peek svg, .sw3-peek svg *) { filter: grayscale(1); }
+  @media (prefers-reduced-motion: no-preference) {
+    .sw-app:has(.es-lively) .sw3-peek[data-awake='true'] .sw3-lid { animation: sw3-blink 5.3s infinite; }
+    .sw-app:has(.es-lively) .sw3-peek[data-awake='true'] .sw3-look { animation: sw3-glance 9s infinite; }
+    .sw-app .sw3-peek-b .sw3-lid { animation-delay: -2.2s; }
+    .sw-app .sw3-peek-b .sw3-look { animation-delay: -4s; animation-direction: reverse; }
+  }
+  @keyframes sw3-blink { 0%, 94%, 100% { transform: scaleY(0); } 96%, 98% { transform: none; } }
+  @keyframes sw3-glance { 0%, 42%, 100% { transform: translateX(-2.5px); } 50%, 92% { transform: translateX(3px); } }
+
+  /* Delta in full, with what Delta says beside. */
+  .sw3-say { grid-area: 3 / 1 / 4 / 3; align-self: end; z-index: 8; display: flex; align-items: flex-end; gap: 14px; height: 0; padding-left: 6px; pointer-events: none; }
+  .sw-app[data-mode='pick'] .sw3-say { grid-column-end: -1; max-width: 46rem; }
+  .sw-app .sw3-say .es-delta:not([hidden]) { display: contents; }
+  .sw-app .sw3-say .es-delta-fig.es-delta-fig { order: 0; flex: none; width: 96px; margin-bottom: -4px; scale: 1; translate: 0 190px; visibility: hidden; transition: translate 0.35s cubic-bezier(0.3, 1.3, 0.5, 1), visibility 0s 0.35s; }
+  .sw-app .sw3-say .es-bubble { order: 1; flex: 0 1 auto; max-height: none; min-height: 0; margin-bottom: 12px; padding: 0.55rem 2.2rem 0.6rem 0.95rem; display: block; pointer-events: auto; text-align: left; }
+  .sw-app .sw3-say .es-bubble[hidden] { display: none; }
+  .sw-app .sw3-say .es-bubble-text { display: inline; }
+  .sw-app .sw3-say .es-bubble-hint { position: static; }
+  .sw-app .sw3-say .es-bubble::before { left: -7px; right: auto; top: auto; bottom: 16px; transform: rotate(45deg); }
+  .sw-app .sw3-say:is(.sw3-up, :has(.es-bubble:not([hidden]))) .es-delta-fig { translate: 0 0; visibility: visible; pointer-events: auto; transition: translate 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
+  .sw-app:is(:has(.sw3-up .es-delta:not([hidden])), :has(.es-delta:not([hidden]) > .es-bubble:not([hidden]))) .sw3-peek-d { translate: 0 100%; }
+
+  /* Beta in full, in her corner and at the board. */
+  .sw-app .es-shelf { grid-area: 3 / 1 / 4 / -1; display: block; place-self: end; width: 100px; height: 1px; margin: 0 18px 2px 0; visibility: hidden; }
+  .sw-app .es-beta { width: 92px; z-index: 9; }
+  .sw-app .es-beta svg { translate: 0 210px; visibility: hidden; transition: translate 0.35s cubic-bezier(0.3, 1.3, 0.5, 1), visibility 0s 0.35s; }
+  .sw-app .sw3-beta-up .es-beta svg { translate: 0 0; visibility: visible; transition: translate 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
+  .sw-app:has(.sw3-beta-up) .sw3-peek-b { translate: 0 100%; }
+  .sw-app .es-with-beta .es-strip { min-height: 3.65rem; }
+  .sw3-beta-says { grid-area: 3 / 1 / 4 / -1; place-self: end; z-index: 9; max-width: 17rem; margin: 0 128px 14px 0; padding: 0.6rem 0.95rem; border-radius: 18px; background: #fff; color: #1b1f24; font-weight: 600; font-size: 0.95rem; line-height: 1.35; box-shadow: 0 2px 4px rgb(20 30 45 / 0.12), 0 8px 26px rgb(20 30 45 / 0.28); }
+  @media (prefers-reduced-motion: reduce) { .sw-app :is(.sw3-peek, .es-delta-fig.es-delta-fig, .es-beta svg) { transition: none !important; } }
+
+  /* ---- Smaller laptops ---- */
+  @media (min-width: 901px) and (max-width: 1240px) {
+    .sw3-top .sw-ad-level span, .sw3-home span + span { display: none; }
+    .sw3-top { gap: 0.5rem 0.7rem; }
+  }
+
+  /* ---- Phones, and tablets held upright ---- */
+  .sw-app .sw3-narrow { display: none; }
+  @media (max-width: 900px) {
+    .sw3-wide { display: none; }
+    .sw-app.es-app { grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); }
+    .sw-app::after { content: none; }
+    .sw3-top { flex-wrap: wrap; gap: 0.35rem 0.5rem; padding: 7px 10px 6px; }
+    .sw3-home span + span { display: none; }
+    .sw3-home { padding: 0 0.55rem; font-size: 1.5rem; line-height: 1.6rem; }
+    .sw-app .rx-tabs button { min-height: 2.2rem; padding: 0.2rem 0.85rem; }
+    .sw3-top .sw-ad { order: 5; flex: 1 0 100%; gap: 0.5rem; }
+    .sw3-top .sw-ad-level b { font-size: 0.9rem; }
+    .sw3-top .sw-ad-track { height: 6px; }
+    .sw-app .sw-ad .sw-ad-acts { width: auto; }
+    .sw-app .sw3-top .sw-ad-acts button { min-height: 2.1rem; padding: 0.15rem 0.5rem; font-size: 0.85rem; }
+    .sw-app .es-boardcol.es-boardcol { grid-area: 2 / 1; padding: 0 8px; }
+    .sw-app .sw3-menu { grid-area: 2 / 1; z-index: 5; justify-self: start; width: 2.75rem; min-height: 2.75rem; height: 2.75rem; margin: 13px 0 0 13px; border-radius: 12px; background: rgb(var(--ink-rgb) / 0.1); color: var(--es-ink); box-shadow: none; }
+    .sw-app[data-look='green'] .sw3-menu { margin: 20px 0 0 21px; }
+    .sw-app .sw3-menu span { display: none; }
+    .sw-app .sw3-tray { grid-area: 2 / 1 / 5 / 2; margin: 54px 0 0 13px; }
+
+    /* Delta speaks in a row between the board and what to do. */
+    .sw3-say, .sw-app[data-mode='pick'] .sw3-say { grid-area: 3 / 1; height: auto; max-width: none; padding: 0 10px; align-self: end; }
+    .sw-app .sw3-say .es-delta-fig.es-delta-fig { display: none; }
+    .sw-app .sw3-say .es-delta:not([hidden]):has(> .es-bubble:not([hidden])) .es-delta-fig.es-delta-fig { display: block; width: 58px; margin: 6px 0 0; animation: sw3-rise 0.3s ease-out; }
+    .sw-app .sw3-say .es-bubble { flex: 1; margin: 8px 0 4px; padding: 0.45rem 2rem 0.45rem 0.8rem; font-size: 0.9rem; max-height: 6.2rem; overflow-y: auto; }
+    .sw-app:is(:has(.sw3-up .es-delta:not([hidden])), :has(.es-delta:not([hidden]) > .es-bubble:not([hidden]))) .sw3-peek-d { translate: none; }
+
+    /* What to do: a card under the board, in every mode. */
+    .sw-app[data-mode] .sw3-dock { grid-area: 4 / 1; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.45rem 0.6rem; margin: 7px 8px 0; padding: 0.55rem 0.7rem; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); }
+    .sw-app[data-mode] .sw3-dock .es-count { flex: 1 1 9rem; text-align: left; font-size: 1.02rem; line-height: 1.25; }
+    .sw-app[data-mode='work'] .sw3-acts { flex: 1 1 auto; }
+    .sw-app[data-mode='work'] .sw3-acts .v4-next { flex: 1; }
+    .sw3-said { flex: 1 0 100%; font-size: 0.85rem; }
+    .sw-app[data-mode='pick'] .sw3-said { display: none; }
+    .sw-app .sw3-dock #moves { order: 3; flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+    .sw-app .sw3-dock #moves .v4-opt { width: 100%; min-height: 2.75rem; margin: 0; grid-column: auto; padding: 0.2rem 0.5rem; gap: 0.45rem; justify-content: flex-start; text-align: left; font-size: 0.88rem; line-height: 1.15; }
+    .sw-app .sw3-dock .v4-next { min-height: 2.75rem; padding: 0.3rem 1.2rem; font-size: 1rem; }
+    .sw-app .sw3-acts .es-hintbtn { padding: 0.3rem 0.9rem; }
+    .sw3-dock .sw-totals { flex: 1 0 100%; order: 4; }
+    .sw-app .sw3-dock .sw-to-report { display: none; }
+
+    /* The tools, between the two helpers. */
+    .sw3-rail { grid-area: 5 / 1; flex-direction: row; justify-content: center; gap: 0.25rem; margin: 0 84px; padding: 7px 0 8px; }
+    .sw-app .sw3-rail .sw3-tool { flex: 1 1 0; max-width: 6.5rem; min-height: 2.9rem; padding: 0.2rem 0; font-size: 0.72rem; border-radius: 12px; }
+    .sw-app .sw3-rail .sw3-tool i { font-size: 1.1rem; }
+    .sw3-peek { grid-area: 5 / 1; width: 78px; height: 79px; }
+    .sw3-peek-d { margin-left: 3px; }
+    .sw3-peek-b { margin-right: 3px; }
+    .sw3-tag { padding: 0 0.4rem 0.05rem; font-size: 0.72rem; }
+    .sw3-tag b { font-size: 0.82rem; }
+    .sw-app .es-shelf { grid-area: 5 / 1; width: 72px; margin-right: 7px; }
+    .sw-app .es-beta { width: 70px; }
+    .sw3-beta-says { grid-area: 4 / 1; margin: 0 14px 4px; align-self: end; }
+  }
+  @media (max-width: 640px) {
+    .sw-app .es-with-beta .es-strip { min-height: 3.2rem; padding-right: 3.4rem; }
+    .sw3-top .sw-score { display: none; } /* room for the board: the scores are in Reports, and here once it is solved */
+    .sw-app .sw3-who { flex: 1 1 0; max-width: 8rem; padding: 0.2rem 0.4rem; text-align: right; }
+    .sw-app :is(#notes-tab, #after:disabled), .sw3-who span { display: none; }
+    .sw3-top .sw-ad-level span { display: none; }
+    .sw-app .es-boardcol .es-colbtn { left: auto; right: 0.25rem; }
+    .sw-app .es-with-beta .es-board-wrap:has(.es-colbtn) .es-strip:not(.es-strip-tall) { padding-left: 3.3rem; }
+    .sw-app .es-with-beta .es-board-wrap:has(.es-colbtn) .es-strip-tall .es-task { padding-left: 2.9rem; }
+    .sw-app[data-mode='solved'] .sw3-dock { gap: 0.35rem 0.6rem; }
+    .sw-app[data-mode='solved'] .sw3-dock #total-of { display: none; }
+    .sw-app .sw3-dock #go-next { order: 0; }
+    .sw-app .sw3-dock .sw3-said { order: 1; }
+    .sw-app .sw3-dock .sw-total dd > span { display: none; }
+    .sw-app .sw3-dock .sw-total b { font-size: 1.1rem; }
+  }
+  @keyframes sw3-rise { from { transform: translateY(40px); opacity: 0; } }
+}
+@media print { .sw3-top, .sw3-rail, .sw3-menu, .sw3-dock, .sw3-say, .sw3-peek, .sw3-beta-says { display: none !important; } }
+/* On paper every scheme is dark writing on white. */
+@media print {
+  .sw-app[data-look][data-board], .sw-app[data-look][data-board] :is(.es-strip, .es-board, .es-board > *) { --es-ink: #000; --es-note: #333; --es-op: #a11; --es-box: #000; --v4-m: #a11; --v4-x: #0b4f8a; --v4-pos: #060; --v4-neg: #a11; --v4-n: #8a4b00; --v4-branch: #333; }
+}

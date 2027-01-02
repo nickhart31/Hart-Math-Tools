@@ -29,6 +29,7 @@ site/                 everything that gets published
   equation-steps-v4/  v4 Equation Steps, where the new chalkboard is being built (see below)
   showing-work/       Showing Work, equations the student solves by typing each step (see below)
   showing-work-v2/    Showing Work on the v4 chalkboard (see below)
+  showing-work-v3/    Showing Work with the moves on a card, color schemes, and the helpers peeking in (see below)
   factoring/          Factoring, quadratics the student factors step by step (see below)
   calculus-steps/     Calculus Steps, derivatives and integrals written out on the board (see below)
   show-work-calculus/ Show Work Calculus, derivatives the student works out step by step (see below)
@@ -513,7 +514,7 @@ their own kind of work. The format is at the top of `work-board.js`.
 showing-work-v2/
   index.html          the solving screen, laid out like v4 Equation Steps
   css/app.css         the boxes, what can be tapped, the number pad and the printed page, on top of v4's chalkboard.css and app.css
-  css/theme.css       the look of this page: black and white boards, and the softer buttons. looks.css has the color schemes over it.
+  css/theme.css       the look of this page: a black board with white writing, or white with black (a setting), and the softer buttons.
                       Factoring and Show Work: Calculus use app.css, so the look is kept out of it. Without this file the page looks like v4
   js/make.js          no DOM, unit tested: the kind of equation, and the one-step and two-step equations
   js/form.js          the settings for the kind of equation, above v4's settings for the rest
@@ -553,8 +554,6 @@ showing-work-v2/
 - **Looking back:** Back and Forward put a finished problem on the board, only to look at. The work in progress isn't touched: `page.js` draws `looking` in its place.
   Each solved board is saved as the work itself, not as HTML (`boardOf` in `look.js`), under its own `sw2-board` key, about 3 KB each. The newest 500 in the browser are kept, and the oldest
   go first when it runs out of room, never the scores. A problem with no saved board is put together from its scores.
-- **Color schemes:** Grayscale, Whiteboard, Green chalkboard or Twilight, in Settings or with the Colors button in the menu (`looks.js`, `css/looks.css`, saved under `sw2-look`). To change which one is first, change `data-look` and `data-board` in `index.html`.
-- **Telling the moves apart:** each move has a sign, the same on its button and beside the name of its step on the board (`css/moves.css`), so the two match without any color. Where there are colors, they differ in lightness so they stay apart for color blind students.
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
 - **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables
@@ -633,6 +632,39 @@ showing-work-v2/
 - **Number pad** (on by default on touch screens) types in the boxes and keeps the device's keyboard from
   covering the board. **Print** prints the work in black on white, with lines for a name and date.
 - Settings are saved in localStorage (`sw2-settings`). The first visit starts with the first version's.
+
+## Showing Work v3
+
+`site/showing-work-v3/` started as a copy of v2, and v2 stays as it is. The math, the steps, the scores, Adaptive and the
+reports are the same, so read the v2 section for those. What is different is the layout, the colors and the helpers.
+
+```
+showing-work-v3/
+  css/layout.css      where everything goes
+  css/looks.css       the four color schemes
+  css/moves.css       the color of each move, on its button and on the board
+  js/layout.js        the card, the tabs, the menu, and the helpers' eyes
+  js/looks.js         picks the color scheme and remembers it
+```
+
+- **Layout:** Practice, Adaptive and Reports are tabs at the top, with the Adaptive level and the scores beside them. The
+  tools are at the left, and the board has the rest of the window. `showMode` in `js/layout.js` says what is going on, as
+  `data-mode` on `.sw-app`: `pick`, `work`, `solved` or `look`. The card with the moves lies over the right of the board
+  for `pick`, and goes away for `work`, when a row under the board has the question and the Check button. On a window at
+  least 1180px wide, the work stays clear of the card. Up to 900px wide, the card is under the board, the menu button is on
+  the board, and the tools are in a row at the bottom.
+- **Helpers:** Delta's eyes peek over the bottom left corner and Beta's over the bottom right, each with its sign and name.
+  Delta pops up to say something, then goes back after a few seconds (`tuckAfter`). A hint, or something to fix, stays until
+  the next step. Tapping Delta's eyes gives a hint. Tapping Beta's turns her writing on and off. A helper that is off has
+  half-closed eyes. They are v4's Delta and Beta underneath (`equation-steps-v4/js/board/`).
+- **Color schemes:** Grayscale, Whiteboard (the one it starts with), Green chalkboard and Twilight, in Settings or with
+  Colors in the menu. To start with another one, change `data-look` and `data-board` in `index.html`.
+- **Telling the moves apart:** each move has a sign, the same on its button and in the heading of its step on the board, so
+  it never depends on color. The chalk colors also differ in how light they are, for color blindness.
+- **Saved work:** usernames, finished problems, Adaptive levels and the report dashboard are shared with v2 (the `sw2-`
+  keys), so a student can go back and forth. The settings and the color scheme are v3's own (`sw3-settings`, `sw3-look`).
+  Keep the two formats the same, or move v3 to keys of its own.
+- The videos are v2's, from `showing-work-v2/demos/`.
 
 ## Factoring
 
