@@ -665,6 +665,8 @@ showing-work-v3/
   keys), so a student can go back and forth. The settings and the color scheme are v3's own (`sw3-settings`, `sw3-look`).
   Keep the two formats the same, or move v3 to keys of its own.
 - The videos are v2's, from `showing-work-v2/demos/`.
+- `rufus.html` is a page that nothing links to. Its button puts 420 made-up problems in the browser under the username Rufus
+  (`js/rufus.js`), to see the reports with a lot of work, and another button takes them out.
 
 ## Factoring
 

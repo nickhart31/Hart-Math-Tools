@@ -21,6 +21,19 @@ function read(text) {
 }
 /** The number on its own at the end of a side: \u221251 in 2x \u2212 51. */
 const lastNumber = (side) => read(/(?:^|[+\u2212]\s?)[\d./]+$/.exec(side)?.[0].replace(/^\+\s?/, '') ?? '');
+/** The like terms to add in a side with no parentheses, two at a time: 3x + 5 \u2212 x is 3 \u2212 1. */
+export function sumsIn(side) {
+  if (/[()]/.test(side)) return [];
+  const groups = {};
+  for (const [, sign, size, letter] of side.matchAll(/([+\u2212]?)\s?(\d[\d./]*|(?=[a-z]))([a-z]?)/g)) {
+    const v = read(size || '1');
+    if (v) (groups[letter] ??= []).push({ v, minus: sign === '\u2212' });
+  }
+  return Object.values(groups).flatMap((terms) => {
+    let sum = terms[0].minus ? rat(-terms[0].v.p, terms[0].v.q, terms[0].v.d) : terms[0].v;
+    return terms.slice(1).map(({ v, minus }) => { const how = minus ? '-' : '+'; const one = [sum, how, v]; sum = answerOf(sum, how, v); return one; });
+  });
+}
 const HOW = { add: '+', subtract: '-', multiply: '*', divide: '/' };
 // The plan: what was practiced, and how hard it is for this student at first.
 const PLAN = [
@@ -31,7 +44,8 @@ const PLAN = [
 ];
 const UNFIT = [['Different on the two sides', 'Add 2 on one side'], ['A move that can\u2019t be done here', 'Combine like terms'], ['Wrong amount to make 0', 'Subtract 1']];
 
-function problemFrom(eq, id, at, chance, rng) {
+/** An equation from makeEquation as a solved problem, in the shape record.js saves. chance is how likely a mistake is. */
+export function problemFrom(eq, id, at, chance, rng) {
   const items = [];
   let step = 0;
   let line = eq.text;
@@ -57,17 +71,17 @@ function problemFrom(eq, id, at, chance, rng) {
     const misses = rng() < chance * 0.45 ? [UNFIT[Math.floor(rng() * UNFIT.length)]].map(([type, did]) => ({ type, did })) : [];
     const rate = !misses.length && rng() < 0.05 ? 'detour' : 'good';
     const hints = rng() < chance * 0.15 ? 1 : 0;
-    items.push({ side: 'algebra', step, line, did: s.note.replace(/ (to|from) both sides$/, ''), ask: '', op: op ?? '', type: '', skill: '', neg: false, misses, hints, rate, points: pointsFor(misses.length, hints, rate) });
+    items.push({ side: 'algebra', step, line, did: s.note.replace(/ (to|from) both sides$| \(.*\)$/, ''), ask: '', op: op ?? '', type: '', skill: '', neg: false, misses, hints, rate, points: pointsFor(misses.length, hints, rate) });
     const by = read(s.move?.amount ?? '');
-    const times = /(\d+)\((\d*)[a-z] ([+\u2212]) (\d+)\)/.exec(line);
+    const times = /(\u2212?\s?\d+)\((\d*)[a-z] ([+\u2212]) (\d+)\)/.exec(line);
     if (op && by) for (const side of [before.left.text, before.right.text]) number(lastNumber(side), HOW[op], by, 0.6);
     else if (s.note.startsWith('Distribute') && times) {
       number(read(times[1]), '*', read(times[2] || '1'), 0.3);
       number(read(times[1]), '*', read(`${times[3] === '+' ? '' : '\u2212'}${times[4]}`), 0.9);
-    }
+    } else if (s.note.startsWith('Combine')) for (const side of [before.left.text, before.right.text]) for (const [a, how, b] of sumsIn(side)) number(a, how, b, 0.5);
   });
   const { kinds, method = '', numbers, level, literal, solution } = eq;
-  return { id, at, problem: eq.text, answer: `${eq.solveFor} = ${eq.answerText}`, mode: 'step', kinds, method, numbers, level, literal, solution, neg: hasNegative(eq), items };
+  return { id, at, problem: eq.text, answer: solution === 'one' ? `${eq.solveFor} = ${eq.answerText}` : eq.answerText, mode: 'step', kinds, method, numbers, level, literal, solution, neg: hasNegative(eq), items };
 }
 /** About five weeks of work that ends on the day of `now`. */
 export function makeSample(now = new Date(), count = 72) {
