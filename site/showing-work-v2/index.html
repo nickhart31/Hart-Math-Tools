@@ -14,6 +14,10 @@
   <!-- The look of this page: the black and white board, and the softer buttons. Without it, the page looks like v4. -->
   <link rel="stylesheet" href="css/theme.css">
   <script type="module" src="js/page.js"></script>
+  <!-- The Reports tab. report.css is for the work on a problem, which looks the same as in the full report. -->
+  <link rel="stylesheet" href="css/report.css">
+  <link rel="stylesheet" href="css/reports.css">
+  <script type="module" src="js/reports-tab.js"></script>
 </head>
 <body>
   <!-- The solving screen fills the window: the tray, the board, and the controls under it. -->
@@ -22,6 +26,10 @@
     <header class="v4-bar" id="tray">
       <a class="v4-back" href="../">‹ All tools</a>
       <h1>Showing Work v2</h1>
+      <nav class="rx-tabs" aria-label="Practice or reports">
+        <button type="button" id="tab-practice" aria-pressed="true">Practice</button>
+        <button type="button" id="tab-reports" aria-pressed="false">Reports</button>
+      </nav>
       <div class="v4-modes">
         <fieldset class="v4-choice">
           <legend>Check my work</legend>
@@ -109,6 +117,24 @@
         <div class="sw-totals" id="total" hidden><p id="total-of"></p><dl class="sw-total" id="total-parts" aria-labelledby="total-of"></dl></div>
       </div>
     </div>
+
+    <!-- The Reports tab, over the board. -->
+    <section class="rx" id="reports" aria-label="Reports" tabindex="-1" hidden>
+      <div class="rx-in">
+        <div class="rx-head">
+          <label><span>Report</span><select id="rx-pick"></select></label>
+          <div class="rx-acts"><button type="button" id="rx-sample"></button><button type="button" id="rx-print">Print or save as PDF</button></div>
+        </div>
+        <p class="rx-about" id="rx-about"></p>
+        <p class="rx-sample-note" id="rx-sample-note" hidden>This is made-up work, to show what the report looks like.</p>
+        <p id="rx-empty" hidden></p>
+        <div class="rx-filters" id="rx-filters" hidden></div>
+        <p class="rx-count" id="rx-count" role="status" hidden></p>
+        <iframe id="rx-frame" title="Full report" hidden></iframe>
+        <div id="rx-body" hidden></div>
+      </div>
+      <p id="rx-tip" role="status" hidden><b></b><span></span></p>
+    </section>
 
     <!-- At the start: whose work this is. It is saved in this browser under that name. -->
     <dialog class="sw-who" id="who" aria-labelledby="who-title">
