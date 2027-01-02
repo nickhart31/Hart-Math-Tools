@@ -1,0 +1,57 @@
+/* The four color schemes of Showing Work v2, over theme.css. looks.js puts the one that was picked on .sw-app as data-look,
+   and whether its board is dark or light as data-board. The color of each move is in moves.css. */
+.sw-app[data-look='gray'] { --main: #3d3d3d; --main-dark: #d6d6d6; --main-soft: #e4e4e4; --page: #f6f6f6; --line: #d4d4d4; --soft: #e9e9e9; --wall: linear-gradient(180deg, #ededed, #d3d3d3 55%, #b4b4b4); --shelf: linear-gradient(#a5a5a5, #757575); --night: #1b1b1b; --night-wall: linear-gradient(180deg, #3a3a3a, #262626); }
+.sw-app[data-look='white'] { --main: #5146c9; --main-dark: #b5afff; --main-soft: #e6e4ff; --page: #f7f9ff; --line: #d9def6; --soft: #e8ecfd; --wall: linear-gradient(180deg, #d4e8ff, #dcdcff 55%, #f3dcfa); --shelf: linear-gradient(#b9c1f2, #949edc); --night: #1d2030; --night-wall: linear-gradient(180deg, #33415a, #33504d); }
+.sw-app[data-look='green'] { --main: #2c5a45; --main-dark: #a9d3b9; --main-soft: #dcebdf; --page: #f8f6ee; --line: #dcd9c8; --soft: #ebeadc; --wall: linear-gradient(180deg, #e6eedd, #cbdccb 60%, #b9cfbd); --shelf: linear-gradient(#b07a45 0 30%, #7a4b26); --night: #1a231e; --night-wall: linear-gradient(180deg, #33483d, #22332b); }
+.sw-app[data-look='dusk'] { --main: #7440b8; --main-dark: #d3b4ff; --main-soft: #f0e4ff; --page: #fffafc; --line: #eddcf0; --soft: #f6eaf8; --wall: linear-gradient(180deg, #c9d2ff, #e5cffb 38%, #ffd0e0 72%, #ffdfc2); --shelf: linear-gradient(#ffc79a, #ee9a8c); --night: #1f1a33; --night-wall: linear-gradient(180deg, #2b2a5e, #573a6e 55%, #7d4a66); }
+
+/* The boards: theme.css has the black one and the white one. */
+.sw-app[data-look='gray'][data-board] { --es-note: #d9d9d9; --es-op: #fff; --es-box: #fff; --v4-m: #fff; --v4-x: #fff; --v4-n: #b9b9b9; --v4-pos: #fff; --v4-neg: #fff; --v4-branch: #d0d0d0; --ring: #fff; --match: #fff; --match-rgb: 255 255 255; --bad: #fff; --bad-rgb: 255 255 255; }
+.sw-app[data-look='green'][data-board] { --es-board: #2c463a; --es-ink: #fff; --es-note: #e9efe2; --es-op: #fff; --es-box: #fff; --v4-m: #fff; --v4-x: #fff; --v4-n: #fff; --v4-pos: #fff; --v4-neg: #fff; --v4-branch: #fff; --ring: #ffe08a; --bad: #ffb3b3; --edge: #8a5a33; }
+.sw-app[data-look='dusk'][data-board] { --es-board: #241f4d; --es-note: #d9ccff; --es-box: #b6fed7; --v4-x: #9ed8ff; --v4-n: #ffcb98; --ring: #ffb3d4; --edge: #241f4d; }
+.sw-app[data-look='gray'][data-board] .es-muted { --es-ink: #a8a8a8; --es-note: #a8a8a8; --es-op: #c4c4c4; --es-box: #a8a8a8; --v4-m: #c4c4c4; --v4-x: #b4b4b4; --v4-n: #999; --v4-pos: #a8a8a8; --v4-neg: #a8a8a8; --v4-branch: #a8a8a8; }
+.sw-app[data-look='green'][data-board] .es-muted { --es-ink: #b9c6bd; --es-note: #b9c6bd; --es-op: #cdd8d0; --es-box: #b9c6bd; --v4-m: #cdd8d0; --v4-x: #b9c6bd; --v4-n: #b9c6bd; --v4-pos: #b9c6bd; --v4-neg: #b9c6bd; --v4-branch: #b9c6bd; }
+.sw-app[data-look='dusk'][data-board] .es-muted { --es-ink: #b3aed0; --es-note: #aea3d6; }
+
+@media screen {
+  .sw-app[data-look] {
+    --accent: var(--main); --accent-soft: var(--main-soft); --bg: var(--page); --border: var(--line); --quiet: var(--soft); --quiet-over: var(--main-soft); --text: #2a2530; --muted: #615968;
+    --rx-go: var(--main); --rx-pale: var(--main-soft); --rx-room: var(--page); --rx-edge: var(--line);
+    --tint: 30%; --tint-on: #fff; --ink-mix: 24%; --ink-on: #16111f;
+  }
+  @media (prefers-color-scheme: dark) {
+    .sw-app[data-look] {
+      --accent: var(--main-dark); --accent-soft: color-mix(in srgb, var(--main-dark) 20%, var(--night)); --bg: var(--night); --text: #f3f0f6; --muted: #b9b2c1;
+      --surface: color-mix(in srgb, #fff 7%, var(--night)); --border: color-mix(in srgb, #fff 17%, var(--night)); --quiet: color-mix(in srgb, #fff 10%, var(--night)); --quiet-over: color-mix(in srgb, #fff 17%, var(--night));
+      --wall: var(--night-wall);
+      --rx-go: var(--main-dark); --rx-pale: var(--accent-soft); --rx-room: var(--night); --rx-edge: var(--border); --rx-card: var(--surface);
+      --tint: 24%; --tint-on: var(--night); --ink-mix: 35%; --ink-on: #fff;
+    }
+  }
+  .sw-app[data-look] .es-boardcol { --es-wall: transparent; background: var(--wall); }
+  .sw-app[data-look] :is(.es-ledge, .es-shelf) { background: var(--shelf); }
+  .sw-app[data-look] .es-shelf::after { background: none; }
+  .sw-app[data-look] .v4-tip { background: var(--accent-soft); }
+  .sw-app[data-look] .es-bubble button:not([aria-label]) { background: var(--main); }
+  .sw-app[data-look] :is(.es-transcript-head, .sw-player) { background: var(--main); }
+  .sw-app[data-look] .sw-total:not(.sw-sofar *) .sw-to-report a { background: var(--main); }
+  @media (min-width: 641px) { .sw-app[data-look] .sw-to-report a { background: var(--main); } }
+  /* Chalk on a green board, in a wooden frame. */
+  .sw-app[data-look='green'] .es-board-wrap { border: 9px solid #8a5a33; box-shadow: inset 0 0 40px rgb(0 0 0 / 0.3), 0 3px 10px rgb(40 30 10 / 0.3); }
+  /* No color anywhere: what was red or yellow has a dashed edge, or is the other way around. */
+  .sw-app[data-look='gray'] :is(.es-delta-fig, .es-beta, .es-ledge, .es-shelf) { filter: grayscale(1); }
+  .sw-app[data-look='gray'] :is(.sw-pts, .sw-total > div) { --pts: var(--main-soft); --on: #2b2b2b; }
+  .sw-app[data-look='gray'] :is(.sw-box, .sw-spot)[aria-invalid] { border: 2.5px dashed #fff; background: rgb(255 255 255 / 0.26); color: #fff; }
+  .sw-app[data-look] .sw-play { background: var(--main); }
+  .sw-app[data-look='gray'] .sw-tile[aria-pressed='true']:not(.sw-like) { color: #111; background: #fff; }
+  .sw-app[data-look='gray'] .v4-small button.v4-glow { color: #fff; background: #222; }
+  .sw-app[data-look='gray'] .es-notes-dot { background: #fff; border-color: #222; }
+  .sw-app[data-look='gray'] .es-count, .sw-app[data-look='gray'] .v4-fb { color: var(--text); }
+  @media (prefers-color-scheme: dark) {
+    .sw-app[data-look='gray'] :is(.sw-pts, .sw-total > div) { --pts: #3a3a3a; --on: #eee; }
+    .sw-app[data-look='gray'] .v4-small button.v4-glow { color: #111; background: #fff; }
+  }
+}
+.sw-scheme { display: inline-grid; place-items: center; width: 2.9rem; height: 1.9rem; border-radius: 8px; border: 4px solid; font: 700 0.95rem/1 'EsChalk', cursive; }
+.sw-app .sw-schemes .es-chip { flex: 1 1 11rem; }
+.sw-app .sw-schemes .es-chip > * { flex: none; }

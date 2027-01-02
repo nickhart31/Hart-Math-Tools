@@ -1,0 +1,41 @@
+/* Each move has a sign, the same on its button and beside its name on the board, so the two match without any color. In the
+   schemes with color it has a chalk color too. Those stay apart for every kind of color blindness and in gray, because they
+   differ in how light they are and not only in hue. The schemes are in looks.css. */
+.sw-app :is([data-move='distribute'], [data-did='distribute']) { --pastel: #8fd5fd; --ink: #00447a; --gray: #8f8f8f; }
+.sw-app :is([data-move='combine'], [data-did='combine']) { --pastel: #d592f2; --ink: #693abb; --gray: #a6a6a6; }
+.sw-app :is([data-move='+'], [data-did='+']) { --pastel: #b6fed7; --ink: #116e56; --gray: #bbbbbb; }
+.sw-app :is([data-move='-'], [data-did='-']) { --pastel: #f4acc7; --ink: #651e45; --gray: #d0d0d0; }
+.sw-app :is([data-move='*'], [data-did='*']) { --pastel: #eddb39; --ink: #806e05; --gray: #e6e6e6; }
+.sw-app :is([data-move='/'], [data-did='/']) { --pastel: #fc9e47; --ink: #8a3400; --gray: #ffffff; }
+
+.sw-sign-key { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin: 0 0.15rem; border: 2px solid; border-radius: 99px; font: 800 1.1em/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; vertical-align: 0.05em; white-space: nowrap; }
+@media screen {
+  .sw-app :is([data-move], [data-did]) { --c: var(--pastel); --on-c: #16111f; --on-board: var(--c); }
+  .sw-app[data-look='white'] :is([data-move], [data-did]) { --c: var(--ink); --on-c: #fff; }
+  .sw-app[data-look='gray'] :is([data-move], [data-did]) { --c: var(--gray); --on-c: #111; --on-board: var(--es-ink); }
+  .sw-app[data-look='green'] :is([data-move], [data-did]) { --c: #f3f1e7; --on-c: #1f3329; --on-board: var(--es-ink); }
+
+  /* On the board: the sign, and what the move writes, circles or crosses out. */
+  .sw-app[data-look] :is(.es-board, .es-zoom-board) [data-did]:not([data-did='']) { --es-op: var(--on-board); --v4-m: var(--on-board); }
+  .sw-app[data-look='dusk'] .es-muted[data-did] { --c: color-mix(in srgb, var(--pastel) 78%, #77729a); }
+  .sw-app[data-look='white'] .es-muted[data-did] { --c: color-mix(in srgb, var(--ink) 72%, #8b9098); }
+  .sw-app .sw-did { color: var(--on-board); }
+  .sw-app .v4-head .v4-stepno { margin-right: 0; }
+  .sw-app .v4-head .sw-sign-key { border-color: var(--es-ink); color: var(--on-c); background: var(--c); }
+  .sw-app .v4-marks path[stroke='#ffa3a3'] { stroke: var(--on-board, var(--v4-m)); }
+  .sw-app .v4-marks path[stroke='#a8d8ff'] { stroke: var(--v4-x); }
+  .sw-app .v4-marks path[stroke='#ffc98a'] { stroke: var(--v4-n); }
+
+  /* The buttons */
+  .sw-app[data-look] #moves [data-move]:not(.sw-verdict) { border-color: transparent; color: color-mix(in srgb, var(--c) var(--ink-mix), var(--ink-on)); background: color-mix(in srgb, var(--c) var(--tint), var(--tint-on)); }
+  .sw-app[data-look] #moves [data-move]:not(.sw-verdict):hover { border-color: var(--c); }
+  .sw-app[data-look] #moves [data-move]:not(.sw-verdict) .v4-key { color: var(--on-c); background: var(--c); }
+  .sw-app[data-look='gray'] #moves [data-move]:not(.sw-verdict) { border-color: var(--border); }
+  .sw-app[data-look='gray'] #moves [data-move]:not(.sw-verdict) .v4-key { box-shadow: 0 0 0 1.5px #555; }
+  .sw-app[data-look='green'] #moves [data-move]:not(.sw-verdict) { --c: #2c5a45; --on-c: #fff; }
+  .sw-app:is([data-look='white'], [data-look='green']) #moves [data-move]:not(.sw-verdict) { --tint: 15%; }
+  @media (prefers-color-scheme: dark) {
+    .sw-app[data-look='white'] #moves [data-move]:not(.sw-verdict) { --c: var(--pastel); --on-c: #16111f; --tint: 24%; }
+    .sw-app[data-look='green'] #moves [data-move]:not(.sw-verdict) { --c: #a9d3b9; --on-c: #16281f; --tint: 24%; }
+  }
+}
