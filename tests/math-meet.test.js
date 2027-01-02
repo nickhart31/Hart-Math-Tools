@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkAnswer, answerText, parseExpression, parseSet } from '../site/math-meet/js/lib/answers.js';
 import {
-  PAPERS, TOPICS, POINTS, paperById, roundsOf, roundQuestions, paperQuestions, topicQuestions, teamQuestions, teamCategories, MEETS,
+  PAPERS, TOPICS, POINTS, paperById, roundsOf, individualRounds, roundQuestions, paperQuestions, topicQuestions, teamQuestions, teamCategories, MEETS,
   pickQuestion,
 } from '../site/math-meet/js/lib/library.js';
 import { FIGURES } from '../site/math-meet/js/figures.js';
@@ -418,6 +418,7 @@ function checkPaper(id, worked) {
       const value = parseExpression(text, answer.cased, answer.trig).at(letters);
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
+    if (answer.letters) return; // such as m² + n² = p², a rule and not a number
     if (answer.type === 'date' || answer.type === 'order') assert.equal(answer.value, want);
     else if (answer.type === 'complex') {
       const typed = want.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- '));
@@ -429,6 +430,10 @@ function checkPaper(id, worked) {
       const [left, right] = answer.value.split('=').map((side) => parseExpression(side));
       for (const [x, y] of want) assert.ok(Math.abs(left.at({ x, y }) - right.at({ x, y })) < 1e-9, `${name}: (${x}, ${y})`);
       assert.ok(Math.abs(left.at({ x: 0.3, y: 0.7 }) - right.at({ x: 0.3, y: 0.7 })) > 1e-3, name);
+    } else if (['digits', 'time', 'length'].includes(answer.type)) assert.equal(checkAnswer(answer, want), 'right', name);
+    else if (answer.type === 'matrix') {
+      const typed = want.map((row) => row.join(', ')).join('; ');
+      assert.equal(checkAnswer(answer, typed), 'right', `${name}: ${typed}`);
     } else if (answer.type === 'interval') {
       const pieces = parseSet(answer.value);
       const end = ({ value }) => Number(value.n) / Number(value.d);
@@ -1312,12 +1317,14 @@ test('a meet is scored out of 60 once its five individual rounds are in', () => 
       rounds = submitRound(rounds, key, '');
     });
     const { complete, score, outOf, submitted } = meetScore(paper, rounds);
-    assert.deepEqual([complete, score, outOf, submitted], [true, 55, 60, 5]);
+    if (!paper.older) assert.equal(outOf, 60);
+    const all = individualRounds(paper).length; // an older paper may have fewer
+    assert.deepEqual([complete, score, outOf, submitted], [true, 12 * all - 5, 12 * all, all]);
   }
 });
 
 test('the Team Round is scored out of 36, apart from the meet', () => {
-  for (const paper of PAPERS) {
+  for (const paper of PAPERS.filter((p) => !p.older)) {
     const round = roundsOf(paper).at(-1);
     const key = roundKey(paper, round.id);
     const questions = roundQuestions(paper, round.id);
@@ -1331,7 +1338,7 @@ test('the Team Round is scored out of 36, apart from the meet', () => {
     const meet = meetScore(paper, rounds);
     assert.deepEqual([meet.submitted, meet.score, meet.outOf, meet.team.score, meet.team.outOf], [0, 0, 60, 33, 36]);
   }
-  for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 3 * PAPERS.length);
+  for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 3 * PAPERS.filter((p) => !p.older).length);
 });
 
 test('every Team question is in the category of another topic', () => {
@@ -1349,6 +1356,228 @@ test('broken saved rounds are dropped', () => {
   assert.deepEqual(cleanRounds({ a: 1, b: { draft: { 3: 5, 4: 'x' }, done: 'no', again: true } }), {
     b: { draft: { 4: 'x' }, done: null, again: false },
   });
+});
+
+test('matrices, times, lengths and the other answers of the older papers', () => {
+  const matrix = { type: 'matrix', value: '4/3, 2/3; 0, -1' };
+  for (const typed of ['4/3, 2/3; 0, -1', '[[4/3, 2/3], [0, -1]]', '[4/3 2/3] [0 -1]', '1 1/3, 2/3; 0, −1', '4/3 2/3; 0 -1']) {
+    assert.equal(checkAnswer(matrix, typed), 'right', typed);
+  }
+  assert.equal(checkAnswer(matrix, '4/3, 2/3; 0, 1'), 'wrong');
+  assert.equal(checkAnswer(matrix, '4/3, 0; 2/3, -1'), 'wrong');
+  assert.equal(checkAnswer(matrix, '4/3, 2/3, 0, -1'), 'unreadable');
+  assert.equal(checkAnswer(matrix, '4/3, 2/3; 0'), 'unreadable');
+  const time = { type: 'time', value: '9:07 PM' };
+  for (const typed of ['9:07 PM', '9:07pm', '9:07 p.m.', '9:07']) assert.equal(checkAnswer(time, typed), 'right', typed);
+  for (const typed of ['9:07 AM', '9:17 PM']) assert.equal(checkAnswer(time, typed), 'wrong', typed);
+  assert.equal(checkAnswer(time, '907'), 'unreadable');
+  const length = { type: 'length', value: '4 ft 8 in' };
+  for (const typed of ['4 ft 8 in', '4\'8"', '4’8”', '4 feet 8 inches', '4 feet, 8 inches', '56 inches', '4 ft. 8 in.']) {
+    assert.equal(checkAnswer(length, typed), 'right', typed);
+  }
+  assert.equal(checkAnswer(length, '4 ft 6 in'), 'wrong');
+  assert.equal(checkAnswer(length, '56'), 'unreadable');
+  const twos = { type: 'digits', value: '13', digits: '2222' };
+  for (const typed of ['22/2 + 2', '2 + 22/2']) assert.equal(checkAnswer(twos, typed), 'right', typed);
+  assert.equal(checkAnswer(twos, '13'), 'form');
+  assert.equal(checkAnswer(twos, '22/2 + 2 + 2 - 2'), 'form');
+  assert.equal(checkAnswer(twos, '22 + 2/2'), 'wrong');
+  const powers = { type: 'expression', value: '2^3 * 3^2 * 7^5', form: 'prime powers' };
+  for (const typed of ['2^3 * 3^2 * 7^5', '7^5*2^3*3^2', '2³·3²·7⁵']) assert.equal(checkAnswer(powers, typed), 'right', typed);
+  for (const typed of ['1210104', '8 * 9 * 7^5']) assert.equal(checkAnswer(powers, typed), 'form', typed);
+  assert.equal(checkAnswer(powers, '1210105'), 'wrong');
+  const between = { type: 'interval', value: '16 < x < 69', of: 'y^2+4x' };
+  for (const typed of ['16 < y^2 + 4x < 69', '16 < y² + 4x < 69', '16<y^2+4x<69']) assert.equal(checkAnswer(between, typed), 'right', typed);
+  assert.equal(checkAnswer(between, '16 < y^2 + 4x < 70'), 'wrong');
+  const rule = { type: 'equation', value: 'm^2 + n^2 = p^2', letters: 'mnp' };
+  for (const typed of ['m^2 + n^2 = p^2', 'p² = m² + n²', 'p^2 - n^2 = m^2']) assert.equal(checkAnswer(rule, typed), 'right', typed);
+  assert.equal(checkAnswer(rule, 'm + n = p'), 'wrong');
+  const pair = { type: 'pair', value: ['3', '25'] };
+  for (const typed of ['3 notebooks, 25 pens', '3 notebooks and 25 pens', '3, 25', '(3, 25)']) assert.equal(checkAnswer(pair, typed), 'right', typed);
+});
+
+// The older Meet 1 papers. Their answer key has mistakes, so these matter even more.
+const transpose = (A) => A[0].map((_, j) => A.map((row) => row[j]));
+const combine = (A, x, B, y) => A.map((row, i) => row.map((v, j) => x * v + y * B[i][j]));
+const factorList = (n) => ints(1, n).filter((d) => n % d === 0);
+const lcm = (...list) => list.reduce((a, b) => (a * b) / gcd(a, b));
+/** The area inside points listed in order. */
+const shoelace = (p) => Math.abs(sum(p.map(([x, y], i) => x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y))) / 2;
+/** Whole numbers, and all the thirds and so on between -50 and 50, where f is 0. */
+const roots = (f, parts = 1) => ints(-50 * parts, 50 * parts).map((k) => k / parts).filter((x) => Math.abs(f(x)) < 1e-9);
+const firstInt = (fits, from = 1) => { let n = from; while (!fits(n)) n += 1; return n; };
+/** Every order of a list. */
+const orders = (list) => (list.length ? list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((rest) => [x, ...rest])) : [[]]);
+
+test('the 1988 and 1989 answers match the problems', () => {
+  checkPaper('1988-10', [
+    (x) => below(Math.abs(-2 * x - 1), 3),
+    firstInt((n) => 14.95 + 0.09 * Math.max(0, n - 30) > 18.25),
+    (x) => below(4, Math.abs(x * x - 2 * x - 4)),
+
+    times([[2, 3], [6, 1], [1, 7], [0, 9]], [[2, 4, -1], [3, 6, 2]]),
+    roots((x) => det([[2, -1, 5], [x, 3, -4], [-2, x, -3]]) - 14),
+    times([[0.8, 0.6], [0.2, 0.4]], [[4], [3]])[1][0],
+
+    factorList(18).filter((d) => 12 % d && 10 % (36 / d)),
+    sum(ints(1, 700).filter((n) => factors(n) === 5).slice(0, 3)),
+    lcm(...ints(3, 11)),
+  ]);
+  checkPaper('1989-10', [
+    roots((x) => Math.abs(2 * x - 6) - Math.abs(4 - 5 * x), 21).reverse(),
+    ints(-99, 99).filter((x) => x && x !== -5 && atMost(5, 6 / x + 14 / (x + 5))),
+    Math.max(...[1.99, 2.01].map((x) => Math.abs(x * x - 4))),
+
+    roots((x) => det([[2 * x, -1], [x, x]]) - 3, 2),
+    times(transpose([[1, 2, 0], [3, -1, 4]]), [[1, 2, 0], [3, -1, 4]]),
+    det([[4, 4, -3, 2], [-3, -2, 2, 3], [2, 5, 4, -2], [3, -3, -2, 0]]),
+
+    ints(1, 56).filter((n) => (10 * n) % 15 === 0).length,
+    primes.filter((p) => p > 9 && p < 100 && primes.includes(Math.floor(p / 10) * (p % 10))),
+    firstInt((n) => n % 7 === 1 && n % 9 === 2 && n % 11 === 3),
+  ]);
+});
+
+test('the 1991 and 1992 answers match the problems', () => {
+  const star = (a, b) => a * a - 4 * b;
+  const M = [[1, 2, 3], [4, 0, 6], [7, 8, 2]]; // any matrix shows how its determinant changes
+  const [r1, r2, r3] = M;
+  const mix = (...parts) => M[0].map((_, j) => sum(parts.map(([k, row]) => k * row[j])));
+  const base7 = (n) => Number(n.toString(7));
+  const quad = [[1, 3], [6, 5], [9, 1], [3, -3]];
+  const run = ints(1, 20).find((n) => Number.isInteger(Math.sqrt(sum(primes.slice(0, n)))));
+  checkPaper('1991-10', [
+    (52 / 4) * 420 + 4 * 126 - 12 * (420 + 48.32),
+    roots((x) => star(x, 5) + star(5, x) - 37).reverse(),
+    1419857 ** (1 / 5),
+
+    (h) => below((h - 3) / 4 - (3 * h - 1) / 6, -4 / 3),
+    (x) => x !== 0 && atMost(0, (x - 3) / x),
+    (x) => atMost(x * x - 6 * x - 7, 0) && atMost(x + 2, Math.abs(2 * x - 1)),
+
+    sum([36 / 9, 36 / 12, -6 / 2, 12]),
+    (31 * det([mix([1, r1], [1, r3]), r2, mix([2, r3], [-1, r2])].map(([a, b, c]) => [a, 3 * b, c]))) / det(M),
+    shoelace(quad),
+
+    run,
+    base7(parseInt('650103', 7) % parseInt('325', 7)),
+    groups(ints(1, 60), 3).find(([a, b, c]) => nearly((1 / a + 1 / b + 1 / c) % 1, 0) || nearly((1 / a + 1 / b + 1 / c) % 1, 1)),
+
+    null,
+    ((12 / 7) * 16) - 7,
+    16 * (9 / (9 + 15)),
+  ]);
+  const malamala = (a, b, c) => a + b - a * c;
+  const swapped = [mix([1, r1], [4, r3]), mix([1, r2], [-3, r1], [1, r3]), mix([5, r3])].map(([a, b, c]) => [a, c, b]);
+  checkPaper('1992-10', [
+    malamala(4, malamala(2, 3, 5), malamala(3, 2, 5)),
+    100 * (1 - (40 * 1.105) / (40 * 1.3)),
+    ints(1, 49).filter((n) => factors(n) % 2).length,
+
+    ints(-99, 99).filter((x) => Math.abs(2 * x - 1) >= Math.abs(3 * x + 12)).length,
+    (x) => below(0, x * x - 3 * x - 4) && atMost(0, x + 2),
+    (x) => x !== -1 && x !== 5 && below((2 * x + 3) / ((x + 1) * (x - 5)), -1 / (x + 1)),
+
+    roots((x) => det([[x + 3, 1], [4 * x + 5, x - 1]])).reverse(),
+    (3 * det(swapped)) / det(M),
+    det([[38, 20, 30, 11], [3, 36, -11, -2], [9, 0, 6, 3], [22, 17, 19, 6]]),
+
+    `${Math.floor((4 * 60 + 37 + 3 * lcm(18, 15)) / 60)}:0${(4 * 60 + 37 + 3 * lcm(18, 15)) % 60} pm`,
+    Math.max(...ints(1, 40).flatMap((m) => ints(1, 40).filter((n) => gcd(m, n) === 1).map((n) => gcd((20 * m) ** 4, (20 * n) ** 3)))),
+    firstInt((n) => Number.isInteger(Math.sqrt(14 * n)) && nearly(Math.cbrt(21 * n) % 1, 0) && Math.round(Math.cbrt(21 * n)) ** 3 === 21 * n),
+  ]);
+});
+
+test('the 1993 answers match the problems', () => {
+  const star = (a, b) => (a + b) / 4;
+  const k = Math.sqrt(3 * 3 + 7) / (3 * 5 - 2 * 6) ** 2;
+  const pages = (n) => sum(ints(1, n).map((p) => String(p).length));
+  const constant = (a, b) => [(2 * Math.sqrt(b)) / a ** 2, b / a ** 2].every((c) => nearly(c, 4 / 9));
+  checkPaper('1993-10', [
+    Math.abs(star(star(3, 5), 6) - star(3, star(5, 6))),
+    ints(-20, 20).flatMap((a) => ints(1, 20).map((b) => [a, b])).filter(([a, b]) => a && constant(a, b)).reverse(),
+    ints(-50, 50).filter((d) => nearly(Math.sqrt(3 * 20 + 7 * 28), k * (3 * 8 - 2 * d) ** 2)),
+
+    roots((x) => Math.abs(x + 9) - 3 * x - 5, 2),
+    (x) => below(x * x * (x - 1) ** 2 * (x - 3), 0),
+    (x) => below(Math.abs(x * x - 5 * x), 6),
+
+    transpose([[4, 0, 3], [2, 1, 1]]).map((row) => row.map((n) => n / 3).map((n) => (Number.isInteger(n) ? n : `${Math.round(3 * n)}/3`))),
+    roots((x) => det([[2, x], [3, 1]]) * det([[4, x], [1, 4]]) - 232, 3).reverse(),
+    det([[3, 0, 1, 1], [1, 1, 0, 1], [2, 0, 1, 1], [1, 2, 1, 1]]),
+
+    ints(1, 19).filter((n) => gcd(n, 20) === 1).length,
+    Math.max(...ints(0, 9).filter((d) => below(0.68 + d / 1000, 3 / 5 + 2 / 25 + 1 / 125))),
+    firstInt((n) => pages(n) === 1992, 690),
+
+    (3 / (Math.sqrt(3) / 2)) ** 2 / 3 ** 2,
+    10 / 8,
+    10 / (Math.sqrt(108 / 36) - 1),
+  ]);
+  const [s, l] = solve([[3, 4], [5, 3]], [84, 85]);
+  const wind = (560 * 0.5 + 260) / 13.5;
+  checkPaper('1993-12', [
+    2 * s + 5 * l,
+    [wind, 6.5 * (560 + wind)],
+    solve([[1, 1, 1], [4, 2, 1], [1, -1, 1]], [2, -3, 0]),
+  ]);
+});
+
+test('the 1994 and 1995 answers match the problems', () => {
+  const star = (x, y) => (x + y) / (x - y);
+  const [A, B] = [[[2, -1], [3, 0]], [[-3, 2], [0, 1]]];
+  const gap = ([a, b]) => lcm(a, b) - gcd(a, b);
+  const pairs = groups(ints(1, 39), 2);
+  checkPaper('1994-10', [
+    star(7 / 3, 7 / 8) - star(5 / 6, 7 / 5),
+    40 / (30 / 4 - 20 / 3),
+    pairs.reduce((best, p) => (gap(p) > gap(best) ? p : best)),
+
+    roots((w) => Math.abs(w * w + 2 * w) - w - 2, 2),
+    (x) => x !== 3 && x !== -2 && below(4 / (x + 2) - 2, x / (x - 3)),
+    (x) => x > 0 && atMost(6, Math.abs(4 * x - 5 - (8 - 2 * x))),
+
+    combine(times(A, B), 1, times(B, A), -1),
+    solve([[3, 2], [-4, -3]], [-4, 7]).map((n) => 1 / n),
+    det(combine([[-2, 31], [0, 1]], 1, [[4, -2], [1, 3]], -1)) / det([[-2, 5], [1, 2]]),
+
+    999 - 100,
+    ints(1112, 4443).filter((n) => n % 6 === 0).length,
+    Math.max(...ints(10, 99).filter((n) => n % 3 === 2 && n % 4 === 1 && n % 5 === 3)),
+
+    (16 / 3) * (5 / 3),
+    125 * (78 / 65) ** 3,
+    Math.hypot(5, 5 * tan(atan(12 / 5) / 2)),
+  ]);
+
+  const triangle = (a, b) => (2 * b - a) / (a - b);
+  const letters = orders([1, 2, 3, 4, 5]).find(([a, b, c, d, e]) => b < e && d > e && a > c && a * c === 3);
+  const sigma = (n) => sum(factorList(n));
+  const trios = ints(2, 13).flatMap((a) => ints(a, 13).flatMap((b) => ints(b, 13).map((c) => [a, b, c])));
+  const fewer = (c, d) => (c - d) / (c + d);
+  const [low, high] = solve([[2400, 2800], [2800, 2400]], [3308, 3348]).reverse();
+  assert.ok(low < high);
+  checkPaper('1995-10', [
+    fewer(4, triangle(3, 2)),
+    ints(1, 3).flatMap((n) => ints(1, 6).map((p) => [n, p])).filter(([n, p]) => 5 * n + 3 * p === 20).map(([n, p]) => [3 * n, 5 * p]),
+    [1994, (22272 / 1.16) * (1 - 1 / 1.2) - (22272 - 22272 / 1.16)],
+
+    firstInt((x) => !(-37 * x - 32 >= -3 * x + 95), -50),
+    letters[0] * letters[1] + letters[1] * letters[3] + letters[3] * letters[2],
+    (x) => x !== -3 && atMost(3 * x - 2, Math.abs(x + 5)) && below(2 / (x + 3), 1),
+
+    times([[6, 3, 2], [5, -1, 4]], [[4, -3], [2, 5], [1, 2]]),
+    low,
+    roots((x) => det([[x, 5, -1], [2, -2, x], [-1, x + 3, -x]]) + 31),
+
+    ints(7, 99).filter((a) => a * a - (a - 6) ** 2 === 72).map((a) => a ** 3 - (a - 6) ** 3),
+    2610.72 / 0.4 / (7.4 * 8.4) / 7,
+    Math.min(...trios.filter((t) => sum(t.map(sigma)) === 14).map(sum)),
+
+    84 * ((18 / 6) ** 2 - 1),
+    (10 * 20) / 12 + 10,
+    12 ** 2 / 9 - 9,
+  ]);
 });
 
 test('each question to review says what the PDF has, what the app has, and why', () => {

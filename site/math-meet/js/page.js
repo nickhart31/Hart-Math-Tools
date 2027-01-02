@@ -107,35 +107,45 @@ const section = (title, about, ...cards) => el('section', { class: 'mm-section' 
 /** The groups that are open on the first screen, so that they still are after the Back button. */
 const open = new Set();
 
-/** A section with its cards in named groups that open and close: [[name, cards]]. */
+/** Cards under a title that opens and closes, maybe with one more such title at the end: [name, cards]. */
+const group = (key, title, cards, inner) => el('details', {
+  class: 'mm-group',
+  open: open.has(key),
+  ontoggle: (event) => (event.target.open ? open.add(key) : open.delete(key)),
+}, el('summary', {}, title), grid(...cards), ...(inner ? [group(`${key}, ${inner[0]}`, el('h4', {}, inner[0]), inner[1])] : []));
+
+/** A section with its cards in named groups that open and close: [[name, cards, inner group]]. */
 const groups = (title, about, list) => el('section', { class: 'mm-section' },
   el('h2', {}, title), el('p', { class: 'mm-section-about' }, about),
-  ...list.map(([name, cards]) => {
-    const key = `${title}, ${name}`;
-    return el('details', {
-      class: 'mm-group',
-      open: open.has(key),
-      ontoggle: (event) => (event.target.open ? open.add(key) : open.delete(key)),
-    }, el('summary', {}, el('h3', {}, name)), grid(...cards));
-  }));
+  ...list.map(([name, cards, inner]) => group(`${title}, ${name}`, el('h3', {}, name), cards, inner)));
 
 const topicCard = (topic) => solvedCard(`#/topic/${topic.id}`, topic.name, topic.about, topicQuestions(topic.id));
 const teamName = (meet) => `Meet ${meet} Team Round`;
 const teamCard = (meet) => solvedCard(`#/topic/team/${meet}`, teamName(meet), topicById('team').about, teamQuestions(meet));
 
+/** A meet's card on the first screen: its scores so far. */
+function paperCard(p) {
+  const meet = meetScore(p, rounds);
+  const team = meet.team && meet.team.score !== null;
+  let mark = meet.complete ? `✓ Individual: ${meet.score} of ${meet.outOf}`
+    : `${meet.submitted} of ${meet.rounds.length} individual rounds submitted`;
+  if (team) mark += `, Team: ${meet.team.score} of ${meet.team.outOf}`;
+  return card(`#/meet/${p.id}`, paperName(p),
+    `${roundsOf(p).length} rounds, ${paperQuestions(p).length} questions`, mark, meet.complete);
+}
+
+const paperYear = (paper) => paper?.id.slice(0, 4);
+
 function homeScreen() {
   return [
     heading('Math Meet Practice'),
     lede('Try questions from real math meets. Pick a meet, or pick a topic.'),
-    groups('By meet', 'Work through one meet, round by round.', MEETS.map((m) => [`Meet ${m}`, meetPapers(m).map((p) => {
-      const meet = meetScore(p, rounds);
-      const team = meet.team && meet.team.score !== null;
-      let mark = meet.complete ? `✓ Individual: ${meet.score} of ${meet.outOf}`
-        : `${meet.submitted} of ${meet.rounds.length} individual rounds submitted`;
-      if (team) mark += `, Team: ${meet.team.score} of ${meet.team.outOf}`;
-      return card(`#/meet/${p.id}`, paperName(p),
-        `${roundsOf(p).length} rounds, ${paperQuestions(p).length} questions`, mark, meet.complete);
-    })])),
+    groups('By meet', 'Work through one meet, round by round.', MEETS.map((m) => {
+      const papers = meetPapers(m).filter((p) => !p.topicOnly);
+      const older = papers.filter((p) => p.older);
+      const name = `${paperYear(older[0])} to ${paperYear(older.at(-1))}`;
+      return [`Meet ${m}`, papers.filter((p) => !p.older).map(paperCard), older.length ? [name, older.map(paperCard)] : null];
+    })),
     groups('By topic', 'Work on one topic, with questions from every year.',
       MEETS.map((m) => [`Meet ${m}`, [...meetTopics(m).map(topicCard), teamCard(m)]])),
     el('p', { class: 'mm-teacher' }, el('a', { href: '#/review' }, 'Question review (for teachers)')),
@@ -257,6 +267,7 @@ function questionScreen({ question, others, name, next }) {
 function show(nodes) {
   screen.replaceChildren(...nodes);
   fitMath(screen);
+  document.fonts?.ready.then(() => fitMath(screen)); // the math fonts may still be loading, and are wider
 }
 
 function focusTop() {

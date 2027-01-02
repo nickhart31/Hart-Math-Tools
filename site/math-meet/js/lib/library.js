@@ -1,5 +1,6 @@
 // The question library: the papers, their rounds and the topics. No DOM.
 // To add a PDF: write its file in ../meets/ (see the README) and list it in PAPERS.
+import OLDER from '../meets/older.js';
 import december2021 from '../meets/2021-12-meet-3.js';
 import december2022 from '../meets/2022-12-meet-3.js';
 import december2023 from '../meets/2023-12-meet-3.js';
@@ -25,9 +26,13 @@ import october2023 from '../meets/2023-10-meet-1.js';
 import october2024 from '../meets/2024-10-meet-1.js';
 import october2025 from '../meets/2025-10-meet-1.js';
 
-/** One paper for each PDF, by meet, then oldest first. */
+/**
+ * One paper for each meet, by meet number, then oldest first. The `older` ones (before 2021) come after the
+ * others. They have no Team Round, and some have only a few of the five rounds.
+ */
 export const PAPERS = [
   october2021, october2022, october2023, october2024, october2025,
+  ...OLDER,
   november2021, november2022, november2023, november2024, november2025,
   december2021, december2022, december2023, december2024, december2025,
   february2022, february2023, february2024, february2025, february2026,
