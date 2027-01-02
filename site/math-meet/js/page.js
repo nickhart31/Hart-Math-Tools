@@ -120,17 +120,17 @@ const section = (title, about, ...cards) => el('section', { class: 'mm-section' 
 /** The groups that are open on the first screen, so that they still are after the Back button. */
 const open = new Set();
 
-/** Cards under a title that opens and closes, maybe with one more such title at the end: [name, cards]. */
-const group = (key, title, cards, inner) => el('details', {
+/** Cards under a title that opens and closes. */
+const group = (key, title, cards) => el('details', {
   class: 'mm-group',
   open: open.has(key),
   ontoggle: (event) => (event.target.open ? open.add(key) : open.delete(key)),
-}, el('summary', {}, title), grid(...cards), ...(inner ? [group(`${key}, ${inner[0]}`, el('h4', {}, inner[0]), inner[1])] : []));
+}, el('summary', {}, title), grid(...cards));
 
-/** A section with its cards in named groups that open and close: [[name, cards, inner group]]. */
+/** A section with its cards in named groups that open and close: [[name, cards]]. */
 const groups = (title, about, list) => el('section', { class: 'mm-section' },
   el('h2', {}, title), el('p', { class: 'mm-section-about' }, about),
-  ...list.map(([name, cards, inner]) => group(`${title}, ${name}`, el('h3', {}, name), cards, inner)));
+  ...list.map(([name, cards]) => group(`${title}, ${name}`, el('h3', {}, name), cards)));
 
 const topicCard = (topic) => solvedCard(`#/topic/${topic.id}`, topic.name, topic.about, cardQuestions(topic));
 /** The questions of a topic's card: a topic of Meets 1 to 5, or a kind of State question. */
@@ -149,19 +149,15 @@ function paperCard(p) {
     `${roundsOf(p).length} rounds, ${paperQuestions(p).length} questions`, mark, meet.complete);
 }
 
-const paperYear = (paper) => paper?.id.slice(0, 4);
+/** A meet's papers, newest first. */
+const newestFirst = (meet) => meetPapers(meet).filter((p) => !p.topicOnly).sort((a, b) => b.id.localeCompare(a.id));
 
 function homeScreen() {
   return [
     heading('Math Meet Practice'),
     lede('Try questions from real math meets, or make new ones like them.'),
     makerPanel(newStore),
-    groups('By meet', 'Work through one meet, round by round.', MEETS.map((m) => {
-      const papers = meetPapers(m).filter((p) => !p.topicOnly);
-      const older = papers.filter((p) => p.older);
-      const name = `${paperYear(older[0])} to ${paperYear(older.at(-1))}`;
-      return [meetName(m), papers.filter((p) => !p.older).map(paperCard), older.length ? [name, older.map(paperCard)] : null];
-    })),
+    groups('By meet', 'Work through one meet, round by round.', MEETS.map((m) => [meetName(m), newestFirst(m).map(paperCard)])),
     groups('By topic', 'Work on one topic, with questions from every year.',
       MEETS.map((m) => [meetName(m), m === 'State' ? STATE_KINDS.map(topicCard) : [...meetTopics(m).map(topicCard), teamCard(m)]])),
     el('p', { class: 'mm-teacher' }, el('a', { href: '#/review' }, 'Question review (for teachers)')),

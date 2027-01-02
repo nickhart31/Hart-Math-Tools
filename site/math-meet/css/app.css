@@ -19,8 +19,7 @@ h1:focus, .mm-steps li:focus { outline: none; }
 }
 .mm-group summary::-webkit-details-marker { display: none; }
 .mm-group summary:hover { border-color: var(--accent); }
-.mm-group .mm-group { margin-top: 1rem; }
-.mm-group summary h3, .mm-group summary h4 { font-size: 1.1rem; margin: 0; }
+.mm-group summary h3 { font-size: 1.1rem; margin: 0; }
 .mm-group summary::after {
   content: ""; width: 0.5rem; height: 0.5rem; margin: -0.25rem 0.2rem 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
 }

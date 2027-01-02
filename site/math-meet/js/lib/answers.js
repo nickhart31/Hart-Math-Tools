@@ -380,7 +380,7 @@ const FORMS = {
   'trig without fractions': (typed) => isOneTerm(typed) && functions(typed).length === 1 && !typed.tokens.includes('/'),
   'fraction of tangents': (typed) => isFraction(typed) && functions(typed).every((t) => t.toLowerCase() === 'tan'),
   factored: isFactored,
-  'factored completely': (typed) => isFactored(typed) && !/\^[3-9]/.test(typed.tokens.join('')),
+  'factored completely': (typed) => isFactored(typed) && !/(?<!\))\^[3-9]/.test(typed.tokens.join('')),
   'prime powers': ({ tokens }) => tokens.join('').split('*').every((part) => /^[2357](\^\d+)?$/.test(part)), // 2^3 * 7^5
   simplest: (typed) => typed.roots.every(squareFree),
   expanded: (typed) => !typed.brackets,

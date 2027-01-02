@@ -29,10 +29,14 @@ export const drawn = (figure, [first, ...rest]) => [{ ...first, figure }, ...res
 export const q = (text, answer, solution, extra) => ({ text, answer, steps: solution, ...extra });
 /** Why a question is on the review screen; see ../lib/review.js. */
 export const review = (kind, pdf, app, why) => ({ review: { kind, pdf, app, why } });
+/** The rounds that allow calculators: the fifth one of each meet, and the Team Round. */
+const CALCULATORS = ['similarity', 'areas', 'percent', 'trig-mechanics', 'statistics', 'team'];
+const TEAM = [3, 3, 3, 4, 4, 4, 5, 5, 5];
+
 /**
- * An older Meet 1 paper, from { [topic id]: [3, 4 and 5 point questions] }. Only the geometry round allows
- * calculators. The problems come from two PDFs (to 1999, and 2000 to 2009) and a separate answer key
- * with no solutions, so "the PDF" in a review is either of them.
+ * An older paper, from { [topic id]: [3, 4 and 5 point questions] }, and `team: [nine p(...)]` if it has one.
+ * The problems come from PDFs by years (to 1999, 2000 to 2009, 2010 on) with a separate answer key and no
+ * solutions, and some years from a PDF of their own with solutions. "The PDF" in a review is any of them.
  */
 export const older = (id, date, rounds, extra) => ({
   id,
@@ -41,10 +45,11 @@ export const older = (id, date, rounds, extra) => ({
   older: true,
   ...extra,
   rounds: Object.fromEntries(Object.entries(rounds).map(([topic, list]) => [topic, {
-    calculators: topic === 'similarity',
-    problems: list.map((question, i) => ({ points: i + 3, ...question })),
+    calculators: CALCULATORS.includes(topic),
+    problems: list.map((question, i) => ({ points: topic === 'team' ? TEAM[i] : i + 3, ...question })),
   }])),
 });
+export const older2 = (id, date, rounds, extra) => older(id, date, rounds, { meet: 2, ...extra });
 
 /** A State question with the topic it fits: p('matrices', text, answer, steps(...), { figure, review }). */
 export const p = (category, text, answer, solution, extra) => ({ category, text, answer, steps: solution, ...extra });

@@ -1,9 +1,7 @@
 // The diagrams for the older Meet 1 papers (before 2021), named o-year-points. Each is drawn to scale from
 // the numbers in its problem. No DOM.
-import { svg, line, label, between, sketch, measure, square, ticks } from './draw.js';
+import { svg, line, label, between, sketch, measure, square, ticks, on } from './draw.js';
 
-/** A length or angle in the middle of a side: on(at, 'A', 'B', '12', dx, dy). */
-const on = (at, a, b, text, dx, dy, t = 0.5) => measure(text, between(at(a), at(b), t), dx, dy);
 const part = (p, q, t) => between(p, q, t).slice(0, 2);
 
 const C91 = [8.48, 13.57];

@@ -17,6 +17,13 @@ import {
   cleanRounds, roundKey, roundState, setAnswer, submitRound, startAgain, keepScore, gradeRound, scoredRound, meetScore,
   checkQuestion,
 } from '../site/math-meet/js/lib/rounds.js';
+import {
+  sin, cos, tan, acos, asin, atan, ints, gcd, factors, primes, sum, det, times, solve, product, choose, nearly,
+  degrees, distance, through, meet, perimeter, fourth, quadratic, primesTo, cAdd, cTimes, conjugate, cDivide,
+  cAt, groups, diagonals, zero, multiply, below, atMost, checkPaper, checkAnswers, median, mean, mode, range,
+  quartiles, conic, turns, atOne, plus, minus, transpose, combine, factorList, lcm, shoelace, inOrder, near,
+  roots, firstInt, orders,
+} from './math-meet-check.js';
 
 const module = { exports: {} };
 new Function('module', 'exports', readFileSync(
@@ -390,122 +397,6 @@ test('the Team Round answers match the problems', () => {
   for (let i = 1; i <= 22; i += 1) short *= [1 / 2, Math.sqrt(3), 2 / Math.sqrt(3)][i % 3];
   is(second[8], short * Math.sqrt(3), '2022 9');
 });
-
-// From here on, each paper's answers are worked out in one list, in the order of the paper's questions.
-const ints = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-const factors = (n) => ints(1, n).filter((d) => n % d === 0).length;
-const primes = ints(2, 200).filter((n) => factors(n) === 2);
-const sum = (list) => list.reduce((a, b) => a + b, 0);
-const det = (M) => (M.length === 1 ? M[0][0]
-  : sum(M[0].map((v, j) => (-1) ** j * v * det(M.slice(1).map((row) => row.filter((_, k) => k !== j))))));
-const times = (A, B) => A.map((row) => B[0].map((_, j) => sum(row.map((v, k) => v * B[k][j]))));
-/** Solves a system with Cramer's rule. */
-const solve = (M, right) => M.map((_, k) => det(M.map((row, i) => row.map((v, j) => (j === k ? right[i] : v)))) / det(M));
-
-const product = (list) => list.reduce((a, b) => a * b, 1);
-const choose = (n, k) => (k < 0 || k > n ? 0 : product(ints(1, k).map((i) => (n - k + i) / i)));
-const nearly = (a, b) => Math.abs(a - b) < 1e-7;
-const degrees = Math.PI / 180;
-const [sin, cos, tan] = [Math.sin, Math.cos, Math.tan].map((f) => (d, minutes = 0) => f((d + minutes / 60) * degrees));
-/** An angle in degrees from its cosine, sine or tangent. */
-const [acos, asin, atan] = [Math.acos, Math.asin, Math.atan].map((f) => (n) => f(n) / degrees);
-const distance = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
-/** The line through two points as [slope, y-intercept]. */
-const through = ([a, b], [c, d]) => [(d - b) / (c - a), b - (a * (d - b)) / (c - a)];
-/** Where two lines [slope, y-intercept] meet. */
-const meet = ([m, b], [n, c]) => [(c - b) / (m - n), (m * (c - b)) / (m - n) + b];
-const perimeter = (points) => sum(points.map((p, i) => distance(p, points[(i + 1) % points.length])));
-/** The three points that finish a parallelogram. */
-const fourth = ([p, q, r]) => [[p, q, r], [p, r, q], [q, r, p]].map(([u, v, w]) => [u[0] + v[0] - w[0], u[1] + v[1] - w[1]]);
-/** The value at x of the quadratic through three points. */
-const quadratic = (points) => {
-  const [a, b, c] = solve(points.map(([x]) => [x * x, x, 1]), points.map((p) => p[1]));
-  return (x) => a * x * x + b * x + c;
-};
-const primesTo = (n) => primes.filter((p) => p <= n);
-/** Complex numbers as [re, im]. */
-const cAdd = (...all) => all.reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
-const cTimes = (...all) => all.reduce(([a, b], [c, d]) => [a * c - b * d, a * d + b * c]);
-const conjugate = ([a, b]) => [a, -b];
-const cDivide = (a, b) => cTimes(a, conjugate(b)).map((n) => n / (b[0] ** 2 + b[1] ** 2));
-/** A polynomial, highest power first, at a complex number. */
-const cAt = (list, x) => list.reduce((total, n) => cAdd(cTimes(total, x), [n, 0]), [0, 0]);
-/** Every group of k things from a list. */
-const groups = (list, k) => (k ? list.flatMap((x, i) => groups(list.slice(i + 1), k - 1).map((g) => [x, ...g])) : [[]]);
-const diagonals = (n) => (n * (n - 3)) / 2;
-/** Where f changes sign between two places, by halving. */
-function zero(f, low, high) {
-  for (let i = 0; i < 100; i += 1) {
-    const middle = (low + high) / 2;
-    if (Math.sign(f(middle)) === Math.sign(f(low))) low = middle; else high = middle;
-  }
-  return low;
-}
-/** Multiplies polynomials written as lists of coefficients, x⁰ first. */
-const multiply = (...all) => all.reduce((p, q) => {
-  const out = Array(p.length + q.length - 1).fill(0);
-  p.forEach((a, i) => q.forEach((b, j) => { out[i + j] += a * b; }));
-  return out;
-});
-const below = (a, b) => a < b - 1e-9;
-const atMost = (a, b) => a <= b + 1e-9;
-
-/**
- * `worked` has each answer found another way: a number, a list of numbers, a function of the letters in an
- * expression, a date, letters in order, a list of complex numbers [re, im], or for an inequality a test of whether x fits (with below and atMost, so its ends are exact).
- */
-const checkPaper = (id, worked) => checkAnswers(paperQuestions(paperById(id)), worked);
-function checkAnswers(questions, worked) {
-  assert.equal(questions.length, worked.length);
-  questions.forEach(({ id: name, answer }, i) => {
-    const want = worked[i];
-    const near = (text, expected, letters = {}) => {
-      const value = parseExpression(text, answer.cased, answer.trig).at(letters);
-      assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
-    };
-    if (answer.letters) return; // such as m² + n² = p², a rule and not a number
-    if (['date', 'order', 'letter', 'word', 'minutes', 'phrase'].includes(answer.type)) assert.equal(answer.value, want);
-    else if (answer.type === 'complex') {
-      const typed = want.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- '));
-      assert.equal(checkAnswer(answer, typed.join(' or ')), 'right', `${name}: ${typed}`);
-      const signs = answer.values.reduce((n, text) => n + (text.includes('±') ? 2 : 1), 0);
-      assert.equal(signs, want.length, name);
-    }
-    else if (answer.type === 'equation') { // `want` is enough points to fix the graph, and the right side
-      const [left, right] = answer.value.split('=').map((side) => parseExpression(side));
-      for (const [x, y] of want) assert.ok(Math.abs(left.at({ x, y }) - right.at({ x, y })) < 1e-9, `${name}: (${x}, ${y})`);
-      assert.ok(Math.abs(left.at({ x: 0.3, y: 0.7 }) - right.at({ x: 0.3, y: 0.7 })) > 1e-3, name);
-    } else if (['digits', 'time', 'length'].includes(answer.type)) assert.equal(checkAnswer(answer, want), 'right', name);
-    else if (answer.type === 'matrix') {
-      const typed = want.map((row) => row.map((n) => (typeof n === 'number' ? n.toFixed(10) : n)).join(', ')).join('; ');
-      assert.equal(checkAnswer(answer, typed), 'right', `${name}: ${typed}`);
-    } else if (answer.type === 'interval') {
-      const pieces = parseSet(answer.value);
-      const end = ({ value }) => Number(value.n) / Number(value.d);
-      const inside = (x) => pieces.some(({ low, high }) => (!low || (low.closed ? atMost : below)(end(low), x))
-        && (!high || (high.closed ? atMost : below)(x, end(high))));
-      for (const x of ints(-84 * 12, 84 * 50).map((k) => k / 84)) assert.equal(inside(x), want(x), `${name}: x = ${x}`);
-    } else if (typeof want === 'function') {
-      let tried = 0;
-      for (const [start, size] of [[0, 1], [5, 4], [3, 20]]) { // the last is small, for a root like √(9 - 4x²)
-        const letters = 'abcdefghijklmnopqrstuvwxyzABEPR';
-        const v = Object.fromEntries([...letters].map((x, k) => [x, (size > 4 ? 0 : 1) + ((k * 7 + start) % 27) / size]));
-        if (size > 4 && tried) break;
-        if (Number.isNaN(want(v))) continue;
-        near(answer.value, want(v), v);
-        tried += 1;
-      }
-      assert.ok(tried, name);
-    } else {
-      const texts = [answer.values || answer.value].flat(2);
-      const wanted = [want].flat(2);
-      assert.equal(texts.length, wanted.length, name);
-      const v = { a: 2, b: 3, c: 5 }; // for a list of functions of these letters
-      texts.forEach((text, k) => (typeof wanted[k] === 'function' ? near(text, wanted[k](v), v) : near(text.replace(':', '/'), wanted[k])));
-    }
-  });
-}
 
 test('the October 2023 answers match the problems', () => {
   const units = (p, q) => ints(1, q).reduce((n) => (n * p) % 10, 1);
@@ -1091,32 +982,6 @@ test('the February 2026 answers match the problems', () => {
   for (const x of [1e9, -1e9]) assert.ok(nearly((x + 4) / (4 - 3 * x), -1 / 3));
 });
 
-const median = (list) => {
-  const sorted = [...list].sort((a, b) => a - b);
-  const k = (sorted.length - 1) / 2;
-  return (sorted[Math.floor(k)] + sorted[Math.ceil(k)]) / 2;
-};
-const mean = (list) => sum(list) / list.length;
-const mode = (list) => [...new Set(list)].sort((a, b) => list.filter((n) => n === b).length - list.filter((n) => n === a).length)[0];
-const range = (list) => Math.max(...list) - Math.min(...list);
-/** Quartiles 1 and 3: the medians of the numbers below and above the middle. */
-const quartiles = (list) => {
-  const sorted = [...list].sort((a, b) => a - b);
-  const half = Math.floor(sorted.length / 2);
-  return [median(sorted.slice(0, half)), median(sorted.slice(-half))];
-};
-/** Ax² + Cy² + Dx + Ey + F = 0 as its center and what its squares equal. */
-const conic = (A, C, D, E, F) => {
-  const [h, k] = [-D / (2 * A), -E / (2 * C)];
-  return { h, k, equals: A * h * h + C * k * k - F };
-};
-/** The angles in degrees, from `low` up to but not including `high`, where f is 0. Angles go by half degrees. */
-const turns = (f, low, high) => ints(low * 2, high * 2 - 1).map((n) => n / 2).filter((d) => Math.abs(f(d)) < 1e-9);
-/** The sum of all the coefficients of the top and bottom is their values at 1, added. */
-const atOne = (...polys) => sum(polys.map((p) => sum(p)));
-const plus = (...polys) => polys.reduce((p, q) => ints(0, Math.max(p.length, q.length) - 1).map((i) => (p[i] || 0) + (q[i] || 0)));
-const minus = (p) => p.map((n) => -n);
-
 test('the March 2022 answers match the problems', () => {
   const y = zero((n) => n + 31 - ((12 * n + 12) - (4 * n + 4)) / 2, 0, 99);
   const x = zero((n) => 10 * n + 60 + 5 * n + 35 + 16 * y + 16 - 360, 0, 99);
@@ -1371,7 +1236,7 @@ test('a meet is scored out of 60 once its five individual rounds are in', () => 
 });
 
 test('the Team Round is scored out of 36, apart from the meet', () => {
-  for (const paper of PAPERS.filter((p) => !p.older && p.meet !== 'State')) {
+  for (const paper of PAPERS.filter((p) => p.rounds.team && p.meet !== 'State')) {
     const round = roundsOf(paper).at(-1);
     const key = roundKey(paper, round.id);
     const questions = roundQuestions(paper, round.id);
@@ -1385,7 +1250,7 @@ test('the Team Round is scored out of 36, apart from the meet', () => {
     const meet = meetScore(paper, rounds);
     assert.deepEqual([meet.submitted, meet.score, meet.outOf, meet.team.complete, meet.team.score, meet.team.outOf], [0, 0, 60, true, 33, 36]);
   }
-  for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 3 * PAPERS.filter((p) => !p.older && p.meet !== 'State').length);
+  for (const p of POINTS) assert.equal(topicQuestions('team', p).length, 3 * PAPERS.filter((p) => p.rounds.team && p.meet !== 'State').length);
 });
 
 test('every Team question is in the category of another topic', () => {
@@ -1488,20 +1353,6 @@ test('matrices, times, lengths and the other answers of the older papers', () =>
 });
 
 // The older Meet 1 papers. Their answer key has mistakes, so these matter even more.
-const transpose = (A) => A[0].map((_, j) => A.map((row) => row[j]));
-const combine = (A, x, B, y) => A.map((row, i) => row.map((v, j) => x * v + y * B[i][j]));
-const factorList = (n) => ints(1, n).filter((d) => n % d === 0);
-const lcm = (...list) => list.reduce((a, b) => (a * b) / gcd(a, b));
-/** The area inside points listed in order. */
-const shoelace = (p) => Math.abs(sum(p.map(([x, y], i) => x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y))) / 2;
-/** Whole numbers, and all the thirds and so on between -50 and 50, where f is 0. */
-const inOrder = (list, k) => (k ? list.flatMap((x) => inOrder(list.filter((y) => y !== x), k - 1).map((g) => [x, ...g])) : [[]]);
-const near = (a, b) => assert.ok(nearly(a, b), `${a} should be ${b}`);
-const roots = (f, parts = 1) => ints(-50 * parts, 50 * parts).map((k) => k / parts).filter((x) => Math.abs(f(x)) < 1e-9);
-const firstInt = (fits, from = 1) => { let n = from; while (!fits(n)) n += 1; return n; };
-/** Every order of a list. */
-const orders = (list) => (list.length ? list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((rest) => [x, ...rest])) : [[]]);
-
 test('the 1988 and 1989 answers match the problems', () => {
   checkPaper('1988-10', [
     (x) => below(Math.abs(-2 * x - 1), 3),
