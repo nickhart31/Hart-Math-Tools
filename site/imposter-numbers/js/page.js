@@ -1,4 +1,5 @@
-// Runs the Imposter Numbers page: the menus, pairing guests, accusing, and moving from room to room.
+// Runs the Imposter Numbers page. The same case can be played three ways: as a flower or a staircase, with the
+// whole case on one board (board.js), or as a party, one room at a time, where guests can be paired up.
 import { sounds, setMuted } from '../../characters/js/audio.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 import {
@@ -6,6 +7,7 @@ import {
 } from './game.js';
 import { guestSvg, costumeCount } from './guests.js';
 import { sceneSvg } from './scenes.js';
+import { createBoard, LOOKS } from './board.js';
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ['The ballroom', 'The kitchen', 'The library', 'The garden', 'The attic', 'The secret room'];
@@ -13,7 +15,7 @@ const detective = findCharacter('delta');
 
 // ---- What is saved ----
 const KEY = 'in-progress';
-const saved = { stars: {}, sound: true, mode: 'add', level: 'easy', negatives: false };
+const saved = { stars: {}, sound: true, mode: 'add', level: 'easy', negatives: false, look: 'flower' };
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
   if (old && typeof old === 'object') Object.assign(saved, old);
@@ -25,14 +27,22 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } c
 let mode, level, negatives, rooms;
 let at = 0;          // the room we are in; ROOMS is the last one
 let misses = 0;      // over the whole case
-let guests = [];     // { n, el, cleared }
+let got = new Set(); // the solved rooms
+let wrong = [];      // for each room, the numbers accused by mistake
+let asked = [];      // for each room, how many hints
+let outlined = -1;   // the room that the last hint was about
+let look = LOOKS.find((l) => l.id === saved.look) || LOOKS[0];
+let guests = [];     // { n, el }
 let couples = [];    // [guest, guest]
 let picked = null;
-let asked = 0;
-let solved = false;
 
 const room = () => rooms[at];
 const last = () => at === ROOMS;
+const solved = () => got.has(at);
+const party = () => look.id === 'party';
+const cleared = (n) => wrong[at].has(n);
+// The next room to solve after the one we are in.
+const following = () => [1, 2, 3, 4, 5].map((k) => (Math.min(at, ROOMS - 1) + k) % ROOMS).find((i) => !got.has(i)) ?? ROOMS;
 const partnerOf = (g) => couples.find((c) => c.includes(g));
 const starKey = (levelId) => `${mode.id}-${levelId}${negatives ? '-neg' : ''}`;
 const reading = () => readingFor(mode, room(), couples.map((c) => c.map((g) => g.n)));
@@ -59,6 +69,11 @@ function button(label, press) {
 }
 
 function drawMenus() {
+  $('looks').replaceChildren(...LOOKS.map((l) => {
+    const b = button(l.name, () => { if (l !== look) changeLook(l); });
+    b.setAttribute('aria-pressed', l === look);
+    return b;
+  }));
   $('modes').replaceChildren(...MODES.map((m) => {
     const b = button(`${m.sign} ${m.name}`, () => { if (m !== mode) start(m.id, level.id, negatives); });
     b.setAttribute('aria-label', m.name);
@@ -96,14 +111,31 @@ function start(modeId, levelId, withNegatives) {
   save();
   rooms = makeCase(mode.id, level.id, { negatives });
   misses = 0;
+  got = new Set();
+  wrong = rooms.map(() => new Set());
+  asked = rooms.map(() => 0);
   drawMenus();
   enter(0);
-  if (['modes', 'levels', 'signs'].includes(menu)) $(menu).querySelector('[aria-pressed="true"]').focus();
+  backTo(menu);
+}
+
+function backTo(menu) {
+  if (['looks', 'modes', 'levels', 'signs'].includes(menu)) $(menu).querySelector('[aria-pressed="true"]').focus();
+}
+
+// The case stays the same, with everyone caught so far.
+function changeLook(to) {
+  look = to;
+  saved.look = look.id;
+  save();
+  drawMenus();
+  enter(got.has(ROOMS) ? ROOMS : got.has(at) ? following() : at);
+  backTo('looks');
 }
 
 // On small screens, bring the room up so the buttons under it show too.
 function show() {
-  if ($('hint').getBoundingClientRect().bottom > window.innerHeight) $('room').scrollIntoView({ block: 'start' });
+  if ($('hint').getBoundingClientRect().bottom > window.innerHeight) $(party() ? 'room' : 'rule').scrollIntoView({ block: 'start' });
 }
 
 const scene = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -112,6 +144,7 @@ scene.setAttribute('aria-hidden', 'true');
 let drawn = '';
 function drawScene() {
   const { clientWidth: w, clientHeight: h } = $('party');
+  if (!party()) return;
   const now = `${at} ${w} ${h}`;
   if (now === drawn || !w) return;
   drawn = now;
@@ -120,15 +153,42 @@ function drawScene() {
 }
 new ResizeObserver(drawScene).observe($('party'));
 
+const board = createBoard($('board'), {
+  tap(r, n) {
+    at = r;
+    couples = [];
+    guess(n);
+  },
+  open(r) {
+    at = r;
+    sounds.pop();
+    draw();
+  },
+});
+
 function enter(i) {
   at = i;
   couples = [];
   picked = null;
-  asked = 0;
-  solved = false;
+  guests = [];
+  outlined = -1;
+  $('panel').dataset.look = look.id;
+  $('party').hidden = !party();
+  $('board').hidden = party();
+  $('room').hidden = !party();
+  if (party()) enterParty();
+  else if (got.has(ROOMS)) say(closed(), 'good');
+  else if (got.size === ROOMS) say(`You caught all five! Now find the mastermind ${look.id === 'stairs' ? 'on' : 'in'} the ${look.end}.`);
+  else say(`Start with any ${look.place}. The imposters you catch land ${look.id === 'flower' ? 'in the middle' : 'on the floor'}.`);
+  draw();
+}
+
+const closed = () => `Case closed! ${fmt(rooms[ROOMS].imposter)} is the mastermind. ${starText(starsFor(misses))}`;
+
+function enterParty() {
   const looks = shuffle(Array.from({ length: costumeCount(at) }, (_, k) => k));
   guests = room().numbers.map((n, k) => {
-    const g = { n, cleared: false };
+    const g = { n };
     g.el = button('', () => tap(g));
     g.el.className = 'in-guest';
     g.el.style.setProperty('--i', k);
@@ -139,31 +199,38 @@ function enter(i) {
   $('party').replaceChildren(scene, ...guests.map((g) => g.el));
   drawScene();
   $('room').textContent = last() ? NAMES[at] : `Room ${at + 1} of ${ROOMS}: ${NAMES[at].toLowerCase()}`;
-  $('rule').textContent = last()
-    ? `The imposters are a gang. Their pairs ${mode.rule} too. Who is the mastermind with no partner?`
-    : `Partners ${mode.rule}. Who has no partner?`;
-  if (at === 0) say('Tap two guests to pair them up. Found the one nobody matches? Tap that guest, then Accuse.');
+  if (got.has(ROOMS)) say(closed(), 'good');
+  else if (!got.size) say('Tap two guests to pair them up. Found the one nobody matches? Tap that guest, then Accuse.');
   else if (last()) say('You caught all five! Now find the mastermind.');
   else say('New room, new secret number.');
-  draw();
+}
+
+// What to look for, in the words of each layout.
+function ruleText() {
+  if (party()) {
+    return last() ? `The imposters are a gang. Their pairs ${mode.rule} too. Who is the mastermind with no partner?` : `Partners ${mode.rule}. Who has no partner?`;
+  }
+  if (got.size >= ROOMS) return `Now the ${look.end}: partners ${mode.rule} there too. Tap the mastermind, the one with no partner.`;
+  return `On each ${look.place}, partners ${mode.rule}. Tap the one with no partner.`;
 }
 
 function draw() {
+  $('rule').textContent = ruleText();
   for (const g of guests) {
     const couple = partnerOf(g);
-    const isIt = solved && g.n === room().imposter;
-    g.el.classList.toggle('paired', Boolean(couple) && !solved);
+    const isIt = solved() && g.n === room().imposter;
+    g.el.classList.toggle('paired', Boolean(couple) && !solved());
     g.el.classList.toggle('picked', g === picked);
-    g.el.classList.toggle('cleared', g.cleared && !solved);
+    g.el.classList.toggle('cleared', cleared(g.n) && !solved());
     g.el.classList.toggle('caught', isIt);
-    g.el.disabled = solved;
+    g.el.disabled = solved();
     g.el.setAttribute('aria-pressed', g === picked);
     const other = couple && couple.find((o) => o !== g);
-    g.el.setAttribute('aria-label', isIt ? `${fmt(g.n)}, the ${villain()}` : `${fmt(g.n)}${other ? `, paired with ${fmt(other.n)}` : ''}${g.cleared ? `, not the ${villain()}` : ''}`);
+    g.el.setAttribute('aria-label', isIt ? `${fmt(g.n)}, the ${villain()}` : `${fmt(g.n)}${other ? `, paired with ${fmt(other.n)}` : ''}${cleared(g.n) ? `, not the ${villain()}` : ''}`);
   }
 
   // Before the room is solved the pairs are only the student's idea, so no totals are shown.
-  $('couples').replaceChildren(...(solved
+  $('couples').replaceChildren(...(solved()
     ? reading().pairs.map((p) => Object.assign(document.createElement('span'), { className: 'in-couple', textContent: equation(mode, p) }))
     : couples.map((c) => {
       const b = button(expression(mode, c.map((g) => g.n)), () => {
@@ -180,17 +247,22 @@ function draw() {
   const free = guests.filter((g) => !partnerOf(g));
   const who = picked || (free.length === 1 ? free[0] : null);
   const go = $('accuse');
-  go.hidden = solved;
-  go.disabled = !who || who.cleared;
-  go.textContent = !who ? 'Accuse' : who.cleared ? `Not ${fmt(who.n)}` : `Accuse ${fmt(who.n)}`;
-  $('next').hidden = !solved;
-  $('next').textContent = last() ? 'New case' : at === ROOMS - 1 ? 'Open the secret room' : 'Next room';
-  $('hint').disabled = solved;
+  go.hidden = solved() || !party();
+  go.disabled = !who || cleared(who.n);
+  go.textContent = !who ? 'Accuse' : cleared(who.n) ? `Not ${fmt(who.n)}` : `Accuse ${fmt(who.n)}`;
+  $('hint').disabled = party() ? solved() : got.has(ROOMS);
+
+  if (!party()) board.draw({ look, rooms, got, wrong, at, here: outlined });
+  const toLast = got.size >= ROOMS;
+  $('next').hidden = !solved() || !(party() || last() || board.oneAtATime());
+  $('next').textContent = last() ? 'New case'
+    : party() ? (toLast ? 'Open the secret room' : 'Next room')
+    : toLast ? `Open the ${look.end}` : `Next ${look.place}`;
 
   // The gang so far.
   $('gang').replaceChildren(...rooms.map((r, i) => {
     const li = document.createElement('li');
-    const known = i < at || (i === at && solved);
+    const known = got.has(i);
     li.className = `${known ? 'known' : ''}${i === at ? ' here' : ''}${i === ROOMS ? ' boss' : ''}`;
     li.textContent = known ? fmt(r.imposter) : '?';
     li.setAttribute('aria-label', i === ROOMS ? `Mastermind: ${known ? fmt(r.imposter) : 'not found yet'}` : `Room ${i + 1}: ${known ? fmt(r.imposter) : 'not found yet'}`);
@@ -205,7 +277,7 @@ function split(couple) {
 }
 
 function tap(g) {
-  if (solved) return;
+  if (solved()) return;
   const couple = partnerOf(g);
   if (couple) return split(couple);
   if (picked === g) picked = null;
@@ -223,21 +295,27 @@ function tap(g) {
 function accuse() {
   const free = guests.filter((g) => !partnerOf(g));
   const who = picked || (free.length === 1 ? free[0] : null);
-  if (!who || who.cleared || solved) return;
-  if (who.n !== room().imposter) {
+  if (who) guess(who.n);
+}
+
+// The student says that this number is the imposter of the room we are in.
+function guess(number) {
+  if (cleared(number) || solved()) return;
+  const n = fmt(number);
+  picked = null;
+  if (number !== room().imposter) {
     misses++;
-    who.cleared = true;
-    picked = null;
+    wrong[at].add(number);
+    if (outlined !== at) outlined = -1;
     sounds.oops(detective.voice);
-    const n = fmt(who.n);
-    const pair = mismatch(mode, room().numbers, who.n);
+    const pair = mismatch(mode, room().numbers, number);
     if (pair) say(`Not ${n}. Take ${n} away, pair the smallest with the biggest and keep going. The pairs don't match:`, 'miss', [`${equation(mode, pair[0])}, but ${equation(mode, pair[1])}`]);
     else say(`Not ${n}. Without ${n}, the others can't all pair up to make the same number. ${strategy()}`, 'miss');
     draw();
     return;
   }
-  solved = true;
-  picked = null;
+  got.add(at);
+  outlined = -1;
   sounds.cheer();
   if (last()) {
     const stars = starsFor(misses);
@@ -245,10 +323,13 @@ function accuse() {
     saved.stars[key] = Math.max(Number(saved.stars[key]) || 0, stars);
     save();
     drawMenus();
-    say(`Case closed! ${fmt(who.n)} is the mastermind. ${starText(stars)}`, 'good', [misses ? `Wrong guesses: ${misses}` : 'No wrong guesses. Perfect detective work!']);
-  } else say(`You got it! ${fmt(who.n)} is the imposter. Everyone else pairs up to make ${fmt(reading().total)}.`, 'good');
+    say(closed(), 'good', [misses ? `Wrong guesses: ${misses}` : 'No wrong guesses. Perfect detective work!']);
+  } else {
+    const more = !party() && got.size === ROOMS ? ` Now find the mastermind ${look.id === 'stairs' ? 'on' : 'in'} the ${look.end}.` : '';
+    say(`You got it! ${n} is the imposter. Everyone else pairs up to make ${fmt(reading().total)}.${more}`, 'good');
+  }
   draw();
-  $('next').focus({ preventScroll: true });
+  if (!$('next').hidden) $('next').focus({ preventScroll: true });
 }
 
 // How to look for pairs, without giving one away.
@@ -266,15 +347,22 @@ function strategy() {
 }
 
 function hint() {
-  asked++;
+  if (!party()) {
+    if (solved()) at = following();
+    couples = [];
+    outlined = at;
+    draw();
+  }
+  const where = party() || board.oneAtATime() ? '' : last() ? `${look.id === 'stairs' ? 'On' : 'In'} the ${look.end}: ` : `On the outlined ${look.place}: `;
+  asked[at]++;
   sounds.think(detective.voice);
-  if (asked === 1) {
-    say(strategy());
+  if (asked[at] === 1) {
+    say(where + strategy());
     return;
   }
   const { pairs: [pair], total } = reading();
-  if (asked === 2) say(`${fmt(pair[0])} and ${fmt(pair[1])} are partners. What is ${expression(mode, pair)}?`);
-  else say(`${equation(mode, pair)}, so every pair can make ${fmt(total)}. Who is left over?`);
+  if (asked[at] === 2) say(`${where}${fmt(pair[0])} and ${fmt(pair[1])} are partners. What is ${expression(mode, pair)}?`);
+  else say(`${where}${equation(mode, pair)}, so every pair can make ${fmt(total)}. Who is left over?`);
 }
 
 $('detective').innerHTML = characterSvg(detective);
@@ -282,8 +370,13 @@ $('accuse').addEventListener('click', accuse);
 $('hint').addEventListener('click', hint);
 $('next').addEventListener('click', () => {
   if (last()) start(mode.id, level.id, negatives);
-  else enter(at + 1);
-  guests[0].el.focus({ preventScroll: true });
+  else if (party()) enter(following());
+  else {
+    at = following();
+    say(last() ? 'You caught all five! Now find the mastermind.' : `New ${look.place}, new secret number.`);
+    draw();
+  }
+  (party() ? guests[0].el : $('board').querySelector('.in-num, .in-slot.ready'))?.focus({ preventScroll: true });
   show();
 });
 $('restart').addEventListener('click', () => start(mode.id, level.id, negatives));

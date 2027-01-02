@@ -153,20 +153,27 @@ ghost-hop/
 
 ## Imposter Numbers
 
-`site/imposter-numbers/` is a party where every number has a partner except one. All the pairs in a room make
-the same secret number, but the student isn't told what it is. They pair guests up or go straight to
-accusing one. The five imposters they catch are the guests of the last room, where the one without a partner
-is the mastermind.
+In `site/imposter-numbers/` every number in a room has a partner except one. All the pairs in a room make
+the same secret number, but the student isn't told what it is. The five imposters they catch make up the last
+room, where the one without a partner is the mastermind.
+
+The same case can be played in three layouts, and switching keeps everyone caught so far:
+
+- **Flower** (the default): each room is a petal and the last room is the middle. Under 600px the flower is small, and one
+  petal at a time opens up below it.
+- **Staircase**: each room is a stair and the last room is the floor.
+- **Party**: one room at a time, with a picture behind it. Students can pair guests up before they accuse one.
 
 ```
 imposter-numbers/
   index.html          the game
   css/app.css         styles for this page only (on top of ../css/style.css)
   js/game.js          no DOM, unit tested: the levels, making a case, the one-imposter check
+  js/board.js         draws the flower and the staircase, and says which number was tapped
   js/guests.js        draws the guests: nine costumes for each room and five for the last one, dealt at random
                       so they are never a clue
   js/scenes.js        draws the room behind them, at any size
-  js/page.js          pairing, accusing, hints, moving from room to room (uses ../characters/js)
+  js/page.js          the menus, layouts, pairing, accusing and hints (uses ../characters/js)
 ```
 
 - Add, Subtract, Multiply and Divide, each with positive numbers or with negatives, and each Easy (5 numbers in

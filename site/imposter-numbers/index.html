@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Imposter Numbers · Hart Math Tools</title>
-  <meta name="description" content="Every number at the party has a partner except one. Find the imposter, then the mastermind.">
+  <meta name="description" content="Every number has a partner except one. Find the imposters, then the mastermind.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="css/app.css">
@@ -18,11 +18,11 @@
 
   <main>
     <h1>Imposter Numbers</h1>
-    <p class="lede">Every guest at the party came with a partner, except one. Catch the imposter in all five rooms,
-      then find the mastermind.</p>
+    <p class="lede">Every number has a partner, except one. Catch five imposters, then find the mastermind.</p>
 
-    <section class="panel in-panel">
+    <section class="panel in-panel" id="panel">
       <div class="in-menus">
+        <div class="in-chips" id="looks" role="group" aria-label="Layout"></div>
         <div class="in-chips" id="modes" role="group" aria-label="Kind of math"></div>
         <div class="in-chips" id="signs" role="group" aria-label="Numbers"></div>
         <div class="in-chips" id="levels" role="group" aria-label="Level"></div>
@@ -31,6 +31,7 @@
       <h2 class="in-room" id="room"></h2>
       <p class="in-rule" id="rule"></p>
       <div class="in-party" id="party" role="group" aria-label="Guests"></div>
+      <div class="in-board" id="board" role="group" aria-label="Board" hidden></div>
       <div class="in-couples" id="couples" role="group" aria-label="Pairs"></div>
 
       <div class="in-talk">
