@@ -38,12 +38,18 @@ import logs from './logs.js';
 import coordinate from './coordinate.js';
 import functions from './functions.js';
 import trigMechanics from './trig-mechanics.js';
+import algebraicFractions from './algebraic-fractions.js';
+import trigIdentities from './trig-identities.js';
+import circles from './circles.js';
+import conics from './conics.js';
+import statistics from './statistics.js';
 
 export const RECIPES = {
   'star-operations': starOperations, inequalities, matrices, 'number-theory': numberTheory, similarity,
   ratio, sequences, counting, polynomials, areas,
   probability, exponents, angles, complex, percent,
   literal, logs, coordinate, functions, 'trig-mechanics': trigMechanics,
+  'algebraic-fractions': algebraicFractions, 'trig-identities': trigIdentities, circles, conics, statistics,
 };
 
 export const typeById = (topic, id) => RECIPES[topic].types.find((t) => t.id === id);

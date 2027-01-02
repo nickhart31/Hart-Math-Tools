@@ -18,6 +18,7 @@ import { ints, sum, near, divisors, prime, gcdOf, only, frac, zero, det, solve, 
 import { CHECKS_2, ANSWERS_2 } from './math-meet-new-2.js';
 import { CHECKS_3, ANSWERS_3 } from './math-meet-new-3.js';
 import { CHECKS_4, ANSWERS_4 } from './math-meet-new-4.js';
+import { CHECKS_5, ANSWERS_5 } from './math-meet-new-5.js';
 
 const module = { exports: {} };
 new Function('module', 'exports', readFileSync(
@@ -29,6 +30,7 @@ const CHECKS = {
   ...CHECKS_2,
   ...CHECKS_3,
   ...CHECKS_4,
+  ...CHECKS_5,
   'star-operations/3': [
     ({ kind, a, b, c, x, y, z }) => {
       const f = [(m, n) => a * m - b * n + c, (m, n) => a * m ** 2 - b * n, (m, n) => m ** 2 - a * m * n + n ** 2, (m, n) => m * n + a * m - b * n][kind];
@@ -221,7 +223,7 @@ function checkWords(problem) {
 const SEEDS_TRIED = 60;
 /** Recipes that can't make many different problems, and how many different ones to expect. */
 const FEW = { 'star-operations/5e': 18, 'inequalities/4g': 18, 'similarity/4f': 18, 'similarity/5e': 18, 'counting/3c': 20, 'counting/4h': 16, 'counting/5b': 8, 'counting/5c': 20, 'counting/5f': 18, 'counting/5g': 15, 'areas/5a': 16,
-  'probability/3e': 18, 'probability/4h': 20, 'angles/3b': 20, 'angles/5e': 20, 'literal/5e': 20 };
+  'probability/3e': 18, 'probability/4h': 20, 'angles/3b': 20, 'angles/5e': 20, 'literal/5e': 20, 'circles/4d': 20, 'circles/5e': 20, 'circles/5g': 18 };
 
 test('every maker gets the right answer, worked out again here', () => {
   for (const { id } of NEW_TOPICS) {
@@ -232,7 +234,7 @@ test('every maker gets the right answer, worked out again here', () => {
         const seen = new Set();
         for (let seed = 0; seed < SEEDS_TRIED; seed += 1) {
           const problem = makeProblem(id, points, `${'abcdefgh'[i]}${seed}`);
-          const expected = check(problem.given);
+          const expected = check(problem.given, problem.text);
           seen.add(problem.text);
           if (expected.works) {
             const ends = problem.answer.value.match(/-?\d+(\/\d+)?/g).map((t) => Number(t.split('/').reduce((a, b) => a / b)));
@@ -241,12 +243,14 @@ test('every maker gets the right answer, worked out again here', () => {
             }
           } else if (expected.sides) {
             const all = problem.answer.values ?? [problem.answer.value];
-            const typed = all.map((text) => parseExpression(text, false, false, text.includes('log')));
+            const typed = all.map((text) => parseExpression(text, false, problem.answer.trig, text.includes('log')));
             for (const numbers of [1, 2, 3].map((k) => (l) => 2 + ((l.toLowerCase().charCodeAt(0) * 7 * k + k * k) % 23) / 8 + l.toLowerCase().charCodeAt(0) / 970)) {
               const found = typed.map((t) => t.at(Object.fromEntries([...t.letters].map((l) => [l, numbers(l)]))));
               for (const x of found) { const [left, right] = expected.sides(numbers, x); assert.ok(Math.abs(left - right) < 1e-6 * Math.max(1, Math.abs(left)), `${problem.id}: ${problem.text} ${all}: ${left}, ${right}`); }
               assert.equal(new Set(found.map((x) => x.toFixed(6))).size, all.length, problem.id);
             }
+          } else if (expected.fits) {
+            expected.fits(problem.answer, problem.id);
           } else assert.equal(checkAnswer(problem.answer, expected), 'right', `${problem.id}: ${problem.text} ${expected}, not ${answerText(problem.answer)}`);
           assert.equal(checkAnswer(problem.answer, answerText(problem.answer)), 'right', problem.id);
           checkWords(problem);
@@ -262,6 +266,7 @@ test('the written problems have the right answers', () => {
     ...ANSWERS_2,
     ...ANSWERS_3,
     ...ANSWERS_4,
+    ...ANSWERS_5,
     'star-operations/3': [
       () => { const all = ints(0, 999).map((n) => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]); return sum(only(all, ([a, b, c]) => 803 + 10 * a - 370 - b === 100 * c + 56)); },
       () => only(ints(9, 50), (n) => n - 6 + 1 === 9),
@@ -341,6 +346,7 @@ test('each new problem links to a real question of the same kind, and its code o
   assert.equal(newTopics(2).length, 5);
   assert.equal(newTopics(3).length, 5);
   assert.equal(newTopics(4).length, 5);
+  assert.equal(newTopics(5).length, 5);
   assert.equal(newTopics('State').length, 0);
 });
 

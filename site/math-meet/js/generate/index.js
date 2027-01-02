@@ -1,4 +1,4 @@
-// New problems like the real ones, for Meets 1 to 4 so far. No DOM.
+// New problems like the real ones, for Meets 1 to 5. No DOM.
 //
 // A recipe (../recipes/) says what a kind of problem is, which numbers it can have and which real questions it is based
 // on. Its maker is here, under the same code: 3a is the first 3 point one. meet1.js has the makers for Meet 1, meet2.js for
@@ -16,15 +16,17 @@ import meet1 from './meet1.js';
 import meet2 from './meet2.js';
 import meet3 from './meet3.js';
 import meet4 from './meet4.js';
+import meet5 from './meet5.js';
 import written1 from './written.js';
 import written2 from './written2.js';
 import written3 from './written3.js';
 import written4 from './written4.js';
+import written5 from './written5.js';
 import { RECIPES, recipe, realOfType, typeById } from '../recipes/index.js';
 import { drawAll } from '../recipes/numbers.js';
 
-const MAKERS = { ...meet1, ...meet2, ...meet3, ...meet4 };
-const WRITTEN = [...written1, ...written2, ...written3, ...written4];
+const MAKERS = { ...meet1, ...meet2, ...meet3, ...meet4, ...meet5 };
+const WRITTEN = [...written1, ...written2, ...written3, ...written4, ...written5];
 
 /** The topics that have new problems, and the meets they belong to. */
 export const NEW_TOPICS = TOPICS.filter((t) => MAKERS[t.id]);
