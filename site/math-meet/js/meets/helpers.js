@@ -21,6 +21,8 @@ export const complex = (...list) => ({ type: 'complex', values: list });
 export const values = (...list) => ({ type: 'values', values: list });
 /** All of these are needed, such as 38 and 39. */
 export const all = (...list) => ({ type: 'values', values: list, show: list.join(list.length > 2 ? ', ' : ' and ') });
+/** Angles to the nearest minute: angles('21°48′ and 135°', '21.8014094863518', '135'). */
+export const angles = (show, ...list) => ({ type: 'angles', values: list, show });
 /** A matrix by its rows: matrix('1, 2; 3, 4'). */
 export const matrix = (value) => ({ type: 'matrix', value });
 /** A solution from titles and bodies in turn: steps('Add', raw`...`, 'Check', raw`...`). */

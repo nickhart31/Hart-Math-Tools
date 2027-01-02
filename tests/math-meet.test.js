@@ -222,6 +222,13 @@ test('angles, and expressions inside pairs and lists', () => {
   is(cased, '2a/(3b + b)', 'unreadable');
 });
 
+test('a list of angles, and a list in curly braces', () => {
+  const angles = { type: 'angles', values: ['135', '21.8014095'] };
+  for (const typed of ['21°48′, 135°', "135, 21°48'", '135° and 21 degrees 48 minutes']) assert.equal(checkAnswer(angles, typed), 'right', typed);
+  assert.deepEqual(['135', '135, 22°48′', '135, 21°48′, 315', '135, 21.8014'].map((typed) => checkAnswer(angles, typed)), ['partial', 'wrong', 'wrong', 'form']);
+  assert.equal(checkAnswer({ type: 'pair', value: ['1', '2', '3'] }, '{1, 2, 3}'), 'right');
+});
+
 test('money, percents and other accepted answers', () => {
   for (const typed of ['$46.08', '46.08', '46.08 dollars']) assert.equal(check('46.08', typed, { units: ['dollars'] }), 'right', typed);
   assert.equal(check('27.1', '27.1%', { units: ['%'] }), 'right');
