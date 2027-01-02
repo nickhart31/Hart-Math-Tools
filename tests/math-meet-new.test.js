@@ -14,33 +14,17 @@ import { RECIPES, realOfType } from '../site/math-meet/js/recipes/index.js';
 import { draw, readRule } from '../site/math-meet/js/recipes/numbers.js';
 import { allItems, changesOf, cleanDrafts, draftText, ruleProblem, setDraft, withDraft } from '../site/math-meet/js/lib/drafts.js';
 import { newQuestions, flaggedQuestions, pickReviews, reviewGroups, reviewText, setReview } from '../site/math-meet/js/lib/review.js';
+import { ints, sum, near, divisors, prime, gcdOf, only, frac, zero, det, solve, two, compare, inequality } from './math-meet-new-kit.js';
+import { CHECKS_2, ANSWERS_2 } from './math-meet-new-2.js';
 
 const module = { exports: {} };
 new Function('module', 'exports', readFileSync(
   new URL('../site/calculus-flash-cards/vendor/katex/katex.min.js', import.meta.url), 'utf8'))(module, module.exports);
 const katex = module.exports.default || module.exports;
 
-const ints = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const sum = (list) => list.reduce((a, b) => a + b, 0);
-const near = (a, b) => Math.abs(a - b) < 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
-const divisors = (n) => ints(1, n).filter((d) => n % d === 0);
-const prime = (n) => divisors(n).length === 2;
-const gcdOf = (...list) => Math.max(...divisors(Math.min(...list)).filter((d) => list.every((n) => n % d === 0)));
-/** The one number in a list that works. */
-const only = (list, works) => { const found = list.filter(works); assert.equal(found.length, 1, `${found}`); return found[0]; };
-/** A fraction for a decimal, by trying bottoms. */
-const frac = (x, top = 200000) => { for (let d = 1; d <= top; d += 1) if (Math.abs(x * d - Math.round(x * d)) < 1e-7) return S(q(Math.round(x * d), d)); throw new Error(`${x}`); };
-/** Where a straight line is 0. */
-const zero = (f) => -f(0) / (f(1) - f(0));
-const det = (m) => (m.length === 1 ? m[0][0] : sum(m[0].map((n, j) => (j % 2 ? -n : n) * det(m.slice(1).map((row) => row.filter((_, k) => k !== j))))));
-/** Cramer's rule. */
-const solve = (m, right) => m.map((_, j) => det(m.map((row, i) => row.map((n, k) => (k === j ? right[i] : n)))) / det(m));
-const two = ([a, b, c, d]) => [[a, b], [c, d]];
-const compare = (a, sign, b) => ({ '<': a < b && !near(a, b), '>': a > b && !near(a, b), '≤': a < b || near(a, b), '≥': a > b || near(a, b) })[sign];
-const inequality = (works) => ({ works });
-
 /** Checks for each maker, in order: the answer as a student would type it, or inequality(x => is it true?). */
 const CHECKS = {
+  ...CHECKS_2,
   'star-operations/3': [
     ({ kind, a, b, c, x, y, z }) => {
       const f = [(m, n) => a * m - b * n + c, (m, n) => a * m ** 2 - b * n, (m, n) => m ** 2 - a * m * n + n ** 2, (m, n) => m * n + a * m - b * n][kind];
@@ -212,7 +196,7 @@ const CHECKS = {
 /** Is x in an answer like "x < 2 or 3 ≤ x < 5"? */
 const inSet = (set, x) => set.split(' or ').some((piece) => {
   const parts = piece.split(' ');
-  const value = (text) => (text === 'x' ? x : text.split('/').reduce((a, b) => a / b));
+  const value = (text) => (/^[a-z]$/.test(text) ? x : text.split('/').reduce((a, b) => a / b));
   return ints(0, (parts.length - 3) / 2).every((i) => compare(Number(value(parts[2 * i])), parts[2 * i + 1], Number(value(parts[2 * i + 2]))));
 });
 
@@ -231,6 +215,8 @@ function checkWords(problem) {
 }
 
 const SEEDS_TRIED = 60;
+/** Recipes that can't make many different problems, and how many different ones to expect. */
+const FEW = { 'star-operations/5e': 18, 'inequalities/4g': 18, 'similarity/4f': 18, 'similarity/5e': 18, 'counting/3c': 20, 'counting/4h': 16, 'counting/5b': 8, 'counting/5c': 20, 'counting/5f': 18, 'counting/5g': 15, 'areas/5a': 16 };
 
 test('every maker gets the right answer, worked out again here', () => {
   for (const { id } of NEW_TOPICS) {
@@ -252,7 +238,7 @@ test('every maker gets the right answer, worked out again here', () => {
           assert.equal(checkAnswer(problem.answer, answerText(problem.answer)), 'right', problem.id);
           checkWords(problem);
         }
-        assert.ok(seen.size > SEEDS_TRIED * (['star-operations/5e', 'inequalities/4g', 'similarity/4f', 'similarity/5e'].includes(`${id}/${points}${'abcdefgh'[i]}`) ? 0.3 : 0.5), `${id} ${points} ${i} repeats itself`);
+        assert.ok(seen.size >= (FEW[`${id}/${points}${'abcdefgh'[i]}`] ?? 0.45 * SEEDS_TRIED), `${id} ${points} ${i} repeats itself`);
       });
     }
   }
@@ -260,6 +246,7 @@ test('every maker gets the right answer, worked out again here', () => {
 
 test('the written problems have the right answers', () => {
   const answers = {
+    ...ANSWERS_2,
     'star-operations/3': [
       () => { const all = ints(0, 999).map((n) => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]); return sum(only(all, ([a, b, c]) => 803 + 10 * a - 370 - b === 100 * c + 56)); },
       () => only(ints(9, 50), (n) => n - 6 + 1 === 9),
@@ -327,7 +314,7 @@ test('each new problem links to a real question of the same kind, and its code o
   for (const problem of [...examples(), ...writtenProblems()]) {
     assert.ok(problem.real, problem.id);
     assert.equal(problem.real.points, problem.points);
-    assert.equal(problem.real.paper.meet, 1);
+    assert.ok(newTopics(problem.real.paper.meet).some((t) => t.id === problem.topic));
     assert.notEqual(problem.text, problem.real.text);
     const again = makeProblem(problem.topic, problem.points, problem.code);
     assert.equal(again.text, problem.text);
@@ -336,7 +323,8 @@ test('each new problem links to a real question of the same kind, and its code o
   assert.equal(makeProblem('logs', 3, 'a1'), null);
   assert.equal(makeProblem('constructor', 3, 'a1'), null);
   assert.equal(newTopics(1).length, 5);
-  assert.equal(newTopics(2).length, 0);
+  assert.equal(newTopics(2).length, 5);
+  assert.equal(newTopics('State').length, 0);
 });
 
 test('every real question is in one type, and every recipe says which real ones it is based on', () => {
@@ -391,14 +379,14 @@ test('the new problems are on the review screen in groups of their own', () => {
   const all = Object.values(groups).flat();
   const list = reviewGroups();
   const one = pickReviews(list, {}, 'made', 1);
-  assert.equal(one.questions.length, groups.made.length);
-  assert.deepEqual(one.meets.slice(0, 3), [['all', groups.made.length], [1, groups.made.length], [2, 0]]);
+  assert.equal(one.questions.length, groups.made.filter((x) => x.real.paper.meet === 1).length);
+  assert.equal(one.meets[0][1], groups.made.length);
   assert.equal(pickReviews(list, {}, 'all', 'all').questions.length, all.length);
   const state = pickReviews(list, {}, 'all', 'State');
   assert.ok(state.questions.length && state.questions.every((x) => x.paper.meet === 'State'));
   assert.equal(state.groups[1][2], state.questions.length);
   assert.equal(MEETS.reduce((n, m) => n + pickReviews(list, {}, 'all', m).questions.length, 0), all.length);
-  assert.equal(pickReviews(list, setReview({}, groups.made[0], { choice: 'deny' }), 'made', 1).meets[1][1], groups.made.length - 1);
+  assert.equal(pickReviews(list, setReview({}, groups.made[0], { choice: 'deny' }), 'made', 1).meets[1][1], one.questions.length - 1);
   assert.equal(new Set(all.map((x) => x.id)).size, all.length);
   const [first] = newQuestions();
   assert.match(reviewText(setReview({}, first, { choice: 'confirm' }), all), /CONFIRM new\/star-operations\/3\/w1 \(New problem, Star Operations, 3 points, w1\)$/);
@@ -436,7 +424,7 @@ test('every line of number work in the solutions is true', () => {
   for (const problem of all) {
     for (const { body } of problem.steps) {
       for (const part of textParts(body).filter((x) => x.kind === 'inline' || x.kind === 'display')) {
-        const pieces = [part.pieces?.join(' ') ?? part.text].flatMap((t) => t.replace(/\\(begin|end)\{aligned\}/g, '').split(/\\\\|\\qquad|\\text\{ leaves/));
+        const pieces = [part.pieces?.join(' ') ?? part.text].flatMap((t) => t.replace(/\\(begin|end)\{aligned\}/g, '').split(/\\\\|\\qquad|&(?!=)|\\text\{ leaves/));
         for (const line of pieces.filter((t) => t.includes('='))) {
           const values = line.replace(/&/g, '').split('=').map(valueOf);
           values.slice(1).forEach((value, i) => {

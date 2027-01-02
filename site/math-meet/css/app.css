@@ -51,6 +51,7 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-paper { fill: var(--surface, var(--bg)); stroke: var(--text); stroke-width: 2; }
 .mm-fill { fill: color-mix(in srgb, var(--accent) 45%, transparent); stroke: var(--text); stroke-width: 2; }
 .mm-dashed { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+.mm-hole { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
 .mm-thin { fill: none; stroke: var(--muted); stroke-width: 1.5; }
 .mm-graph { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
 .mm-area { fill: var(--accent-soft); }
