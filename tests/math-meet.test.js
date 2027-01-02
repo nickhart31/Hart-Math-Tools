@@ -49,6 +49,13 @@ test('empty and unreadable answers are not called wrong', () => {
   assert.equal(checkAnswer({ type: 'letter', value: 'W' }, 'the letter w'), 'right');
 });
 
+test('words, and minutes and seconds', () => {
+  const word = { type: 'word', value: 'CHICKADEE' };
+  assert.deepEqual(['chickadee', 'Chick-a-dee', 'chicken', '12'].map((t) => checkAnswer(word, t)), ['right', 'right', 'wrong', 'unreadable']);
+  const time = { type: 'minutes', value: '28:20' };
+  assert.deepEqual(['28:20', ' 28:20 ', '28:02', '28.33', '28:75'].map((t) => checkAnswer(time, t)), ['right', 'right', 'wrong', 'unreadable', 'unreadable']);
+});
+
 test('ordered pairs, intervals and base 6 answers', () => {
   const pair = { type: 'pair', value: ['2', '-1'] };
   for (const typed of ['(2, -1)', '2,-1', '( 2 , −1 )', 'x = 2, y = -1', 'y=-1 and x=2', 'x=2 y=-1', '(2.0, -2/2)']) {
@@ -420,7 +427,7 @@ function checkAnswers(questions, worked) {
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
     if (answer.letters) return; // such as m² + n² = p², a rule and not a number
-    if (['date', 'order', 'letter'].includes(answer.type)) assert.equal(answer.value, want);
+    if (['date', 'order', 'letter', 'word', 'minutes'].includes(answer.type)) assert.equal(answer.value, want);
     else if (answer.type === 'complex') {
       const typed = want.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- '));
       assert.equal(checkAnswer(answer, typed.join(' or ')), 'right', `${name}: ${typed}`);
@@ -1443,6 +1450,8 @@ const lcm = (...list) => list.reduce((a, b) => (a * b) / gcd(a, b));
 /** The area inside points listed in order. */
 const shoelace = (p) => Math.abs(sum(p.map(([x, y], i) => x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y))) / 2;
 /** Whole numbers, and all the thirds and so on between -50 and 50, where f is 0. */
+const inOrder = (list, k) => (k ? list.flatMap((x) => inOrder(list.filter((y) => y !== x), k - 1).map((g) => [x, ...g])) : [[]]);
+const near = (a, b) => assert.ok(nearly(a, b), `${a} should be ${b}`);
 const roots = (f, parts = 1) => ints(-50 * parts, 50 * parts).map((k) => k / parts).filter((x) => Math.abs(f(x)) < 1e-9);
 const firstInt = (fits, from = 1) => { let n = from; while (!fits(n)) n += 1; return n; };
 /** Every order of a list. */
@@ -2053,6 +2062,189 @@ test('the 2024 State Meet answers match the problems', () => {
       ints(parseInt('2012', 7) + 1, parseInt('3012', 7) - 1).filter((n) => n % parseInt('20', 7) === 0).length,
       (() => { const c = solve([[7, 1], [1, 3]], [27, 21]); assert.ok(Math.abs(distance(c, [-5, 12]) - distance(c, [3, -4])) < 1e-9); return sum(c) + distance(c, [9, 14]); })(),
       zero((a) => Math.sin(a) - sum([1, 4, 7, 10, 13, 16].map((k) => Math.sin((k * Math.PI) / 7))), 0, Math.PI / 2),
+    ],
+  });
+});
+
+test('the 2025 State Meet answers match the problems', () => {
+  const isPrime = (n) => factors(n) === 2;
+  const mean = (...groupsOf) => sum(groupsOf.map(([n, score]) => n * score)) / sum(groupsOf.map(([n]) => n));
+  const pours = () => {
+    const room = [5, 4, 2];
+    let states = [[5, 0, 0]];
+    const left = new Set();
+    for (let n = 0; n < 3; n++) {
+      states = states.flatMap((now) => [0, 1, 2].flatMap((a) => [0, 1, 2].filter((b) => b !== a && now[a] && now[b] < room[b]).map((b) => {
+        const moved = Math.min(now[a], room[b] - now[b]);
+        return now.map((w, i) => w + (i === b) * moved - (i === a) * moved);
+      })));
+      states.forEach(([l]) => left.add(l));
+    }
+    return left.size;
+  };
+  const beads = (N) => {
+    const has = [N, N, N];
+    for (const part of [2, 3]) {
+      for (const [a, b] of [[0, 1], [1, 2], [2, 1], [1, 0]]) {
+        const moved = has[a] / part;
+        if (!Number.isInteger(moved)) return null;
+        has[a] -= moved;
+        has[b] += moved;
+      }
+    }
+    return has[1];
+  };
+  const seats = (rowLength, fits) => inOrder(ints(0, 2 * rowLength - 1), 6).filter((who) => fits(who, (a, b) => Math.abs(a - b) === 1
+    && Math.floor(a / rowLength) === Math.floor(b / rowLength), (a, b) => Math.abs(a - b) === rowLength)).length;
+  const gondola6 = seats(3, ([a, b, c, d], next, across) => next(a, b) && !next(c, d) && !across(c, d));
+  const gondola8 = 24 * inOrder(ints(0, 7), 4).filter(([a, b, c, d]) => Math.abs(a - c) === 2 && 2 * b === a + c
+    && Math.floor(a / 4) === Math.floor(c / 4) && [0, 3, 4, 7].includes(d)).length;
+  const thrice = (m) => times(times(m, m), m).flat();
+  const [a1, b1, c1, d1] = thrice([[1, 3], [1, -2]]);
+  const [a2, b2, c2, d2] = thrice([[1, -2], [1, 1]]);
+  const divide = (top, bottom) => { // the quotient's three coefficients, multiplied
+    const rest = [...top];
+    const out = ints(0, 2).map((i) => { const q = rest[i] / bottom[0]; bottom.forEach((b, k) => { rest[i + k] -= q * b; }); return q; });
+    assert.ok(rest.every((r) => r === 0));
+    return out[0] * out[1] * out[2];
+  };
+  const shots = (34 / 9) * 9 - Math.round(3.285714285714 * 7);
+  const five = [[4, 3], [13, 10], [16, -1], [7, -8], [-6, -2]];
+  const minor = (x) => (x - 1) * ((x - 5) * (x - 3) - 6) - (x + 3) * (2 * (x - 3) - 3 * x) + 5 * (4 - x * (x - 5));
+  const decipher = [...'VVWZPXRSX'].map((ch) => 27 - (ch.charCodeAt(0) - 64)).reverse().map((n) => String.fromCharCode(64 + n)).join('');
+  const raceTime = 4000 / 6 + 1000 / 2 + 8000 / 15;
+  const quadratic = [1, -1].map((sign) => (6 + sign * Math.sqrt(36 + 84)) / 6);
+  for (const x of quadratic) {
+    near((2 * x - 1) / (x * x + x - 6) + (4 * x + 3) / (x * x + 7 * x + 12), (3 * x - 1) / (x * x + 2 * x - 8));
+    near(x, (3 + Math.sign(x - 1) * Math.sqrt(30)) / 3);
+  }
+  checkState(2025, {
+    individual: [
+      lcm(75, 81),
+      zero((k) => 9 + k * k / 4 - 9 - 25, 0, 50),
+      (2550 * 1360) / Math.hypot(2550, 1360),
+      zero((x) => 6 / x - 1 / 4, 1, 99),
+      [...(2025).toString(2)].filter((d) => d === '1').length,
+      sum(ints(1, 50).map((n) => 13 + ((n - 10) * 5) / 31)),
+      zero((k) => 10 + 5 * k + 17, -9, 9),
+      `${Math.floor(raceTime / 60)}:${Math.round(raceTime % 60)}`,
+      solve([[10, -13], [14, -13]], [0, 260])[0],
+      ((58 + 1 / 3) / 100) * 84,
+      zero((m) => Math.log(3 ** (2 + Math.log(2) / Math.log(3))) / Math.log(m) - 1 + (2 * Math.log(2)) / Math.log(m), 5, 200),
+      [32 * 1.5, Math.max(...ints(0, 300).map((t) => 6 + 48 * (t / 100) - 16 * (t / 100) ** 2))],
+      60 + 3 * 2,
+      Math.sqrt(1 - 1 / (1 + tan(30) ** 2)),
+      ints(110, 130).filter((n) => !isPrime(n)).length,
+      ints(100, 999).filter((n) => /^[0235689]+$/.test(String(n))).length,
+      9 + 2 * Math.PI,
+      pours(),
+    ],
+    relays: [
+      [[zero((x) => 3 * (8 - x) - 12 * (x * x / 12 - x / 4 - 10), 0, 50), (a) => 4 * a], [240 / 40 + 240 / 48, (b, x) => x - 4 * b], [29 / 2 + (180 - 29) / 2, (c, x) => (2 * c) / x],
+        [-180 / 5, (d, x) => Math.sqrt((5 * d) / -x)], [gondola6, (e, x) => e / x ** 2]],
+      [[zero((x) => 3 * (11 - x) - 4 * (x * x / 4 - (3 * x) / 4 - 22), 0, 50), (a) => 4 * a], [240 / 12 + 240 / 16, (b, x) => x - b], [180 - 75 - 40, (c, x) => c - 3 * x],
+        [-140 / 4, (d, x) => d - x], [gondola8, (e, x) => e + 7 * x]],
+      [[Math.log(1 / 4) / Math.log(8), (a) => 12 * a], [mean([1, 73], [7, 80], [10, 85], [9, 90], [5, 95], [4, 100]), (b, x) => b - 10 * x],
+        [shoelace([[5, 8], [2, 6], [-2, 12]]), (c, x) => 5 * c + x + 10],
+        [divide([2, -16, 11, 144, -251, 30], [1, -4, -11, 30]), (d, x) => x + 15 * d], [a1 * b1 - c1 * d1, (e, x) => e * x]],
+      [[Math.log(1 / 16) / Math.log(8), (a) => 24 * a], [mean([1, 60], [8, 80], [9, 85], [9, 90], [6, 95], [2, 100]), (b, x) => b - 3 * x],
+        [shoelace([[4, 3], [8, 13], [9, 1]]), (c, x) => 7 * (x / 3 - 2 * c)],
+        [divide([3, -22, 24, 83, -144, 20], [1, -5, -4, 20]), (d, x) => x - 3 * d], [a2 * b2 * c2 * d2, (e, x) => x - 8 * e]],
+    ],
+    team: [
+      3 + 5 + 9 + 12 + 20,
+      Math.max(2 ** 9, 17 * 31, 31 ** 2 - 21 ** 2, 8 ** 3, 23 ** 2),
+      shots,
+      12 * cos(30) + 8 * sin(30),
+      9 + 30 + 9,
+      Math.min(...groups(five, 2).map(([a, b]) => distance(a, b))),
+      ({ m, n }) => ((m ** 3 * n ** 15 * m ** 9 * n ** 11) / (m ** 6 * n ** 11 * m ** 9 * n ** 12)) ** (-2 / 3),
+      beads(firstInt((n) => beads(n) !== null)),
+      150 / 3,
+      Math.hypot(12, 9, 8),
+      firstInt(isPrime, 114),
+      sum(ints(0, 24).map((n) => 95 - 8 * n)),
+      sum(ints(1, 99).filter((n) => isPrime(n) && isPrime(n + 2))),
+      35 + 128,
+      decipher,
+      (() => { for (const x of [4, (9 + Math.sqrt(21)) / 2, (9 - Math.sqrt(21)) / 2]) near(minor(x), 89); return 9 + 21 + 2 + 4; })(),
+    ],
+  });
+});
+
+test('the 2026 State Meet answers match the problems', () => {
+  const isPrime = (n) => factors(n) === 2;
+  const whole = (test, top = 99) => ints(1, top).flatMap((x) => ints(1, top).map((y) => [x, y])).find(([x, y]) => test(x, y));
+  const factorSum = (a, b, c) => { // (px + q)(rx + s) with p > r > 0
+    const all = factorList(a).filter((p) => p > a / p).flatMap((p) => ints(-60, 60).filter((q) => q && c % q === 0 && p * (c / q) + (a / p) * q === b).map((q) => p + q + a / p + c / q));
+    assert.equal(all.length, 1);
+    return all[0];
+  };
+  const word = (text) => { const letters = [...text]; return groups(letters, 5).filter((g) => g.filter((l) => 'AEIOU'.includes(l)).length === 2).length * 120; };
+  const primeSum = (digits) => {
+    const best = (left) => (left.length ? Math.max(...left.flatMap((a) => left.filter((b) => b !== a && isPrime(10 * a + b))
+      .filter(() => a === Math.max(...left.filter((d) => [2, 4, 5, 6, 8].includes(d)))).map((b) => 10 * a + b + best(left.filter((d) => d !== a && d !== b))))) : 0);
+    return best(digits);
+  };
+  const middle = (young, old) => (young + old) / 2;
+  const star = (sign) => 3 * 2 * 3 ** 2 + sign * 2 * 3 * 2 ** 3;
+  const squaresOf = (s, d) => { const [x, y] = whole((a, b) => a * a + b * b === s && a * a - b * b === d); return x * y; };
+  const bisects = (A, B, C, p, q) => { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; assert.equal(A * m[0] + B * m[1], C); assert.equal(A * (q[1] - p[1]), B * (q[0] - p[0])); return A + B + C; };
+  const [px, py] = solve([[0.5, -0.2], [0.2, 0.3]], [-1.9, 0]);
+  const [yx, yy] = solve([[0.4, 0.5], [0.3, -0.2]], [0.3, 0.8]);
+  const x3 = whole((x, k) => k === 1 && x * x + (x + 1) ** 2 === (x + 9) ** 2)[0];
+  const tri = whole((x, k) => k === 1 && x * x + (x + 7) ** 2 === (x + 8) ** 2)[0];
+  const y5 = Math.PI + Math.asin(5 / 13);
+  const big = (a, b) => BigInt(9778890 + a) * BigInt(9778890 + b);
+  const [ax, ay] = solve([[1, 7], [7, -5]], [36, 90]);
+  checkState(2026, {
+    individual: [
+      (36 * 12) / 8,
+      sum(ints(1, 2027)) % 10,
+      Number(big(4, 6) + big(6, 9) - big(5, 8) - big(8, 4)),
+      (100 * 0.15) / 0.2,
+      [[2 - 2, 0], [-3 + 6, 1 - 4]],
+      (1 + 1) * (1 + 9) - 1,
+      zero((x) => 4.8 + 0.8 * x - 0.56 * x + 2.4, -99, 99),
+      2 * 2 ** 5 - 36,
+      x3,
+      1 - 1 / 8 - 1 / 24 - 1 / 2 - 1 / 4,
+      zero((k) => 2 * (2 + k) + 3 * (2 - k), -50, 50),
+      (27 - (4 ** 2 - 14) ** 2) ** 2 + 1,
+      zero((x) => x / 2 + 2 / 3 - (3 * x) / 4 - 4 / 5, -9, 9),
+      ints(-60, 60).filter((x) => Math.abs(x ** 3 - 3) < 51).length,
+      [(3 * Math.PI) / 4, (7 * Math.PI) / 4].filter((t) => Math.abs(Math.cos(-t) - Math.sin(-t)) < 1e-9),
+      26 * 15,
+      sum(solve([[2, -6, 7], [1, -2, 4], [3, -5, 8]], [16, 10, 23])),
+      [0, 1, 2, 3, 4].map((t) => [7 + 10 * Math.cos(t), 7 + 6 * Math.sin(t)]),
+    ],
+    relays: [
+      [[factorSum(21, 22, -24), (a) => a - 6], [middle(9, 13), (b, x) => b ** (x - b)], [180 - 78 / 2, (c, x) => 10 * c - x],
+        [bisects(1, 1, 11, [3, 6], [5, 8]), (d, x) => x + d + 3], [star(1), (e, x) => 3 * x - 2 * e]],
+      [[factorSum(32, -52, 15), (a) => a ** a], [middle(10, 14), (b, x) => (3 * x) / (b + 4) + 5], [180 - 64 / 2, (c, x) => 3 * x - c],
+        [bisects(2, -1, 5, [3, 6], [7, 4]), (d, x) => d ** 3 - x - 7], [star(-1), (e, x) => e ** 3 - x]],
+      [[py ** -px, (a) => 32 / a], [squaresOf(1753, 295), (b, x) => b / (2 * x)], [6 * Math.cbrt(1331) ** 2, (c, x) => x + c],
+        [word('TRIANGLE'), (d, x) => Math.sqrt(d) + 2 * Math.sqrt(x + 66) + 6], [primeSum([1, 3, 4, 5, 6, 7, 8, 9]), (e, x) => e / (x - 1)]],
+      [[yx ** -yy, (a) => a ** 2], [squaresOf(1649, 399), (b, x) => b / x], [6 * Math.cbrt(1728) ** 2, (c, x) => c - 4 * x],
+        [word('MATRICES'), (d, x) => d / (2 * Math.sqrt(x))], [primeSum([1, 2, 3, 4, 5, 6, 7, 9]), (e, x) => x - e]],
+    ],
+    team: [
+      roots((a) => a * a - 15 * a - 100).reverse(),
+      42 + 7,
+      6 * Math.cbrt(1728) ** 2,
+      tri / (tri + 7),
+      10 * 4 ** 2 * (-2) ** 3,
+      (483 * (1 / 2 + 8 / 9)) / (1 / 2 + 2 / 5 + 8 / 9),
+      firstInt((n) => 2 * 4 ** (n - 1) === 524288),
+      groups([Math.sin, Math.cos, Math.tan, (t) => 1 / Math.tan(t), (t) => 1 / Math.cos(t), (t) => 1 / Math.sin(t)], 2).filter(([f, g]) => Math.abs(f(0.7) ** 2 + g(0.7) ** 2 - 1) < 1e-9).length / 15,
+      ({ v, h }) => Math.sqrt((3 * v) / (Math.PI * h)),
+      ax + ay,
+      zero((x) => 6 * x - 6 * x + 3 * (-4 * x + 5) + 9, -50, 50),
+      (y) => y >= -2 && y <= 3,
+      Math.cos(Math.atan(3 / 4) + y5),
+      Math.PI * ((7 + 24 - 25) / 2) ** 2,
+      zero((x) => 0.05 * (x + 3) - 0.25 * (x + 4) - 0.125 * (x - 5) + 0.625 * (x - 6), 0, 99),
+      firstInt((n) => 180 * (n - 2) > 2026),
     ],
   });
 });

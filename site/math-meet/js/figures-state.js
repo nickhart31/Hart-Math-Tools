@@ -4,6 +4,29 @@ import { f, svg, line, label, between, sketch, measure, square, ticks } from './
 /** A length or angle in the middle of a side: on(at, 'A', 'B', '12', dx, dy). */
 const on = (at, a, b, text, dx, dy, t = 0.5) => measure(text, between(at(a), at(b), t), dx, dy);
 const shape = (cls, ...points) => `<polygon class="${cls}" points="${points.map((p) => p.map(f).join(',')).join(' ')}"/>`;
+/** A circle in a sketch: round(at, scale, center, radius). */
+const round = (at, scale, center, r, cls = 'mm-line') => {
+  const [x, y] = at(center);
+  return `<circle class="${cls}" fill="none" cx="${f(x)}" cy="${f(y)}" r="${f(r * scale)}"/>`;
+};
+/** The point of a circle around (0, 0) at an angle in degrees, and a label `out` pixels past it. */
+const polar = (r, degrees, out) => {
+  const [c, s] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  return out === undefined ? [r * c, r * s] : [r * c, r * s, out * c, 6 - out * s];
+};
+/** A short arrowhead at the end of the line from a to b. */
+const arrow = (a, b) => {
+  const turn = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  return [0.45, -0.45].map((t) => line(b, [b[0] - 10 * Math.cos(turn + t), b[1] - 10 * Math.sin(turn + t)])).join('');
+};
+
+/** A tangent line OL at M, and a chord MI that cuts off `arc` degrees. */
+const tangentChord = (arc) => sketch({
+  scale: 62, pad: 30,
+  alt: 'Line OL touches a circle at its lowest point, M. Chord MI goes up to the right, on the side of L.',
+  points: { O: [-1.7, -1, 0, 24], M: [0, -1, 0, 24], L: [1.7, -1, 0, 24], I: polar(1, arc - 90, 16), T: [0, 1] },
+  draw: (at, to) => [round(at, 62, [0, 0], 1), line(at([-2, -1]), at([2, -1])), arrow(at('O'), at([-2, -1])), arrow(at('L'), at([2, -1])), ...to('MI')],
+});
 
 export default {
   's-2024-areas': () => sketch({
@@ -57,5 +80,43 @@ export default {
       I: [1, 3, -8, -8], J: [3, 3, 8, -8], K: [3, 1, 9, 19], L: [1, 1, -9, 19],
     },
     draw: (at, to) => to('AB', 'BC', 'CD', 'DA', 'EF', 'FG', 'GH', 'HE', 'IJ', 'JK', 'KL', 'LI'),
+  }),
+  's-2025-pulleys': () => {
+    const h = 1.5 * Math.sqrt(3);
+    const centers = [[-1.5, h], [1.5, h], [0, 0]];
+    const side = ([a, b], [c, d]) => { const [u, v] = [(d - b) / 3, (a - c) / 3]; return [[a + u, b + v], [c + u, d + v]]; };
+    return sketch({
+      scale: 38, pad: 12,
+      alt: 'Three equal circles with centers at the corners of an equilateral triangle, two on top and one below, with a belt pulled tight around all three.',
+      points: { A: [-2.5, h + 1], B: [2.5, -1] },
+      draw: (at) => {
+        const turns = [[1, 2], [2, 0], [0, 1]].map(([i, j]) => side(centers[j], centers[i]));
+        return [...centers.map((c) => round(at, 38, c, 1)), ...turns.map(([p, q]) => line(at(p), at(q)))];
+      },
+    });
+  },
+  's-2025-semicircle': () => sketch({
+    scale: 72,
+    alt: 'A circle with center O and diameter AB. C is on the circle, above AB and near A. Lines go from C to A, to O and to B.',
+    points: { O: [0, 0, 0, 22], A: polar(1, 180, 15), B: polar(1, 0, 15), C: polar(1, 151, 16), T: [0, 1], U: [0, -1] },
+    draw: (at, to) => [round(at, 72, [0, 0], 1), ...to('AB', 'CA', 'CO', 'CB')],
+  }),
+  's-2025-diameters': () => sketch({
+    scale: 76,
+    alt: 'A circle with center O and three diameters, AB, CD and EF. Around the circle the points are A, E, C, B, F and D. Arc AE is 40° and arc BC is 75°.',
+    points: {
+      O: [0, 0], A: polar(1, 160, 15), E: polar(1, 120, 15), C: polar(1, 55, 15), B: polar(1, -20, 15), F: polar(1, -60, 15), D: polar(1, 235, 15),
+      T: [0, 1], U: [0, -1], V: [-1, 0], W: [1, 0],
+    },
+    draw: (at, to) => [round(at, 76, [0, 0], 1), ...to('AB', 'CD', 'EF'), label('O', at('O'), -19, 11),
+      measure('40°', at(polar(1, 140)), -18, -6), measure('75°', at(polar(1, 17)), 20, 2)],
+  }),
+  's-2026-tangent-78': () => tangentChord(78),
+  's-2026-tangent-64': () => tangentChord(64),
+  's-2026-bisector': () => sketch({
+    scale: 90,
+    alt: 'B is on line segment AD. Rays BE, BC and BF go up from B, with BC straight up in the middle.',
+    points: { A: [-1.5, 0, 0, 24], B: [0, 0, 0, 24], D: [1.5, 0, 0, 24], E: [...polar(0.9, 129), -20, 6], C: [0, 0.9, -16, 2], F: [...polar(0.9, 51), 20, 6], T: [0, 1.25] },
+    draw: (at, to) => [...to('AD'), ...[129, 90, 51].map((a) => polar(1.2, a)).map((end) => line(at('B'), at(end)) + arrow(at('B'), at(end))), square(at('B'), at('C'), at('D'))],
   }),
 };
