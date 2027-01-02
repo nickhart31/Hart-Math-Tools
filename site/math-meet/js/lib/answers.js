@@ -86,7 +86,7 @@ const terminates = ({ d }) => {
  * any letters. A triple may have words, "2 cats, 3 dogs, 4 birds". Null when there aren't `count` parts.
  */
 function parseGroup(text, count) {
-  let s = tidy(text).toLowerCase().replace(/^\((.*)\)$/, '$1');
+  let s = tidy(text).toLowerCase().replace(/^[({](.*)[)}]$/, '$1');
   const named = count === 2 && /^([a-z]) ?= ?([^,;=]+?) ?(?:,|;| and | (?=[a-z] ?=)) ?([a-z]) ?= ?([^,;=]+)$/.exec(s);
   if (named) {
     if (named[1] === named[3]) return null;
@@ -610,6 +610,7 @@ function checkList(values, parts, check, some) {
  *   { type: 'letter', value: 'W' }, { type: 'pair', value: ['2', '-1'] } for (2, -1), with two parts or more,
  *   { type: 'angle', value: '41.4096221' } for degrees, or degrees and minutes (with `minutes`, only
  *   those, and with `seconds`, degrees, minutes and seconds),
+ *   { type: 'angles', values: ['135', '21.8014095'] } for more than one, where the decimals want minutes,
  *   { type: 'values', values: ['2', '2/5'] } for 2 or 2/5 (with `some`, one of them is enough),
  *   { type: 'ratio', value: '2:5' } for 2:5, 2 to 5 or 2/5, { type: 'date', value: 'December 17' },
  *   { type: 'order', value: 'BDECA' } for letters in order,
@@ -659,6 +660,9 @@ export function checkAnswer(answer, text) {
     return typed === null ? 'unreadable' : typed === read(answer.value) ? 'right' : 'wrong';
   }
   if (answer.type === 'angle') return checkAngle(answer, text);
+  if (answer.type === 'angles') {
+    return checkList(answer.values, parseValues(text), (value, part) => checkAngle({ value, minutes: /\./.test(value) }, part));
+  }
   if (answer.type === 'ratio') {
     const typed = parseNumber(tidy(text).toLowerCase().replace(/ ?(?::| to ) ?/, '/'));
     if (!typed) return 'unreadable';

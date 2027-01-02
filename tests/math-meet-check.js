@@ -106,7 +106,7 @@ export function checkAnswers(questions, worked) {
       const end = ({ value }) => Number(value.n) / Number(value.d);
       const inside = (x) => pieces.some(({ low, high }) => (!low || (low.closed ? atMost : below)(end(low), x))
         && (!high || (high.closed ? atMost : below)(x, end(high))));
-      for (const x of ints(-84 * 12, 84 * 50).map((k) => k / 84)) assert.equal(inside(x), want(x), `${name}: x = ${x}`);
+      for (const x of [...ints(-84 * 12, 84 * 50).map((k) => k / 84), ...ints(51, 400)]) assert.equal(inside(x), want(x), `${name}: x = ${x}`);
     } else if (typeof want === 'function') {
       let tried = 0;
       for (const [start, size] of [[0, 1], [5, 4], [4, 20]]) { // the last is small, for a root like √(9 - 4x²)
@@ -122,7 +122,7 @@ export function checkAnswers(questions, worked) {
       const texts = [answer.values || answer.value].flat(2);
       const wanted = [want].flat(2);
       assert.equal(texts.length, wanted.length, name);
-      const v = { a: 2, b: 3, c: 5, m: 9, t: 4, y: 7 }; // for a list of functions of these letters
+      const v = { a: 2, b: 3, c: 5, d: 11, m: 9, t: 4, y: 7 }; // for a list of functions of these letters
       texts.forEach((text, k) => (typeof wanted[k] === 'function' ? near(text, wanted[k](v), v) : near(text.replace(':', '/'), wanted[k])));
     }
   });
