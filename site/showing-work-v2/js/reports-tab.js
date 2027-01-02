@@ -6,8 +6,12 @@ import { FILTERS, allIn, modesOf, pickProblems, plural } from './facts.js';
 import { makeSample } from './sample.js';
 import { esc, workHtml } from './report.js';
 
+import { INSIGHTS } from './insights.js';
+
 // Each line adds reports to the list, and can be taken out by itself.
 const LIST = [
+
+  ...INSIGHTS,
 
   { id: 'full', name: 'Full report', about: 'Every equation and every calculation, all the way down to your work.' },
 
