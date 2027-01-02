@@ -1,6 +1,8 @@
 // Math Meet Practice. The address picks the screen, so the browser's Back button works:
 //   #/                            pick by meet or by topic
 //   #/meet/2021-10                a paper's rounds, then /matrices or /team for a whole round
+//   #/new/matrices/4/b4821        a new problem like the real ones, by its code (see generate/index.js)
+//   #/question/2025-10/matrices/4 one real question
 //   #/review                      for the teacher, with a password: the questions that differ from their PDF
 //   #/topic/matrices              a topic from every paper, then /4 for its 4 point questions
 //   #/topic/state-relay           the State Meets' individual, relay or team questions, then /B for seat B (or /4 for 4 points)
@@ -12,6 +14,8 @@ import {
 import { cleanProgress, markSolved, countSolved } from './lib/progress.js';
 import { cleanRounds, checkQuestion, roundKey, roundState, scoredRound, meetScore } from './lib/rounds.js';
 import { cleanReviews } from './lib/review.js';
+import { cleanNew, markSeen, makeProblem } from './generate/index.js';
+import { makerPanel, newScreen } from './new.js';
 import { lockScreen, reviewScreen } from './review.js';
 import { roundScreen, calculatorTag } from './round.js';
 import {
@@ -44,6 +48,15 @@ function solved(question, helped) {
   progress = markSolved(progress, question.id, helped);
   save('mm-progress', progress);
 }
+
+/** The new problems this student has seen. */
+const newStore = {
+  ...cleanNew(load('mm-new')),
+  add(problem) {
+    Object.assign(this, markSeen(this, problem));
+    save('mm-new', { last: this.last, seen: this.seen });
+  },
+};
 
 /** Is the review screen unlocked? It stays so until this tab is closed. */
 let unlocked = false;
@@ -141,7 +154,8 @@ const paperYear = (paper) => paper?.id.slice(0, 4);
 function homeScreen() {
   return [
     heading('Math Meet Practice'),
-    lede('Try questions from real math meets. Pick a meet, or pick a topic.'),
+    lede('Try questions from real math meets, or make new ones like them.'),
+    makerPanel(newStore),
     groups('By meet', 'Work through one meet, round by round.', MEETS.map((m) => {
       const papers = meetPapers(m).filter((p) => !p.topicOnly);
       const older = papers.filter((p) => p.older);
@@ -226,11 +240,8 @@ const MESSAGE = {
   wrong: 'Not quite. Check your work and try again, or open the solution.',
 };
 
-/**
- * One question. `others` are the questions New question moves between, `name` its topic, and
- * `next` the link at the bottom: { href, text }.
- */
-function questionScreen({ question, others, name, next }) {
+/** A question with its answer box and solution. `onRight(helped)` runs when it is solved. */
+function questionPanel(question, onRight) {
   let helped = false;
 
   const input = answerInput('answer');
@@ -244,7 +255,7 @@ function questionScreen({ question, others, name, next }) {
       const result = checkQuestion(question, input.value);
       feedback.className = `mm-feedback ${result}`;
       if (result === 'right') {
-        solved(question, helped);
+        onRight(helped);
         feedback.textContent = question.kind === 'relay' ? '✓ Correct! That is the number to pass.' : `✓ Correct! That's worth ${question.points} points.`;
       } else {
         feedback.textContent = { unreadable: `I can't read that. ${help}`, own: ownMessage(question) }[result] ?? MESSAGE[result];
@@ -256,6 +267,14 @@ function questionScreen({ question, others, name, next }) {
   el('div', { class: 'mm-answer-row' }, input, el('button', { type: 'submit' }, 'Check')),
   el('p', { id: 'answer-help', class: 'mm-help' }, help));
 
+  return el('div', { class: 'panel' }, ...questionBody(question), form, feedback, solution(question, () => { helped = true; }));
+}
+
+/**
+ * One question. `others` are the questions New question moves between, `name` its topic, and
+ * `next` the link at the bottom: { href, text }.
+ */
+function questionScreen({ question, others, name, next }) {
   const links = el('div', { class: 'mm-actions mm-next' });
   if (others.length > 1) {
     const other = others[(others.findIndex((q) => q.id === question.id) + 1) % others.length];
@@ -272,8 +291,7 @@ function questionScreen({ question, others, name, next }) {
   return [
     heading(question.kind === 'relay' ? `Seat ${question.key} question` : `${question.points} point question`),
     tagList(...about, ...calculatorTag(question)),
-    el('div', { class: 'panel' }, ...questionBody(question), form, feedback,
-      solution(question, () => { helped = true; })),
+    questionPanel(question, (helped) => solved(question, helped)),
     links,
   ];
 }
@@ -299,6 +317,20 @@ function nextLink(base, name, level, questions, back = base) {
 function screenFor([kind, id, ...rest]) {
   const trail = [['#/', 'All meets and topics']];
   if (kind === 'review') return { trail: [...trail, ['', 'Question review']], nodes: unlocked ? [reviewScreen(reviewStore, fitMath)] : lockScreen(unlock) };
+  const problem = kind === 'new' && makeProblem(id, Number(rest[0]), rest[1] ?? '');
+  if (problem) {
+    newStore.add(problem);
+    return { trail: [...trail, ['', `New problem: ${topicById(id).name}, ${levelName(problem.points)}`]], nodes: newScreen(problem, newStore, questionPanel) };
+  }
+  const [realRound, realKey] = rest;
+  const real = kind === 'question' && paperById(id)?.rounds[realRound] && roundQuestions(paperById(id), realRound).find((q) => String(q.key) === realKey);
+  if (real) {
+    const name = topicById(realRound)?.name ?? questionName(real);
+    return {
+      trail: [...trail, [`#/meet/${id}`, paperName(real.paper)], ['', `${name}, ${levelName(real.level)}`]],
+      nodes: questionScreen({ question: real, others: [real], name, next: { href: `#/meet/${id}/${realRound}`, text: 'See its whole round' } }),
+    };
+  }
   const paper = kind === 'meet' && paperById(id);
   const topic = kind === 'topic' && topicById(id);
   if (!paper && !topic) return { trail, nodes: homeScreen() };

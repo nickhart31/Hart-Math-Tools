@@ -5,6 +5,7 @@
 // Choices are saved as { [question id]: { choice, note, why } }. `choice` is 'confirm', 'deny' or '' (only a
 // note so far). `why` is the reason that was on the screen: if it changes, the question needs a new choice.
 import { PAPERS, paperQuestions, questionName } from './library.js';
+import { examples, newName, writtenProblems } from '../generate/index.js';
 
 const CHOICES = ['confirm', 'deny', ''];
 
@@ -18,6 +19,24 @@ export function flaggedQuestions(papers = PAPERS) {
   const flagged = papers.flatMap(paperQuestions).filter((q) => q.review);
   return KINDS.flatMap(({ id }) => flagged.filter((q) => q.review.kind === id));
 }
+
+/**
+ * The new problems (see ../generate/), for the same screen: every one written by hand, and one example of each
+ * kind the app makes. Their `why` is their own words, so a changed problem needs a new choice.
+ */
+export const newQuestions = () => [['written', writtenProblems()], ['made', examples()]]
+  .flatMap(([kind, list]) => list.map((q) => ({ ...q, review: { kind, why: q.text } })));
+
+/** The groups on the review screen: [id, name, questions]. */
+export const reviewGroups = () => {
+  const fresh = newQuestions();
+  return [
+    ['real', 'From real meets', flaggedQuestions()],
+    ['written', 'New, written by hand', fresh.filter((q) => q.review.kind === 'written')],
+    ['made', 'New, made by the app', fresh.filter((q) => q.review.kind === 'made')],
+  ];
+};
+export const reviewName = (question) => (question.kind === 'new' ? newName(question) : questionName(question));
 
 export function cleanReviews(saved) {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
@@ -41,6 +60,6 @@ export function reviewText(reviews, questions) {
   const decided = questions.map((q) => ({ q, ...reviewOf(reviews, q) })).filter(({ choice }) => choice);
   return ['Math Meet Practice review', ...decided.map(({ q, choice, note }) => {
     const words = note.trim().replace(/\s+/g, ' ');
-    return `${choice.toUpperCase()} ${q.id} (${questionName(q)})${words ? `. Note: ${words}` : ''}`;
+    return `${choice.toUpperCase()} ${q.id} (${reviewName(q)})${words ? `. Note: ${words}` : ''}`;
   })].join('\n');
 }

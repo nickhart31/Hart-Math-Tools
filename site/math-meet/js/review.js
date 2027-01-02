@@ -1,9 +1,8 @@
 // The review screen, for the teacher: questions that differ from their PDF, to confirm or deny.
 import { answerText } from './lib/answers.js';
-import { questionName } from './lib/library.js';
 import { isPassword } from './lib/lock.js';
-import { KINDS, flaggedQuestions, reviewOf, setReview, reviewText } from './lib/review.js';
-import { el, mathText, figure, heading, lede, tagList } from './view.js';
+import { KINDS, reviewGroups, reviewName, reviewOf, setReview, reviewText } from './lib/review.js';
+import { el, mathText, figure, heading, lede, solution, tagList } from './view.js';
 
 const LABEL = { confirm: '✓ Confirmed', deny: '✗ Denied' };
 
@@ -43,9 +42,22 @@ export function lockScreen(onOpen) {
   ];
 }
 
+const ABOUT = {
+  real: ['These questions are not quite the same as their PDF. The suggested change is already in the app.',
+    'Confirm keeps the change. Deny goes back to what the PDF says. You can stop at any time and come back.'],
+  written: ['These are the new problems written by hand. Students can already get them from Make a new problem.',
+    'Confirm keeps the problem. Deny takes it out, or changes it if your note says how.'],
+  made: ['The app makes these with different numbers each time. Here is one example of each kind.',
+    'Confirm keeps the kind. Deny takes it out, or changes it if your note says how.'],
+};
+/** The group on the screen, kept while the page is open. */
+let group = 'real';
+
 /** `store` has the saved `reviews` and save(reviews); `fit` shrinks wide math once it is on the page. */
 export function reviewScreen(store, fit) {
-  const questions = flaggedQuestions();
+  const groups = reviewGroups();
+  const everything = groups.flatMap(([, , list]) => list);
+  let questions = groups.find(([id]) => id === group)[2];
   const box = el('div', {});
   const change = (question, what) => store.save(setReview(store.reviews, question, what));
 
@@ -61,28 +73,31 @@ export function reviewScreen(store, fit) {
     const noteId = `note-${i}`;
     const note = el('textarea', { id: noteId, rows: '2', oninput: () => change(q, { note: note.value }) });
     note.value = reviewOf(store.reviews, q).note;
-    const name = questionName(q);
+    const name = reviewName(q);
     const button = (choice, text, props) => el('button', {
       type: 'button', 'aria-label': `${text}: ${name}`, ...props, onclick: () => decide(q, choice),
     }, text);
+    const real = q.kind !== 'new';
     return el('li', { class: 'panel mm-review' },
       el('h3', { tabindex: '-1' }, name),
-      tagList(KINDS.find((k) => k.id === q.review.kind).name),
+      tagList(real ? KINDS.find((k) => k.id === q.review.kind).name : groups.find(([id]) => id === q.review.kind)[1]),
       mathText(q.text, { class: 'mm-review-question' }),
       ...figure(q.figure),
       el('dl', {},
         el('dt', {}, 'Answer in the app'), el('dd', {}, answerText(q.answer)),
-        ...fact('The PDF', q.review.pdf), ...fact('Suggested change', q.review.app), ...fact('Why', q.review.why)),
+        ...(real ? [...fact('The PDF', q.review.pdf), ...fact('Suggested change', q.review.app), ...fact('Why', q.review.why)]
+          : [el('dt', {}, 'Like this real question'), el('dd', {}, mathText(q.real.text, {}), ...figure(q.real.figure))])),
+      ...(real ? [] : [solution(q, () => {})]),
       el('label', { for: noteId }, 'Note (optional)'), note,
-      el('div', { class: 'mm-actions' }, button('confirm', 'Confirm'), button('deny', 'Deny', { class: 'secondary' }), roundLink(q)));
+      el('div', { class: 'mm-actions' }, button('confirm', 'Confirm'), button('deny', 'Deny', { class: 'secondary' }), real ? roundLink(q) : el('a', { href: `#/${q.id}` }, 'Try it as a student')));
   }
 
   function decidedRow(q) {
     const { choice, note } = reviewOf(store.reviews, q);
     return el('li', {},
-      el('p', {}, el('strong', { class: `mm-${choice}` }, LABEL[choice]), ` ${questionName(q)}`),
+      el('p', {}, el('strong', { class: `mm-${choice}` }, LABEL[choice]), ` ${reviewName(q)}`),
       ...(note.trim() ? [el('p', { class: 'mm-help' }, `Note: ${note.trim()}`)] : []),
-      el('button', { type: 'button', class: 'secondary', 'aria-label': `Undo: ${questionName(q)}`, onclick: () => decide(q, '') }, 'Undo'));
+      el('button', { type: 'button', class: 'secondary', 'aria-label': `Undo: ${reviewName(q)}`, onclick: () => decide(q, '') }, 'Undo'));
   }
 
   /** Saves a choice, then moves to the question that took its place (or to the question brought back). */
@@ -102,10 +117,10 @@ export function reviewScreen(store, fit) {
 
   function sendBox(count) {
     const text = el('textarea', { id: 'review-text', rows: String(Math.min(10, count + 2)), readonly: true });
-    text.value = reviewText(store.reviews, questions);
+    text.value = reviewText(store.reviews, everything);
     const status = el('p', { class: 'mm-feedback', role: 'status' });
     return [
-      el('p', {}, 'Your choices are saved only in this browser. Copy them and paste them in the chat with Claude to have them carried out.'),
+      el('p', {}, 'Your choices are saved only in this browser. The box has all of them, from every group. Copy them and paste them in the chat with Claude to have them carried out.'),
       el('label', { for: 'review-text' }, 'Your choices'), text,
       el('button', { type: 'button', onclick: async () => {
         try {
@@ -119,13 +134,25 @@ export function reviewScreen(store, fit) {
     ];
   }
 
+  /** Buttons to pick which questions to see. */
+  const tabs = () => el('div', { class: 'mm-actions mm-tabs', role: 'group', 'aria-label': 'Which questions' }, ...groups.map(([id, name, list]) => el('button', {
+    type: 'button', class: id === group ? '' : 'secondary', 'aria-pressed': String(id === group), 'data-group': id, onclick: () => {
+      group = id;
+      questions = list;
+      draw();
+      fit(box);
+      box.querySelector(`[data-group="${id}"]`).focus();
+    },
+  }, `${name} (${list.filter((q) => !reviewOf(store.reviews, q).choice).length} left)`)));
+
   function draw() {
     const left = waiting();
     const decided = questions.filter((q) => !left.includes(q));
     box.replaceChildren(
       heading('Question review'),
-      lede('These questions are not quite the same as their PDF. The suggested change is already in the app.'),
-      el('p', {}, 'Confirm keeps the change. Deny goes back to what the PDF says. You can stop at any time and come back.'),
+      tabs(),
+      lede(ABOUT[group][0]),
+      el('p', {}, ABOUT[group][1]),
       el('p', { class: 'mm-count' }, left.length ? `${left.length} of ${questions.length} left to review` : '✓ Nothing left to review'),
       ...(decided.length ? [el('section', { class: 'panel mm-decided' },
         el('h2', { tabindex: '-1' }, `Decided (${decided.length})`), ...sendBox(decided.length),
