@@ -113,6 +113,12 @@
 .rx-work .rp-work { border-radius: 12px; background: #15171a; }
 .rx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+@media (max-width: 640px) {
+  /* The menu takes less of a phone: its buttons are in one row that slides, and the way to check is next to its name. */
+  .sw-app .v4-tools { flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .sw-app .v4-tools button { flex: none; }
+  .sw-app .v4-tip { font-size: 0.8rem; padding-block: 0.2rem; }
+}
 @media (max-width: 700px) {
   .rx-tabs button { padding: 0.15rem 0.75rem; font-size: 0.86rem; }
   .rx-cards { grid-template-columns: minmax(0, 1fr); }

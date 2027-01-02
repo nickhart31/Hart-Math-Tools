@@ -484,7 +484,7 @@ const student = askName({
   // Someone else has their own problems, so theirs starts new.
   onChange: () => { if (work) newProblem(); },
 });
-const adaptive = createAdaptive({ bar: $('adaptive-bar'), button: $('adaptive'), next: $('new'), newProblem: () => newProblem(), name: () => student.name });
+const adaptive = createAdaptive({ bar: $('adaptive-bar'), button: $('adaptive'), next: $('new'), newProblem: () => { tray.tuck(); newProblem(); }, name: () => student.name });
 const reportOf = (name) => `report.html#${encodeURIComponent(name)}`;
 $('report-open').addEventListener('click', () => window.open(reportOf(student.name), '_blank', 'noopener'));
 let full = false; // whether the browser had no room, which is said once
