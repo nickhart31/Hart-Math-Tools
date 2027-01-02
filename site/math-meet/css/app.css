@@ -131,3 +131,19 @@ form.panel > .mm-answer { margin-top: 0; }
 .mm-decided li p { margin: 0 0 0.4rem; }
 .mm-confirm { color: var(--mm-right); }
 .mm-deny { color: var(--error); }
+
+/* Make a new problem */
+.mm-maker h2 { font-size: 1.35rem; margin: 0; }
+.mm-maker p { margin: 0.1rem 0 1rem; color: var(--muted); }
+.mm-maker-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 7.5rem auto; gap: 0.8rem; align-items: end; }
+.mm-maker label { display: block; margin-bottom: 0.3rem; font-weight: 600; color: var(--text); }
+.mm-maker select {
+  box-sizing: border-box; width: 100%; min-height: 2.9rem; padding: 0.5rem 0.6rem; font: inherit;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+.mm-maker button { min-height: 2.9rem; white-space: nowrap; }
+.mm-next + .mm-maker { margin-top: 2.5rem; }
+.mm-tabs { margin: 0.5rem 0 1rem; }
+@media (max-width: 720px) {
+  .mm-maker-row { grid-template-columns: 1fr; }
+}

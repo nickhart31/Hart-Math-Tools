@@ -1,0 +1,378 @@
+// The new problems in Math Meet Practice. Every answer is worked out again here from the numbers in the problem, a
+// different way from the maker where there is one: by trying numbers, counting, or going step by step.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { checkAnswer, answerText } from '../site/math-meet/js/lib/answers.js';
+import { textParts } from '../site/math-meet/js/lib/math-text.js';
+import { POINTS } from '../site/math-meet/js/lib/library.js';
+import {
+  NEW_TOPICS, makers, written, makeProblem, nextCode, cleanNew, markSeen, newTopics, writtenProblems, examples,
+} from '../site/math-meet/js/generate/index.js';
+import { q, S, root, poly, factor, expand } from '../site/math-meet/js/generate/kit.js';
+import { newQuestions, flaggedQuestions, reviewGroups, reviewText, setReview } from '../site/math-meet/js/lib/review.js';
+
+const module = { exports: {} };
+new Function('module', 'exports', readFileSync(
+  new URL('../site/calculus-flash-cards/vendor/katex/katex.min.js', import.meta.url), 'utf8'))(module, module.exports);
+const katex = module.exports.default || module.exports;
+
+const ints = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+const near = (a, b) => Math.abs(a - b) < 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
+const divisors = (n) => ints(1, n).filter((d) => n % d === 0);
+const prime = (n) => divisors(n).length === 2;
+const gcdOf = (...list) => Math.max(...divisors(Math.min(...list)).filter((d) => list.every((n) => n % d === 0)));
+/** The one number in a list that works. */
+const only = (list, works) => { const found = list.filter(works); assert.equal(found.length, 1, `${found}`); return found[0]; };
+/** A fraction for a decimal, by trying bottoms. */
+const frac = (x, top = 200000) => { for (let d = 1; d <= top; d += 1) if (Math.abs(x * d - Math.round(x * d)) < 1e-7) return S(q(Math.round(x * d), d)); throw new Error(`${x}`); };
+/** Where a straight line is 0. */
+const zero = (f) => -f(0) / (f(1) - f(0));
+const det = (m) => (m.length === 1 ? m[0][0] : sum(m[0].map((n, j) => (j % 2 ? -n : n) * det(m.slice(1).map((row) => row.filter((_, k) => k !== j))))));
+/** Cramer's rule. */
+const solve = (m, right) => m.map((_, j) => det(m.map((row, i) => row.map((n, k) => (k === j ? right[i] : n)))) / det(m));
+const two = ([a, b, c, d]) => [[a, b], [c, d]];
+const compare = (a, sign, b) => ({ '<': a < b && !near(a, b), '>': a > b && !near(a, b), '≤': a < b || near(a, b), '≥': a > b || near(a, b) })[sign];
+const inequality = (works) => ({ works });
+
+/** Checks for each maker, in order: the answer as a student would type it, or inequality(x => is it true?). */
+const CHECKS = {
+  'star-operations/3': [
+    ({ kind, a, b, c, x, y, z }) => {
+      const f = [(m, n) => a * m - b * n + c, (m, n) => a * m ** 2 - b * n, (m, n) => m ** 2 - a * m * n + n ** 2, (m, n) => m * n + a * m - b * n][kind];
+      return `${f(f(x, y), z)}`;
+    },
+    ({ a, b, c, d, p, s, t, u }) => `${c * (a * t ** 2 - b * u) - d * (a * p ** 2 - b * s)}`,
+    ({ b, one, two: other, op }) => { const [m, n] = [parseInt(one, b), parseInt(other, b)]; return (op === '+' ? m + n : m - n).toString(b); },
+    ({ price, tax, off }) => `${Math.round((price * 100 * (100 - off + tax)) / 100) / 100}`,
+  ],
+  'star-operations/4': [
+    ({ a, b, p, s, end }) => `${only(ints(-50, 50), (x) => a * (a * x - b * p) - b * s === end)}`,
+    ({ a, b, s, t, n, k }) => frac(1 / ((a / b) ** -n + t / s) + 2 ** -k),
+    ({ n }) => frac(n[0] + n[1] / (n[2] + n[3] / (n[4] + n[5]))),
+    ({ p, s, t }) => { // pick C, then find the D that isn't C
+      const f = (u, v) => p * u * u + s * v + t;
+      const C = 20;
+      // f(C, D) - f(D, C) is a quadratic in D with C as one zero; the zeros add to -b/a.
+      const g = (D) => f(C, D) - f(D, C);
+      const [a, b] = [(g(1) + g(-1) - 2 * g(0)) / 2, (g(1) - g(-1)) / 2];
+      const D = -b / a - C;
+      assert.ok(near(f(C, D), f(D, C)) && !near(C, D));
+      return frac(C + D);
+    },
+    ({ m, buy, n, sell, profit }) => `${only(ints(1, 400), (x) => near((x / n) * sell - (x / m) * buy, profit))}`,
+  ],
+  'star-operations/5': [
+    ({ a, b, c, price }) => `${only(ints(1, 1000), (p) => near(p * (1 - a / 100) * (1 - b / 100) * (1 + c / 100), price))}`,
+    ({ a, b, c, d }) => { const f = (x, y) => Math.abs(x - y) / (x + y); return frac(f(a, f(b, f(c, d)))); },
+    ({ list }) => frac(list.slice(1).reduce((now, n) => (now + n) / 2, list[0])),
+    ({ up, off, profit }) => `${only(ints(1, 2000), (c) => near(c * (1 + up / 100) * (1 - off / 100) - c, profit))}`,
+  ],
+  'inequalities/3': [
+    ({ a, b, c, ask }) => {
+      if (ask === 3) return inequality((x) => compare(Math.abs(a * x + b), '<', c));
+      const found = ints(-60, 60).filter((x) => Math.abs(a * x + b) < c);
+      return `${[found[0] * found.at(-1), found[0] + found.at(-1), found.length][ask]}`;
+    },
+    ({ a, b, c, d }) => [zero((x) => a * x + b - c * x - d), zero((x) => a * x + b + c * x + d)].map((x) => frac(x)).join(' and '),
+    ({ a, b, c, d, sign }) => inequality((x) => compare(a * x + b, sign, c * x + d)),
+    ({ b, c, sign }) => inequality((x) => compare(x * x + b * x + c, sign, 0)),
+  ],
+  'inequalities/4': [
+    ({ k, h, m, side }) => inequality((x) => !near(x, h) && compare(k / (x - h), side, m)),
+    ({ a, b, c, d, sign }) => inequality((x) => compare(Math.abs(a * x - b), sign, c * x + d)),
+    ({ a, b, low, high }) => inequality((x) => compare(low, '<', Math.abs(a * x + b)) && compare(Math.abs(a * x + b), '<', high)),
+    ({ a, b, p, sign }) => inequality((x) => !near(x, p) && compare((a * x + b) / (x - p), sign, 0)),
+    ({ a, b, c }) => `${ints(-200, 200).filter((x) => Math.abs(x + a) > Math.abs(c * x + b)).length}`,
+  ],
+  'inequalities/5': [
+    ({ k, p, s }) => inequality((x) => !near(x, p) && !near(x, s) && compare(k / (x - p), '≥', x / (x - s))),
+    ({ b, m, c, sign }) => inequality((x) => compare(Math.abs(x * x + b * x + m), sign, c)),
+    ({ a, b, c, sign }) => inequality((x) => compare(Math.abs(x - a) + Math.abs(x - b), sign, c)),
+    ({ b2, c2, a, b, c }) => inequality((x) => compare(x * x + b2 * x + c2, '≤', 0) && compare(Math.abs(a * x + b), '≥', c)),
+  ],
+  'matrices/3': [
+    ({ a, b, c, d, e, f }) => `(${solve([[a, b], [c, d]], [e, f]).join(', ')})`,
+    ({ a, b, c, d, e, f, value }) => `${only(ints(-50, 50), (x) => det([[a, b * x + c], [d, e * x + f]]) === value)}`,
+    ({ A, B }) => A.map((row) => [0, 1].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]).join(', ')).join('; '),
+    ({ a, b, c, d, one, two: other, e, f }) => { const [s, l] = solve([[a, b], [c, d]], [one, other]); return `${e * s + f * l}`; },
+  ],
+  'matrices/4': [
+    ({ a, b, c, d, e, f, h }) => { const [x, y, z] = solve([[a, 1, 0], [0, b, 1], [c, 0, -d]], [e, f, h]); return frac(z - y - x); },
+    ({ A, B }) => frac(1 / (det(two(A)) * det(two(B)))),
+    ({ P }) => frac(Math.abs(sum(P.map(([x, y], i) => { const [u, v] = P[(i + 1) % 3]; return x * v - u * y; }))) / 2),
+    ({ a, b, c, d, one, two: other, e, f }) => { const [x, y] = solve([[a, b], [c, d]], [one, other]); return (e * x + f * y).toFixed(2); },
+  ],
+  'matrices/5': [
+    ({ a, b, c, d, e, f, g, h, k, l }) => {
+      const found = ints(-30, 30).filter((x) => det([[x, a, b], [c, d, x], [e, f, x]]) === det([[g * x, h], [k, l]]));
+      assert.equal(found.length, 2);
+      return found.join(' or ');
+    },
+    ({ A, B, C, k }) => { // finds X itself, a column at a time
+      const M = C.map((n, i) => k * n - B[i]);
+      const [x, z] = solve(two(A), [M[0], M[2]]);
+      const [y, w] = solve(two(A), [M[1], M[3]]);
+      return frac(x * w - y * z);
+    },
+    ({ xs, ys }) => `(${solve(xs.map((x) => [x * x, x, 1]), ys).join(', ')})`,
+    ({ M, right }) => `(${solve(M, right).join(', ')})`,
+  ],
+  'number-theory/3': [
+    ({ n, b }) => n.toString(b),
+    ({ m, n, k }) => `${ints(1, 500).find((v) => v % m === 0 && v % n === k)}`,
+    ({ list, ask }) => `${ask ? gcdOf(...list) : ints(1, 4000).find((v) => list.every((n) => v % n === 0))}`,
+    ({ low, high }) => `${sum(ints(low + 1, high - 1).filter(prime))}`,
+  ],
+  'number-theory/4': [
+    ({ total, known }) => `${total / known}`,
+    ({ one, two: other, bits, b }) => `${(parseInt(one, b) + parseInt(other, b)) % parseInt(bits, 2)}`,
+    ({ k, low, high }) => `${ints(low, high).filter((n) => n % k === 0).length}`,
+    ({ gcf, low, ask }) => {
+      const pairs = divisors(low).flatMap((x) => divisors(low).map((y) => [x, y])).filter(([x, y]) => x < y && gcdOf(x, y) === gcf && (x * y) / gcf === low);
+      return `${Math.min(...pairs.map(([x, y]) => (ask ? y - x : x + y)))}`;
+    },
+  ],
+  'number-theory/5': [
+    ({ a, m, b, n, op }) => `${Number((op === '+' ? BigInt(a) ** BigInt(m) + BigInt(b) ** BigInt(n) : BigInt(a) ** BigInt(m) * BigInt(b) ** BigInt(n)) % 10n)}`,
+    ({ list, short, count }) => `${sum(ints(1, 2000).filter((v) => list.every((n) => v % n === n - short)).slice(0, count))}`,
+    ({ digits }) => { let [page, used] = [0, 0]; while (used < digits) { page += 1; used += String(page).length; } assert.equal(used, digits); return `${page}`; },
+    ({ list }) => { let n = list[0] * list[1] * list[2]; let count = 0; for (let d = 1; d * d <= n; d += 1) if (n % d === 0) count += d * d === n ? 1 : 2; return `${count}`; },
+  ],
+  'similarity/3': [
+    ({ sides, other, which }) => { const from = which === 'longest' ? Math.max(...sides) : Math.min(...sides); return frac((sum(sides) * other) / from - other); },
+    ({ ab, bc, cd }) => frac(cd * (ab / (ab + bc))),
+    ({ a, miles, b }) => frac(((b.n / b.d) * miles) / (a.n / a.d)),
+    ({ ad, bd, ce }) => frac((ce * (ad + bd)) / bd),
+  ],
+  'similarity/4': [
+    ({ tall, away, shadow, longer }) => { // the light's height, then where it hits the ground
+      const light = tall + (tall * away) / shadow;
+      const tip = (d) => (d * light) / (light - tall) - d; // the shadow from d feet away
+      assert.ok(near(tip(away), shadow));
+      return frac(longer / tip(1) - away);
+    },
+    ({ a, b, ask }) => { // on a graph: the right angle at (0, 0), M at (a, 0) and the other corner at (0, b)
+      const t = (a * a) / (a * a + b * b); // how far from M the closest point to (0, 0) is, as a part of the hypotenuse
+      const [x, y] = [a - a * t, b * t];
+      return frac(ask ? Math.hypot(a - x, y) : Math.hypot(x, y));
+    },
+    ({ mass, s, t, up }) => frac(up ? (mass * t ** 3) / s ** 3 : (mass * s ** 3) / t ** 3),
+    ({ ab, ac, area, ask }) => { const ratio = (ab / ac) ** 2; return frac(ask ? area * (1 - ratio) : area / ratio - area); },
+  ],
+  'similarity/5': [
+    ({ v1, v2, known, up }) => frac(up ? known * Math.cbrt(v2 / v1) ** 2 : known * Math.cbrt(v1 / v2) ** 2),
+    ({ ab, ac, bc, bd, ce }) => { // the law of cosines, twice
+      const cos = (ab ** 2 + ac ** 2 - bc ** 2) / (2 * ab * ac);
+      return frac(Math.sqrt((ab + bd) ** 2 + (ac + ce) ** 2 - 2 * (ab + bd) * (ac + ce) * cos));
+    },
+    ({ cans, times }) => (cans * Math.cbrt(times * times)).toFixed(3),
+    ({ small, large, gap, ask }) => { const side = gap / (Math.sqrt(large / small) - 1); return frac(ask ? side + gap : side); },
+  ],
+};
+
+/** Is x in an answer like "x < 2 or 3 ≤ x < 5"? */
+const inSet = (set, x) => set.split(' or ').some((piece) => {
+  const parts = piece.split(' ');
+  const value = (text) => (text === 'x' ? x : text.split('/').reduce((a, b) => a / b));
+  return ints(0, (parts.length - 3) / 2).every((i) => compare(Number(value(parts[2 * i])), parts[2 * i + 1], Number(value(parts[2 * i + 2]))));
+});
+
+function checkWords(problem) {
+  for (const text of [problem.text, ...problem.steps.map((s) => s.body)]) {
+    assert.doesNotMatch(text, /undefined|NaN|null|\[object|Infinity/, problem.id);
+    for (const part of textParts(text)) {
+      if (part.kind === 'inline' || part.kind === 'display') {
+        (part.pieces ?? [part.text]).forEach((tex) => katex.renderToString(tex, { throwOnError: true }));
+        assert.doesNotMatch(part.text, /[+-] [+-]|(?<![\d.}])1[a-z]\b/, `${problem.id}: ${part.text}`);
+      } else assert.doesNotMatch(part.text, /[\\{}^_*]/, `${problem.id}: ${part.text}`);
+    }
+  }
+  for (const { title } of problem.steps) assert.ok(title && !/[$\\{}]/.test(title), `${problem.id}: ${title}`);
+  if (problem.figure) assert.match(problem.figure, /^<svg .*aria-label=/);
+}
+
+const SEEDS_TRIED = 60;
+
+test('every maker gets the right answer, worked out again here', () => {
+  for (const { id } of NEW_TOPICS) {
+    for (const points of POINTS) {
+      const checks = CHECKS[`${id}/${points}`];
+      assert.equal(checks.length, makers(id, points).length, `${id} ${points} has a check for each maker`);
+      checks.forEach((check, i) => {
+        const seen = new Set();
+        for (let seed = 0; seed < SEEDS_TRIED; seed += 1) {
+          const problem = makeProblem(id, points, `${'abcdefgh'[i]}${seed}`);
+          const expected = check(problem.given);
+          seen.add(problem.text);
+          if (expected.works) {
+            const ends = problem.answer.value.match(/-?\d+(\/\d+)?/g).map((t) => t.split('/').reduce((a, b) => a / b));
+            for (const x of [...ints(-400, 400).map((n) => n / 8 + 0.01), ...ends.flatMap((e) => [e, e - 1e-4, e + 1e-4])]) {
+              assert.equal(inSet(problem.answer.value, x), expected.works(x), `${problem.id}: ${problem.text} at ${x}, ${problem.answer.value}`);
+            }
+          } else assert.equal(checkAnswer(problem.answer, expected), 'right', `${problem.id}: ${problem.text} ${expected}, not ${answerText(problem.answer)}`);
+          assert.equal(checkAnswer(problem.answer, answerText(problem.answer)), 'right', problem.id);
+          checkWords(problem);
+        }
+        assert.ok(seen.size > SEEDS_TRIED * 0.7, `${id} ${points} ${i} repeats itself`);
+      });
+    }
+  }
+});
+
+test('the written problems have the right answers', () => {
+  const answers = {
+    'star-operations/3': [
+      () => { const all = ints(0, 999).map((n) => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]); return sum(only(all, ([a, b, c]) => 803 + 10 * a - 370 - b === 100 * c + 56)); },
+      () => only(ints(9, 50), (n) => n - 6 + 1 === 9),
+    ],
+    'star-operations/4': [
+      () => { const t = only(ints(1, 16).flatMap((a) => ints(a + 1, 16).map((b) => [a, b, 16 - a - b])), ([a, b, c]) => b < c && a * b * c === 120); return sum(t.map((n) => n * n)); },
+      () => { const [n, p] = only(ints(1, 20).flatMap((a) => ints(1, 20).map((b) => [a, b])), ([a, b]) => 7 * a + 2 * b === 20); return `(${4 * n}, ${3 * p})`; },
+    ],
+    'star-operations/5': [() => (100 * (32 + 24 - (100 - 52))) / 32, () => {
+      const [m, n] = solve([[2, 1], [4, 5]], [5, 19]); assert.equal(6 * m + 2 * n, 12); return 9 * m + 10 * n;
+    }],
+    'inequalities/3': [
+      () => { const v = ints(1, 999).flatMap((i) => ints(1, 999).filter((j) => j % 50 === 1 || j === 999).map((j) => (3 + (3 * i) / 1000) ** 2 + 2 * (1 + (3 * j) / 1000))); return `${Math.round(Math.min(...v))} < y^2 + 2x < ${Math.round(Math.max(...v))}`; },
+      () => Math.max(...[15, -15].flatMap((a) => [9, -9].flatMap((b) => [4, -4].map((c) => a - b - c)))),
+    ],
+    'inequalities/4': [
+      () => ints(0, 500).find((n) => 1200 + 15 * Math.max(0, n - 40) > 2100),
+      () => Math.max(...ints(11, 19).flatMap((m) => ints(11, 19).flatMap((n) => ints(11, 19).filter((o) => m > 13 && n < 18 && o < 14 && m + n === 32 && n + o === 28 && new Set([m, n, o]).size === 3).map((o) => m + n + o)))),
+    ],
+    'inequalities/5': [
+      () => ints(1, 60).flatMap((N) => ints(1, 60).filter((D) => gcdOf(N, D) === 1 && 4 * N < 3 * D && 3 + D < 6 + N)).length,
+      () => Math.max(Math.abs(3.1 ** 2 - 9), Math.abs(2.9 ** 2 - 9)).toFixed(4),
+    ],
+    'matrices/3': [
+      () => sum(solve([[1, -1, 0, 0], [0, 1, -1, 0], [0, 0, 1, -1], [1, 0, 0, 1]], [3, -5, 8, 10])),
+      () => only(ints(0, 90), (t) => 2 * 7 + 3 * t === 2 * (7 + t) + 17),
+    ],
+    'matrices/4': [
+      () => { const d = only(ints(6, 900), (x) => near((x + 30) / 8, x / 6 - 5)); return 2 * d + 30; },
+      () => only(ints(40, 90), (r) => near((10 / 11) * ((r + r - 6) / 2), r - 9)),
+    ],
+    'matrices/5': [() => only(ints(31, 500), (n) => near(n / 30 - 1, n / 20 - 2)), () => det([[2, 0, 0, 1], [3, 1, 0, 2], [0, 4, 3, 0], [1, 0, 2, 5]])],
+    'number-theory/3': [
+      () => only([...new Set(ints(0, 90).filter((n) => n % 9 === 4).map((n) => (5 * n) % 9))], () => true),
+      () => { const t = ints(0, 999).filter((m) => m % 18 === 0 && m % 24 === 0)[3] + 15 * 60 + 25; return `${Math.floor(t / 60) - 12}:${String(t % 60).padStart(2, '0')} PM`; },
+    ],
+    'number-theory/4': [
+      () => ints(1, 9999).find((n) => [12, 11, 10, 9].every((d) => n % d === 0)),
+      () => { const [a, b] = ints(1, 20).flatMap((x) => ints(1, 20).map((y) => [x, y])).filter(([x, y]) => 40 * x === 24 * y)[0]; return a + b; },
+    ],
+    'number-theory/5': [
+      () => ints(1, 30000).find((n) => Number.isInteger(Math.sqrt(6 * n)) && Math.round(Math.cbrt(10 * n)) ** 3 === 10 * n),
+      () => ints(10000, 39999).filter((n) => { const [a, b, c, d, e] = String(n); return a > b && b > c && c < d && d < e; }).length,
+    ],
+    'similarity/3': [() => { const inches = (66 / 132) * 148; return `${Math.floor(inches / 12)} ft ${inches % 12} in`; }, () => Math.max(...[5, 7, 10].map((s) => (35 / s) * 22))],
+    'similarity/4': [() => frac(81 / ((3 / 4) * (2 / 5)) ** 2), () => only(ints(1, 20), (a) => { const b = 20; return a < b && a * a + b * b === (40 - a) ** 2; })],
+    'similarity/5': [() => (5 * Math.sqrt(0.5)).toFixed(6), () => frac(27 * Math.sqrt(50 / 18) ** 3)],
+  };
+  let count = 0;
+  for (const [place, list] of Object.entries(answers)) {
+    const [topic, points] = [place.split('/')[0], Number(place.split('/')[1])];
+    assert.equal(written(topic, points).length, list.length, place);
+    list.forEach((answer, i) => {
+      const problem = makeProblem(topic, points, `w${i + 1}`);
+      assert.equal(checkAnswer(problem.answer, String(answer())), 'right', `${problem.id}: ${answer()}`);
+      assert.equal(checkAnswer(problem.answer, answerText(problem.answer)), 'right', problem.id);
+      checkWords(problem);
+      count += 1;
+    });
+  }
+  assert.equal(count, writtenProblems().length);
+});
+
+test('each new problem links to a real question of the same kind, and its code opens it again', () => {
+  for (const problem of [...examples(), ...writtenProblems()]) {
+    assert.ok(problem.real, problem.id);
+    assert.equal(problem.real.points, problem.points);
+    assert.equal(problem.real.paper.meet, 1);
+    assert.notEqual(problem.text, problem.real.text);
+    const again = makeProblem(problem.topic, problem.points, problem.code);
+    assert.equal(again.text, problem.text);
+  }
+  for (const code of ['', 'z1', 'a', 'a12345', 'w0', 'w99', 'b-1', 'constructor']) assert.equal(makeProblem('matrices', 4, code), null, code);
+  assert.equal(makeProblem('logs', 3, 'a1'), null);
+  assert.equal(makeProblem('constructor', 3, 'a1'), null);
+  assert.equal(newTopics(1).length, 5);
+  assert.equal(newTopics(2).length, 0);
+});
+
+test('each kind takes its turn, and a written problem is shown once', () => {
+  let store = cleanNew(null);
+  const codes = [];
+  for (let i = 0; i < 40; i += 1) {
+    const code = nextCode('matrices', 4, store.seen['matrices/4']);
+    assert.ok(makeProblem('matrices', 4, code), code);
+    codes.push(code);
+    store = markSeen(store, { topic: 'matrices', points: 4, code });
+  }
+  assert.equal(new Set(codes).size, codes.length);
+  const kinds = makers('matrices', 4).length + written('matrices', 4).length;
+  assert.equal(new Set(codes.slice(0, kinds).map((c) => (c[0] === 'w' ? c : c[0]))).size, kinds);
+  assert.equal(store.last, 'matrices/4');
+  assert.deepEqual(cleanNew(JSON.parse(JSON.stringify(store))), store);
+  for (const bad of [null, 3, [], 'x', { last: 'logs/3', seen: 4 }, { seen: { 'matrices/4': 'a1', nope: [] } }]) assert.deepEqual(cleanNew(bad), { last: null, seen: {} });
+});
+
+test('the new problems are on the review screen in groups of their own', () => {
+  const groups = Object.fromEntries(reviewGroups().map(([id, , list]) => [id, list]));
+  assert.equal(groups.real.length, flaggedQuestions().length);
+  assert.equal(groups.written.length, writtenProblems().length);
+  assert.equal(groups.made.length, examples().length);
+  const all = Object.values(groups).flat();
+  assert.equal(new Set(all.map((x) => x.id)).size, all.length);
+  const [first] = newQuestions();
+  assert.match(reviewText(setReview({}, first, { choice: 'confirm' }), all), /CONFIRM new\/star-operations\/3\/w1 \(New problem, Star Operations, 3 points, w1\)$/);
+});
+
+test('numbers are written the way a person would', () => {
+  assert.equal(poly([1, -1, 0]), 'x^2 - x');
+  assert.equal(poly([-2, 0, 5]), '-2x^2 + 5');
+  assert.equal(factor(q(-1, 2)), '(2x + 1)');
+  assert.deepEqual(expand([1, -2], [1, 2]), [1, 0, -4]);
+  assert.equal(S(q(6, -4)), '-3/2');
+  assert.equal(root(12).text, '2√3');
+});
+
+/** The value of TeX with only numbers in it, or null when it has anything else. */
+function valueOf(tex) {
+  if (/\*|@/.test(tex)) return null; // a made-up operation
+  let s = tex.replace(/\\left|\\right|\\[,;! ]|\\(?:tfrac12)/g, (m) => (m === '\\tfrac12' ? '(1/2)' : '')).replace(/\\cdot/g, '*').replace(/\\div/g, '/').replace(/\^(\d)/g, '^{$1}');
+  for (let last = ''; last !== s;) {
+    last = s;
+    s = s.replace(/\\[td]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '(($1)/($2))').replace(/\\sqrt\{([^{}]*)\}/g, '(Math.sqrt($1))').replace(/\^\{([^{}]*)\}/g, '**($1)');
+  }
+  s = s.replace(/\|([^|]*)\|/g, '(Math.abs($1))').replace(/(\d|\))\s*(?=\(|Math)/g, '$1*').replace(/\)\s*(?=\d)/g, ')*').replace(/Math\.(sqrt|abs)\*/g, 'Math.$1');
+  if (!s.trim() || /[^\d\s.+\-*/()]/.test(s.replace(/Math\.(sqrt|abs)/g, '')) || /-\s*\d[\d.]*\s*\*\*/.test(s)) return null;
+  try { return Function(`return (${s})`)(); } catch { return null; }
+}
+
+test('every line of number work in the solutions is true', () => {
+  assert.ok(near(valueOf('\\frac{\\tfrac{8}{11}}{2} + 3(-2)^2'), 4 / 11 + 12));
+  let lines = 0;
+  const all = NEW_TOPICS.flatMap(({ id }) => POINTS.flatMap((p) => [
+    ...makers(id, p).flatMap((_, i) => ints(0, 25).map((seed) => makeProblem(id, p, `${'abcdefgh'[i]}${seed}`))),
+    ...written(id, p).map((_, i) => makeProblem(id, p, `w${i + 1}`)),
+  ]));
+  for (const problem of all) {
+    for (const { body } of problem.steps) {
+      for (const part of textParts(body).filter((x) => x.kind === 'inline' || x.kind === 'display')) {
+        const pieces = [part.pieces?.join(' ') ?? part.text].flatMap((t) => t.replace(/\\(begin|end)\{aligned\}/g, '').split(/\\\\|\\qquad|\\text\{ leaves/));
+        for (const line of pieces.filter((t) => t.includes('='))) {
+          const values = line.replace(/&/g, '').split('=').map(valueOf);
+          values.slice(1).forEach((value, i) => {
+            if (value === null || values[i] === null) return;
+            lines += 1;
+            assert.ok(near(value, values[i]), `${problem.id}: ${line}`);
+          });
+        }
+      }
+    }
+  }
+  assert.ok(lines > 3000, `${lines}`);
+});
