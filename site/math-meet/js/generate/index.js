@@ -1,27 +1,29 @@
 // New problems like the real ones, for Meet 1 so far. No DOM.
 //
-// meet1.js has the problem makers, and another meet gets a file of its own: { [topic id]: { [points]: [maker, ...] } }. A maker is
-//   like   the paper with the real question it is most like, such as '2025-10' (same topic and points). Its recipe in
-//          ../recipes/ has the same code (3a is the first 3 point maker) and lists every real question it is based on
-//   make   from random numbers (see kit.js) to { given, text, answer, steps, figure }, or null to try again.
-//          Everything is worked out from the numbers, and `given` has the numbers that are in the problem, for
-//          the tests. `figure` is the diagram itself, as SVG.
+// A recipe (../recipes/) says what a kind of problem is, which numbers it can have and which real questions it is based
+// on. Its maker is here, under the same code: 3a is the first 3 point one. meet1.js has the makers for Meet 1, and another
+// meet gets a file of its own: { [topic id]: { [code]: maker } }.
+//   maker(numbers, r)   from the recipe's numbers to { given, text, answer, steps, figure }, or null to try again with
+//                       other numbers. `r` has more random choices, for names (see kit.js). Everything is worked out from
+//                       the numbers. `given` has the numbers that are in the problem, for the tests. `figure` is SVG.
 // written.js has the pre-made problems, written by hand, for kinds that can't be made from a pattern.
 //
-// A problem's code is its maker's letter and a seed, such as b4821, or w and a number for a pre-made one. The
-// same code always opens the same problem, so only ever add makers at the end of their list.
+// A problem's code in its address is its recipe's letter and a seed, such as b4821, or w and a number for a pre-made one.
+// The same code always opens the same problem, as long as its recipe stays the same.
 import { TOPICS, POINTS, PAPERS, topicQuestions, topicById } from '../lib/library.js';
 import { randomFrom } from './kit.js';
 import meet1 from './meet1.js';
 import WRITTEN from './written.js';
-import { recipe, realOfType, typeById } from '../recipes/index.js';
+import { RECIPES, recipe, realOfType, typeById } from '../recipes/index.js';
+import { drawAll } from '../recipes/numbers.js';
 
 const MAKERS = { ...meet1 };
 
 /** The topics that have new problems, and the meets they belong to. */
 export const NEW_TOPICS = TOPICS.filter((t) => MAKERS[t.id]);
 export const newTopics = (meet) => NEW_TOPICS.filter((t) => PAPERS.some((p) => p.meet === meet && p.rounds[t.id]));
-export const makers = (topic, points) => MAKERS[topic]?.[points] ?? [];
+/** The recipes for a topic and points, in order. */
+export const makers = (topic, points) => (Object.hasOwn(RECIPES, topic) ? RECIPES[topic].recipes.filter((m) => m.code[0] === String(points)) : []);
 export const written = (topic, points) => WRITTEN.filter((w) => w.topic === topic && w.points === points);
 export const SEEDS = 10000;
 
@@ -40,8 +42,6 @@ export function similarQuestions(topic, points, { type, real }) {
   return { type: typeById(topic, type), based: real.map(find), more: rest.map(find) };
 }
 
-const LETTERS = 'abcdefgh';
-
 function finish(topic, points, code, from, { text, answer, steps, figure, given }) {
   const similar = similarQuestions(topic, points, from);
   const [real] = similar.based;
@@ -55,33 +55,40 @@ export function makeProblem(topic, points, code) {
     const problem = written(topic, points).find((w) => w.code === `${points}${code}`);
     return problem ? finish(topic, points, code, problem, problem) : null;
   }
-  const maker = makers(topic, points)[LETTERS.indexOf(letter)];
-  if (!maker) return null;
-  const r = randomFrom(Number(digits) * 97 + LETTERS.indexOf(letter));
-  for (let tries = 0; tries < 20000; tries += 1) {
-    const problem = maker.make(r);
-    if (problem) return finish(topic, points, code, recipe(topic, `${points}${letter}`), problem);
-  }
-  throw new Error(`No numbers fit ${topic} ${points} ${code}`);
+  const from = Object.hasOwn(RECIPES, topic) && recipe(topic, `${points}${letter}`);
+  return from ? cook(topic, from, Number(digits)) : null;
 }
 
-/** All the kinds of problem there are here: 'a', 'b' and each pre-made one, 'w1'. */
+/** The problem a recipe makes from a seed. Throws an Error when its numbers never fit. */
+export function cook(topic, from, seed, most = 20000) {
+  const [points, letter] = [Number(from.code[0]), from.code[1]];
+  const r = randomFrom(seed * 97 + letter.charCodeAt(0) - 97);
+  for (let tries = 0; tries < most; tries += 1) {
+    const problem = MAKERS[topic][from.code](drawAll(from.numbers, r), r);
+    if (problem) return finish(topic, points, `${letter}${seed}`, from, problem);
+  }
+  throw new Error(`No numbers fit ${topic} ${from.code}`);
+}
+
+/** All the kinds of problem students can get here: [['a', how often], ...], and each pre-made one, ['w1', 1]. */
 const kinds = (topic, points) => [
-  ...makers(topic, points).map((_, i) => LETTERS[i]),
-  ...written(topic, points).filter((w) => !w.off).map((w) => w.code.slice(1)),
+  ...makers(topic, points).filter((m) => !m.off).map((m) => [m.code[1], m.often ?? 1]),
+  ...written(topic, points).filter((w) => !w.off).map((w) => [w.code.slice(1), 1]),
 ];
 
 /**
- * The code for another problem. `seen` has the codes of this student's earlier ones here, oldest first. Each
- * kind takes its turn, and a pre-made problem is shown once.
+ * The code for another problem. `seen` has the codes of this student's earlier ones here, oldest first. Each kind takes
+ * its turn, and a recipe with `often: 2` comes around twice as soon. A pre-made problem is shown once.
  */
 export function nextCode(topic, points, seen = [], random = Math.random) {
-  const all = kinds(topic, points);
-  const last = (kind) => seen.findLastIndex((code) => code === kind || (kind.length === 1 && code.startsWith(kind)));
-  const fresh = all.filter((kind) => kind.length === 1 || !seen.includes(kind));
-  const oldest = Math.min(...fresh.map(last));
-  const turn = fresh.filter((kind) => last(kind) === oldest);
-  const kind = turn[Math.floor(random() * turn.length)];
+  const waited = ([kind, often]) => {
+    const last = seen.findLastIndex((code) => code === kind || (kind.length === 1 && code.startsWith(kind)));
+    return last < 0 ? Infinity : (seen.length - last) * often;
+  };
+  const fresh = kinds(topic, points).filter(([kind]) => kind.length === 1 || !seen.includes(kind));
+  const longest = Math.max(...fresh.map(waited));
+  const turn = fresh.filter((kind) => waited(kind) === longest);
+  const [kind] = turn[Math.floor(random() * turn.length)];
   if (kind.length > 1) return kind;
   let code;
   do code = `${kind}${Math.floor(random() * SEEDS)}`; while (seen.includes(code));
@@ -103,8 +110,8 @@ export const markSeen = ({ seen }, { topic, points, code }) => {
   return { last: place, seen: { ...seen, [place]: [...(seen[place] ?? []).filter((c) => c !== code), code].slice(-60) } };
 };
 
-/** One example of each maker, and every pre-made problem, for the teacher to review. */
-export const examples = () => NEW_TOPICS.flatMap((t) => POINTS.flatMap((p) => makers(t.id, p).map((_, i) => makeProblem(t.id, p, `${LETTERS[i]}1`))));
+/** One example from each recipe, and every pre-made problem, for the teacher to review. */
+export const examples = () => NEW_TOPICS.flatMap((t) => POINTS.flatMap((p) => makers(t.id, p).filter((m) => !m.off).map((m) => cook(t.id, m, 1))));
 export const writtenProblems = () => NEW_TOPICS.flatMap((t) => POINTS.flatMap((p) => written(t.id, p).filter((w) => !w.off).map((w) => makeProblem(t.id, p, w.code.slice(1)))));
 
 export const newName = ({ topic, points, code }) => `New problem, ${topicById(topic).name}, ${points} points, ${code}`;

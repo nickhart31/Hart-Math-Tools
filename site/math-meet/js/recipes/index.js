@@ -3,9 +3,21 @@
 // A file has
 //   types    the kinds of question real meets ask: { id, name, about, real }. `real` lists every real question of that
 //            kind, by points: { 3: ['2024-10', ...] } is the 3 point question on the October 2024 paper.
-//   recipes  the kinds of new problem the app can make: { code, type, name, real }. The code is the points and a letter,
-//            such as 3a. `real` lists the real questions it is based on, closest first: '2024-10/3' is the 3 point
-//            question on the October 2024 paper.
+//   recipes  the kinds of new problem the app can make:
+//     code      the points and a letter, such as 3a. Never change it or use it again.
+//     type      one of the types above
+//     name      what it is, in a few words
+//     real      the real questions it is based on, closest first: '2024-10/3' is the 3 point question on the October 2024
+//               paper. They are listed on every problem it makes.
+//     pattern   the problem in words, with its letters
+//     numbers   what each letter can be, in plain words (numbers.js says which words work)
+//     keep      what the maker checks. Numbers that don't pass are thrown out and it tries again.
+//     trap      the mistake the problem is good at catching
+//     harder    an idea for a harder version
+//     off       true: students don't get it (old links still work)      often   2 is twice as often, 0.5 is half
+//     notes     anything else to remember about it
+//   The steps and the answer come from the maker with the same code in ../generate/.
+// The Recipes page (#/recipes) shows all of this to the teacher, and ../../../../notes/math-meet/ has the longer notes.
 import starOperations from './star-operations.js';
 import inequalities from './inequalities.js';
 import matrices from './matrices.js';

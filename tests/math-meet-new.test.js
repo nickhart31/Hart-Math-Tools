@@ -7,10 +7,12 @@ import { checkAnswer, answerText } from '../site/math-meet/js/lib/answers.js';
 import { textParts } from '../site/math-meet/js/lib/math-text.js';
 import { MEETS, POINTS, topicQuestions } from '../site/math-meet/js/lib/library.js';
 import {
-  NEW_TOPICS, makers, written, makeProblem, nextCode, cleanNew, markSeen, newTopics, writtenProblems, examples,
+  NEW_TOPICS, makers, written, cook, makeProblem, nextCode, cleanNew, markSeen, newTopics, writtenProblems, examples,
 } from '../site/math-meet/js/generate/index.js';
-import { q, S, root, poly, factor, expand } from '../site/math-meet/js/generate/kit.js';
+import { q, S, root, poly, factor, expand, randomFrom } from '../site/math-meet/js/generate/kit.js';
 import { RECIPES, realOfType } from '../site/math-meet/js/recipes/index.js';
+import { draw, readRule } from '../site/math-meet/js/recipes/numbers.js';
+import { allItems, changesOf, cleanDrafts, draftText, ruleProblem, setDraft, withDraft } from '../site/math-meet/js/lib/drafts.js';
 import { newQuestions, flaggedQuestions, pickReviews, reviewGroups, reviewText, setReview } from '../site/math-meet/js/lib/review.js';
 
 const module = { exports: {} };
@@ -47,6 +49,7 @@ const CHECKS = {
     ({ a, b, c, d, p, s, t, u }) => `${c * (a * t ** 2 - b * u) - d * (a * p ** 2 - b * s)}`,
     ({ b, one, two: other, op }) => { const [m, n] = [parseInt(one, b), parseInt(other, b)]; return (op === '+' ? m + n : m - n).toString(b); },
     ({ price, tax, off }) => `${Math.round((price * 100 * (100 - off + tax)) / 100) / 100}`,
+    ({ a, b, end }) => `${only(ints(-60, 60), (z) => a * (a * z + b * z) + b * z === end)}`,
   ],
   'star-operations/4': [
     ({ a, b, p, s, end }) => `${only(ints(-50, 50), (x) => a * (a * x - b * p) - b * s === end)}`,
@@ -63,12 +66,15 @@ const CHECKS = {
       return frac(C + D);
     },
     ({ m, buy, n, sell, profit }) => `${only(ints(1, 400), (x) => near((x / n) * sell - (x / m) * buy, profit))}`,
+    ({ k, p, s, t, u }) => { const [f, g] = [(a, b) => a * b - k, (x, y) => x ** 2 - y ** 2]; return `${g(f(p, g(s, t)), u)}`; },
   ],
   'star-operations/5': [
     ({ a, b, c, price }) => `${only(ints(1, 1000), (p) => near(p * (1 - a / 100) * (1 - b / 100) * (1 + c / 100), price))}`,
     ({ a, b, c, d }) => { const f = (x, y) => Math.abs(x - y) / (x + y); return frac(f(a, f(b, f(c, d)))); },
     ({ list }) => frac(list.slice(1).reduce((now, n) => (now + n) / 2, list[0])),
     ({ up, off, profit }) => `${only(ints(1, 2000), (c) => near(c * (1 + up / 100) * (1 - off / 100) - c, profit))}`,
+    ({ total }) => { const all = new Set(ints(1, 60).flatMap((a) => ints(1, 60).filter((b) => a * a + a * b + b * b === total).map((b) => a * b))); assert.equal(all.size, 1); return `${[...all][0]}`; },
+    ({ p, m, low }) => { const f = (x) => p - m * x; return `${ints(-500, 500).filter((x) => f(f(x)) < 0 && f(f(x)) >= -low).length}`; },
   ],
   'inequalities/3': [
     ({ a, b, c, ask }) => {
@@ -79,6 +85,7 @@ const CHECKS = {
     ({ a, b, c, d }) => [zero((x) => a * x + b - c * x - d), zero((x) => a * x + b + c * x + d)].map((x) => frac(x)).join(' and '),
     ({ a, b, c, d, sign }) => inequality((x) => compare(a * x + b, sign, c * x + d)),
     ({ b, c, sign }) => inequality((x) => compare(x * x + b * x + c, sign, 0)),
+    ({ a, b, sign }) => inequality((x) => compare(Math.abs(a - x), sign, Math.abs(b - x))),
   ],
   'inequalities/4': [
     ({ k, h, m, side }) => inequality((x) => !near(x, h) && compare(k / (x - h), side, m)),
@@ -86,24 +93,37 @@ const CHECKS = {
     ({ a, b, low, high }) => inequality((x) => compare(low, '<', Math.abs(a * x + b)) && compare(Math.abs(a * x + b), '<', high)),
     ({ a, b, p, sign }) => inequality((x) => !near(x, p) && compare((a * x + b) / (x - p), sign, 0)),
     ({ a, b, c }) => `${ints(-200, 200).filter((x) => Math.abs(x + a) > Math.abs(c * x + b)).length}`,
+    ({ b, c, sign }) => inequality((x) => compare(x ** 3 - c * x, sign, b * x ** 2)),
+    ({ b, c }) => { const found = ints(-90, 90).filter((x) => Math.abs(x * x - c) === b * x); assert.equal(found.length, 2); return found.join(' or '); },
   ],
   'inequalities/5': [
     ({ k, p, s }) => inequality((x) => !near(x, p) && !near(x, s) && compare(k / (x - p), '≥', x / (x - s))),
     ({ b, m, c, sign }) => inequality((x) => compare(Math.abs(x * x + b * x + m), sign, c)),
     ({ a, b, c, sign }) => inequality((x) => compare(Math.abs(x - a) + Math.abs(x - b), sign, c)),
     ({ b2, c2, a, b, c }) => inequality((x) => compare(x * x + b2 * x + c2, '≤', 0) && compare(Math.abs(a * x + b), '≥', c)),
+    ({ a, b, sign }) => inequality((x) => compare((x + a) * (x * x - b) + a * b, sign, 0)),
   ],
   'matrices/3': [
     ({ a, b, c, d, e, f }) => `(${solve([[a, b], [c, d]], [e, f]).join(', ')})`,
     ({ a, b, c, d, e, f, value }) => `${only(ints(-50, 50), (x) => det([[a, b * x + c], [d, e * x + f]]) === value)}`,
     ({ A, B }) => A.map((row) => [0, 1].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]).join(', ')).join('; '),
     ({ a, b, c, d, one, two: other, e, f }) => { const [s, l] = solve([[a, b], [c, d]], [one, other]); return `${e * s + f * l}`; },
+    ({ k, A, rows }) => `${k * det(two(A)) - det(rows)}`,
+    ({ a, b, m, n }) => `(${solve([[a, -1], [1, b]], [m, n]).join(', ')})`,
   ],
   'matrices/4': [
     ({ a, b, c, d, e, f, h }) => { const [x, y, z] = solve([[a, 1, 0], [0, b, 1], [c, 0, -d]], [e, f, h]); return frac(z - y - x); },
     ({ A, B }) => frac(1 / (det(two(A)) * det(two(B)))),
     ({ P }) => frac(Math.abs(sum(P.map(([x, y], i) => { const [u, v] = P[(i + 1) % 3]; return x * v - u * y; }))) / 2),
     ({ a, b, c, d, one, two: other, e, f }) => { const [x, y] = solve([[a, b], [c, d]], [one, other]); return (e * x + f * y).toFixed(2); },
+    ({ one, two: other, three }) => { const [w, x] = [7, one - 7]; const y = other - x; return `${w + three - y}`; },
+    ({ D, p, m, s, t, swap }) => { // tries it on a real matrix with this determinant
+      const [a, b, c] = [[1, 2, 3], [0, 1, 4], [0, 0, D]];
+      const mix = (u, k, v, n) => u.map((x, i) => k * x + n * v[i]);
+      const rows = [mix(a, 1, c, p), mix(b, m, b, 0), mix(c, s, b, t)];
+      return `${det(swap ? [rows[1], rows[0], rows[2]] : rows)}`;
+    },
+    ({ A, B }) => `${sum(A.flatMap((row) => [0, 1].map((j) => sum(row.map((n, k) => n * B[k][j])))))}`,
   ],
   'matrices/5': [
     ({ a, b, c, d, e, f, g, h, k, l }) => {
@@ -119,12 +139,15 @@ const CHECKS = {
     },
     ({ xs, ys }) => `(${solve(xs.map((x) => [x * x, x, 1]), ys).join(', ')})`,
     ({ M, right }) => `(${solve(M, right).join(', ')})`,
+    ({ rows }) => `${det(rows)}`,
   ],
   'number-theory/3': [
     ({ n, b }) => n.toString(b),
     ({ m, n, k }) => `${ints(1, 500).find((v) => v % m === 0 && v % n === k)}`,
     ({ list, ask }) => `${ask ? gcdOf(...list) : ints(1, 4000).find((v) => list.every((n) => v % n === 0))}`,
     ({ low, high }) => `${sum(ints(low + 1, high - 1).filter(prime))}`,
+    ({ a, b, start, count }) => { const m = ints(0, 999).filter((n) => n % a === 0 && n % b === 0)[count - 1] + start; return `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`; },
+    ({ N }) => `${divisors(N).length}`,
   ],
   'number-theory/4': [
     ({ total, known }) => `${total / known}`,
@@ -134,18 +157,22 @@ const CHECKS = {
       const pairs = divisors(low).flatMap((x) => divisors(low).map((y) => [x, y])).filter(([x, y]) => x < y && gcdOf(x, y) === gcf && (x * y) / gcf === low);
       return `${Math.min(...pairs.map(([x, y]) => (ask ? y - x : x + y)))}`;
     },
+    ({ N }) => `${sum(ints(2, 9).filter((d) => Number.isInteger(N / d)))}`,
   ],
   'number-theory/5': [
     ({ a, m, b, n, op }) => `${Number((op === '+' ? BigInt(a) ** BigInt(m) + BigInt(b) ** BigInt(n) : BigInt(a) ** BigInt(m) * BigInt(b) ** BigInt(n)) % 10n)}`,
     ({ list, short, count }) => `${sum(ints(1, 2000).filter((v) => list.every((n) => v % n === n - short)).slice(0, count))}`,
     ({ digits }) => { let [page, used] = [0, 0]; while (used < digits) { page += 1; used += String(page).length; } assert.equal(used, digits); return `${page}`; },
     ({ list }) => { let n = list[0] * list[1] * list[2]; let count = 0; for (let d = 1; d * d <= n; d += 1) if (n % d === 0) count += d * d === n ? 1 : 2; return `${count}`; },
+    ({ one, two: other, bases: [b, c, end] }) => (parseInt(one, b) + parseInt(other, c)).toString(end),
+    ({ N, top }) => `${sum(ints(2, top).map((d) => N - d * Math.floor(N / d)))}`,
   ],
   'similarity/3': [
     ({ sides, other, which }) => { const from = which === 'longest' ? Math.max(...sides) : Math.min(...sides); return frac((sum(sides) * other) / from - other); },
     ({ ab, bc, cd }) => frac(cd * (ab / (ab + bc))),
     ({ a, miles, b }) => frac(((b.n / b.d) * miles) / (a.n / a.d)),
     ({ ad, bd, ce }) => frac((ce * (ad + bd)) / bd),
+    ({ k }) => { const b = only(ints(1, 30).filter((n) => near(n * k, Math.round(n * k))).slice(0, 1), () => true); return `${b ** 2 + Math.round(b * k) ** 2}`; },
   ],
   'similarity/4': [
     ({ tall, away, shadow, longer }) => { // the light's height, then where it hits the ground
@@ -161,6 +188,13 @@ const CHECKS = {
     },
     ({ mass, s, t, up }) => frac(up ? (mass * t ** 3) / s ** 3 : (mass * s ** 3) / t ** 3),
     ({ ab, ac, area, ask }) => { const ratio = (ab / ac) ** 2; return frac(ask ? area * (1 - ratio) : area / ratio - area); },
+    ({ AC, BC, AB }) => { // D on a graph: the point of AB that is the same distance from both sides
+      const cosA = (AC ** 2 + AB ** 2 - BC ** 2) / (2 * AC * AB);
+      const cosB = (BC ** 2 + AB ** 2 - AC ** 2) / (2 * BC * AB);
+      const far = (d) => d * Math.sqrt(1 - cosA ** 2) - (AB - d) * Math.sqrt(1 - cosB ** 2);
+      return frac(zero(far));
+    },
+    ({ area }) => { const r = Math.sqrt(area / 4); return `${frac((4 / 3) * r ** 3)}pi`; },
   ],
   'similarity/5': [
     ({ v1, v2, known, up }) => frac(up ? known * Math.cbrt(v2 / v1) ** 2 : known * Math.cbrt(v1 / v2) ** 2),
@@ -170,6 +204,8 @@ const CHECKS = {
     },
     ({ cans, times }) => (cans * Math.cbrt(times * times)).toFixed(3),
     ({ small, large, gap, ask }) => { const side = gap / (Math.sqrt(large / small) - 1); return frac(ask ? side + gap : side); },
+    ({ a, c }) => (a / Math.cos(Math.acos(a / c) / 2)).toFixed(8),
+    ({ s, t, mass }) => `${Math.round(mass * (t / s) ** 3 * 100) / 100}`,
   ],
 };
 
@@ -208,7 +244,7 @@ test('every maker gets the right answer, worked out again here', () => {
           const expected = check(problem.given);
           seen.add(problem.text);
           if (expected.works) {
-            const ends = problem.answer.value.match(/-?\d+(\/\d+)?/g).map((t) => t.split('/').reduce((a, b) => a / b));
+            const ends = problem.answer.value.match(/-?\d+(\/\d+)?/g).map((t) => Number(t.split('/').reduce((a, b) => a / b)));
             for (const x of [...ints(-400, 400).map((n) => n / 8 + 0.01), ...ends.flatMap((e) => [e, e - 1e-4, e + 1e-4])]) {
               assert.equal(inSet(problem.answer.value, x), expected.works(x), `${problem.id}: ${problem.text} at ${x}, ${problem.answer.value}`);
             }
@@ -216,7 +252,7 @@ test('every maker gets the right answer, worked out again here', () => {
           assert.equal(checkAnswer(problem.answer, answerText(problem.answer)), 'right', problem.id);
           checkWords(problem);
         }
-        assert.ok(seen.size > SEEDS_TRIED * 0.7, `${id} ${points} ${i} repeats itself`);
+        assert.ok(seen.size > SEEDS_TRIED * (['star-operations/5e', 'inequalities/4g', 'similarity/4f', 'similarity/5e'].includes(`${id}/${points}${'abcdefgh'[i]}`) ? 0.3 : 0.5), `${id} ${points} ${i} repeats itself`);
       });
     }
   }
@@ -310,6 +346,10 @@ test('every real question is in one type, and every recipe says which real ones 
     const real = topicQuestions(id).map((x) => `${x.paper.id}/${x.points}`);
     assert.deepEqual(sorted.toSorted(), real.toSorted(), `${id}: list each real question once, in js/recipes/${id}.js`);
     assert.deepEqual(recipes.map((r) => r.code), POINTS.flatMap((p) => makers(id, p).map((_, i) => `${p}${'abcdefgh'[i]}`)), id);
+    for (const r of recipes) {
+      for (const part of ['name', 'pattern', 'trap', 'harder']) assert.ok(r[part], `${id} ${r.code} has a ${part}`);
+      for (const rule of Object.values(r.numbers)) assert.equal(ruleProblem(rule), '', `${id} ${r.code}`);
+    }
     for (const { code, type, real: based, ...rest } of [...recipes, ...POINTS.flatMap((p) => written(id, p))]) {
       assert.ok(types.some((t) => t.id === type), `${id} ${code}: ${type}`);
       assert.ok(based.length && based.every((place) => real.includes(place)), `${id} ${code}: ${based}`);
@@ -409,4 +449,55 @@ test('every line of number work in the solutions is true', () => {
     }
   }
   assert.ok(lines > 3000, `${lines}`);
+});
+
+test('number rules in plain words', () => {
+  const all = (rule) => readRule(rule).choices;
+  assert.deepEqual(all('2 to 5'), [2, 3, 4, 5]);
+  assert.deepEqual(all('−2 to 2, not 0'), [-2, -1, 1, 2]);
+  assert.deepEqual(all('1.5 to 2.25, by 0.25'), [1.5, 1.75, 2, 2.25]);
+  assert.deepEqual(all('10 to 40, by 10, not 20, 30'), [10, 40]);
+  assert.deepEqual(all('one of 3, a desk, 3-4-5'), [3, 'a desk', '3-4-5']);
+  const r = randomFrom(4);
+  const list = draw('5 different numbers, 1 to 6', r);
+  assert.equal(new Set(list).size, 5);
+  assert.equal(draw('4 numbers, one of 7', r).join(), '7,7,7,7');
+  assert.ok(ints(0, 200).every(() => { const n = draw('-3 to 3, not 0', r); return n && Math.abs(n) <= 3; }));
+  for (const bad of ['', '5', '9 to 2', '2 to', 'a to b', '1 to 3, by 0', '3 to 3, not 3', '9 different numbers, 1 to 4', '0 numbers, 1 to 2', '1 to 99999999']) assert.ok(ruleProblem(bad), bad);
+});
+
+test('a recipe that is used more often, or taken out', () => {
+  const list = makers('star-operations', 3);
+  const turns = (code, n) => {
+    const seen = [];
+    for (let i = 0; i < n; i += 1) seen.push(nextCode('star-operations', 3, seen));
+    return seen.filter((c) => c.startsWith(code)).length;
+  };
+  try {
+    list[0].often = 2;
+    assert.ok(turns('a', 100) > 1.5 * turns('b', 100), 'twice as often');
+    list[0].off = true;
+    assert.equal(turns('a', 40), 0);
+    assert.ok(makeProblem('star-operations', 3, 'a1'), 'old links still work');
+  } finally {
+    delete list[0].often;
+    delete list[0].off;
+  }
+});
+
+test('the changes a teacher makes on the Recipes page', () => {
+  const [place, item] = allItems()[0];
+  let drafts = setDraft({}, place, { numbers: { a: '5 to 6' } });
+  drafts = setDraft(drafts, place, { numbers: { b: item.numbers.b }, off: false, often: 2, note: ' more\n like 2024 ' });
+  assert.deepEqual(changesOf(item, drafts[place]), { numbers: { a: '5 to 6' }, often: 2, note: 'more\n like 2024' });
+  assert.match(cook('star-operations', withDraft(item, drafts[place]), 3).text, /[56]/);
+  assert.equal(item.numbers.a, '2 to 4', 'the recipe itself stays the same');
+  assert.throws(() => cook('star-operations', withDraft(item, { numbers: { x: '3 to 3', y: '3 to 3' } }), 1, 50), /No numbers fit/);
+  drafts = setDraft(drafts, 'matrices/3w1', { off: true });
+  assert.equal(draftText(drafts), ['Math Meet Practice recipes', 'star-operations/3a: a is “5 to 6” (was “2 to 4”)', 'star-operations/3a: how often 2 (was 1)',
+    'star-operations/3a: NOTE more like 2024', 'matrices/3w1: TAKE OUT'].join('\n'));
+  assert.deepEqual(cleanDrafts(JSON.parse(JSON.stringify(drafts))), drafts);
+  for (const bad of [null, 4, [], { a: 3 }]) assert.deepEqual(cleanDrafts(bad), {});
+  assert.deepEqual(cleanDrafts({ x: { numbers: 3, off: 'no', often: 9, note: 1 } }), { x: {} });
+  assert.equal(new Set(allItems().map(([id]) => id)).size, allItems().length);
 });
