@@ -1,12 +1,12 @@
-// New problems like the real ones, for Meets 1 and 2 so far. No DOM.
+// New problems like the real ones, for Meets 1 to 3 so far. No DOM.
 //
 // A recipe (../recipes/) says what a kind of problem is, which numbers it can have and which real questions it is based
 // on. Its maker is here, under the same code: 3a is the first 3 point one. meet1.js has the makers for Meet 1, meet2.js for
-// Meet 2, and another meet gets a file of its own: { [topic id]: { [code]: maker } }.
+// Meet 2, and so on: { [topic id]: { [code]: maker } }.
 //   maker(numbers, r)   from the recipe's numbers to { given, text, answer, steps, figure }, or null to try again with
 //                       other numbers. `r` has more random choices, for names (see kit.js). Everything is worked out from
 //                       the numbers. `given` has the numbers that are in the problem, for the tests. `figure` is SVG.
-// written.js (Meet 1) and written2.js (Meet 2) have the pre-made problems, written by hand, for kinds that can't be made from a pattern.
+// written.js (Meet 1), written2.js (Meet 2) and so on have the pre-made problems, written by hand, for kinds that can't be made from a pattern.
 //
 // A problem's code in its address is its recipe's letter and a seed, such as b4821, or w and a number for a pre-made one.
 // The same code always opens the same problem, as long as its recipe stays the same.
@@ -14,13 +14,15 @@ import { TOPICS, POINTS, PAPERS, topicQuestions, topicById } from '../lib/librar
 import { randomFrom } from './kit.js';
 import meet1 from './meet1.js';
 import meet2 from './meet2.js';
+import meet3 from './meet3.js';
 import written1 from './written.js';
 import written2 from './written2.js';
+import written3 from './written3.js';
 import { RECIPES, recipe, realOfType, typeById } from '../recipes/index.js';
 import { drawAll } from '../recipes/numbers.js';
 
-const MAKERS = { ...meet1, ...meet2 };
-const WRITTEN = [...written1, ...written2];
+const MAKERS = { ...meet1, ...meet2, ...meet3 };
+const WRITTEN = [...written1, ...written2, ...written3];
 
 /** The topics that have new problems, and the meets they belong to. */
 export const NEW_TOPICS = TOPICS.filter((t) => MAKERS[t.id]);

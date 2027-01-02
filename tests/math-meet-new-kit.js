@@ -1,4 +1,4 @@
-// What the checks of the new Math Meet problems share (math-meet-new.test.js and math-meet-new-2.js).
+// What the checks of the new Math Meet problems share (math-meet-new.test.js, math-meet-new-2.js and so on).
 import assert from 'node:assert/strict';
 import { q, S } from '../site/math-meet/js/generate/kit.js';
 
