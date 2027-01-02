@@ -189,10 +189,18 @@ export function parseSet(text) {
     .replace(/<=|=</g, '≤').replace(/>=|=>/g, '≥').replace(/!=|=\/=|<>/g, '≠')
     .replace(/\binfinity\b|\binf\b|\boo\b/g, '∞')
     .replace(/([)\]]) ?(?:∪|u|,|;)? ?(?=[([])/g, '$1 or ')
+    .replace(/sqrt/g, '√').replace(/\+\/?-/g, '±')
     .replace(/(?<![a-z])[a-z](?![a-z])/g, 'x');
+  // "all reals except 1, 2 and 1 ± √2" and "x ≠ 1, 2, 3" both mean every number but those.
+  s = s.replace(/^(?:all )?(?:the )?(?:real numbers|reals?|numbers)(?: numbers)?,? (?:except|but|other than|not|where|such that)(?: for)? *(?:x ?= ?|x ?(?=≠))?/, 'x ≠ ').replace(/^x ≠ ≠/, 'x ≠');
+  if (/^x ?≠/.test(s) && !/[<>≤≥∞[]/.test(s)) {
+    s = s.split(/,|;| and | or /).map((part) => part.replace(/^(?: |x|≠|and |or )+/, '').trim())
+      .flatMap((part) => (part.includes('±') ? [part.replace('±', '+'), part.replace('±', '-')] : [part]))
+      .filter(Boolean).map((part) => `x ≠ ${part}`).join(', ');
+  }
   const holes = [];
   s = s.replace(/(?:,|;|\band\b|\bbut\b|\bwith\b| )*x ?≠ ?([^,;≠<>≤≥a-z]+)/g, (_, number) => {
-    holes.push(parseNumber(number.trim()));
+    holes.push(parseNumber(number.trim()) ?? parseRoot(number.trim()));
     return ' ';
   }).replace(/^[ ,;]+|[ ,;]+$/g, '').replace(/^and /, '');
   if (!holes.every(Boolean)) return null;
@@ -243,7 +251,9 @@ const isTrig = (token) => token?.length === 3 && token.toLowerCase() in TRIG;
  * With `trig`, it also reads sin x, tan^2 x and sec(2x) (in radians).
  */
 export function parseExpression(text, cased = false, trig = false) {
-  const s = (cased ? tidy(text) : tidy(text).toLowerCase()).replace(/^[a-z][a-z+ ]*=/i, '').replace(/sqrt|square root of/gi, '√')
+  const s = (cased ? tidy(text) : tidy(text).toLowerCase()).replace(/^[a-z][a-z+ ]*=/i, '').replace(/(\d+)!/g, (typed, n) => (n <= 15 ? Array.from({ length: n }, (_, i) => i + 1).reduce((a, k) => a * k, 1) : typed))
+    .replace(/(?:∛|cbrt|cube root of ?) ?\(?(\d+)\)?/gi, '($1^(1/3))')
+    .replace(/(?:∜|(?:4th|fourth) root of ?) ?\(?(\d+)\)?/gi, '($1^(1/4))').replace(/sqrt|square root of/gi, '√')
     .replace(/\bpi\b|pi(?![a-z])/gi, 'π').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/\[/g, '(').replace(/\]/g, ')')
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
   const reader = trig ? /sin|cos|tan|sec|csc|cot|\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./gi : /\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./g;

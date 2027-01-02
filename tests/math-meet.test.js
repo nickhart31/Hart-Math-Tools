@@ -80,6 +80,18 @@ test('ordered pairs, intervals and base 6 answers', () => {
   }
 });
 
+test('long math is one line in pieces, and systems of equations stay as they are', () => {
+  const pieces = (text) => textParts(text).filter((part) => part.kind === 'display').map((part) => part.pieces);
+  assert.deepEqual(pieces(String.raw`Find $$\begin{aligned} & 2 \cdot 3 \\ & + 4 \cdot 5 \\ & - 6 \end{aligned}$$`), [[String.raw`2 \cdot 3`, String.raw`+ 4 \cdot 5`, '- 6']]);
+  assert.deepEqual(pieces(String.raw`$$\begin{gathered} x^2 \\ {} - 1 \end{gathered}$$`), [['x^2', '- 1']]);
+  assert.deepEqual(pieces('$$x$$ $$= 2$$ and $$y$$ $$z = 3$$'), [['x', '= 2'], ['y'], ['z = 3']]);
+  const matrix = String.raw`\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}`;
+  assert.deepEqual(pieces(String.raw`$$\begin{aligned} & X + ${matrix} \\[1ex] & = ${matrix} \end{aligned}$$`), [[`X + ${matrix}`, `= ${matrix}`]]);
+  for (const system of [String.raw`\begin{aligned} x + y &= 2 \\ x - y &= 1 \end{aligned}`, String.raw`\begin{aligned} -x &= 1 \\ \hline & = 2 \end{aligned}`, matrix]) {
+    assert.deepEqual(pieces(`$$${system}$$`), [[system]]);
+  }
+});
+
 test('inequalities can have pieces, endless ends and gaps', () => {
   const is = (value, typed, result = 'right') =>
     assert.equal(checkAnswer({ type: 'interval', value }, typed), result, `${typed} for ${value}`);
@@ -1279,7 +1291,7 @@ test('papers and topics hold the same questions, and every question works', () =
     for (const name of [q.figure, ...q.steps.map((s) => s.figure)]) if (name) assert.match(FIGURES[name](), /^<svg .*aria-label=/);
     for (const text of [q.text, ...q.steps.map((s) => s.body)]) {
       for (const part of textParts(text)) {
-        if (part.kind === 'inline' || part.kind === 'display') katex.renderToString(part.text, { throwOnError: true });
+        if (part.kind === 'inline' || part.kind === 'display') (part.pieces ?? [part.text]).forEach((tex) => katex.renderToString(tex, { throwOnError: true }));
         else assert.doesNotMatch(part.text, /[\\{}^_*]/, text);
       }
     }

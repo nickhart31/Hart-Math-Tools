@@ -40,6 +40,10 @@ h1:focus, .mm-steps li:focus { outline: none; }
 .mm-inline { white-space: nowrap; }
 .mm-display { display: block; overflow-x: auto; overflow-y: hidden; }
 .mm-display .katex-display { margin: 0.6rem 0; }
+/* Long math in pieces: on one line in the middle when it fits, and over lines from the left when it doesn't. */
+.mm-display:has(.mm-pieces) { text-align: center; }
+.mm-pieces { display: inline-block; max-width: 100%; margin: 0.35rem 0; text-align: left; }
+.mm-piece { display: inline-block; padding: 0.15rem 0; white-space: nowrap; }
 
 .mm-figure { margin: 1rem 0; }
 .mm-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
