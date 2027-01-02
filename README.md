@@ -537,6 +537,8 @@ showing-work-v2/
   js/report-page.js   draws the report, and keeps track of what is picked and open
 ```
 
+- **Adaptive** gives one equation after another that get harder (`RUNGS` in `adaptive.js`, with the buttons in `adaptive-page.js`). It goes up two levels at a time until something
+  is missed, then one. Skipping is free. The level is saved for each username under `sw2-adaptive`.
 - **Scoring** has two parts: algebra, which is the steps, and number operations, which is the arithmetic in them. Each is worth 1 point if it is right the
   first time without a hint, and 0 if not. A move that works but brings in fractions too early, or gets no closer, is worth ½ (`rateMove`). Simplifying
   is scored by itself: ½ for finding a common factor and ½ for simplest form. Every calculation the student works out counts, even times 1, anything with 0, and a number divided by itself (`COUNT_EASY` in `score.js` leaves those out). Points show
