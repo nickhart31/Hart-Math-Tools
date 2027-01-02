@@ -22,9 +22,18 @@ export function mathText(text, props) {
     if (part.kind === 'text') box.append(part.text);
     else if (part.kind === 'bold') box.append(el('strong', {}, part.text));
     else {
-      const span = el('span', { class: part.kind === 'display' ? 'mm-display' : 'mm-inline' });
-      if (window.katex) window.katex.render(part.text, span, { displayMode: part.kind === 'display', throwOnError: false });
-      else span.textContent = part.text;
+      const display = part.kind === 'display';
+      const span = el('span', { class: display ? 'mm-display' : 'mm-inline' });
+      const draw = (tex, node, displayMode) => window.katex.render(tex, node, { displayMode, throwOnError: false });
+      if (!window.katex) span.textContent = part.text;
+      else if (part.pieces?.length > 1) {
+        // {} gives an operator at the start of a piece its usual space.
+        span.append(el('span', { class: 'mm-pieces' }, ...part.pieces.map((tex, i) => {
+          const piece = el('span', { class: 'mm-piece' });
+          draw(`\\displaystyle ${i ? '{}' : ''}${tex}`, piece, false);
+          return piece;
+        })));
+      } else draw(part.text, span, display);
       box.append(span);
     }
   }
@@ -34,6 +43,10 @@ export function mathText(text, props) {
 /** Shrinks math lines that are wider than the screen, a little; past that they scroll. */
 export function fitMath(root) {
   root.querySelectorAll('.mm-display').forEach((line) => {
+    // Pieces that almost fit on one line shrink to fit on it.
+    const wide = [...line.querySelectorAll('.mm-piece')].reduce((sum, piece) => sum + piece.getBoundingClientRect().width, 0);
+    const one = (line.clientWidth / wide) * 0.98;
+    if (wide && one < 1 && one >= 0.8) line.style.fontSize = `${parseFloat(getComputedStyle(line).fontSize) * one}px`;
     if (line.scrollWidth <= line.clientWidth) return;
     const size = parseFloat(getComputedStyle(line).fontSize);
     line.style.fontSize = `${size * Math.max(0.65, (line.clientWidth / line.scrollWidth) * 0.98)}px`;
