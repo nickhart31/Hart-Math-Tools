@@ -28,10 +28,16 @@ import sequences from './sequences.js';
 import counting from './counting.js';
 import polynomials from './polynomials.js';
 import areas from './areas.js';
+import probability from './probability.js';
+import exponents from './exponents.js';
+import angles from './angles.js';
+import complex from './complex.js';
+import percent from './percent.js';
 
 export const RECIPES = {
   'star-operations': starOperations, inequalities, matrices, 'number-theory': numberTheory, similarity,
   ratio, sequences, counting, polynomials, areas,
+  probability, exponents, angles, complex, percent,
 };
 
 export const typeById = (topic, id) => RECIPES[topic].types.find((t) => t.id === id);

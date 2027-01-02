@@ -16,6 +16,7 @@ import { allItems, changesOf, cleanDrafts, draftText, ruleProblem, setDraft, wit
 import { newQuestions, flaggedQuestions, pickReviews, reviewGroups, reviewText, setReview } from '../site/math-meet/js/lib/review.js';
 import { ints, sum, near, divisors, prime, gcdOf, only, frac, zero, det, solve, two, compare, inequality } from './math-meet-new-kit.js';
 import { CHECKS_2, ANSWERS_2 } from './math-meet-new-2.js';
+import { CHECKS_3, ANSWERS_3 } from './math-meet-new-3.js';
 
 const module = { exports: {} };
 new Function('module', 'exports', readFileSync(
@@ -25,6 +26,7 @@ const katex = module.exports.default || module.exports;
 /** Checks for each maker, in order: the answer as a student would type it, or inequality(x => is it true?). */
 const CHECKS = {
   ...CHECKS_2,
+  ...CHECKS_3,
   'star-operations/3': [
     ({ kind, a, b, c, x, y, z }) => {
       const f = [(m, n) => a * m - b * n + c, (m, n) => a * m ** 2 - b * n, (m, n) => m ** 2 - a * m * n + n ** 2, (m, n) => m * n + a * m - b * n][kind];
@@ -216,7 +218,8 @@ function checkWords(problem) {
 
 const SEEDS_TRIED = 60;
 /** Recipes that can't make many different problems, and how many different ones to expect. */
-const FEW = { 'star-operations/5e': 18, 'inequalities/4g': 18, 'similarity/4f': 18, 'similarity/5e': 18, 'counting/3c': 20, 'counting/4h': 16, 'counting/5b': 8, 'counting/5c': 20, 'counting/5f': 18, 'counting/5g': 15, 'areas/5a': 16 };
+const FEW = { 'star-operations/5e': 18, 'inequalities/4g': 18, 'similarity/4f': 18, 'similarity/5e': 18, 'counting/3c': 20, 'counting/4h': 16, 'counting/5b': 8, 'counting/5c': 20, 'counting/5f': 18, 'counting/5g': 15, 'areas/5a': 16,
+  'probability/3e': 18, 'probability/4h': 20, 'angles/3b': 20, 'angles/5e': 20 };
 
 test('every maker gets the right answer, worked out again here', () => {
   for (const { id } of NEW_TOPICS) {
@@ -247,6 +250,7 @@ test('every maker gets the right answer, worked out again here', () => {
 test('the written problems have the right answers', () => {
   const answers = {
     ...ANSWERS_2,
+    ...ANSWERS_3,
     'star-operations/3': [
       () => { const all = ints(0, 999).map((n) => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]); return sum(only(all, ([a, b, c]) => 803 + 10 * a - 370 - b === 100 * c + 56)); },
       () => only(ints(9, 50), (n) => n - 6 + 1 === 9),
@@ -324,6 +328,7 @@ test('each new problem links to a real question of the same kind, and its code o
   assert.equal(makeProblem('constructor', 3, 'a1'), null);
   assert.equal(newTopics(1).length, 5);
   assert.equal(newTopics(2).length, 5);
+  assert.equal(newTopics(3).length, 5);
   assert.equal(newTopics('State').length, 0);
 });
 
@@ -404,7 +409,7 @@ test('numbers are written the way a person would', () => {
 /** The value of TeX with only numbers in it, or null when it has anything else. */
 function valueOf(tex) {
   if (/\*|@/.test(tex)) return null; // a made-up operation
-  let s = tex.replace(/\\left|\\right|\\[,;! ]|\\(?:tfrac12)/g, (m) => (m === '\\tfrac12' ? '(1/2)' : '')).replace(/\\cdot/g, '*').replace(/\\div/g, '/').replace(/\^(\d)/g, '^{$1}');
+  let s = tex.replace(/(\d+)\\tfrac\{(\d+)\}\{(\d+)\}/g, '($1 + \\tfrac{$2}{$3})').replace(/\\left|\\right|\\[,;! ]|\\(?:tfrac12)/g, (m) => (m === '\\tfrac12' ? '(1/2)' : '')).replace(/\\cdot/g, '*').replace(/\\div/g, '/').replace(/\^(\d)/g, '^{$1}');
   for (let last = ''; last !== s;) {
     last = s;
     s = s.replace(/\\[td]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '(($1)/($2))').replace(/\\sqrt\{([^{}]*)\}/g, '(Math.sqrt($1))').replace(/\^\{([^{}]*)\}/g, '**($1)');
