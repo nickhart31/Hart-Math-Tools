@@ -432,7 +432,7 @@ function checkPaper(id, worked) {
       assert.ok(Math.abs(left.at({ x: 0.3, y: 0.7 }) - right.at({ x: 0.3, y: 0.7 })) > 1e-3, name);
     } else if (['digits', 'time', 'length'].includes(answer.type)) assert.equal(checkAnswer(answer, want), 'right', name);
     else if (answer.type === 'matrix') {
-      const typed = want.map((row) => row.join(', ')).join('; ');
+      const typed = want.map((row) => row.map((n) => (typeof n === 'number' ? n.toFixed(10) : n)).join(', ')).join('; ');
       assert.equal(checkAnswer(answer, typed), 'right', `${name}: ${typed}`);
     } else if (answer.type === 'interval') {
       const pieces = parseSet(answer.value);
@@ -1577,6 +1577,182 @@ test('the 1994 and 1995 answers match the problems', () => {
     84 * ((18 / 6) ** 2 - 1),
     (10 * 20) / 12 + 10,
     12 ** 2 / 9 - 9,
+  ]);
+});
+
+test('the 1996 to 1999 answers match the problems', () => {
+  const wedge = (x, y) => x * x + y * y;
+  const inverse = ([[a, b], [c, d]]) => [[d, -b], [-c, a]].map((row) => row.map((n) => n / (a * d - b * c)));
+  checkPaper('1996-10', [
+    roots((z) => z + 2 * z + 2 * z - 35),
+    ints(-300, 300).filter((x) => Math.abs(Math.sqrt(wedge(x, 73) + 146 * x) - 200) < 1e-9).reverse(),
+    (100 * (25 + 30 - (100 - 60))) / 25,
+
+    (x) => below(10 * x + 3, 3 * x + 10),
+    ints(-20, 20).filter((x) => Math.abs(x - 3) < 2),
+    (x) => below(-12, (x + 3) * (x * x - 4)),
+
+    roots((x) => det([[x, 3, 2], [4, 1, 1], [5, 2, 0]]) + 11),
+    17 - 24 + 29,
+    times([[4, 2], [8, 3]], inverse([[3, 5], [3, 6]])),
+
+    parseInt('33', 6) + parseInt('22', 6),
+    lcm(96, 28) / 96 + lcm(96, 28) / 28,
+    firstInt((x) => x % 6 === 1 && x % 7 === 1 && x % 5 === 4),
+
+    (6 / 7) * 10,
+    100 * ((7 / 2) * (3 / 2) * (2 / 5)) ** 2,
+    perimeter([[0, Math.sqrt(48)], [-3, 3 * Math.sqrt(3)], [0, 0], [12, 0]]),
+  ]);
+  const mondays = ['July 14', 'July 21', 'July 28', 'August 4', 'August 11', 'August 18'];
+  checkPaper('1997-10', [
+    Number((parseInt('201', 5) - parseInt('44', 5)).toString(5)),
+    mondays.find((_, i) => 1 - 0.8 ** (i + 1) > 2 / 3),
+    '2 + 22 ÷ 2',
+
+    (x) => atMost(10, 3 - 4 * x),
+    (x) => x > 0 && atMost(Math.abs(x - 5 / 6) / x, x / 6),
+    multiply([1, -2, 1], [-2, 1]).map((n) => 3 * n).slice(1).reverse(),
+
+    [det([[1, 5], [2, 6]]), det([[1, 2], [2, -1]])],
+    times([[4, 3], [1, 0], [0, 2]], [[2, 1, 1], [1, 2, 3]]),
+    sum(solve([[-1, 1, 2, 3], [1, 1, -1, -1], [0, 1, 1, 1], [-1, 2, -1, 0]], [6, -2, 3, 1])),
+
+    sum(primes.filter((p) => 1147 % p === 0)),
+    firstInt((n) => factors(n) === 2 && /^[2357]{3}$/.test(n) && new Set(String(n)).size === 3, 100),
+    factors(150 * 60 * 90),
+
+    shoelace([[5, 12], [10.5, 6], [8, 0], [2.5, 6]]),
+    12 * 1.5 ** 2 - 12,
+    2 * 9 + 2 * Math.sqrt(9 * 16),
+  ]);
+  assert.equal(Math.hypot(9, Math.sqrt(9 * 16)), 15);
+
+  const op = (a, b) => a * Math.sqrt(7 + b);
+  const odds = (x) => sum(ints(1, x).filter((n) => n % 2));
+  const spent = ints(0, 6).flatMap((a) => ints(0, 11).map((b) => [a, b])).find(([a, b]) => 29 * a + 17 * b === 196);
+  const digit = ints(0, 16);
+  const [t, y] = digit.flatMap((a) => digit.map((b) => [a, b])).find(([a, b]) => (
+    3 * 289 + 4 * 17 + 11 + 7 * 289 + a * 17 + 5 + 3 * 289 + 5 * 17 + 10 + 2 * 289 + b * 17 + a === 16 * 289 + a * 17));
+  checkPaper('1998-10', [
+    op(op(2, 2), op(3, 2)),
+    odds(odds(12) + odds(16)),
+    ints(2, 10).reduce((mean, n) => (mean + n) / 2, 1),
+
+    (x) => below(2 - x, x - 2),
+    ints(-60, 60).filter((x) => Math.abs(x + 3) > Math.abs(5 - 2 * x)).length,
+    roots((x) => [1, 2, 3, 4].reduce((inside) => Math.abs(1 - inside), x)),
+
+    roots((x) => 1 + 2 * x + 9 - 20),
+    (assert.deepEqual(solve([[2, 1], [1, 5]], [75, 114]).map(Math.round), [29, 17]), sum(spent)),
+    roots((w) => det([[w, 1, w], [1, w, 1], [1, 1, w]]), 2).reverse(),
+
+    firstInt((p) => primes.includes(p) && primes.some((r) => r > p && primes.includes(p + r))),
+    Number((2 * t + 3 * y).toString(17)),
+    ints(1, 60).reduce((x) => Math.sqrt(12 + x), 0),
+
+    9 * (2 / 3),
+    distance([0, 0], [32, 24]),
+    Math.min(3, 4, 5) * Math.sqrt(1 / 2),
+  ]);
+  const nextPrime = (n) => firstInt((k) => ints(2, k - 1).every((d) => k % d), n + 1);
+  const oddSum = (x, z) => sum(factorList(x + z).filter((n) => n % 2));
+  const evenSum = (x, z) => sum(factorList(x + z).filter((n) => n % 2 === 0));
+  checkPaper('1999-10', [
+    nextPrime(nextPrime(53) + nextPrime(29)),
+    128 / (1.4 * 0.8 * 0.9 - 1),
+    evenSum(oddSum(29, 31), oddSum(43, 11)),
+
+    (v) => below(4 ** 2 + 4 * 0, v) && below(v, 7 ** 2 + 4 * 5),
+    (x) => atMost(0, x ** 4 - 4 * x ** 3 + 16 * x - 16),
+    (x) => x !== 0 && x !== -2 && atMost((x + 3) / x - (x + 5) / (x + 2), (3 * x + 1) / (x * x + 2 * x)),
+
+    roots((a) => 3 - a - 1),
+    sum([7 * 60, 8 * 55]),
+    roots((x) => det([[x + 2, 2, -x], [x, -1, 2], [-1, x + 1, -3]]) + 44, 2).filter((x) => x > 0),
+
+    firstInt((n) => sum(factorList(n)) - n > n),
+    primes.find((k) => Number.isInteger(Math.sqrt(sum(primesTo(k))))),
+    (91 * 67 * 528) % 15,
+
+    Math.round((30 / 2.5) * (3 + 5 / 16)),
+    128 * (21 / 28) ** 2,
+    zero((d) => (180 - d) / 2 + 2 * (180 - d) - 180, 0, 180),
+  ]);
+});
+
+test('the 2000 to 2002 answers match the problems', () => {
+  const at = (a, b) => a / b - b / a;
+  const hash = (a, b) => a / b + a;
+  const letters = ints(0, 999).map((n) => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]).find(([a, b, c]) => 702 + 10 * a - 480 - b === 100 * c + 73);
+  const mountain = (n) => { const [a, b, c, d, e] = String(n); return a < b && b < c && c > d && d > e; };
+  const sets = (n, from = 1) => (n === 1 ? [[]] : factorList(n).filter((d) => d >= from && d > 1).flatMap((d) => sets(n / d, d + 1).map((s) => [d, ...s])));
+  checkPaper('2000-10', [
+    sum(letters),
+    Math.sqrt(Math.sqrt(3 * 48) * 75),
+    roots((v) => hash(hash(v, 6), at(4, 2)) - 21, 10),
+
+    sum(ints(-300, 300).filter((v) => Math.abs(5 + v) <= 100).filter((_, i, list) => i === 0 || i === list.length - 1)),
+    (x) => below(5, Math.abs(3 * x - 7)) && atMost(Math.abs(7 - x), 5),
+    ints(-50, 50).filter((x) => x * x / 2 - 8 < -Math.abs(x - 4)),
+
+    det([[3 / 7, 5 / 7], [4 / 5, 2 / 3]]) - det([[3 / 5, 4 / 5], [5 / 7, 2 / 3]]),
+    sum(combine(times([[3, -2, 1], [1, 2, -3]], [[2, 3], [1, 1], [3, -2]]), 1, [[4, 3], [2, 6]], -1).flat()),
+    20 * (roots((r) => 20 * (r + 1) - 16 * (r + 2))[0] + 1),
+
+    (5 * 12) % 7,
+    Math.min(...sets(84).map(sum)),
+    ints(70001, 99999).filter(mountain).length,
+
+    (10 * 60) / 25,
+    roots((x) => (x - 1) ** 2 + x ** 2 - (x + 1) ** 2).filter((x) => x > 1)[0],
+    Math.sqrt(15 ** 2 + 21 ** 2 - (2 * 15 * 21 * (25 + 49 - 81)) / (2 * 5 * 7)),
+  ]);
+  const A = (x) => [[-1, 2], [1, x]];
+  checkPaper('2001-10', [
+    firstInt((n) => n + 1 - 4 === 5),
+    1 + 2 / (1 + 3 / (1 + 4 / (1 + 5))),
+    (2137 * 2136 - 2137 ** 2) / (2137 / (2136 - 2137)),
+
+    (x) => atMost(Math.abs(2 * x + 3), 4 * x - 1),
+    (x) => below(x * x - 3 * x, 2 * x),
+    roots((x) => Math.abs(Math.abs(x - 1) - Math.abs(x + 1)) + Math.abs(x) - 4, 6).reverse(),
+
+    (assert.deepEqual(times([[2, 1, 3], [1, -1, 1]], [[2, 3], [4, 5], [0, -1]]), [[8, 8], [-2, -3]]), 0 - 1),
+    solve([[2, 1, 1], [1, -1, -1], [1, -2, -3]], [8, 1, -1]),
+    roots((x) => det(combine(times(A(x), A(x)), 1, A(x), 2)) + 3, 2).reverse(),
+
+    sum(primes.filter((p) => p > 30 && p < 60 && ((primes.includes(p + 2) && p + 2 < 60) || (primes.includes(p - 2) && p - 2 > 30)))),
+    ints(301, 399).filter((n) => factors(n) % 2).reduce((a, b) => b - a),
+    factors(lcm(2 ** 4 * 3 ** 5, 2 ** 2 * 3, 2 * 3 ** 6)) * 8,
+
+    (15 * 4) / 12,
+    ({ n }) => (1.2 / 1.5) * n,
+    12 / (1.2 / 1.5) ** 2 - 12,
+  ]);
+  const V = [-10, 0];
+  const Z = [-38, -48];
+  const spot = meet(through([0, 0], [-20, -48]), through(V, Z));
+  checkPaper('2002-10', [
+    ((x, v) => (x - v - x) - -v)(5, 2),
+    Number((parseInt('345', 7) * parseInt('36', 7)).toString(7)),
+    ints(1, 60).reduce((x) => (2 * x + 1) / 4, 9),
+
+    (x) => below(Math.abs(2 - x), Math.abs(4 - x)),
+    firstInt((x) => Math.abs(x - 5) < 3 && Math.abs(x - 3) < 5, -20),
+    ints(1, 60).flatMap((n) => ints(1, 60).filter((d) => gcd(n, d) === 1 && 10 * n < 7 * d && 7 + d < 10 + n)).length,
+
+    sum(solve([[1, -1, 0, 0], [0, 1, -1, 0], [0, 0, 1, -1], [1, 0, 0, 1]], [5, -7, 9, -3])),
+    solve([[2, 2, -1], [-3, 5, 5], [7, -7, 6]], [1, -30, 69])[0],
+    sum([[-5, 5], [7, -8]].flatMap((column) => solve([[2, -1], [-3, -1]], column))),
+
+    3 * roots((h) => 4 * h + 6 * h - 80)[0],
+    lcm(16, 15, 14, 13, 12),
+    firstInt((n) => factors(n) === 20),
+
+    10 + 15 + (16 * 5) / 4,
+    ({ x }) => 400 / x,
+    distance([0, 0], spot),
   ]);
 });
 

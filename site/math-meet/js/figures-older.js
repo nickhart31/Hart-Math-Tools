@@ -1,6 +1,6 @@
 // The diagrams for the older Meet 1 papers (before 2021), named o-year-points. Each is drawn to scale from
 // the numbers in its problem. No DOM.
-import { line, label, between, sketch, measure, square, ticks } from './draw.js';
+import { svg, line, label, between, sketch, measure, square, ticks } from './draw.js';
 
 /** A length or angle in the middle of a side: on(at, 'A', 'B', '12', dx, dy). */
 const on = (at, a, b, text, dx, dy, t = 0.5) => measure(text, between(at(a), at(b), t), dx, dy);
@@ -74,5 +74,90 @@ export default {
     points: { A: [0, 0, -12, 8], B: [7.05, 9.71, 0, -11], C: [18.97, 0, 13, 8], D: [...part([7.05, 9.71], [18.97, 0], 9 / 16), 12, -5] },
     draw: (at, to) => [...to('AB', 'BC', 'CA', 'AD'), on(at, 'A', 'B', '12', -14, 0), on(at, 'B', 'D', '9', 11, -3),
       measure('84°', at('B'), 0, 34), measure('42°', at('C'), -46, -9), measure('12°', at('A'), 88, -5)],
+  }),
+  'o-1996-5': () => sketch({
+    scale: 20,
+    alt: 'Quadrilateral ABCD with diagonal AC. A is straight above C, B is on the left and D is on the right. Angle ACD is a right angle. BC is 6 and CD is 12.',
+    points: { A: [0, 6.93, 0, -11], B: [-3, 5.2, -13, 2], C: [0, 0, -4, 24], D: [12, 0, 12, 20] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA', 'AC'), square(at('C'), at('A'), at('D')), on(at, 'B', 'C', '6', -12, 8), on(at, 'C', 'D', '12', 0, 20)],
+  }),
+  'o-1997-3': () => sketch({
+    scale: 16,
+    alt: 'Triangle ACE with A on top. B is the midpoint of AC, D is the midpoint of CE and F is the midpoint of AE. BF, BD and DF are drawn.',
+    points: { A: [5, 12, 0, -11], B: [2.5, 6, -14, 0], C: [0, 0, -10, 18], D: [8, 0, 0, 24], E: [16, 0, 10, 18], F: [10.5, 6, 13, 0] },
+    draw: (at, to) => [...to('AC', 'CE', 'EA', 'BF', 'BD', 'DF')],
+  }),
+  'o-1997-4': () => sketch({
+    scale: 17,
+    alt: 'Triangle ACD with C on top and AD along the bottom. B is on AC and E is on AD. BE is parallel to CD.',
+    points: { A: [0, 0, -10, 18], B: [4, 5, -13, 0], C: [6, 7.5, 0, -11], D: [12, 0, 10, 18], E: [8, 0, 0, 24] },
+    draw: (at, to) => to('AC', 'CD', 'DA', 'BE'),
+  }),
+  'o-1997-5': () => sketch({
+    scale: 11,
+    alt: 'Right triangle ACE with the right angle at C. B is on AC, F is on AE and D is on CE, and BCDF is a rectangle. CF is drawn, and angle CFE is a right angle. CF is 15 and DE is 16.',
+    points: { A: [0, 18.75, 0, -11], B: [0, 12, -13, 5], C: [0, 0, -10, 18], D: [9, 0, 0, 24], E: [25, 0, 10, 18], F: [9, 12, 8, -9] },
+    draw: (at, to) => [...to('AC', 'CE', 'EA', 'BF', 'FD', 'CF'), square(at('C'), at('A'), at('E')), square(at('B'), at('F'), at('C')),
+      square(at('D'), at('F'), at('E')), square(at('F'), at('C'), at('E')), on(at, 'C', 'F', '15', -12, -4), on(at, 'D', 'E', '16', 0, 20)],
+  }),
+  'o-1998-3': () => sketch({
+    scale: 17,
+    alt: 'Right triangle ABC with the right angle at B. D and E cut AB into three equal parts. DF and EG go from AB down to AC and meet AB at right angles. AD is 4, FG is 5 and BC is 9.',
+    points: { A: [0, 0, -12, 8], B: [9.6, 7.2, 0, -11], C: [15, 0, 12, 8], D: [3.2, 2.4, -6, -9], E: [6.4, 4.8, -6, -9], F: [5, 0, 0, 24], G: [10, 0, 0, 24] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA', 'DF', 'EG'), square(at('B'), at('A'), at('C')), square(at('D'), at('A'), at('F')), square(at('E'), at('A'), at('G')),
+      on(at, 'A', 'D', '4', -6, -6), on(at, 'F', 'G', '5', 0, 20), on(at, 'B', 'C', '9', 11, -2)],
+  }),
+  'o-1998-4': () => sketch({
+    scale: 3.2,
+    alt: 'Trapezoid ABCD with right angles at C and D. BC on top is 40, CD is 30 and AD on the bottom is 80. X is on the slanted side AB.',
+    points: { A: [0, 0, -10, 16], B: [40, 30, -4, -11], C: [80, 30, 6, -11], D: [80, 0, 10, 18], X: [32, 24, -12, -4] },
+    draw: (at, to) => [...to('AB', 'BC', 'CD', 'DA'), square(at('C'), at('B'), at('D')), square(at('D'), at('C'), at('A')),
+      on(at, 'B', 'C', '40', 0, -8), on(at, 'C', 'D', '30', 15, 5), on(at, 'A', 'D', '80', 0, 20)],
+  }),
+  'o-1999-star': () => svg(210, 124, 'The sum of circled 53 and circled 29, all inside a bigger circle.', [
+    '<ellipse class="mm-thin" cx="105" cy="62" rx="99" ry="56"/>',
+    ...[['53', 62], ['29', 148]].flatMap(([text, x]) => [`<circle class="mm-thin" cx="${x}" cy="62" r="24"/>`, label(text, [x, 62], 0, 6, 'mm-point')]),
+    label('+', [105, 62], 0, 6, 'mm-point'),
+  ]),
+  'o-1999-5': () => sketch({
+    scale: 26,
+    alt: 'Triangle ABC with AB along the bottom. D is on BC, and AD is drawn.',
+    points: { A: [0, 0, -11, 10], B: [10, 0, 11, 10], C: [1.91, 5.88, 0, -11], D: [5, 3.63, 6, -10] },
+    draw: (at, to) => to('AB', 'BC', 'CA', 'AD'),
+  }),
+  'o-2001-3': () => sketch({
+    scale: 15,
+    alt: 'Triangle ACD with A on top. B is on AC and E is on AD, and BE is parallel to CD. AB is 4, BC is 8 and CD is 15.',
+    points: { A: [6, 10.39, 0, -11], B: [4, 6.93, -14, 2], C: [0, 0, -10, 18], D: [15, 0, 10, 18], E: [9, 6.93, 13, 0] },
+    draw: (at, to) => [...to('AC', 'CD', 'DA', 'BE'), on(at, 'A', 'B', '4', -12, 2), on(at, 'B', 'C', '8', -13, 2), on(at, 'C', 'D', '15', 0, 20)],
+  }),
+  'o-2001-4': () => sketch({
+    scale: 140,
+    alt: 'Triangle ACD with A on top. B is on AC and E is on AD, and BE is drawn.',
+    points: { A: [0.645, 1.354, 0, -11], B: [0.163, 0.343, -14, 0], C: [0, 0, -10, 18], D: [1, 0, 10, 18], E: [0.949, 0.193, 14, 4] },
+    draw: (at, to) => to('AC', 'CD', 'DA', 'BE'),
+  }),
+  'o-2002-3': () => sketch({
+    scale: 15,
+    alt: 'Triangle ABC with AC along the bottom. AC is cut into five parts of 2 and BC into five parts of 3. Segments parallel to AB join the cuts. X is the first cut from A, and Y is the first cut from B.',
+    points: { A: [0, 0, -12, 6], B: [13.75, 14.52, 0, -11], C: [10, 0, 14, 12], X: [2, 0, 0, 24], Y: [13, 11.62, 14, 4] },
+    draw: (at, to) => [...to('AB', 'BC', 'CA'), ...[1, 2, 3, 4].map((i) => line(at([2 * i, 0]), at([13.75 - 0.75 * i, 14.52 * (1 - i / 5)]))),
+      ...[0, 1, 2, 3, 4].flatMap((i) => [measure('2', at([2 * i + 1, 0]), 0, 19),
+        measure('3', at([13.75 - 0.75 * (i + 0.5), 14.52 * (0.9 - i / 5)]), 12, 5)])],
+  }),
+  'o-2002-4': () => sketch({
+    scale: 4, pad: 40,
+    alt: 'A field 40 meters wide, with lines across it every 10 meters. A slanted path starts at the left end of the 0 line. It crosses the 10 line X from the left side, and reaches the right side Y from the 0 line.',
+    points: { P: [0, 0], Q: [40, 0], R: [40, -66], S: [0, -66], T: [40, -62.5] },
+    draw: (at, to) => [...to('PQ', 'QR', 'PS'), ...[1, 2, 3, 4, 5, 6].flatMap((i) => [line(at([0, -10 * i]), at([40, -10 * i]), 'mm-thin'), measure(String(10 * i), at([0, -10 * i]), -16, 5)]),
+      ...to('PT'), measure('0', at('P'), -16, 5), measure('40', at([20, 0]), 0, -9), measure('X', at([3.2, -10]), 0, 17),
+      line(at([44, 0]), at([44, -62.5]), 'mm-dashed'), measure('Y', at([44, -31]), 13, 5)],
+  }),
+  'o-2002-5': () => sketch({
+    scale: 3.4, pad: 38,
+    alt: 'W, V and B are in a line along the canyon, 10 apart. Y is 48 straight down from W, and Z is 18 to the left of Y. Lines from Y through B and from Z through V meet at A, across the canyon.',
+    points: { A: [25, 60, 0, -11], B: [0, 0, 14, 12], V: [-10, 0, 4, 22], W: [-20, 0, -12, 4], Y: [-20, -48, 13, 12], Z: [-38, -48, -8, 20] },
+    draw: (at, to) => [...to('WB', 'WY', 'YZ'), line(at('Y'), at('A'), 'mm-dashed'), line(at('Z'), at('A'), 'mm-dashed'), square(at('W'), at('V'), at('Y')), square(at('Y'), at('W'), at('Z')),
+      on(at, 'W', 'V', '10', -2, -8), on(at, 'V', 'B', '10', 6, -8), on(at, 'W', 'Y', '48', -14, 4, 0.25), on(at, 'Y', 'Z', '18', 2, 20), measure('canyon', at([-20, 28]), 0, 0)],
   }),
 };
