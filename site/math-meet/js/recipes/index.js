@@ -33,11 +33,17 @@ import exponents from './exponents.js';
 import angles from './angles.js';
 import complex from './complex.js';
 import percent from './percent.js';
+import literal from './literal.js';
+import logs from './logs.js';
+import coordinate from './coordinate.js';
+import functions from './functions.js';
+import trigMechanics from './trig-mechanics.js';
 
 export const RECIPES = {
   'star-operations': starOperations, inequalities, matrices, 'number-theory': numberTheory, similarity,
   ratio, sequences, counting, polynomials, areas,
   probability, exponents, angles, complex, percent,
+  literal, logs, coordinate, functions, 'trig-mechanics': trigMechanics,
 };
 
 export const typeById = (topic, id) => RECIPES[topic].types.find((t) => t.id === id);
