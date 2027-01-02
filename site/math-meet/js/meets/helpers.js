@@ -14,6 +14,8 @@ export const decimal = (value, places = 4, extra = {}) =>
 export const trig = (value, form, extra) =>
   ({ type: 'expression', value, trig: true, form, help: 'Type it like 3 sin x. Type a power like cos^2 x.', ...extra });
 export const equation = (value, form) => ({ type: 'equation', value, form });
+/** More than one equation: equations('y = x + 2', 'x = 5'). */
+export const equations = (...list) => ({ type: 'equations', values: list });
 export const points = (list, extra) => ({ type: 'points', values: list, ...extra });
 export const complex = (...list) => ({ type: 'complex', values: list });
 export const values = (...list) => ({ type: 'values', values: list });

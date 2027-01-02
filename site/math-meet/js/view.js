@@ -116,6 +116,7 @@ const HELP = {
   interval: 'Type it like x < 3 or 5 < x < 7. For ≤, type <=. For ≠, type !=.',
   points: 'Type each point like (3, 5). If there are two, type both.',
   equation: 'Type a whole equation with an = sign, like y = 3x + 2 or x^2/4 + y^2/9 = 1.',
+  equations: 'Type each whole equation with an = sign, with "and" between them, like y = x + 2 and y = 3x.',
   expression: 'Type a square root like 3sqrt(5), a power like x^2, and π as pi.',
 };
 

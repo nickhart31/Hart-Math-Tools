@@ -73,7 +73,7 @@ export function checkAnswers(questions, worked) {
   questions.forEach(({ id: name, answer }, i) => {
     const want = worked[i];
     const near = (text, expected, letters = {}) => {
-      const value = parseExpression(text, answer.cased, answer.trig).at(letters);
+      const value = parseExpression(text, answer.cased, answer.trig, /log/.test(text)).at(letters);
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
     if (answer.letters) return; // such as m² + n² = p², a rule and not a number
@@ -88,10 +88,15 @@ export function checkAnswers(questions, worked) {
       const typed = want.map((point) => `(${point.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- ')).join(', ')})`);
       assert.equal(checkAnswer(answer, typed.join(', ')), 'right', `${name}: ${typed}`);
     }
-    else if (answer.type === 'equation') { // `want` is enough points to fix the graph, and the right side
-      const [left, right] = answer.value.split('=').map((side) => parseExpression(side));
-      for (const [x, y] of want) assert.ok(Math.abs(left.at({ x, y }) - right.at({ x, y })) < 1e-9, `${name}: (${x}, ${y})`);
-      assert.ok(Math.abs(left.at({ x: 0.3, y: 0.7 }) - right.at({ x: 0.3, y: 0.7 })) > 1e-3, name);
+    else if (['equation', 'equations'].includes(answer.type)) { // `want` is enough points to fix the graph, or a list of these for each one
+      const equations = answer.values || [answer.value];
+      const graphs = answer.values ? want : [want];
+      assert.equal(equations.length, graphs.length, name);
+      equations.forEach((text, k) => {
+        const [left, right] = text.split('=').map((side) => parseExpression(side));
+        for (const [x, y] of graphs[k]) assert.ok(Math.abs(left.at({ x, y }) - right.at({ x, y })) < 1e-9, `${name}: (${x}, ${y})`);
+        assert.ok(Math.abs(left.at({ x: 0.3, y: 0.7 }) - right.at({ x: 0.3, y: 0.7 })) > 1e-3, name);
+      });
     } else if (['digits', 'time', 'length'].includes(answer.type)) assert.equal(checkAnswer(answer, want), 'right', name);
     else if (answer.type === 'matrix') {
       const typed = want.map((row) => row.map((n) => (typeof n === 'number' ? n.toFixed(10) : n)).join(', ')).join('; ');
@@ -104,11 +109,11 @@ export function checkAnswers(questions, worked) {
       for (const x of ints(-84 * 12, 84 * 50).map((k) => k / 84)) assert.equal(inside(x), want(x), `${name}: x = ${x}`);
     } else if (typeof want === 'function') {
       let tried = 0;
-      for (const [start, size] of [[0, 1], [5, 4], [3, 20]]) { // the last is small, for a root like √(9 - 4x²)
+      for (const [start, size] of [[0, 1], [5, 4], [4, 20]]) { // the last is small, for a root like √(9 - 4x²)
         const letters = 'abcdefghijklmnopqrstuvwxyzABEPR';
         const v = Object.fromEntries([...letters].map((x, k) => [x, (size > 4 ? 0 : 1) + ((k * 7 + start) % 27) / size]));
         if (size > 4 && tried) break;
-        if (Number.isNaN(want(v))) continue;
+        if (!Number.isFinite(want(v))) continue;
         near(answer.value, want(v), v);
         tried += 1;
       }
@@ -117,7 +122,7 @@ export function checkAnswers(questions, worked) {
       const texts = [answer.values || answer.value].flat(2);
       const wanted = [want].flat(2);
       assert.equal(texts.length, wanted.length, name);
-      const v = { a: 2, b: 3, c: 5 }; // for a list of functions of these letters
+      const v = { a: 2, b: 3, c: 5, m: 9, t: 4, y: 7 }; // for a list of functions of these letters
       texts.forEach((text, k) => (typeof wanted[k] === 'function' ? near(text, wanted[k](v), v) : near(text.replace(':', '/'), wanted[k])));
     }
   });
@@ -192,6 +197,10 @@ export const divide = (top, bottom) => {
 };
 /** A value that f takes at a number, found by halving, for an equation with one answer. */
 export const solveFor = (f, low, high) => zero(f, low, high);
+/** The one place where a straight line f is 0. */
+export const level = (f) => -f(0) / (f(1) - f(0));
+/** Two points on the line through a point with a slope. */
+export const along = ([x, y], m) => [[x, y], [x + 1, y + m]];
 export const factorial = (n) => product(ints(1, n));
 /** The part of a list that fits, as a fraction. */
 export const chance = (list, fits) => list.filter(fits).length / list.length;

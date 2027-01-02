@@ -244,23 +244,26 @@ const TRIG = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
 };
 const isTrig = (token) => token?.length === 3 && token.toLowerCase() in TRIG;
+const isLog = (token) => token?.toLowerCase() === 'log';
 
 /**
  * Reads an expression: 36√5, 8sqrt(10) + 30, 125(2 + √35)π/648, b^2 - b^3 + ab^2. Two things side by side
  * are multiplied, and √ covers the one number, letter or parenthesis after it. Returns null, or
  * { at(values), letters, roots, brackets }: its value for some letters, the letters in it, and for the
  * form checks, its tokens, every number under a root and whether it has parentheses around a sum.
- * With `trig`, it also reads sin x, tan^2 x and sec(2x) (in radians).
+ * With `trig`, it also reads sin x, tan^2 x and sec(2x) (in radians). With `log`, it reads log(3y), log 3y and log_2(x),
+ * where a log covers everything up to the next +, -, *, / or log.
  */
-export function parseExpression(text, cased = false, trig = false) {
+export function parseExpression(text, cased = false, trig = false, log = false) {
   const s = (cased ? tidy(text) : tidy(text).toLowerCase()).replace(/^[a-z][a-z+ ]*=/i, '').replace(/(\d+)!/g, (typed, n) => (n <= 15 ? Array.from({ length: n }, (_, i) => i + 1).reduce((a, k) => a * k, 1) : typed))
     .replace(/(?:∛|cbrt|cube root of ?) ?\(?(\d+)\)?/gi, '($1^(1/3))')
     .replace(/(?:∜|(?:4th|fourth) root of ?) ?\(?(\d+)\)?/gi, '($1^(1/4))').replace(/sqrt|square root of/gi, '√')
     .replace(/\bpi\b|pi(?![a-z])/gi, 'π').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/\[/g, '(').replace(/\]/g, ')')
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-  const reader = trig ? /sin|cos|tan|sec|csc|cot|\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./gi : /\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./g;
-  const tokens = s.replace(/ /g, '').match(reader) || [];
-  if (!tokens.length || tokens.length > 80 || tokens.some((t) => !isTrig(t) && !/^(\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^])$/.test(t))) return null;
+  const reader = log ? /log|\d+\.?\d*|\.\d+|[a-zA-Zπ√_()+\-*/^]|./gi : trig ? /sin|cos|tan|sec|csc|cot|\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./gi : /\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^]|./g;
+  // log_2 8 is not log_28
+  const tokens = (log ? s.replace(/log_ ?(\w+) ?/gi, 'log_($1)') : s).replace(/ /g, '').match(reader) || [];
+  if (!tokens.length || tokens.length > 80 || tokens.some((t) => !isTrig(t) && !(log && (isLog(t) || t === '_')) && !/^(\d+\.?\d*|\.\d+|[a-zA-Zπ√()+\-*/^])$/.test(t))) return null;
   const letters = new Set();
   const roots = [];
   let brackets = false;
@@ -294,6 +297,13 @@ export function parseExpression(text, cased = false, trig = false) {
       }
       const inside = atom();
       return (v) => TRIG[t.toLowerCase()](inside(v)) ** exponent;
+    }
+    if (isLog(t)) {
+      let base = () => 10;
+      if (tokens[i] === '_') { i += 1; base = atom(); }
+      let inside = power();
+      if (tokens[i - 1] !== ')') while (i < tokens.length && /^[\dπ√a-z.]+$/i.test(tokens[i]) && !isLog(tokens[i])) { const [a, b] = [inside, power()]; inside = (v) => a(v) * b(v); }
+      return (v) => Math.log(inside(v)) / Math.log(base(v));
     }
     if (/^[a-z]$/i.test(t)) { letters.add(t); return (v) => v[t]; }
     if (/\d/.test(t)) return () => Number(t);
@@ -394,7 +404,8 @@ function checkExpression(answer, text) {
   let s = (answer.cased ? tidy(text) : tidy(text).toLowerCase()).replace(/^f\(x\) ?= ?/i, '');
   const unit = (answer.units || []).find((u) => s.endsWith(u));
   if (unit) s = s.slice(0, -unit.length).trim();
-  const exact = parseExpression(answer.value, answer.cased, answer.trig);
+  const log = /log/.test(answer.value);
+  const exact = parseExpression(answer.value, answer.cased, answer.trig, log);
   const number = parseNumber(s);
   if (number && !exact.letters.size) {
     if (number.places === null) {
@@ -406,7 +417,7 @@ function checkExpression(answer, text) {
     if (answer.form) return 'form';
     return number.places >= 2 && number.digits >= 3 ? 'right' : 'close';
   }
-  const typed = parseExpression(s, answer.cased, answer.trig);
+  const typed = parseExpression(s, answer.cased, answer.trig, log);
   if (!typed || [...typed.letters].some((letter) => !exact.letters.has(letter))) return 'unreadable';
   const gap = Math.max(...SAMPLES.filter((v) => Number.isFinite(exact.at(v))).map((v) => {
     const [a, b] = [typed.at(v), exact.at(v)];
@@ -492,18 +503,22 @@ function checkPart(value, typedText) {
   return exact && typed ? checkNumber(typed, exact.value) : checkExpression({ value }, text);
 }
 
-/** Checks degrees typed as a decimal, or as degrees and minutes: 37°57', 37 degrees 57 minutes. */
+/** Checks degrees typed as a decimal, or as degrees and minutes: 37°57', 37 degrees 57 minutes, or 37°57'12". */
 function checkAngle(answer, text) {
   const exact = parseNumber(answer.value).value;
-  const m = /^(?:[^=]*= ?)?(\d+) ?(?:°|o|deg|degrees?) ?(\d+) ?(?:'|′|’|m|min|minutes?)?\.?$/.exec(tidy(text).toLowerCase());
+  const m = /^(?:[^=]*= ?)?(\d+) ?(?:°|o|deg|degrees?) ?(\d+) ?(?:'|′|’|m|min|minutes?)? ?(?:(\d+) ?(?:"|''|″|′′|”|s|sec|seconds?)?)?\.?$/.exec(tidy(text).toLowerCase());
+  if (m?.[3]) {
+    const seconds = Math.round((3600 * Number(exact.n)) / Number(exact.d));
+    return Number(m[2]) < 60 && Number(m[3]) < 60 && seconds === 3600 * Number(m[1]) + 60 * Number(m[2]) + Number(m[3]) ? 'right' : 'wrong';
+  }
   if (m) {
     const minutes = (60 * Number(exact.n)) / Number(exact.d);
-    return Number(m[2]) < 60 && Math.round(minutes) === 60 * Number(m[1]) + Number(m[2]) ? 'right' : 'wrong';
+    return Number(m[2]) < 60 && Math.round(minutes) === 60 * Number(m[1]) + Number(m[2]) ? (answer.seconds ? 'close' : 'right') : 'wrong';
   }
   const typed = parseNumber(text, ['degrees', '°']);
   if (!typed) return 'unreadable';
   const result = checkNumber(typed, exact);
-  return answer.minutes && result === 'right' ? 'form' : result;
+  return (answer.minutes || answer.seconds) && result === 'right' ? 'form' : result;
 }
 
 /** An equation (in x and y, or other letters) as its two sides, and the gap between them at a point. Null when it isn't one. */
@@ -593,7 +608,8 @@ function checkList(values, parts, check, some) {
  * Checks a typed answer against a problem's `answer`:
  *   { type: 'number', value: '-11/5', units: ['grams'], also: ['3'] } (`also`: other answers that count),
  *   { type: 'letter', value: 'W' }, { type: 'pair', value: ['2', '-1'] } for (2, -1), with two parts or more,
- *   { type: 'angle', value: '41.4096221' } for degrees, or degrees and minutes (with `minutes`, only those),
+ *   { type: 'angle', value: '41.4096221' } for degrees, or degrees and minutes (with `minutes`, only
+ *   those, and with `seconds`, degrees, minutes and seconds),
  *   { type: 'values', values: ['2', '2/5'] } for 2 or 2/5 (with `some`, one of them is enough),
  *   { type: 'ratio', value: '2:5' } for 2:5, 2 to 5 or 2/5, { type: 'date', value: 'December 17' },
  *   { type: 'order', value: 'BDECA' } for letters in order,
@@ -602,10 +618,12 @@ function checkList(values, parts, check, some) {
  *   { type: 'expression', value: '8√10 + 30' } for roots, π and letters. With form 'simplest' its roots must
  *   be simplified, with 'expanded' it can't have parentheses, and with 'factored' it is a product of parentheses
  *   ('factored completely' has none that still need it, such as x³ - 1).
- *   With `cased`, B and b are two letters. With `trig` it can have sin, cos and so on. FORMS has the other forms.
+ *   With `cased`, B and b are two letters. With `trig` it can have sin, cos and so on. When
+ *   its value has a log in it, such as 'log(3y)', logs can be typed. FORMS has the other forms.
  *   { type: 'points', values: [['1', '2'], ['3', '4']] } for (1, 2) and (3, 4), in either order,
  *   { type: 'equation', value: 'x - 2y = -1' } for any equation in x and y with the same graph. With form
  *   'standard' it is Ax + By = C, and with 'equals 1' the right side is 1.
+ *   { type: 'equations', values: ['x = 0', 'y = 2x + 1'] } for more than one equation, in any order,
  *   { type: 'matrix', value: '1, 2; 3, 4' } for a matrix by its rows,
  *   { type: 'digits', value: '13', digits: '2222' } for anything worth 13 that uses four 2s,
  *   { type: 'word', value: 'CAT' }, { type: 'phrase', value: 'subtract 5', also: ['-5'] } for one of a few phrases,
@@ -629,6 +647,10 @@ export function checkAnswer(answer, text) {
   if (answer.type === 'values') return checkList(answer.values, parseValues(text), checkPart, answer.some);
   if (answer.type === 'points') return checkList(answer.values, parsePoints(text), checkPoint);
   if (answer.type === 'equation') return checkEquation(answer, text);
+  if (answer.type === 'equations') {
+    const parts = tidy(text).split(/,| or | and |;/i).map((part) => part.trim()).filter(Boolean);
+    return checkList(answer.values, parts, (value, part) => checkEquation({ value }, part));
+  }
   if (answer.type === 'matrix') return checkMatrix(answer, text);
   if (answer.type === 'digits') return checkDigits(answer, text);
   if (answer.type === 'time' || answer.type === 'length') {
@@ -681,6 +703,6 @@ export function checkAnswer(answer, text) {
 
 /** The right answer, written out for a student. */
 export function answerText({ type, value, values, show }) {
-  const text = show ?? { pair: () => `(${value.join(', ')})`, values: () => values.join(' or '), complex: () => values.join(' or '), points: () => values.map((p) => `(${p.join(', ')})`).join(' and '), order: () => [...value].join(', ') }[type]?.() ?? value;
+  const text = show ?? { pair: () => `(${value.join(', ')})`, values: () => values.join(' or '), equations: () => values.join(' and '), complex: () => values.join(' or '), points: () => values.map((p) => `(${p.join(', ')})`).join(' and '), order: () => [...value].join(', ') }[type]?.() ?? value;
   return text.replace(/-/g, '−');
 }
