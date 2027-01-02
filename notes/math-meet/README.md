@@ -9,9 +9,9 @@ They are not part of the website. Each meet has a file of its own here, such as 
 | --- | --- |
 | The recipes, and the real questions sorted into types | `site/math-meet/js/recipes/`, one file for each category |
 | The same thing to read and try out | the Problem recipes page, `math-meet/#/recipes` (same password as the review page) |
-| Pre-made problems | `site/math-meet/js/generate/written.js` (Meet 1) and `written2.js` (Meet 2), found by category and code, such as `matrices` `3w1` |
-| The words and steps of each problem | `site/math-meet/js/generate/meet1.js` and `meet2.js`, by category and code, such as `matrices` `3a` |
-| The checks on every answer | `CHECKS` in `tests/math-meet-new.test.js` |
+| Pre-made problems | `site/math-meet/js/generate/written.js` (Meet 1), `written2.js` (Meet 2) and so on, found by category and code, such as `matrices` `3w1` |
+| The words and steps of each problem | `site/math-meet/js/generate/meet1.js`, `meet2.js` and so on, by category and code, such as `matrices` `3a` |
+| The checks on every answer | `CHECKS` in `tests/math-meet-new.test.js` (Meet 1), `math-meet-new-2.js` (Meet 2) and so on |
 
 ## How to change something
 

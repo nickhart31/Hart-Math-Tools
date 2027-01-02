@@ -1,80 +1,13 @@
 // The problem makers for Meet 2's topics. See index.js for what a maker is; its recipe is in ../recipes/.
-import { raw, number, expression, interval, pair, values, complex, steps } from '../meets/helpers.js';
+import { raw, number, expression, interval, pair, values, complex } from '../meets/helpers.js';
 import {
-  q, add, sub, mul, div, pow, size, same, S, T, par, plus, times, terms, poly, factor, expand, evaluate, root, range, sum, product, gcd, lcm,
-  factorial, choose, listed, nth, usd, commas, NAMES, byNumber, TRIPLES,
+  q, add, sub, mul, div, pow, size, same, S, T, par, plus, times, terms, poly, factor, expand, evaluate, root,
+  range, sum, product, gcd, lcm, factorial, choose, listed, nth, usd, commas, NAMES, byNumber, TRIPLES, made, whole,
+  ratio, frac, cents, tidy, up, mono, falling, perm, dots, chosen, swap, raised, repeats, sayRepeats, synthetic,
+  divisionSteps,
 } from './kit.js';
 import { sketch, line, measure, round, shape } from '../draw.js';
 
-/** What a maker returns: the numbers in the problem, its words, its answer, then a title and a body for each step. */
-const made = (given, text, answer, ...solution) => ({ given, text, answer, steps: steps(...solution) });
-const whole = (...list) => list.every(Number.isInteger);
-const ratio = (a, b) => { const g = gcd(a, b); return [a / g, b / g]; };
-/** A rule's number or fraction, such as 3 or '-3/2'. */
-const frac = (x) => (typeof x === 'number' ? q(x) : q(...x.split('/').map(Number)));
-const cents = (x) => Math.abs(x * 100 - Math.round(x * 100)) < 1e-7;
-const tidy = (x, places = 4) => Number(x.toFixed(places));
-
-/** x^3, x or nothing. */
-const up = (x, k) => (k === 0 ? '' : k === 1 ? x : `${x}^${String(k).length > 1 ? `{${k}}` : k}`);
-/** One term as an answer to type: -20x^3y^3, or 35x^3/32. */
-const mono = (c, letters) => {
-  const { n, d } = mul(c, 1);
-  const front = letters && Math.abs(n) === 1 ? (n < 0 ? '-' : '') : n;
-  return `${front}${letters.replace(/[{}]/g, '')}${d > 1 ? `/${d}` : ''}`;
-};
-/** n(n - 1)..., k numbers multiplied. */
-const falling = (n, k) => range(0, k - 1).map((i) => n - i);
-const perm = (n, k) => product(falling(n, k));
-const dots = (list) => list.join(raw` \cdot `);
-/** The work for "n choose k", with the smaller k: \frac{10 \cdot 9}{2 \cdot 1} = 45. */
-const chosen = (n, k) => {
-  const less = Math.min(k, n - k);
-  if (!less) return '1';
-  if (less === 1) return `${n}`;
-  return raw`\frac{${dots(falling(n, less))}}{${dots(falling(less, less))}} = ${choose(n, k)}`;
-};
-/** Says why the smaller k is used. */
-const swap = (n, k) => (n - k < k ? raw` Choosing ${k} of ${n} is the same as choosing the ${n - k} to leave out.` : '');
-/** A power of a number in parentheses when it needs them: 3^4, (-2)^3, (1/2)^5. */
-const raised = (x, k) => {
-  const base = size(x) < 0 || mul(x, 1).d > 1 ? raw`\left(${T(x)}\right)` : T(x);
-  return k === 1 ? base : `${base}^${String(k).length > 1 ? `{${k}}` : k}`;
-};
-const tally = (word) => {
-  const counts = {};
-  for (const letter of word) counts[letter] = (counts[letter] ?? 0) + 1;
-  return counts;
-};
-const repeats = (word) => Object.entries(tally(word)).filter(([, k]) => k > 1);
-const sayRepeats = (word) => listed(repeats(word).map(([letter, k]) => `${['', '', 'two', 'three', 'four', 'five'][k]} ${letter}’s`));
-
-/** Synthetic division: the rows, as TeX, and the numbers it ends with (the last one is the remainder). */
-const synthetic = (list, root) => {
-  const low = [];
-  for (const c of list) low.push(add(c, low.length ? mul(low.at(-1), root) : 0));
-  const middle = low.slice(0, -1).map((c) => mul(c, root));
-  return {
-    low,
-    tex: raw`$$\begin{array}{r|${'r'.repeat(list.length)}} ${T(root)} & ${list.map(T).join(' & ')} \\ & & ${middle.map(T).join(' & ')} \\ \hline & ${low.map(T).join(' & ')} \end{array}$$`,
-  };
-};
-/** Every step of dividing polynomials: each part of the answer, and what is left after it. */
-const longDivision = (top, by) => {
-  let left = [...top];
-  const parts = [];
-  while (left.length >= by.length) {
-    const c = left[0] / by[0];
-    const degree = left.length - by.length;
-    const taken = by.map((b) => b * c);
-    const next = left.map((x, i) => x - (taken[i] ?? 0)).slice(1);
-    parts.push({ c, degree, taken: [...taken, ...Array(degree).fill(0)], next });
-    left = next;
-  }
-  return { parts, left };
-};
-const divisionSteps = (top, by) => longDivision(top, by).parts.filter(({ c }) => c).map(({ c, degree, taken, next }) =>
-  raw`Use $${poly([c, ...Array(degree).fill(0)])}$. Multiply it by $${poly(by)}$ and subtract: $$-(${poly(taken)})$$ $$\text{leaves } ${poly(next)}$$`).join('\n\n');
 /** The quadratic formula's answers when they are whole numbers or fractions. */
 const product2 = (...roots) => expand(...roots.map((r) => { const { n, d } = mul(r, 1); return [d, -n]; }));
 

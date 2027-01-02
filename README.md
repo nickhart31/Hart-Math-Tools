@@ -823,7 +823,7 @@ meet is a title that opens to show its cards, newest first. A paper's title has 
   State questions are grouped by kind and then by points or seat; each one's `category` is the topic it fits best.
   Some PDFs are missing pages, so 1999, 2000 and 2004 have no relays, and 2006 has only Individual 5 and 6. The 1998
   relays were not colored. They are shown as Blue, Green, Pink and Yellow in the order of the paper.
-- **Make a new problem**, at the top of the first screen, makes problems like the real ones, for Meets 1 and 2 so far. The student
+- **Make a new problem**, at the top of the first screen, makes problems like the real ones, for Meets 1 to 3 so far. The student
   picks a category and points, and gets a problem with an answer box, a solution and links to the real questions it is like.
   Most are made on the spot from a recipe with new numbers, and a few per category and points are pre-made, written by hand. The
   code on each problem (such as b4821) is in its address, so the same link always opens the same problem. They don't count
@@ -848,8 +848,8 @@ math-meet/
   js/recipes/         no DOM, unit tested (tests/math-meet-new.test.js): a file for each category with its types of question,
                       every real question sorted into one, and the recipes: what each new problem is, its numbers, and the
                       real questions it is based on. index.js explains each part, and numbers.js reads the number rules
-  js/generate/        no DOM, unit tested: new problems. meet1.js and meet2.js have a maker for each recipe (the words, the answer and the
-                      steps), written.js and written2.js the pre-made problems, kit.js the random numbers and fractions, and index.js puts
+  js/generate/        no DOM, unit tested: new problems. meet1.js, meet2.js and so on have a maker for each recipe (the words, the answer and the
+                      steps), written.js, written2.js and so on the pre-made problems, kit.js the random numbers and fractions, and index.js puts
                       them together
   js/lib/drafts.js    no DOM, unit tested: the teacher's changes to the recipes (`mm-recipes`)
   js/recipes.js       the Problem recipes page
@@ -874,14 +874,14 @@ math-meet/
   points, complex numbers, an inequality, one or more equations, or an expression with roots, π, letters, sin x or logs; the types are listed at `checkAnswer` in `answers.js`.
 - In a problem's text, `$...$` and `$$...$$` are math (`js/lib/math-text.js`), and a dollar sign is `\$`.
 - To find, edit or take out a pre-made problem: look for its category and code (such as `3w1`) in `js/generate/written.js` (Meet 1) or
-  `written2.js` (Meet 2).
+  `written2.js` (Meet 2) and `written3.js` (Meet 3).
   Codes never change and are never used again. `off(...)` around one takes it out but keeps old links to it working.
 - When a paper is added, put each of its questions in a type in `js/recipes/`. A test lists any that are missing.
 - To change a recipe's numbers, or take it out (`off: true`): edit `js/recipes/`, then run the tests. They make 60 problems from
   each recipe and work every answer out another way.
 - To add a recipe: give it the next letter for its points in `js/recipes/`, write a maker with the same code in `js/generate/`,
-  and add a check to `CHECKS` in `tests/math-meet-new.test.js` (Meet 1) or `math-meet-new-2.js` (Meet 2) that works the answer out another way from the `given` numbers.
-  For another meet, start a `meet3.js` and add it to `MAKERS` in `generate/index.js`.
+  and add a check to `CHECKS` in `tests/math-meet-new.test.js` (Meet 1) or `math-meet-new-2.js` (Meet 2) and so on that works the answer out another way from the `given` numbers.
+  For another meet, start a `meet4.js` and add it to `MAKERS` in `generate/index.js`.
 - `notes/math-meet/` has the notes on how the recipes were chosen, what makes a good one, and ideas for more.
 - To add a PDF: write its file in `js/meets/`, list it in `PAPERS` and add any new topics to `TOPICS`
   in `library.js`. A paper's Team Round is its `team` round, which is also a topic;
