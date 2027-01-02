@@ -146,3 +146,22 @@ export function solution(question, onOpen) {
   }
   return el('section', { class: 'mm-solution', 'aria-label': 'Solution' }, list, el('div', { class: 'mm-actions' }, next, all));
 }
+
+/** A box of text to copy and paste in the chat with Claude. */
+export function copyBox(id, name, text, button) {
+  const box = el('textarea', { id, rows: String(Math.min(10, text.split('\n').length + 1)), readonly: true });
+  box.value = text;
+  const status = el('p', { class: 'mm-feedback', role: 'status' });
+  return [
+    el('label', { for: id }, name), box,
+    el('button', { type: 'button', onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(box.value);
+        status.textContent = '✓ Copied. Now paste it in the chat.';
+      } catch {
+        box.select();
+        status.textContent = 'The text is selected. Copy it, then paste it in the chat.';
+      }
+    } }, button), status,
+  ];
+}

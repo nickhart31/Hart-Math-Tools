@@ -153,3 +153,29 @@ form.panel > .mm-answer { margin-top: 0; }
 @media (max-width: 720px) {
   .mm-maker-row { grid-template-columns: 1fr; }
 }
+
+/* The Recipes page */
+.mm-tabs a { padding: 0.45rem 0.8rem; border: 1px solid var(--accent); border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+.mm-tabs a[aria-current] { background: var(--accent); color: var(--bg); }
+.mm-type { margin-top: 2.5rem; }
+.mm-type h2 { margin-bottom: 0.2rem; }
+.mm-type .mm-section-about { margin-bottom: 0.5rem; }
+.mm-real { margin: 0.6rem 0 1rem; }
+.mm-real summary, .mm-recipe summary { cursor: pointer; }
+.mm-recipe { margin-top: 0.75rem; padding: 0.9rem 1.1rem; }
+.mm-recipe summary strong { display: inline-block; min-width: 2.6rem; color: var(--accent); }
+.mm-recipe h4 { margin: 1.1rem 0 0.3rem; font-size: 1rem; }
+.mm-recipe dt { font-weight: 700; margin-top: 0.7rem; }
+.mm-recipe dd { margin: 0; line-height: 1.6; }
+.mm-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0 1rem; margin-bottom: 0.5rem; }
+.mm-field { margin: 0.6rem 0; }
+.mm-field label, .mm-keep label { font-weight: 600; color: var(--text); }
+.mm-field input, .mm-field select, .mm-field textarea {
+  display: block; box-sizing: border-box; width: 100%; margin-top: 0.25rem; padding: 0.5rem 0.6rem; font: inherit;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+.mm-field .mm-feedback { min-height: 0; margin: 0.2rem 0 0; font-size: 0.9rem; }
+.mm-field select { max-width: 14rem; }
+.mm-keep { display: flex; gap: 0.5rem; align-items: center; margin: 1.1rem 0 0.4rem; }
+.mm-keep input[type="checkbox"] { flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; }
+.mm-example { padding: 0.9rem 0; border-bottom: 1px solid var(--border); }
