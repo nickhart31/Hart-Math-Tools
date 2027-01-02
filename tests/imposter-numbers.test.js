@@ -4,6 +4,7 @@ import {
   MODES, ROOMS, findMode, findLevel, solutions, mismatch, nests, readingFor, pairsByTotal, makeCase, combine, equation, starsFor,
 } from '../site/imposter-numbers/js/game.js';
 import { guestSvg, costumeCount } from '../site/imposter-numbers/js/guests.js';
+import { SPOTS } from '../site/imposter-numbers/js/board.js';
 import { sceneSvg } from '../site/imposter-numbers/js/scenes.js';
 
 const [add, sub, mul, div] = MODES;
@@ -131,4 +132,18 @@ test('every room has its own scene and enough different costumes', () => {
 test('stars and unknown settings', () => {
   assert.deepEqual([0, 1, 2, 3].map(starsFor), [3, 2, 2, 1]);
   assert.equal(findMode('nope'), add);
+});
+
+test('a petal has a spot for each number, and no two numbers can touch', () => {
+  for (const mode of MODES) {
+    for (const { size } of mode.levels) {
+      const { at, box, size: type } = SPOTS[size];
+      assert.equal(at.length, size);
+      at.forEach(([x, y], i) => at.slice(i + 1).forEach(([a, b]) => {
+        // The widest number is a sign and two digits, just under two letters wide.
+        assert.ok(Math.abs(x - a) >= type * 1.9 || Math.abs(y - b) >= type, `${size}: ${[x, y]} and ${[a, b]}`);
+        assert.ok(Math.hypot(x - a, y - b) >= box * 0.9);
+      }));
+    }
+  }
 });

@@ -10,11 +10,11 @@
   background: transparent; color: var(--text); border: 1px solid var(--border);
 }
 .in-chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-#modes, #signs { align-items: center; }
+#looks, #modes, #signs { align-items: center; }
 .in-stars { display: block; font-size: 0.75rem; letter-spacing: 1px; color: var(--in-gold); }
 
 .in-room { scroll-margin-top: 0.5rem; margin: 1.1rem 0 0; font-size: 1.3rem; }
-.in-rule { margin: 0.15rem auto 0.8rem; max-width: 38rem; }
+.in-rule { scroll-margin-top: 0.5rem; margin: 0.15rem auto 0.8rem; max-width: 38rem; }
 
 /* ---- The party ---- */
 .in-party {
@@ -85,6 +85,69 @@
 .in-sound { flex-direction: row; align-items: center; gap: 0.4rem; font-size: 1rem; cursor: pointer; }
 .in-sound input { min-width: 0; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
 
+/* ---- The flower and the staircase: numbers only, the same in light and dark mode ---- */
+.in-board { --ink: #1b1440; padding: 8px; border-radius: 14px; overflow: hidden; font-family: ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; }
+.in-board button { font: inherit; padding: 0; touch-action: manipulation; }
+.in-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.in-num, .in-slot, .in-petal { box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: inherit; line-height: 1; white-space: nowrap; }
+.in-board .in-num, .in-board .in-slot, .in-board .in-petal { font-weight: 800; }
+.in-num { border-radius: 14px; }
+.in-num:not([aria-disabled="true"]):hover { background: rgb(27 20 64 / 0.14); }
+.in-num.done { cursor: default; opacity: 0.62; }
+.in-num.caught { border: 4px dashed currentColor; opacity: 1; }
+.in-num.no, .in-slot.no { cursor: default; text-decoration: line-through; text-decoration-thickness: 0.12em; }
+.in-slot { border: 3px dashed #fff; border-radius: 50%; color: #fff; }
+.in-slot.full { border: 0; background: #fff; color: var(--ink); cursor: default; }
+.in-slot.ready { cursor: pointer; }
+.in-slot.ready:not(.no):hover { background: #ffe89a; }
+.in-slot.boss { background: #ffd23f; outline: 4px double #fff; outline-offset: 3px; }
+.in-board button:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; box-shadow: 0 0 0 6px #fff; }
+
+.in-flower { background: #3a2a8c; color: var(--ink); }
+.in-stage { position: relative; margin: 0 auto; }
+.in-petals { position: absolute; inset: 0; }
+.in-stage .in-num, .in-stage .in-slot, .in-petal { position: absolute; border-radius: 50%; }
+
+/* On a phone, a small flower with one petal opened up under it. */
+.in-petal { font-size: 1.35rem; }
+.in-petal::before { content: ""; position: absolute; inset: 5px; border: 3px dashed var(--ink); border-radius: 50%; z-index: -1; }
+.in-petal { z-index: 0; }
+.in-petal.full::before { border: 0; background: #fff; }
+.in-heart { color: #fff; font-size: 1.1rem; }
+.in-heart::before { content: none; }
+.in-heart[aria-disabled="true"] { cursor: default; }
+.in-open { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 3%; margin: 10px auto 6px; padding: 12px 8px; max-width: 300px; border-radius: 34px; }
+.in-open .in-num, .in-open .in-slot { width: min(78px, 29%); height: 62px; font-size: min(2.2rem, 8.5vw); }
+.in-open .in-slot { border-radius: 16px; }
+.in-open[data-count="9"] .in-num, .in-open[data-count="7"] .in-num { height: 56px; font-size: min(1.9rem, 7.5vw); }
+.in-open.last { border: 3px solid #fff; gap: 10px; }
+
+.in-stairs { --ink: #14213d; padding: 0; background: #ffd93b; color: var(--ink); }
+.in-steps { --strip: 76%; padding: 18px 20px 0; }
+.in-step { position: relative; margin-left: calc((100% - var(--strip)) / 4 * var(--r)); width: var(--strip); padding-bottom: 12px; }
+/* The block under each stair, down to the floor. */
+.in-step::before { content: ""; position: absolute; left: 14px; top: 40px; width: 100%; height: 700px; background: #efb810; border-left: 3px solid rgb(20 33 61 / 0.25); }
+.in-steps { position: relative; overflow: hidden; }
+.in-strip {
+  position: relative; display: flex; align-items: center; justify-content: space-between; height: 84px; padding: 0 10px;
+  border: 4px solid var(--ink); border-radius: 16px;
+}
+.in-strip .in-num { flex: 1 1 0; height: 66px; font-size: 2.7rem; }
+.in-steps[data-count="7"] { --strip: 84%; }
+.in-steps[data-count="7"] .in-num { font-size: 1.9rem; }
+.in-steps[data-count="9"] { --strip: 90%; }
+.in-steps[data-count="9"] .in-num { font-size: 1.5rem; }
+.in-strip.here, .in-floor.here { outline: 4px dashed var(--ink); outline-offset: 3px; }
+.in-strip.here { box-shadow: 0 0 0 4px #fff; }
+.in-floor { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 20px; background: var(--ink); color: #fff; font-size: 1.2rem; font-weight: 700; }
+.in-floor.here { outline-color: #fff; outline-offset: -8px; }
+.in-floor > div { display: flex; gap: 10px; }
+.in-floor .in-slot { width: 72px; height: 62px; border-radius: 14px; font-size: 1.9rem; }
+
+.in-panel:not([data-look="party"]) .in-detective, .in-panel:not([data-look="party"]) .in-gang-wrap { display: none; }
+.in-panel:not([data-look="party"]) .in-say { text-align: center; }
+.in-panel:not([data-look="party"]) .in-talk { min-height: 3.6rem; }
+
 @media (max-width: 560px) {
   .in-panel { padding: 0.9rem 0.7rem; }
   .in-menus { gap: 0.45rem; }
@@ -95,6 +158,19 @@
   .in-guest { width: min(var(--w), 30%); }
   .in-party[data-count="7"] { column-gap: 0.2rem; padding-inline: 0.2rem; }
   .in-party[data-count="7"] .in-guest { width: calc(25% - 0.2rem); }
+  .in-board { margin-inline: -0.25rem; }
+  .in-steps.in-steps { --strip: 93%; padding: 12px 8px 0; }
+  .in-step { padding-bottom: 8px; }
+  .in-strip { height: 62px; padding: 0 4px; border-width: 3px; }
+  .in-strip .in-num { height: 50px; font-size: 1.9rem; border-radius: 10px; }
+  .in-strip .in-num.caught { border-width: 3px; }
+  /* Two rows on each stair: 4 and 3, or 5 and 4. */
+  .in-steps:not([data-count="5"]) .in-strip { height: auto; flex-wrap: wrap; justify-content: center; padding: 3px; }
+  .in-steps[data-count="7"] .in-num { flex: 0 0 25%; height: 46px; font-size: min(1.7rem, 6.5vw); }
+  .in-steps[data-count="9"] .in-num { flex: 0 0 20%; height: 46px; font-size: min(1.5rem, 5.6vw); }
+  .in-floor { flex-direction: column; padding: 12px 8px; font-size: 1.05rem; }
+  .in-floor > div { gap: 6px; width: 100%; justify-content: center; }
+  .in-floor .in-slot { flex: 0 1 54px; min-width: 0; height: 52px; font-size: min(1.45rem, 5.2vw); }
   .in-room { font-size: 1.15rem; margin-top: 0.8rem; }
   .in-rule { font-size: 0.95rem; margin-bottom: 0.6rem; }
   .in-say { font-size: 0.98rem; }
@@ -106,3 +182,4 @@
   .in-guest, .in-guest.caught { animation: none; }
   .in-guest, .in-mask { transition: none; }
 }
+.in-panel:not([data-look="party"]) .in-rule { margin-top: 0.9rem; text-wrap: balance; }
