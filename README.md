@@ -816,7 +816,7 @@ meet is a title that opens to show its cards.
   individual, out of 60, once all five individual rounds are submitted, and team, out of 36. Try this
   round again keeps the old score until the round is submitted again.
 - **By topic**, each answer is checked right away, and the solution can be opened at any time.
-- **State Meets** have six individual rounds, four relays (1 Blue, 1 Green, 2 Pink, 2 Yellow) and two Team Rounds of eight
+- **State Meets** have six individual rounds, four relays (1 Blue, 1 Green, 2 Pink, 2 Yellow) and two Team Rounds of eight (nine in 2008)
   questions. The three kinds have separate scores. A relay has seats A to E. Each seat solves its question, then uses its
   answer and the number from the seat before (X) to get the number it passes back, which is what the student types. The
   number they receive stays hidden until they click. The papers give relays no points, so each seat counts as 1. By topic,
