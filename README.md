@@ -513,7 +513,7 @@ their own kind of work. The format is at the top of `work-board.js`.
 showing-work-v2/
   index.html          the solving screen, laid out like v4 Equation Steps
   css/app.css         the boxes, what can be tapped, the number pad and the printed page, on top of v4's chalkboard.css and app.css
-  css/theme.css       the look of this page: a black board with white writing, or white with black (a setting), and the softer buttons.
+  css/theme.css       the look of this page: black and white boards, and the softer buttons. looks.css has the color schemes over it.
                       Factoring and Show Work: Calculus use app.css, so the look is kept out of it. Without this file the page looks like v4
   js/make.js          no DOM, unit tested: the kind of equation, and the one-step and two-step equations
   js/form.js          the settings for the kind of equation, above v4's settings for the rest
@@ -553,8 +553,8 @@ showing-work-v2/
 - **Looking back:** Back and Forward put a finished problem on the board, only to look at. The work in progress isn't touched: `page.js` draws `looking` in its place.
   Each solved board is saved as the work itself, not as HTML (`boardOf` in `look.js`), under its own `sw2-board` key, about 3 KB each. The newest 500 in the browser are kept, and the oldest
   go first when it runs out of room, never the scores. A problem with no saved board is put together from its scores.
-- **Colors around the board:** Sky, Sunrise, Garden or Gumdrop, in Settings (`looks.js`, `css/looks.css`, saved under `sw2-look`). The board itself stays black or white. To change which one is first, change `data-look` in `index.html`.
-- **Telling the moves apart:** each move has a sign, a line (hops, double, solid, dashes, dots or ÷ signs) and a chalk color, the same on its button and on its steps on the board, and the same in every look (`css/moves.css`). The sign and the line work without color, and the colors differ in lightness so they stay apart for color blind students.
+- **Color schemes:** Grayscale, Whiteboard, Green chalkboard or Twilight, in Settings or with the Colors button in the menu (`looks.js`, `css/looks.css`, saved under `sw2-look`). To change which one is first, change `data-look` and `data-board` in `index.html`.
+- **Telling the moves apart:** each move has a sign, the same on its button and beside the name of its step on the board (`css/moves.css`), so the two match without any color. Where there are colors, they differ in lightness so they stay apart for color blind students.
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
 - **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables

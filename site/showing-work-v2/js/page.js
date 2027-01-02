@@ -45,7 +45,6 @@ function loadSettings() {
   const flag = (name, start) => (typeof s[name] === 'boolean' ? s[name] : start);
   return {
     ...readChoices(s),
-    board: s.board === 'white' ? 'white' : 'black',
     mode: s.mode === 'end' ? 'end' : 'step',
     write: flag('write', !CALM), beta: flag('beta', false), coach: flag('coach', true), move: flag('move', !CALM), pad: flag('pad', TOUCH), notes: flag('notes', false),
     pace: PACES.includes(s.pace) ? s.pace : 0.5,
@@ -77,13 +76,6 @@ $('beta-toggle').disabled = !settings.write;
 toggle('beta', () => { beta.sync(); updateControls(); });
 toggle('coach', () => { delta.sync(); updateControls(); if (settings.coach && delta.quiet) say(greeting(eq), 'New problem'); });
 toggle('move', () => { delta.sync(); react('wave'); });
-// The color of the board: white writing on black, or the other way around.
-const showBoard = () => { document.querySelector('.sw-app').dataset.board = settings.board; };
-for (const input of document.querySelectorAll('input[name="sw-board"]')) {
-  input.checked = input.value === settings.board;
-  input.addEventListener('change', () => { settings.board = input.value; save(); showBoard(); });
-}
-showBoard();
 toggle('pad', () => { syncPad(); updateControls(); });
 
 // Beta's speed: a slider on the ledge, and on phones, where the ledge has no room, one in the settings.
@@ -254,10 +246,10 @@ function headHtml(row) {
   }
   const w = looking?.work ?? work;
   const name = row.no ? `step ${row.no}` : row.check ? 'the check' : 'the answer';
-  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${row.move ? `<span class="sw-sign-key" aria-hidden="true">${badgeOf[row.move]}</span> <span class="sw-line">${keepSigns(row.title)}</span>` : keepSigns(row.title)}${pill}${row.live ? '' : stepPoints(row.plain ? w.lines.length : row.no)}${row.live ? '' : zoomButton(name)}`;
+  return `<span class="v4-stepno">${row.no ? `Step ${row.no}` : ''}</span> ${row.move ? `<span class="sw-sign-key" aria-hidden="true">${badgeOf[row.move]}</span> <span class="sw-did">${keepSigns(row.title)}</span>` : keepSigns(row.title)}${pill}${row.live ? '' : stepPoints(row.plain ? w.lines.length : row.no)}${row.live ? '' : zoomButton(name)}`;
 }
 
-// Every piece of a step says which move it is, so its chalk, its sign and its line are the ones on that move's button.
+// Every piece of a step says which move it is, so its sign and its chalk are the ones on that move's button.
 const badgeOf = Object.fromEntries(MOVES.map((m) => [m.id, m.badge]));
 function marksOf(el, waitFor) {
   drawMarks(el, waitFor);
@@ -358,7 +350,7 @@ function moveButton(id, label, badge, onPick, cls = '') {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `v4-opt${cls}`;
-  b.innerHTML = `<span class="v4-key" aria-hidden="true">${badge}</span><span class="sw-line">${label}</span>`;
+  b.innerHTML = `<span class="v4-key" aria-hidden="true">${badge}</span><span>${label}</span>`;
   b.dataset.move = id;
   b.addEventListener('click', onPick);
   $('moves').append(b);
