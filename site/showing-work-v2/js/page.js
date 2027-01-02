@@ -21,6 +21,7 @@ import { allBoxes } from './sums.js';
 import { finished, look, newRecord, noteHint, noteMove, notePick, noteReview, noteVerdict, noteWrong, scoreNow } from './record.js';
 import { percent, pointsText, scoreOf } from './score.js';
 import { askName } from './student.js';
+import { createAdaptive } from './adaptive-page.js';
 import { boardOf, checkOf, lookAt } from './look.js';
 import { loadBoard, problemsOf, saveBoard, saveProblem } from './store.js';
 import { pickWork, scoresOf } from './report.js';
@@ -59,7 +60,7 @@ function firstVisit() {
     return first;
   } catch { return true; }
 }
-settingsForm($('kind-options'), $('equation-options'), settings, () => { save(); newProblem(); });
+settingsForm($('kind-options'), $('equation-options'), settings, () => { save(); adaptive.stop(); newProblem(); });
 
 /** A switch in the settings that saves itself. */
 function toggle(name, onChange) {
@@ -483,6 +484,7 @@ const student = askName({
   // Someone else has their own problems, so theirs starts new.
   onChange: () => { if (work) newProblem(); },
 });
+const adaptive = createAdaptive({ bar: $('adaptive-bar'), button: $('adaptive'), next: $('new'), newProblem: () => newProblem(), name: () => student.name });
 const reportOf = (name) => `report.html#${encodeURIComponent(name)}`;
 $('report-open').addEventListener('click', () => window.open(reportOf(student.name), '_blank', 'noopener'));
 let full = false; // whether the browser had no room, which is said once
@@ -593,6 +595,7 @@ function wrong(why) {
 function finishIfSolved(why) {
   if (work.phase !== 'solved') return false;
   keep();
+  adaptive.solved(record.done);
   check = checkOf(eq, work);
   // Once the board has been drawn, so it waits for the chalk.
   setTimeout(() => { if (work.phase === 'solved' && !looking) { partyWhenWritten('party'); updateControls(); } });
@@ -1017,7 +1020,7 @@ function startWork() {
 function newProblem() {
   past = looking = seen = null;
   forgetWipe();
-  eq = makeEquation(settings, Math.random, eq?.text);
+  eq = adaptive.equation(eq?.text) ?? makeEquation(settings, Math.random, eq?.text);
   record = newRecord(eq, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
   problemNo = delta.startNotes(keepSigns(eq.text));
   startWork();

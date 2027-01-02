@@ -10,6 +10,7 @@
   <!-- The board and its look come from v4 Equation Steps, so changes there reach this page too. -->
   <link rel="stylesheet" href="../equation-steps-v4/css/chalkboard.css">
   <link rel="stylesheet" href="../equation-steps-v4/css/app.css">
+  <link rel="stylesheet" href="css/adaptive.css">
   <link rel="stylesheet" href="css/app.css">
   <!-- The look of this page: the black and white board, and the softer buttons. Without it, the page looks like v4. -->
   <link rel="stylesheet" href="css/theme.css">
@@ -88,6 +89,7 @@
     <!-- Under the board: what Delta says, and the buttons for the next step. -->
     <div class="es-dock" id="dock">
       <div class="v4-controls">
+        <div class="sw-ad" id="adaptive-bar" role="group" aria-label="Adaptive" hidden></div>
         <div class="v4-row">
           <p class="es-count" id="count" role="status"></p>
           <!-- What the marked numbers in a fraction are for. -->
@@ -100,6 +102,7 @@
             <button type="button" class="secondary" id="finish" hidden>Finish writing</button>
             <button type="button" class="secondary" id="undo">Undo</button>
             <button type="button" class="secondary" id="hide">Start over</button>
+            <button type="button" class="secondary" id="adaptive" title="Equations that get harder as you get them right">Adaptive</button>
             <button type="button" class="secondary" id="new">New problem</button>
           </div>
         </div>
