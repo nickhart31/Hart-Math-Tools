@@ -3,40 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  sin, cos, atan, ints, gcd, primes, sum, times, solve, product, choose, nearly, through, cAt, groups, zero,
-  multiply, below, atMost, checkPaper, factorList, shoelace, inOrder, near, roots, firstInt, orders,
+  sin, cos, atan, ints, gcd, primes, sum, solve, product, choose, nearly, through, cAt, groups, multiply, below,
+  atMost, checkPaper, factorList, shoelace, inOrder, near, roots, firstInt, orders, zeros, term, which,
+  arithmetic, addUp, endless, heron, ball, cone, poly, divide, solveFor,
 } from './math-meet-check.js';
 
 const { sqrt, cbrt, PI, abs, hypot, atan: arctan } = Math;
-/** The numbers in the order of the answer, once each one is seen to make f zero. */
-const zeros = (f, ...list) => { for (const n of list) near(f(n) / 1e3, 0); return list; };
-/** The term of (a + b)^n with b used k times, as a number. */
-const term = (n, k, a, b) => choose(n, k) * a ** (n - k) * b ** k;
-/** The first k where the power of x in a term is right: in (x^p + x^q)^n. */
-const which = (n, p, q, power) => ints(0, n).find((k) => p * (n - k) + q * k === power);
-const arithmetic = (first, step) => (n) => first + step * (n - 1);
-const addUp = (f, from, to) => sum(ints(from, to).map(f));
-/** An endless sum, added until the rest is too small to matter. */
-const endless = (f) => addUp(f, 0, 3000);
-const heron = (a, b, c) => { const s = (a + b + c) / 2; return sqrt(s * (s - a) * (s - b) * (s - c)); };
-const ball = (r) => (4 / 3) * PI * r ** 3;
-const cone = (r, h) => (PI * r * r * h) / 3;
-/** The sum of the coefficients of a polynomial in x is its value at 1. */
-const poly = (...list) => (x) => list.reduce((total, n) => total * x + n, 0);
-/** What is left when one polynomial (highest power first) is divided by another, and the quotient. */
-const divide = (top, bottom) => {
-  const left = [...top];
-  const quotient = [];
-  while (left.length >= bottom.length) {
-    const n = left[0] / bottom[0];
-    quotient.push(n);
-    bottom.forEach((b, i) => { left[i] -= n * b; });
-    near(left.shift(), 0);
-  }
-  return { quotient, left };
-};
-/** A value that f takes at a number, found by halving, for an equation with one answer. */
-const solveFor = (f, low, high) => zero(f, low, high);
 
 test('the 1988 to 1992 Meet 2 answers match the problems', () => {
   checkPaper('1988-11', [

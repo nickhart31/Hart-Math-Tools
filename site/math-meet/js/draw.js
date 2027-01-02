@@ -72,3 +72,9 @@ export const oval = (at, scale, center, rx, ry, cls = 'mm-line') => {
   const [x, y] = at(center);
   return `<ellipse class="${cls}"${cls === 'mm-line' ? ' fill="none"' : ''} cx="${f(x)}" cy="${f(y)}" rx="${f(rx * scale)}" ry="${f(ry * scale)}"/>`;
 };
+/** Where the line through a and b crosses the line through c and d. */
+export const crossing = (a, b, c, d) => {
+  const [u, v] = [[b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]];
+  const t = ((c[0] - a[0]) * v[1] - (c[1] - a[1]) * v[0]) / (u[0] * v[1] - u[1] * v[0]);
+  return [a[0] + u[0] * t, a[1] + u[1] * t];
+};

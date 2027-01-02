@@ -805,8 +805,8 @@ word-flash-cards/
 meet (a paper, then one of its rounds) or by topic (one kind of question from every paper, picked by
 points). Each of the year's meets has its own five topics. So far it has Meet 1
 (October), Meet 2 (November) and Meet 3 (December) from 2021 to 2025, Meet 4
-(February) from 2022 to 2026, and Meet 5 (March) from 2022 to 2025. Meets 1 and 2 also have
-older papers, from 1988 to 2009 and to 2016. Few of those have a Team Round, and some are missing other rounds. A meet is
+(February) from 2022 to 2026, and Meet 5 (March) from 2022 to 2025. Meet 1 also has
+older papers from 1988 to 2009, and Meets 2 and 3 from 1988 to 2016. Few of those have a Team Round, and some are missing other rounds. A meet is
 scored out of the rounds it has. The State Meet comes last in the year, with rounds of its own (below). On the first screen each
 meet is a title that opens to show its cards, newest first. A paper's title has its year and no month.
 
@@ -876,14 +876,16 @@ math-meet/
   each Team question's `category` is the topic it is grouped under there. By topic, each meet has its
   own Team Round card, with the questions from that meet's papers. In a
   topic with several questions for the same points, New question moves between them.
-- Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`, or `math-meet-older.test.js` for the
-  older papers of Meets 2 and up. Both use the helpers in `tests/math-meet-check.js`.
+- Work every answer out again before adding it, and add that check to `tests/math-meet.test.js`, or for the older papers
+  to `math-meet-older.test.js` (Meet 2) or `math-meet-older-3.test.js` (Meet 3). They all use the helpers in `tests/math-meet-check.js`.
 - If a question's wording or answer differs from its PDF, give it a `review` (see `js/lib/review.js`), so it shows up on the
   review screen. Look at the PDF page itself first, because text copied from a PDF can lose signs and lines. When a choice
   comes back: for a confirm, delete the `review`. For a deny, go back to what the PDF says, then delete it.
 - The older papers use the short forms in `js/meets/helpers.js` (`older`, `q`, `steps`) and are listed in `js/meets/older.js`
-  for Meet 1 and `older-2.js` for Meet 2 (with `older2`); their diagrams are in `js/figures-older.js` and `figures-older-2.js`.
-  Some Meet 2 years (1998, 2012 to 2016) came as PDFs of their own with solutions. The rest came with an answer key that has mistakes and no solutions, so where the
+  for Meet 1, `older-2.js` for Meet 2 (with `older2`) and so on; their diagrams are in `js/figures-older.js`, `figures-older-2.js` and so on.
+  A paper's id is its year and month, and no two papers of any meet can share one. A round from a month that already has a paper gets
+  a longer id, such as `1989-02-lines`. With `topicOnly` a round shows only under its topic.
+  Some years (Meet 2 in 1998 and 2012 to 2016, Meet 3 in 2011, 2013 and 2015) came as PDFs of their own with solutions. The rest came with an answer key that has mistakes and no solutions, so where the
   worked answer differs from the key, the app uses the worked one and the question has a `review`.
 - The State Meets use the short forms `state`, `p` and `s` (a relay seat) in `js/meets/helpers.js` and are listed in
   `js/meets/state.js`; their diagrams are in `js/figures-state.js`, and `checkState` in the tests checks a whole meet.

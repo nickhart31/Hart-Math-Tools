@@ -1173,6 +1173,7 @@ test('papers and topics hold the same questions, and every question works', () =
     all.map((q) => q.id).sort(),
   );
   for (const t of TOPICS) for (const p of POINTS) assert.ok(topicQuestions(t.id, p).length, `${t.id} ${p}`);
+  assert.equal(new Set(PAPERS.map((p) => p.id)).size, PAPERS.length, 'no two papers share an id');
   for (const paper of PAPERS) assert.equal(roundsOf(paper).length, Object.keys(paper.rounds).length);
   for (const q of all) {
     assert.equal(checkAnswer(q.answer, answerText(q.answer)), 'right', q.id);

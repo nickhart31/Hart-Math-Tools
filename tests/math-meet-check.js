@@ -84,6 +84,10 @@ export function checkAnswers(questions, worked) {
       const signs = answer.values.reduce((n, text) => n + (text.includes('±') ? 2 : 1), 0);
       assert.equal(signs, want.length, name);
     }
+    else if (answer.type === 'points' && Array.isArray(want[0][0])) { // points of complex numbers
+      const typed = want.map((point) => `(${point.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- ')).join(', ')})`);
+      assert.equal(checkAnswer(answer, typed.join(', ')), 'right', `${name}: ${typed}`);
+    }
     else if (answer.type === 'equation') { // `want` is enough points to fix the graph, and the right side
       const [left, right] = answer.value.split('=').map((side) => parseExpression(side));
       for (const [x, y] of want) assert.ok(Math.abs(left.at({ x, y }) - right.at({ x, y })) < 1e-9, `${name}: (${x}, ${y})`);
@@ -158,3 +162,67 @@ export const roots = (f, parts = 1) => ints(-50 * parts, 50 * parts).map((k) => 
 export const firstInt = (fits, from = 1) => { let n = from; while (!fits(n)) n += 1; return n; };
 /** Every order of a list. */
 export const orders = (list) => (list.length ? list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((rest) => [x, ...rest])) : [[]]);
+
+/** The numbers in the order of the answer, once each one is seen to make f zero. */
+export const zeros = (f, ...list) => { for (const n of list) near(f(n) / 1e3, 0); return list; };
+/** The term of (a + b)^n with b used k times, as a number. */
+export const term = (n, k, a, b) => choose(n, k) * a ** (n - k) * b ** k;
+/** The first k where the power of x in a term is right: in (x^p + x^q)^n. */
+export const which = (n, p, q, power) => ints(0, n).find((k) => p * (n - k) + q * k === power);
+export const arithmetic = (first, step) => (n) => first + step * (n - 1);
+export const addUp = (f, from, to) => sum(ints(from, to).map(f));
+/** An endless sum, added until the rest is too small to matter. */
+export const endless = (f) => addUp(f, 0, 3000);
+export const heron = (a, b, c) => { const s = (a + b + c) / 2; return Math.sqrt(s * (s - a) * (s - b) * (s - c)); };
+export const ball = (r) => (4 / 3) * Math.PI * r ** 3;
+export const cone = (r, h) => (Math.PI * r * r * h) / 3;
+/** The sum of the coefficients of a polynomial in x is its value at 1. */
+export const poly = (...list) => (x) => list.reduce((total, n) => total * x + n, 0);
+/** What is left when one polynomial (highest power first) is divided by another, and the quotient. */
+export const divide = (top, bottom) => {
+  const left = [...top];
+  const quotient = [];
+  while (left.length >= bottom.length) {
+    const n = left[0] / bottom[0];
+    quotient.push(n);
+    bottom.forEach((b, i) => { left[i] -= n * b; });
+    near(left.shift(), 0);
+  }
+  return { quotient, left };
+};
+/** A value that f takes at a number, found by halving, for an equation with one answer. */
+export const solveFor = (f, low, high) => zero(f, low, high);
+export const factorial = (n) => product(ints(1, n));
+/** The part of a list that fits, as a fraction. */
+export const chance = (list, fits) => list.filter(fits).length / list.length;
+/** Every way to fill k places from a list, using a thing as often as you like: every roll of k dice, and so on. */
+export const every = (list, k) => (k ? list.flatMap((x) => every(list, k - 1).map((rest) => [x, ...rest])) : [[]]);
+export const to = (n, places) => Math.round(n * 10 ** places) / 10 ** places;
+export const size = ([a, b]) => Math.hypot(a, b);
+export const cPower = (z, n) => ints(1, n).reduce((total) => cTimes(total, z), [1, 0]);
+/** The complex numbers, once each one is seen to make f zero. */
+export const cZeros = (f, ...list) => { for (const z of list) near(size(f(z)) / 1e2, 0); return list; };
+/** The same for a polynomial, from its coefficients, highest power first. */
+export const cRoots = (coefficients, ...list) => cZeros((z) => cAt(coefficients, z), ...list);
+/** The corners of a regular polygon. */
+export const corners = (n, side) => ints(0, n - 1).map((k) => [cos, sin].map((f) => (f((360 * k) / n) * side) / (2 * sin(180 / n))));
+export const middle = ([a, b], [c, d]) => [(a + c) / 2, (b + d) / 2];
+/** The angle at v between p and q, in degrees. */
+export const angleAt = (p, v, q) => {
+  const [[a, b], [c, d]] = [p, q].map(([x, y]) => [x - v[0], y - v[1]]);
+  return acos((a * c + b * d) / Math.hypot(a, b) / Math.hypot(c, d));
+};
+/** Where segments between the points cross inside, each place once. */
+export const crossings = (points) => {
+  const found = [];
+  const lines = groups(points, 2);
+  for (const [[p, q], [r, s]] of groups(lines, 2)) {
+    const M = [[q[0] - p[0], r[0] - s[0]], [q[1] - p[1], r[1] - s[1]]];
+    if (Math.abs(det(M)) < 1e-9) continue;
+    const [t, u] = solve(M, [r[0] - p[0], r[1] - p[1]]);
+    if ([t, u].some((n) => n < 1e-9 || n > 1 - 1e-9)) continue;
+    const place = [p[0] + t * M[0][0], p[1] + t * M[1][0]];
+    if (!found.some((other) => distance(other, place) < 1e-7)) found.push(place);
+  }
+  return found;
+};
