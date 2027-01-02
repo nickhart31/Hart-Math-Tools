@@ -2,6 +2,8 @@
 // (see checkAnswer in ../lib/answers.js).
 export const { raw } = String;
 export const number = (value, extra) => ({ type: 'number', value, ...extra });
+/** A number of degrees, with or without the degree sign. */
+export const degrees = (value, extra) => number(value, { units: ['°', 'degrees'], ...extra });
 export const expression = (value, extra) => ({ type: 'expression', value, ...extra });
 export const interval = (value, extra) => ({ type: 'interval', value, ...extra });
 export const pair = (...value) => ({ type: 'pair', value });
@@ -50,6 +52,9 @@ export const older = (id, date, rounds, extra) => ({
   }])),
 });
 export const older2 = (id, date, rounds, extra) => older(id, date, rounds, { meet: 2, ...extra });
+export const older3 = (id, date, rounds, extra) => older(id, date, rounds, { meet: 3, ...extra });
+export const older4 = (id, date, rounds, extra) => older(id, date, rounds, { meet: 4, ...extra });
+export const older5 = (id, date, rounds, extra) => older(id, date, rounds, { meet: 5, ...extra });
 
 /** A State question with the topic it fits: p('matrices', text, answer, steps(...), { figure, review }). */
 export const p = (category, text, answer, solution, extra) => ({ category, text, answer, steps: solution, ...extra });
