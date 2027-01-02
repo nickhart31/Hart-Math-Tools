@@ -52,6 +52,10 @@ test('empty and unreadable answers are not called wrong', () => {
 test('words, and minutes and seconds', () => {
   const word = { type: 'word', value: 'CHICKADEE' };
   assert.deepEqual(['chickadee', 'Chick-a-dee', 'chicken', '12'].map((t) => checkAnswer(word, t)), ['right', 'right', 'wrong', 'unreadable']);
+  const last = { type: 'phrase', value: 'subtract 5', also: ['-5'] };
+  assert.deepEqual(['Subtract, 5', '-5', '5', 'add 5'].map((t) => checkAnswer(last, t)), ['right', 'right', 'wrong', 'wrong']);
+  const csc = { type: 'expression', value: 'csc x', trig: true };
+  assert.deepEqual(['csc θ', 'csc(theta)', '1/sin x', 'sin θ'].map((t) => checkAnswer(csc, t)), ['right', 'right', 'right', 'wrong']);
   const time = { type: 'minutes', value: '28:20' };
   assert.deepEqual(['28:20', ' 28:20 ', '28:02', '28.33', '28:75'].map((t) => checkAnswer(time, t)), ['right', 'right', 'wrong', 'unreadable', 'unreadable']);
 });
@@ -427,7 +431,7 @@ function checkAnswers(questions, worked) {
       assert.ok(Math.abs(value - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${name}: ${text} should be ${expected}`);
     };
     if (answer.letters) return; // such as m² + n² = p², a rule and not a number
-    if (['date', 'order', 'letter', 'word', 'minutes'].includes(answer.type)) assert.equal(answer.value, want);
+    if (['date', 'order', 'letter', 'word', 'minutes', 'phrase'].includes(answer.type)) assert.equal(answer.value, want);
     else if (answer.type === 'complex') {
       const typed = want.map(([re, im]) => `${re.toFixed(9)} + ${im.toFixed(9)}i`.replace('+ -', '- '));
       assert.equal(checkAnswer(answer, typed.join(' or ')), 'right', `${name}: ${typed}`);
@@ -1999,6 +2003,203 @@ function checkState(year, { individual, relays, team }) {
     checkAnswers(mine, seats.map(([own, rule]) => { x = rule(own, x); return x; }));
   });
 }
+
+test('the 2018 State Meet answers match the problems', () => {
+  const isPrime = (n) => factors(n) === 2;
+  const scores = () => { let all = new Set([0]); for (let i = 0; i < 6; i++) for (const q of [3, 4, 5]) all = new Set([...all, ...[...all].map((t) => t + q)]); return all.size; };
+  const primePower = (q) => { let n = 15; let e = 0; while (n) { n = Math.floor(n / q); e += n; } return e + 1; };
+  const pass = (slow, fast, miles) => miles - slow * ((2 * miles) / (slow + fast));
+  const meetAt = ([a, b], [c, d]) => (b + d) / 2 - ((c - a) / (d - b)) * (4.5 - (a + c) / 2);
+  const triples = [[8, 15, 17], [18, 80, 82], [65, 72, 97], [37, 51, 63], [30, 40, 50], [1 / 2, 2 / 3, 5 / 6], [24, 70, 74], [19, 77, 80], [15, 36, 39]];
+  const perfect = ints(2, 7).filter((n) => isPrime(2 ** n - 1)).map((n) => (2 ** n - 1) * 2 ** (n - 1));
+  const change = (few, back, many) => 5000 - (many * (1000 - back)) / few;
+  const clock = ints(1, 12).flatMap((h) => ints(0, 59).map((m) => 100 * h + m));
+  const [mx, my] = solve([[22, 23], [23, 22]], [16, 29]);
+  const [x3, y3, z3] = solve([[2, 3, -1], [1, -1, 3], [6, 5, -7]], [14, -16, 34]);
+  const bd = zero((x) => x * (x + 10) - 144, 0, 50);
+  const wed = ints(1, 7).map((first) => first + 14);
+  checkState(2018, {
+    individual: [
+      scores(),
+      (180 - 110) - (180 - (180 - 110) - (180 - 120)),
+      [2, 3, 5, 7, 11, 13].map(primePower).reduce((a, b) => a * b),
+      6 * 24,
+      (55 / 125) * 60,
+      sum(ints(0, 359).filter((t) => t % 90 && nearly((tan(t) - Math.sqrt(3)) * (3 / cos(t) ** 2 - 4), 0))),
+      (20 * 780) / 24,
+      Math.sqrt(10 * bd),
+      3 * firstInt((x) => 12 * (5 * x + 12) === 7 * (8 * x + 24)),
+      7 / 32 + 20 * (17 / 64 - 7 / 32),
+      firstInt((n) => [25 / 12, 35 / 48, 75 / 108].every((c) => nearly((c * n) / 5, Math.round((c * n) / 5)))) / 5,
+      firstInt((b) => (6 * b) % 11 === 0 && (6 * b) / 11 >= 100, 100),
+      4 ** 3 * 3,
+      Math.hypot(40 * sin(60) / Math.SQRT2 / tan(60), 8 * Math.sqrt(3)),
+      (k) => k > 0 && k <= 1 / 4,
+      mx * my,
+      6 * (2 / 3 - 5 / 8),
+      Math.round(Math.sqrt((4000 + 52.8 / 5280) ** 2 - 4000 ** 2)),
+    ],
+    relays: [
+      [[solve([[7, -12], [5, 6]], [-19, 103])[1], (a) => a * a], [pass(7, 9, 7), (b, x) => 5 * b * x], [meetAt([0, 1], [4, 9]), (c, x) => c * x], [15 - 6, (d, x) => x / (d + 21)],
+        [Math.sin(Math.atan(Math.cos(Math.asin(1 / 2)))), (e, x) => e * e * x]],
+      [[solve([[9, -8], [-7, 4]], [-151, 93])[1], (a) => (a + 2) ** 2], [pass(6, 7, 10), (b, x) => (4 * b * x) / 5], [meetAt([-1, 2], [5, 10]), (c, x) => c * x], [17 - 4, (d, x) => x / d],
+        [1 / Math.cos(Math.atan(1 / Math.sin(Math.acos(1 / 2)))), (e, x) => e * e * x]],
+      [[(100 * 2 * 0.9) / 3, (a) => (3 * a) / 5], [change(2, 126, 11), (b, x) => b - 5 * x], [(15 * 21) / (14 + 21), (c, x) => (3 * c + 5 * x) / 2],
+        [4.75 + (12 / 25) * (14.125 - 4.75), (d, x) => (4 * d + 9) / x], [sum(perfect.slice(0, 3)), (e, x) => Math.sqrt(e - x)]],
+      [[(100 * 3 * 0.3) / 2, (a) => (3 * a) / 5], [change(3, 76, 16), (b, x) => 3 * x - b], [(24 * 25) / (15 + 25), (c, x) => (3 * c + 5 * x) / 9],
+        [4.25 + (9 / 30) * (16.125 - 4.25), (d, x) => (100 * x) / d], [perfect[3], (e, x) => Math.sqrt((e + 64) / x)]],
+    ],
+    team: [
+      Math.min(...wed) * Math.max(...wed),
+      5 - 2,
+      roots((y) => 16 + y * y + 8 + 4 * y - 164).reduce((a, b) => a * b),
+      Number((2 ** 8 - 1).toString(2)),
+      triples.filter(([a, b, c]) => nearly(a * a + b * b, c * c)).length,
+      Math.max(...factorList(124488).filter(isPrime)),
+      firstInt((n) => (n * 170) % 190 === 0),
+      ints(200, 700).filter((n) => (n % 2 === 0 || n % 3 === 0) && n % 6).length / 501,
+      6 / 15,
+      ints(-8100, -900).filter((x) => x > -8000 && x < -1000).length,
+      x3 + y3 - z3,
+      ((12 + 35 - 37) / 2) ** 2,
+      180 - 270 / 2,
+      2 * 2 ** 5,
+      firstInt((n) => factors(n) === 20),
+      clock.filter((n) => Number.isInteger(Math.sqrt(n))).length,
+    ],
+  });
+});
+
+test('the 2019 State Meet answers match the problems', () => {
+  const log = (base, x) => Math.log(x) / Math.log(base);
+  const op = (a, b) => a * b - b ** a;
+  const chain = (c) => { const b = c / 2 + 1; return b * b - c + b; };
+  const product = (A, B) => { const [[a, b], [c, d]] = times(A, B); return a * d - b * c; };
+  const [lx, ly] = solve([[8, -10], [3, 11]], [-54, 201]);
+  const total = (n) => (n * (n + 1)) / 2;
+  const n7 = firstInt((n) => total(3 * n) - total(n) === 150);
+  const c5 = [[1, 15], [15, 1]].map(([a, b]) => 2 * a + 3 * b).sort((a, b) => a - b);
+  const star = Array.from({ length: 12 }, (_, i) => { const r = i % 2 ? 4 : 4 * Math.sqrt(3); return [r * cos(30 * i), r * sin(30 * i)]; });
+  const big = (x) => x * ((x - 2) * (x - 3) + 6 * x) - 5 * (3 * (x - 3) + 30) + (x + 3) * (-3 * x + 5 * (x - 2)) + 75;
+  const ends17 = firstInt((n) => n % 17 === 0 && n % 100 === 17 && sum([...String(n)].map(Number)) === 17);
+  const rootSwap = (n) => { const a = Math.max(...ints(1, 50).filter((k) => n % (k * k) === 0)); return (n / (a * a)) ** 2 * a; };
+  const fractionOf = (s, test) => { const n = firstInt((k) => test(k, s - k)); return n / (s - n); };
+  checkState(2019, {
+    individual: [
+      ({ x }) => 5 * x ** 3 - 2 * x * x + 3 * x + x ** 3 - 2,
+      (80 - 3 * (2 ** 3 - (-4 - (-1)) + 3 ** 2)) / ((-8 / 4) * 2),
+      sum(ints(-99, 200).filter((x) => Math.abs(x - 45) < 23)),
+      -2010,
+      17 + 40 + Math.round(4 / 5 * 40 - 3 / 8 * 40) - 17,
+      25 / 4,
+      2 * (30 + 20),
+      180 - 2 * (8 * lx + 14),
+      [...String(ends17)].reduce((a, d) => a * d, 1),
+      `subtract ${(6 * (9 + 5) - 15) / 3 - 9 - 9}`,
+      2 * zero((x) => x * x + (x + 1) ** 2 - (x + 2) ** 2, 0, 50) * (3 + 1),
+      28 / 4,
+      op(4, op(2, 3)),
+      c5,
+      (20 + 24 + 18 + 25 + 22) * (20 / 18),
+      4 + 12 + 12,
+      ((m) => m[0] - m[1])(solve([[2, 3], [2, -3]], [-4, 8])),
+      zero((x) => log(13, x ** 3 - 1) + log(1 / 13, x - 1) - 1, 1.5, 50),
+    ],
+    relays: [
+      [[chain(-27 + 23), (a) => 2 * a * a], [0.25 * firstInt((q) => 25 * q + 100 * (26 - q) === 1700), (b, x) => b + x + 2], [90 - (90 + 54) / 9, (c, x) => Math.sqrt((32 * c) / x)],
+        [9 ** (2 * log(3, 6) - 1), (d, x) => d - 2 * x], [90 + 22 + 13, (e, x) => (x - e) ** 2]],
+      [[chain(-25 + 19), (a) => 13 * a + 1], [0.25 * firstInt((q) => 25 * q + 10 * (90 - q) === 1800), (b, x) => x / b], [(180 - 36) / 8, (c, x) => 1000 * (c + x)],
+        [27 ** (log(3, 10) + 1), (d, x) => (d - x) / 400], [(90 + 21 - 12) / 11, (e, x) => x ** (e - x)]],
+      [[rootSwap(605), (a) => a - 19], [fractionOf(27, (n, d) => 3 * (n - 4) === d + 5), (b, x) => b * x - 66], [(12 * sin(60)) ** 2, (c, x) => (x - c) ** 5],
+        [24 + 2 * 2 ** 2, (d, x) => 2 * Math.sqrt(d * x)], [zero((x) => product([[x / 2, 1, 1], [2, 2, 3]], [[1, 2], [2, 3], [2, -2]]) + 16, -50, 50), (e, x) => 7 * x ** (1 / e)]],
+      [[rootSwap(245), (a) => a - 15], [fractionOf(47, (n, d) => 3 * (n + 5) === 2 * (d - 2)), (b, x) => b * x], [(3 * 6 * Math.sqrt(3)) / sin(60), (c, x) => (x / (Math.sqrt(c) + 9)) ** 2],
+        [-8 + 2 * 2 ** 2, (d, x) => d + x + 2], [zero((x) => product([[x / 2, 1, 3], [-3, 2, 1]], [[2, 1], [3, 2], [-2, 2]]) - 23, -50, 50), (e, x) => (x / (e - 1)) ** 4]],
+    ],
+    team: [
+      2 + 1 + 3,
+      sum(ints(-50, -1).filter((n) => 8 - n / 3 > 1 - 2 * (3 + n))),
+      firstInt((c) => 2 * c - (40 - c) === 50),
+      (0.45 - 0.25) * (6 / 0.15),
+      4 * (36 / 3 - 5) - 2 * ((2 * (36 / 3 - 5)) / 4),
+      ints(1, 20).filter((y) => 20 % y === 0).length,
+      total(5 * n7),
+      sum(ints(0, 359).filter((x) => x % 180 !== 90 && nearly(1 / cos(x) ** 2 + 2 * cos(x) * sin(x), 2 + tan(x) ** 2))),
+      ({ b }) => 4 * (4 * b * b - 2 * b + 5) - 3 * (16 * b * b + b - 7),
+      (4 / 3) * 6 * (2 / 3),
+      [7 / 3, 10].filter((x) => nearly(((x * x - 3 * x - 10) / (x * x + 3 * x - 28)) * ((x * x + 8 * x + 7) / (x * x - x + 20)), 1)),
+      groups(ints(1, 10), 3).filter((g) => g.filter((x) => x <= 6).length === 2).length / 120,
+      25 * Math.PI * (10 + 10 / 3),
+      ints(1, 9).flatMap((a) => ints(1, 9).filter((b) => 2 * a + b <= 9)).length,
+      shoelace(star),
+      zero(big, -50, 50),
+    ],
+  });
+});
+
+test('the 2023 State Meet answers match the problems', () => {
+  const sameAverage = () => firstInt((n) => ints(1, n - 1).some((c) => ints(0, c).some((a) => ints(0, n - c).some((b) => (15 + a) * (43 + n - c) === (20 + b) * (28 + c)))), 2);
+  const alternating = (n) => sum(ints(1, n).map((k) => (k % 2 ? k : -k)));
+  const orbit = (n) => { let z = [0, 0]; for (let k = 1; k < n; k++) z = [z[0] ** 2 - z[1] ** 2, 2 * z[0] * z[1] + 1]; return Math.hypot(...z); };
+  const over85 = () => { let ways = { 0: 1 }; for (const n of ints(1, 18)) { const next = { ...ways }; for (const [s, w] of Object.entries(ways)) next[+s + n] = (next[+s + n] ?? 0) + w; ways = next; } return sum(Object.entries(ways).map(([s, w]) => (s > 85 ? w : 0))); };
+  const log = (base, x) => Math.log(x) / Math.log(base);
+  const twoWrong = inOrder(ints(0, 5), 6).filter((g) => g.filter((x, i) => x !== i).length === 2).length;
+  const cosine = zero((c) => c ** 3 - c + 1 / 8, 0.8, 1);
+  const angle = Math.acos(cosine);
+  near(Math.sin(4 * angle) - Math.sin(2 * angle), Math.sin(2 * angle) - Math.sin(angle));
+  assert.ok(Math.sin(2 * angle) > Math.sin(angle));
+  const after = (price) => price * 0.9 * 0.8 * 0.7;
+  const diagonals = (n) => groups(ints(1, n), 2).filter(([a, b]) => b - a > 1 && b - a < n - 1).length;
+  const series = (first) => first / (1 - 2 / 3);
+  const both = (k) => sum(roots((y) => Math.abs(y - k) - y / 2, 2));
+  checkState(2023, {
+    individual: [
+      1 / 3,
+      [56, -56].filter((k) => ints(-9, 9).every((a) => Number.isInteger(Math.sqrt(49 * a * a + 16 - k * a)))),
+      zero((x) => log(2, log(2, x)) - log(4, log(4, x)), 1.1, 1.9),
+      90 - (180 - 145) + 90 - (180 - 135),
+      sum(ints(1, 100).map((n) => shoelace([[2 * n, 1], [2 * n + 2, 1], [-4 * n, -3]]))),
+      alternating(400) - alternating(200),
+      (5 / 6) * 2 * Math.PI + 2,
+      sameAverage(),
+      ints(-60, 60).filter((n) => 4 * n ** 3 - 4 * n === 0).length,
+      (4 + 0) ** 2 + 3 * (0 + 3),
+      zero((n) => 0.5 * (0.5 * n + 10) + 10 - n * n, 0, 50),
+      Math.round(100 * (1 - 1 / 2.25 ** 1.5)),
+      firstInt((a) => Number.isInteger(Math.round(Math.cbrt(4410 * a) * 1e9) / 1e9) && Math.round(Math.cbrt(4410 * a)) ** 3 === 4410 * a),
+      (3 * ((3 * 4 + 2 * 2) / 3) + 2 * 4) / 3,
+      5040 / (6 * 2 * 2),
+      (0.5 - 8) / 3,
+      Math.max(...ints(10, 99).map((n) => n % sum([...String(n)].map(Number)))),
+      atan(1 / 3) + atan(1 / 2),
+    ],
+    relays: [
+      [[zero((m) => 3 - m - m * (m - 1), 1.1, 9), (a) => a * a + 1], [(10 + 3 * 30) / 4, (b, x) => x + b / 5], [Math.hypot(8, 15), (c, x) => x + c],
+        [zero((x) => 2 * x + Math.sqrt(x) - 1, 0, 1), (d, x) => x * Math.sqrt(d)], [orbit(111), (e, x) => x - e * e]],
+      [[zero((m) => 5 - m - m * (m - 1), 1.1, 9), (a) => a * a + 1], [(2 * 20 + 6 * 60) / 8, (b, x) => x + b / 5], [Math.hypot(9, 12), (c, x) => x + c],
+        [zero((x) => 3 * x + 2 * Math.sqrt(x) - 1, 0, 1), (d, x) => (x - 1) * Math.sqrt(d)], [orbit(119), (e, x) => x - e * e]],
+      [[both(1.5), (a) => 2 * a], [after(500), (b, x) => b / (x / 2)], [diagonals(19), (c, x) => c - 2 * x], [-6 + 9 + 4, (d, x) => d - x / 2], [series(5), (e, x) => x + e]],
+      [[both(4.5), (a) => a / 2], [after(250), (b, x) => b / (x / 2)], [diagonals(20), (c, x) => c - 2 * x], [-4 + 4 + 9, (d, x) => d - x / 2], [series(15), (e, x) => x + e]],
+    ],
+    team: [
+      5 * firstInt((d) => 12 * d > 2023),
+      shoelace([[0, 0], [5, 15], [9, 3]]),
+      2 * zero((r) => Math.hypot(1, 2 - r) - 1 - r, 0, 2),
+      [zero((x) => log(x, 5 * x - 2) - 3, 1.5, 5), zero((x) => log(x, 5 * x - 2) - 3, 0.401, 0.9)],
+      twoWrong / 720,
+      90 / 5,
+      7 + 18,
+      over85(),
+      solve([[5, -2], [2, 3]], [4 * Math.SQRT2, 13 * Math.SQRT2]).map((r) => r * r),
+      (6 * 4 / 3) / (3 / 2),
+      ({ c, d }) => 4 / (c * c - 4 * c * d) - 1 / (c * d - 4 * d * d) - 2 / (c * d),
+      2 * Math.sqrt(29 ** 2 - 21 ** 2),
+      ({ x: t }) => Math.cos(t) / Math.tan(t) / (1 - Math.sin(t)) - 1,
+      zero((d) => (d - 20) * (d - 30) - d * (d - 47), 50, 999),
+      (7 * Math.log(343)) / Math.log(Math.sqrt(7)),
+      cosine ** 3 - cosine,
+    ],
+  });
+});
 
 test('the 2024 State Meet answers match the problems', () => {
   const sumIs = (k) => ints(1, 60).flatMap((a) => ints(a + 1, 60).map((b) => [a, b])).find(([a, b]) => a + b === k * a && b * b - a * a === 2 * k * b);
