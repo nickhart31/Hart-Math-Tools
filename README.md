@@ -553,6 +553,7 @@ showing-work-v2/
 - **Looking back:** Back and Forward put a finished problem on the board, only to look at. The work in progress isn't touched: `page.js` draws `looking` in its place.
   Each solved board is saved as the work itself, not as HTML (`boardOf` in `look.js`), under its own `sw2-board` key, about 3 KB each. The newest 500 in the browser are kept, and the oldest
   go first when it runs out of room, never the scores. A problem with no saved board is put together from its scores.
+- **Colors around the board:** Sky, Sunrise, Garden or Gumdrop, in Settings (`looks.js`, `css/looks.css`, saved under `sw2-look`). The board itself stays black or white. To change which one is first, change `data-look` in `index.html`.
 - **Shared code:** the rules are `showing-work/js/work.js`. The board, the helpers, the equations and their settings
   are imported from `equation-steps-v4/`, so a change there reaches this page too. Test both after changing either.
 - **The kind of equation** is this page's own setting (`make.js`). It is one-step or two-step by itself, or any mix of distributing, like terms and variables
