@@ -4,7 +4,7 @@
 //   pdf   what the PDF says      app  what the app says now      why  the reason
 // Choices are saved as { [question id]: { choice, note, why } }. `choice` is 'confirm', 'deny' or '' (only a
 // note so far). `why` is the reason that was on the screen: if it changes, the question needs a new choice.
-import { PAPERS, paperQuestions, questionName } from './library.js';
+import { MEETS, PAPERS, paperQuestions, questionName } from './library.js';
 import { examples, newName, writtenProblems } from '../generate/index.js';
 
 const CHOICES = ['confirm', 'deny', ''];
@@ -32,10 +32,30 @@ export const reviewGroups = () => {
   const fresh = newQuestions();
   return [
     ['real', 'From real meets', flaggedQuestions()],
-    ['written', 'New, written by hand', fresh.filter((q) => q.review.kind === 'written')],
+    ['written', 'New, written by Claude', fresh.filter((q) => q.review.kind === 'written')],
     ['made', 'New, made by the app', fresh.filter((q) => q.review.kind === 'made')],
   ];
 };
+/** The meet a question is from, or for a new problem, the meet it is for. */
+export const reviewMeet = (question) => (question.real ?? question).paper.meet;
+
+/**
+ * The questions to show for a group and a meet, 'all' for either, and how many of those are waiting under each choice
+ * when the other one stays as it is: { questions, groups: [[id, name, left]], meets: [[meet, left]] }.
+ */
+export function pickReviews(groups, reviews, group, meet) {
+  const everything = ['all', 'Everything', groups.flatMap(([, , list]) => list)];
+  const all = [everything, ...groups];
+  const inMeet = (list, m) => (m === 'all' ? list : list.filter((q) => String(reviewMeet(q)) === String(m)));
+  const left = (list) => list.filter((q) => !reviewOf(reviews, q).choice).length;
+  const [, , list] = all.find(([id]) => id === group);
+  return {
+    questions: inMeet(list, meet),
+    groups: all.map(([id, name, each]) => [id, name, left(inMeet(each, meet))]),
+    meets: ['all', ...MEETS].map((m) => [m, left(inMeet(list, m))]),
+  };
+}
+
 export const reviewName = (question) => (question.kind === 'new' ? newName(question) : questionName(question));
 
 export function cleanReviews(saved) {

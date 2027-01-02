@@ -141,8 +141,15 @@ form.panel > .mm-answer { margin-top: 0; }
   color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
 }
 .mm-maker button { min-height: 2.9rem; white-space: nowrap; }
-.mm-next + .mm-maker { margin-top: 2.5rem; }
-.mm-tabs { margin: 0.5rem 0 1rem; }
+.mm-similar-panel + .mm-maker { margin-top: 2.5rem; }
+.mm-tabs { margin: 0.5rem 0 1rem; gap: 0.5rem; }
+.mm-tabs-name { flex: 0 0 3.2rem; font-weight: 600; }
+.mm-tabs button { padding: 0.45rem 0.8rem; font-size: 0.95rem; }
+.mm-similar-panel { margin-top: 1.5rem; }
+.mm-similar-panel h2 { font-size: 1.15rem; margin: 0; }
+.mm-similar-panel p { margin: 0.2rem 0 0.7rem; color: var(--muted); }
+.mm-similar { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; list-style: none; margin: 0.4rem 0; padding: 0; }
+.mm-similar-panel summary { cursor: pointer; margin-top: 0.7rem; }
 @media (max-width: 720px) {
   .mm-maker-row { grid-template-columns: 1fr; }
 }

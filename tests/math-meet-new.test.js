@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkAnswer, answerText } from '../site/math-meet/js/lib/answers.js';
 import { textParts } from '../site/math-meet/js/lib/math-text.js';
-import { POINTS } from '../site/math-meet/js/lib/library.js';
+import { MEETS, POINTS, topicQuestions } from '../site/math-meet/js/lib/library.js';
 import {
   NEW_TOPICS, makers, written, makeProblem, nextCode, cleanNew, markSeen, newTopics, writtenProblems, examples,
 } from '../site/math-meet/js/generate/index.js';
 import { q, S, root, poly, factor, expand } from '../site/math-meet/js/generate/kit.js';
-import { newQuestions, flaggedQuestions, reviewGroups, reviewText, setReview } from '../site/math-meet/js/lib/review.js';
+import { RECIPES, realOfType } from '../site/math-meet/js/recipes/index.js';
+import { newQuestions, flaggedQuestions, pickReviews, reviewGroups, reviewText, setReview } from '../site/math-meet/js/lib/review.js';
 
 const module = { exports: {} };
 new Function('module', 'exports', readFileSync(
@@ -302,6 +303,29 @@ test('each new problem links to a real question of the same kind, and its code o
   assert.equal(newTopics(2).length, 0);
 });
 
+test('every real question is in one type, and every recipe says which real ones it is based on', () => {
+  for (const { id } of NEW_TOPICS) {
+    const { types, recipes } = RECIPES[id];
+    const sorted = types.flatMap(realOfType);
+    const real = topicQuestions(id).map((x) => `${x.paper.id}/${x.points}`);
+    assert.deepEqual(sorted.toSorted(), real.toSorted(), `${id}: list each real question once, in js/recipes/${id}.js`);
+    assert.deepEqual(recipes.map((r) => r.code), POINTS.flatMap((p) => makers(id, p).map((_, i) => `${p}${'abcdefgh'[i]}`)), id);
+    for (const { code, type, real: based, ...rest } of [...recipes, ...POINTS.flatMap((p) => written(id, p))]) {
+      assert.ok(types.some((t) => t.id === type), `${id} ${code}: ${type}`);
+      assert.ok(based.length && based.every((place) => real.includes(place)), `${id} ${code}: ${based}`);
+      assert.equal(new Set(based).size, based.length, `${id} ${code}`);
+      assert.equal(based[0].slice(-1), code[0], `${id} ${code}: the closest one has the same points`);
+      assert.ok(rest.name || rest.text);
+    }
+    const codes = POINTS.flatMap((p) => written(id, p)).map((w) => w.code);
+    assert.equal(new Set(codes).size, codes.length, 'each pre-made problem has a code of its own');
+  }
+  const { similar } = makeProblem('star-operations', 5, 'c1');
+  assert.deepEqual(similar.based.map((x) => x.id), ['1998-10/star-operations/5', '1993-10/star-operations/3']);
+  assert.ok(similar.more.length > 5 && similar.more.every((x) => !similar.based.includes(x)));
+  assert.equal(similar.more[0].points, 5);
+});
+
 test('each kind takes its turn, and a written problem is shown once', () => {
   let store = cleanNew(null);
   const codes = [];
@@ -325,6 +349,16 @@ test('the new problems are on the review screen in groups of their own', () => {
   assert.equal(groups.written.length, writtenProblems().length);
   assert.equal(groups.made.length, examples().length);
   const all = Object.values(groups).flat();
+  const list = reviewGroups();
+  const one = pickReviews(list, {}, 'made', 1);
+  assert.equal(one.questions.length, groups.made.length);
+  assert.deepEqual(one.meets.slice(0, 3), [['all', groups.made.length], [1, groups.made.length], [2, 0]]);
+  assert.equal(pickReviews(list, {}, 'all', 'all').questions.length, all.length);
+  const state = pickReviews(list, {}, 'all', 'State');
+  assert.ok(state.questions.length && state.questions.every((x) => x.paper.meet === 'State'));
+  assert.equal(state.groups[1][2], state.questions.length);
+  assert.equal(MEETS.reduce((n, m) => n + pickReviews(list, {}, 'all', m).questions.length, 0), all.length);
+  assert.equal(pickReviews(list, setReview({}, groups.made[0], { choice: 'deny' }), 'made', 1).meets[1][1], groups.made.length - 1);
   assert.equal(new Set(all.map((x) => x.id)).size, all.length);
   const [first] = newQuestions();
   assert.match(reviewText(setReview({}, first, { choice: 'confirm' }), all), /CONFIRM new\/star-operations\/3\/w1 \(New problem, Star Operations, 3 points, w1\)$/);
