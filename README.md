@@ -821,6 +821,7 @@ meet is a title that opens to show its cards.
   answer and the number from the seat before (X) to get the number it passes back, which is what the student types. The
   number they receive stays hidden until they click. The papers give relays no points, so each seat counts as 1. By topic,
   State questions are grouped by kind and then by points or seat; each one's `category` is the topic it fits best.
+  Two PDFs are missing pages, so 2004 has no relays, and 2006 has only Individual 5 and 6.
 - **Question review** (`site/math-meet/#/review`) is for the teacher. It lists the questions that differ from their
   PDF, with the reason, to confirm or deny. A link at the bottom of the first screen opens it, with a
   password. Only a slow hash of the password is saved (`js/lib/lock.js`). It keeps students out, but it is not real security,

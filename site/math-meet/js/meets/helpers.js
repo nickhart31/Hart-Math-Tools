@@ -64,14 +64,17 @@ const fractionTex = (text) => text.replace(/^(-?)(\d+)\/(\d+)$/, '$1\\tfrac{$2}{
 /** The points of a Team Round with 8 or 9 questions. Both add up to 50. */
 const TEAM_POINTS = { 8: [4, 4, 6, 6, 6, 8, 8, 8], 9: [4, 4, 4, 4, 6, 6, 6, 8, 8] };
 
-/** A State Meet: six individual rounds, the relays in the order blue, green, pink, yellow, and two Team Rounds. */
-export const state = (year, { individual, relays, team }) => ({
+/**
+ * A State Meet: six individual rounds, the relays in the order blue, green, pink, yellow, and two Team
+ * Rounds. An individual round that the PDF left out is null, and `relays` is left out when it has none.
+ */
+export const state = (year, { individual, relays = [], team }) => ({
   id: `${year}-state`,
   meet: 'State',
   date: `State ${year}`,
   rounds: Object.fromEntries([
-    ...individual.map((list, i) => [`individual-${i + 1}`, { calculators: false, problems: list.map((q3, k) => ({ points: k + 3, ...q3 })) }]),
-    ...['blue', 'green', 'pink', 'yellow'].map((color, i) => [`relay-${color}`, { problems: relays[i].map(({ last, ...seat }, k) => ({
+    ...individual.flatMap((list, i) => (list ? [[`individual-${i + 1}`, { calculators: false, problems: list.map((q3, k) => ({ points: k + 3, ...q3 })) }]] : [])),
+    ...['blue', 'green', 'pink', 'yellow'].slice(0, relays.length).map((color, i) => [`relay-${color}`, { problems: relays[i].map(({ last, ...seat }, k) => ({
       ...seat,
       steps: [...seat.steps, {
         title: k === 4 ? 'Pass it in' : 'Pass it back',

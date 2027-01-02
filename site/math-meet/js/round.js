@@ -144,7 +144,7 @@ function markedRound({ paper, paperTitle, round, questions, store, redraw }) {
   const meet = meetScore(paper, store.rounds);
   const { kind } = questions[0];
   const mine = kind === 'individual' ? meet : meet[kind];
-  const next = [...mine.rounds, ...meet.rounds, ...(paper.meet === 'State' ? [...meet.relay.rounds, ...meet.team.rounds] : [])].find((r) => r.score === null);
+  const next = [...mine.rounds, ...meet.rounds, ...(paper.meet === 'State' ? [meet.relay, meet.team].flatMap((part) => part?.rounds ?? []) : [])].find((r) => r.score === null);
   const meetLink = `#/meet/${paper.id}`;
   const many = mine.rounds.length;
   let about = `${mine.submitted} of ${many} ${kind} rounds submitted. Submit them all to get your ${kind} score.`;
