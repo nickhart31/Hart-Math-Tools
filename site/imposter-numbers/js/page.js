@@ -2,7 +2,7 @@
 import { sounds, setMuted } from '../../characters/js/audio.js';
 import { characterSvg, findCharacter } from '../../characters/js/characters.js';
 import {
-  MODES, ROOMS, findMode, findLevel, combine, equation, pairsWithout, mismatch, makeCase, shuffle, starsFor,
+  MODES, ROOMS, findMode, findLevel, fmt, expression, equation, nests, mismatch, readingFor, makeCase, shuffle, starsFor,
 } from './game.js';
 import { guestSvg, costumeCount } from './guests.js';
 import { sceneSvg } from './scenes.js';
@@ -13,7 +13,7 @@ const detective = findCharacter('delta');
 
 // ---- What is saved ----
 const KEY = 'in-progress';
-const saved = { stars: {}, sound: true, mode: 'add', level: 'easy' };
+const saved = { stars: {}, sound: true, mode: 'add', level: 'easy', negatives: false };
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
   if (old && typeof old === 'object') Object.assign(saved, old);
@@ -22,7 +22,7 @@ if (!saved.stars || typeof saved.stars !== 'object') saved.stars = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private window */ } };
 
 // ---- The case being solved ----
-let mode, level, rooms;
+let mode, level, negatives, rooms;
 let at = 0;          // the room we are in; ROOMS is the last one
 let misses = 0;      // over the whole case
 let guests = [];     // { n, el, cleared }
@@ -34,6 +34,8 @@ let solved = false;
 const room = () => rooms[at];
 const last = () => at === ROOMS;
 const partnerOf = (g) => couples.find((c) => c.includes(g));
+const starKey = (levelId) => `${mode.id}-${levelId}${negatives ? '-neg' : ''}`;
+const reading = () => readingFor(mode, room(), couples.map((c) => c.map((g) => g.n)));
 const villain = () => (last() ? 'mastermind' : 'imposter');
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
@@ -58,14 +60,15 @@ function button(label, press) {
 
 function drawMenus() {
   $('modes').replaceChildren(...MODES.map((m) => {
-    const b = button(m.name, () => { if (m !== mode) start(m.id, level.id); });
+    const b = button(`${m.sign} ${m.name}`, () => { if (m !== mode) start(m.id, level.id, negatives); });
+    b.setAttribute('aria-label', m.name);
     b.dataset.id = m.id;
     b.setAttribute('aria-pressed', m === mode);
     return b;
   }));
-  $('levels').replaceChildren(...mode.levels.map((l) => {
-    const best = Math.min(3, Math.max(0, Number(saved.stars[`${mode.id}-${l.id}`]) || 0));
-    const b = button(l.name, () => { if (l !== level) start(mode.id, l.id); });
+  $('levels').replaceChildren(...(negatives ? mode.negatives : mode.levels).map((l) => {
+    const best = Math.min(3, Math.max(0, Number(saved.stars[starKey(l.id)]) || 0));
+    const b = button(l.name, () => { if (l !== level) start(mode.id, l.id, negatives); });
     b.dataset.id = l.id;
     b.setAttribute('aria-pressed', l === level);
     const s = document.createElement('span');
@@ -76,20 +79,26 @@ function drawMenus() {
     b.append(s);
     return b;
   }));
+  $('signs').replaceChildren(...[[false, 'Positive'], [true, 'With negatives']].map(([on, name]) => {
+    const b = button(name, () => { if (on !== negatives) start(mode.id, level.id, on); });
+    b.setAttribute('aria-pressed', on === negatives);
+    return b;
+  }));
 }
 
-function start(modeId, levelId) {
+function start(modeId, levelId, withNegatives) {
   // The menus are drawn again, so put the keyboard back on the button that was pressed.
   const menu = document.activeElement?.parentElement?.id;
   mode = findMode(modeId);
-  level = findLevel(mode, levelId);
-  Object.assign(saved, { mode: mode.id, level: level.id });
+  negatives = withNegatives === true;
+  level = findLevel(mode, levelId, negatives);
+  Object.assign(saved, { mode: mode.id, level: level.id, negatives });
   save();
-  rooms = makeCase(mode.id, level.id);
+  rooms = makeCase(mode.id, level.id, { negatives });
   misses = 0;
   drawMenus();
   enter(0);
-  if (menu === 'modes' || menu === 'levels') $(menu).querySelector('[aria-pressed="true"]').focus();
+  if (['modes', 'levels', 'signs'].includes(menu)) $(menu).querySelector('[aria-pressed="true"]').focus();
 }
 
 // On small screens, bring the room up so the buttons under it show too.
@@ -123,7 +132,7 @@ function enter(i) {
     g.el = button('', () => tap(g));
     g.el.className = 'in-guest';
     g.el.style.setProperty('--i', k);
-    g.el.innerHTML = guestSvg(n, at, looks[k]);
+    g.el.innerHTML = guestSvg(fmt(n), at, looks[k]);
     return g;
   });
   $('party').dataset.count = guests.length;
@@ -131,8 +140,8 @@ function enter(i) {
   drawScene();
   $('room').textContent = last() ? NAMES[at] : `Room ${at + 1} of ${ROOMS}: ${NAMES[at].toLowerCase()}`;
   $('rule').textContent = last()
-    ? `The imposters are a gang. They ${mode.word} one secret number in pairs too, except for the mastermind.`
-    : `Partners ${mode.word} the same secret number. Who has no partner?`;
+    ? `The imposters are a gang. Their pairs ${mode.rule} too. Who is the mastermind with no partner?`
+    : `Partners ${mode.rule}. Who has no partner?`;
   if (at === 0) say('Tap two guests to pair them up. Found the one nobody matches? Tap that guest, then Accuse.');
   else if (last()) say('You caught all five! Now find the mastermind.');
   else say('New room, new secret number.');
@@ -150,20 +159,20 @@ function draw() {
     g.el.disabled = solved;
     g.el.setAttribute('aria-pressed', g === picked);
     const other = couple && couple.find((o) => o !== g);
-    g.el.setAttribute('aria-label', isIt ? `${g.n}, the ${villain()}` : `${g.n}${other ? `, paired with ${other.n}` : ''}${g.cleared ? `, not the ${villain()}` : ''}`);
+    g.el.setAttribute('aria-label', isIt ? `${fmt(g.n)}, the ${villain()}` : `${fmt(g.n)}${other ? `, paired with ${fmt(other.n)}` : ''}${g.cleared ? `, not the ${villain()}` : ''}`);
   }
 
   // Before the room is solved the pairs are only the student's idea, so no totals are shown.
   $('couples').replaceChildren(...(solved
-    ? pairsWithout(room().numbers, room().imposter).map((p) => Object.assign(document.createElement('span'), { className: 'in-couple', textContent: equation(mode, p) }))
+    ? reading().pairs.map((p) => Object.assign(document.createElement('span'), { className: 'in-couple', textContent: equation(mode, p) }))
     : couples.map((c) => {
-      const b = button(`${c[0].n} ${mode.sign} ${c[1].n}`, () => {
+      const b = button(expression(mode, c.map((g) => g.n)), () => {
         const after = c[0].el;
         split(c);
         after.focus();
       });
       b.className = 'in-couple';
-      b.setAttribute('aria-label', `Split up ${c[0].n} and ${c[1].n}`);
+      b.setAttribute('aria-label', `Split up ${fmt(c[0].n)} and ${fmt(c[1].n)}`);
       b.insertAdjacentHTML('beforeend', '<span aria-hidden="true">✕</span>');
       return b;
     })));
@@ -173,7 +182,7 @@ function draw() {
   const go = $('accuse');
   go.hidden = solved;
   go.disabled = !who || who.cleared;
-  go.textContent = !who ? 'Accuse' : who.cleared ? `Not ${who.n}` : `Accuse ${who.n}`;
+  go.textContent = !who ? 'Accuse' : who.cleared ? `Not ${fmt(who.n)}` : `Accuse ${fmt(who.n)}`;
   $('next').hidden = !solved;
   $('next').textContent = last() ? 'New case' : at === ROOMS - 1 ? 'Open the secret room' : 'Next room';
   $('hint').disabled = solved;
@@ -183,8 +192,8 @@ function draw() {
     const li = document.createElement('li');
     const known = i < at || (i === at && solved);
     li.className = `${known ? 'known' : ''}${i === at ? ' here' : ''}${i === ROOMS ? ' boss' : ''}`;
-    li.textContent = known ? r.imposter : '?';
-    li.setAttribute('aria-label', i === ROOMS ? `Mastermind: ${known ? r.imposter : 'not found yet'}` : `Room ${i + 1}: ${known ? r.imposter : 'not found yet'}`);
+    li.textContent = known ? fmt(r.imposter) : '?';
+    li.setAttribute('aria-label', i === ROOMS ? `Mastermind: ${known ? fmt(r.imposter) : 'not found yet'}` : `Room ${i + 1}: ${known ? fmt(r.imposter) : 'not found yet'}`);
     return li;
   }));
 }
@@ -220,8 +229,10 @@ function accuse() {
     who.cleared = true;
     picked = null;
     sounds.oops(detective.voice);
-    const [a, b] = mismatch(mode, room().numbers, who.n);
-    say(`Not ${who.n}. Take ${who.n} away, pair the smallest with the biggest and keep going. The pairs don't match:`, 'miss', [`${equation(mode, a)}, but ${equation(mode, b)}`]);
+    const n = fmt(who.n);
+    const pair = mismatch(mode, room().numbers, who.n);
+    if (pair) say(`Not ${n}. Take ${n} away, pair the smallest with the biggest and keep going. The pairs don't match:`, 'miss', [`${equation(mode, pair[0])}, but ${equation(mode, pair[1])}`]);
+    else say(`Not ${n}. Without ${n}, the others can't all pair up to make the same number. ${strategy()}`, 'miss');
     draw();
     return;
   }
@@ -230,38 +241,52 @@ function accuse() {
   sounds.cheer();
   if (last()) {
     const stars = starsFor(misses);
-    const key = `${mode.id}-${level.id}`;
+    const key = starKey(level.id);
     saved.stars[key] = Math.max(Number(saved.stars[key]) || 0, stars);
     save();
     drawMenus();
-    say(`Case closed! ${who.n} is the mastermind. ${starText(stars)}`, 'good', [misses ? `Wrong guesses: ${misses}` : 'No wrong guesses. Perfect detective work!']);
-  } else say(`You got it! ${who.n} is the imposter. Everyone else pairs up to make ${room().total}.`, 'good');
+    say(`Case closed! ${fmt(who.n)} is the mastermind. ${starText(stars)}`, 'good', [misses ? `Wrong guesses: ${misses}` : 'No wrong guesses. Perfect detective work!']);
+  } else say(`You got it! ${fmt(who.n)} is the imposter. Everyone else pairs up to make ${fmt(reading().total)}.`, 'good');
   draw();
   $('next').focus({ preventScroll: true });
+}
+
+// How to look for pairs, without giving one away.
+function strategy() {
+  const numbers = room().numbers;
+  if (nests(mode, numbers)) return 'Put the numbers in order in your head. The smallest goes with the biggest, unless one of those two is the imposter.';
+  if (mode.id === 'sub') return 'Think of a number line. The two numbers in a pair are always the same distance apart.';
+  // With ÷, a room's two readings can have different signs. Then there is nothing to say about them.
+  const above = room().readings.filter((r) => r.total > 0).length;
+  const signs = !negatives || (above && above < room().readings.length) ? '' : above
+    ? ' Here the secret number is positive, so partners have the same sign.'
+    : ' Here the secret number is negative, so partners have different signs.';
+  if (mode.id === 'mul') return `Look at the signs first.${signs}`;
+  return `${negatives ? 'Forget the signs for a moment: in' : 'In'} each pair, the bigger number is the smaller one times the same number.${signs}`;
 }
 
 function hint() {
   asked++;
   sounds.think(detective.voice);
   if (asked === 1) {
-    say('Put the numbers in order in your head. The smallest goes with the biggest, unless one of those two is the imposter.');
+    say(strategy());
     return;
   }
-  const pair = pairsWithout(room().numbers, room().imposter)[0];
-  if (asked === 2) say(`${pair[0]} and ${pair[1]} are partners. What do they ${mode.id === 'mul' ? 'multiply' : 'add up'} to?`);
-  else say(`${equation(mode, pair)}, so every pair makes ${combine(mode, ...pair)}. Who can't make ${combine(mode, ...pair)}?`);
+  const { pairs: [pair], total } = reading();
+  if (asked === 2) say(`${fmt(pair[0])} and ${fmt(pair[1])} are partners. What is ${expression(mode, pair)}?`);
+  else say(`${equation(mode, pair)}, so every pair can make ${fmt(total)}. Who is left over?`);
 }
 
 $('detective').innerHTML = characterSvg(detective);
 $('accuse').addEventListener('click', accuse);
 $('hint').addEventListener('click', hint);
 $('next').addEventListener('click', () => {
-  if (last()) start(mode.id, level.id);
+  if (last()) start(mode.id, level.id, negatives);
   else enter(at + 1);
   guests[0].el.focus({ preventScroll: true });
   show();
 });
-$('restart').addEventListener('click', () => start(mode.id, level.id));
+$('restart').addEventListener('click', () => start(mode.id, level.id, negatives));
 $('sound').checked = saved.sound !== false;
 setMuted(!$('sound').checked);
 $('sound').addEventListener('change', () => {
@@ -269,4 +294,4 @@ $('sound').addEventListener('change', () => {
   setMuted(!saved.sound);
   save();
 });
-start(saved.mode, saved.level);
+start(saved.mode, saved.level, saved.negatives);

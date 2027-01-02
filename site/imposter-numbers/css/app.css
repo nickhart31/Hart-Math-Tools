@@ -10,7 +10,7 @@
   background: transparent; color: var(--text); border: 1px solid var(--border);
 }
 .in-chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-#modes { align-items: center; }
+#modes, #signs { align-items: center; }
 .in-stars { display: block; font-size: 0.75rem; letter-spacing: 1px; color: var(--in-gold); }
 
 .in-room { scroll-margin-top: 0.5rem; margin: 1.1rem 0 0; font-size: 1.3rem; }
@@ -87,7 +87,10 @@
 
 @media (max-width: 560px) {
   .in-panel { padding: 0.9rem 0.7rem; }
+  .in-menus { gap: 0.45rem; }
+  .in-chips { gap: 0.3rem; }
   .in-chips button { padding: 0.3rem 0.65rem; font-size: 0.92rem; }
+  #modes button { padding: 0.3rem 0.4rem; font-size: min(0.85rem, 3.4vw); white-space: nowrap; }
   .in-party, .in-party[data-count="7"] { --w: 84px; --per: 3; gap: 0.35rem 0.6rem; padding-top: 3.4rem; }
   .in-guest { width: min(var(--w), 30%); }
   .in-party[data-count="7"] { column-gap: 0.2rem; padding-inline: 0.2rem; }
